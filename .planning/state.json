@@ -1,0 +1,68 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": "v1.5",
+  "phases": [
+    {
+      "number": "1",
+      "name": "Live Site and First Cipher",
+      "status": "in_progress"
+    },
+    {
+      "number": "2",
+      "name": "AES and Trace Format Freeze",
+      "status": "pending"
+    },
+    {
+      "number": "3",
+      "name": "Monoalphabetic Ciphers and Analysis Lab",
+      "status": "pending"
+    },
+    {
+      "number": "4",
+      "name": "Remaining Classical Ciphers",
+      "status": "pending"
+    },
+    {
+      "number": "5",
+      "name": "Stream Ciphers",
+      "status": "pending"
+    },
+    {
+      "number": "6",
+      "name": "Block Ciphers",
+      "status": "pending"
+    },
+    {
+      "number": "7",
+      "name": "Modes of Operation",
+      "status": "pending"
+    },
+    {
+      "number": "8",
+      "name": "Hashes, MACs and Passwords",
+      "status": "pending"
+    },
+    {
+      "number": "9",
+      "name": "Public-Key Cryptography",
+      "status": "pending"
+    },
+    {
+      "number": "10",
+      "name": "Padding, Signatures and Post-Quantum",
+      "status": "pending"
+    },
+    {
+      "number": "11",
+      "name": "Learning Features and Release",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 1 of 11 · executing"
+  },
+  "updated_at": "2026-12-22T20:30:04.961Z"
+}
