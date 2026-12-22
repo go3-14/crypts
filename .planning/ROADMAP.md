@@ -28,7 +28,7 @@ The first two phases build one complete page each, Vigenère and then AES. They 
 - Integer phases (1, 2, 3): planned milestone work
 - Decimal phases (2.1, 2.2): urgent insertions (marked with INSERTED)
 
-- [ ] **Phase 1: Live Site and First Cipher** - Public site with a complete Vigenère page, from mechanism to break
+- [x] **Phase 1: Live Site and First Cipher** - Public site with a complete Vigenère page, from mechanism to break (completed 2026-12-23)
 - [ ] **Phase 2: AES and Trace Format Freeze** - Complete AES page, shareable links, and a trace format proven on unlike algorithms
 - [ ] **Phase 3: Monoalphabetic Ciphers and Analysis Lab** - Caesar, Atbash, affine, substitution, the text analysis lab and the attack index
 - [ ] **Phase 4: Remaining Classical Ciphers** - Autokey, Enigma, Playfair, Hill, rail fence, columnar and cipher identification
@@ -53,7 +53,7 @@ The first two phases build one complete page each, Vigenère and then AES. They 
   3. User can play, pause, step both ways, scrub and change speed for encryption and decryption, by mouse or keyboard. The pseudocode line, worked formula and explanation stay in sync, and each data role has a colour and a non-colour cue.
   4. User can see Kasiski distances, index of coincidence by key length and per-column histograms for the current ciphertext, with a statement of what they can and cannot show and a short expandable note on index of coincidence.
   5. User can read the attack map, run a live key recovery and a known-plaintext attack, watch progress, cancel, and compare ranked keys with a reliability estimate. A too-short example fails and explains why.
-**Plans**: 12/12 plans executed, in six waves
+**Plans**: 12/12 plans complete, in six waves
 
 Plans:
 **Wave 1**
@@ -239,7 +239,7 @@ Numeric order, with the parallel options listed in the Overview.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Live Site and First Cipher | 12/12 | In Progress | - |
+| 1. Live Site and First Cipher | 12/12 | Complete    | 2026-12-23 |
 | 2. AES and Trace Format Freeze | 0/TBD | Not started | - |
 | 3. Monoalphabetic Ciphers and Analysis Lab | 0/TBD | Not started | - |
 | 4. Remaining Classical Ciphers | 0/TBD | Not started | - |
