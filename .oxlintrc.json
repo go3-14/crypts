@@ -7,6 +7,22 @@
   },
   "overrides": [
     {
+      "files": ["app/ui/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/algorithms/**"],
+                "message": "Shared UI must not import from app/algorithms. Pass the labels, copy and pane ids as props, or move the component into the algorithm's folder."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": [
         "app/engine/**",
         "app/trace/**",

@@ -6,7 +6,10 @@ import {
   EXAMPLES,
   WORKED_EXAMPLE,
 } from "../../app/algorithms/vigenere/examples";
-import { InputPanel, type Mode } from "../../app/ui/input/InputPanel";
+import {
+  InputPanel,
+  type Mode,
+} from "../../app/algorithms/vigenere/ui/InputPanel";
 import { checkKey } from "../../app/engine/vigenere";
 
 type HarnessProps = {

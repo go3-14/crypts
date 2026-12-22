@@ -20,7 +20,21 @@ export type AttackMode = {
   controls: ReactNode;
 };
 
-const DEFAULT_PROGRESS_LABEL = "Scoring key lengths: 0 of 20";
+// The words the runner shows. An algorithm passes its own; these are neutral defaults.
+export type AttackRunnerCopy = {
+  // Shown while the run has not reported progress yet.
+  progressLabel: string;
+  // What a finished run counts, as in "4 candidates shown".
+  resultNoun: string;
+  // The text under the empty-state heading, before any run.
+  emptyBody: string;
+};
+
+const DEFAULT_COPY: AttackRunnerCopy = {
+  progressLabel: "Working",
+  resultNoun: "results",
+  emptyBody: "Run the attack to see its results here.",
+};
 const UNSUPPORTED_COPY =
   "This browser cannot run the attack in the background. The visuals still work.";
 const GENERIC_STOP_COPY = "The attack stopped.";
@@ -51,6 +65,7 @@ export type AttackRunnerProps = {
   renderResult?: (state: AttackState) => ReactNode;
   // Number of candidates shown when the run finished, or null when the page shows none.
   resultCount?: number | null;
+  copy?: Partial<AttackRunnerCopy>;
   reliability?: ReactNode | null;
   footer?: ReactNode | null;
 };
@@ -71,7 +86,8 @@ function percent(done: number, total: number): number {
 }
 
 export function AttackRunner({
-  title = "Run an attack on this ciphertext",
+  title = "Run an attack",
+  copy: copyOverrides = {},
   modes,
   selectedMode,
   onModeChange,
@@ -89,6 +105,7 @@ export function AttackRunner({
   reliability = null,
   footer = null,
 }: AttackRunnerProps) {
+  const copy: AttackRunnerCopy = { ...DEFAULT_COPY, ...copyOverrides };
   const running = state.status === "running";
   const progress = state.progress;
   const done = progress?.done ?? 0;
@@ -153,7 +170,7 @@ export function AttackRunner({
       const finished =
         resultCount === null
           ? "Attack finished."
-          : `Attack finished. ${resultCount} candidates shown.`;
+          : `Attack finished. ${resultCount} ${copy.resultNoun} shown.`;
       setAnnouncement(
         topResult !== null ? `${finished} Top result: ${topResult}.` : finished,
       );
@@ -233,7 +250,7 @@ export function AttackRunner({
       {running && (
         <div className="attack-runner__progress">
           <p className="attack-runner__label">
-            {progressLabel ?? progress?.label ?? DEFAULT_PROGRESS_LABEL}
+            {progressLabel ?? progress?.label ?? copy.progressLabel}
           </p>
           <div
             className="attack-runner__track"
@@ -261,10 +278,7 @@ export function AttackRunner({
         {state.status === "idle" && (
           <div className="attack-runner__empty">
             <h3>No attack run yet</h3>
-            <p>
-              Run the attack to rank candidate keys for this text. Results
-              appear here.
-            </p>
+            <p>{copy.emptyBody}</p>
           </div>
         )}
 
@@ -273,7 +287,7 @@ export function AttackRunner({
             <p className="attack-runner__status">
               {resultCount === null
                 ? "Finished."
-                : `Finished. ${resultCount} candidates shown.`}
+                : `Finished. ${resultCount} ${copy.resultNoun} shown.`}
             </p>
             {renderResult?.(state)}
             {reliability}

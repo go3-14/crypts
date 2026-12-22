@@ -27,9 +27,6 @@ const KEY_ROWS: readonly (readonly [string, string])[] = [
   ["?", "Show or hide the keyboard map"],
 ];
 
-// The tapes the page shows, in row order: input, key, output.
-const TAPE_IDS: readonly string[] = ["in", "key", "out"];
-
 function isTape(pane: Pane): pane is TapePane {
   return pane.kind === "tape";
 }
@@ -50,12 +47,15 @@ export function letterStepsOf(trace: Trace): (Step | null)[] {
 }
 
 // Maps each cell of the output tape to the step that writes it. Built once per trace, so a tape
-// click finds its step without a search.
-export function stepForCellOf(trace: Trace): Map<number, number> {
+// click finds its step without a search. The output tape is named by its pane id.
+export function stepForCellOf(
+  trace: Trace,
+  outputPaneId: string,
+): Map<number, number> {
   const map = new Map<number, number>();
   for (let i = 0; i < trace.length; i++) {
     for (const link of trace.at(i).links) {
-      if (link.to.pane === "out" && typeof link.to.cell === "number") {
+      if (link.to.pane === outputPaneId && typeof link.to.cell === "number") {
         map.set(link.to.cell, i);
       }
     }
@@ -69,6 +69,9 @@ export interface PlayerProps {
   modeLabel: "Encrypt" | "Decrypt";
   // Key length for the key dividers, or null when there is no key.
   keyLength: number | null;
+  // The tapes to show, by pane id, in row order. The output tape is the one a click jumps through.
+  tapePaneIds: readonly string[];
+  outputPaneId: string;
   lineSize?: number;
   // The formula the worked step shows for a step. The page uses it to colour the numbers by role.
   workedFormula?: (step: Step) => Step["formula"];
@@ -97,6 +100,7 @@ function PlayerBody({
   letterSteps,
   stepForCell,
   onOpenKeys,
+  tapePaneIds,
 }: PlayerBodyProps) {
   const storedIndex = usePlayer((state) => state.index);
   const playing = usePlayer((state) => state.playing);
@@ -113,9 +117,10 @@ function PlayerBody({
   const tapes = useMemo(
     () =>
       step.panes.filter(
-        (pane): pane is TapePane => isTape(pane) && TAPE_IDS.includes(pane.id),
+        (pane): pane is TapePane =>
+          isTape(pane) && tapePaneIds.includes(pane.id),
       ),
-    [step],
+    [step, tapePaneIds],
   );
   // The output cell this step writes, so the tape can follow the step. Start has none.
   const writeMark = step.marks.find((mark) => mark.mark === "write");
@@ -177,11 +182,14 @@ function PlayerBody({
 // The step player: the visual column (header, tape, views, transport) and the panel column
 // (pseudocode, worked step, explanation), with the keyboard map dialog.
 export function Player(props: PlayerProps) {
-  const { trace, lineSize = 16 } = props;
+  const { trace, lineSize = 16, outputPaneId } = props;
   const [keysOpen, setKeysOpen] = useState(false);
   const openKeys = useCallback(() => setKeysOpen(true), []);
   const letterSteps = useMemo(() => letterStepsOf(trace), [trace]);
-  const stepForCell = useMemo(() => stepForCellOf(trace), [trace]);
+  const stepForCell = useMemo(
+    () => stepForCellOf(trace, outputPaneId),
+    [trace, outputPaneId],
+  );
 
   return (
     <>
