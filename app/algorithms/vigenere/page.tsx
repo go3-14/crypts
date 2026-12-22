@@ -192,6 +192,8 @@ export default function VigenerePage() {
   const [runMode, setRunMode] = useState<string | null>(null);
   const [knownText, setKnownText] = useState("THE");
   const [knownStart, setKnownStart] = useState(1);
+  // The key length the known-plaintext attack assumes. Null follows the suggested length from the text.
+  const [knownKeyLength, setKnownKeyLength] = useState<number | null>(null);
   const [bruteLength, setBruteLength] = useState(1);
   const [attackNotice, setAttackNotice] = useState<string | null>(null);
   const [acceptedUnverified, setAcceptedUnverified] = useState(false);
@@ -231,6 +233,8 @@ export default function VigenerePage() {
   );
   const suggested = useMemo(() => suggestedLength(scores), [scores]);
   const top = useMemo(() => topLength(scores), [scores]);
+  // An attacker does not know the key length: the assumed length is the suggested one unless edited.
+  const assumedLength = knownKeyLength ?? suggested ?? 1;
 
   const example =
     EXAMPLES.find((item) => item.id === exampleId) ?? ANALYSIS_EXAMPLE;
@@ -321,7 +325,7 @@ export default function VigenerePage() {
           ciphertext: analysedText,
           known: knownLetters,
           start: knownStart,
-          keyLength: effectiveKey.length,
+          keyLength: assumedLength,
         }),
       );
     } catch (error) {
@@ -360,7 +364,7 @@ export default function VigenerePage() {
         ciphertext: analysedText,
         known: knownLetters,
         start: knownStart,
-        keyLength: effectiveKey.length,
+        keyLength: assumedLength,
       });
     } else {
       attack.start("vigenere/brute-force", {
@@ -447,7 +451,12 @@ export default function VigenerePage() {
       );
     }
     if (knownResult) {
-      return <KnownPlaintextView result={knownResult} />;
+      return (
+        <KnownPlaintextView
+          result={knownResult}
+          usedKey={mode === "encrypt" ? reducedKey : null}
+        />
+      );
     }
     return null;
   }
@@ -504,6 +513,22 @@ export default function VigenerePage() {
               setKnownStart(value);
             }}
           />
+          <NumberFieldControl
+            id={`${idBase}-assumed`}
+            label="Key length to assume"
+            value={assumedLength}
+            min={1}
+            max={KEY_SEARCH_LIMIT}
+            onChange={(value) => {
+              invalidateRun();
+              setKnownKeyLength(value);
+            }}
+          />
+          <p className="attack-controls__note">
+            The attacker does not know the key length. The default is the
+            suggested length from the text, and the attack uses the length you
+            set here.
+          </p>
           <p className="attack-controls__note" aria-live="polite">
             {coverage !== null
               ? coverage.label

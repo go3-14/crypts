@@ -95,6 +95,51 @@ describe("knownPlaintext", () => {
   });
 });
 
+describe("knownPlaintext conflicts (WR-01)", () => {
+  it("does not report a recovery when two known letters imply different key letters", () => {
+    // Ciphertext ABC, known AC at start 1, key length 1. The first pair implies key A and the second
+    // implies key Z, so the two known letters disagree at key position 1.
+    const { result } = run(
+      knownPlaintext({
+        ciphertext: "ABC",
+        known: "AC",
+        start: 1,
+        keyLength: 1,
+      }),
+    );
+    expect(result.complete).toBe(false);
+    expect(result.conflictPositions).toEqual([1]);
+    expect(result.key).toBe("?");
+    expect(result.coveredPositions).toEqual([]);
+    expect(result.label).toContain("disagree at key position 1");
+  });
+
+  it("reports a conflict at only the position that disagrees", () => {
+    // Key LE over ATTACK. The known text agrees at key position 1 and disagrees at key position 2.
+    const ciphertext = encrypt("ATTACK", "LE");
+    const { result } = run(
+      knownPlaintext({ ciphertext, known: "ATTX", start: 1, keyLength: 2 }),
+    );
+    expect(result.conflictPositions).toEqual([2]);
+    expect(result.complete).toBe(false);
+    expect(result.key.charAt(0)).toBe("L");
+    expect(result.key.charAt(1)).toBe("?");
+  });
+
+  it("is complete with no conflicts when every letter agrees", () => {
+    const { result } = run(
+      knownPlaintext({
+        ciphertext: WORKED_CIPHERTEXT,
+        known: "ATTACK",
+        start: 1,
+        keyLength: 5,
+      }),
+    );
+    expect(result.conflictPositions).toEqual([]);
+    expect(result.complete).toBe(true);
+  });
+});
+
 describe("bruteForce", () => {
   it("throws RangeError with the live limit for key length 6", () => {
     expect(() =>
