@@ -831,6 +831,7 @@ export default function VigenerePage() {
           progressUnit={
             attackMode === ATTACK_KEYS.bruteForce ? "keys tried" : "steps"
           }
+          topResult={candidates[0]?.key ?? null}
           onRun={runAttack}
           onCancel={attack.cancel}
           renderResult={renderResult}
