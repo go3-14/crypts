@@ -430,9 +430,9 @@ function ColumnPanel({
         ) : null}
       </div>
 
-      <p className="visually-hidden" role="status" aria-live="polite">
+      <output className="visually-hidden" aria-live="polite">
         {announced}
-      </p>
+      </output>
       <p className="leak-hist__readout" aria-live="off">
         {readout ?? "\u00a0"}
       </p>

@@ -85,6 +85,42 @@ function percent(done: number, total: number): number {
   return Math.min(100, Math.max(0, (done / total) * 100));
 }
 
+// The words for the polite announcement of a status change. Lower case "finished" and "failed" keep the
+// announcement apart from the visible status line, so a test or a reader can tell them apart.
+function announcementFor(
+  status: AttackState["status"],
+  detail: {
+    message: string | null;
+    resultCount: number | null;
+    resultNoun: string;
+    topResult: string | null;
+  },
+): string {
+  if (status === "running") {
+    return "Attack started.";
+  }
+  if (status === "done") {
+    const finished =
+      detail.resultCount === null
+        ? "Attack finished."
+        : `Attack finished. ${detail.resultCount} ${detail.resultNoun} shown.`;
+    return detail.topResult !== null
+      ? `${finished} Top result: ${detail.topResult}.`
+      : finished;
+  }
+  if (status === "cancelled") {
+    return "Attack cancelled.";
+  }
+  if (status === "error") {
+    const reason =
+      detail.message === null || detail.message === GENERIC_STOP_COPY
+        ? "the worker stopped unexpectedly"
+        : detail.message.replace(/\.\s*$/, "");
+    return `Attack failed: ${reason}.`;
+  }
+  return "";
+}
+
 export function AttackRunner({
   title = "Run an attack",
   copy: copyOverrides = {},
@@ -154,37 +190,22 @@ export function AttackRunner({
   }, [running]);
 
   // One polite live region for the start, the finish with its top result, a cancel and a failure. The
-  // progress ticks are not announced.
-  const [announcement, setAnnouncement] = useState("");
-  const previousStatus = useRef(state.status);
+  // progress ticks are not announced. The text is recomputed only when the status changes, during
+  // render, so no state is set from an effect.
   const resultNoun = copy.resultNoun;
-  useEffect(() => {
-    const status = state.status;
-    if (previousStatus.current === status) {
-      return;
-    }
-    previousStatus.current = status;
-    if (status === "running") {
-      setAnnouncement("Attack started.");
-    } else if (status === "done") {
-      // Lower case "finished" and "failed" keep the announcement apart from the visible status line.
-      const finished =
-        resultCount === null
-          ? "Attack finished."
-          : `Attack finished. ${resultCount} ${resultNoun} shown.`;
-      setAnnouncement(
-        topResult !== null ? `${finished} Top result: ${topResult}.` : finished,
-      );
-    } else if (status === "cancelled") {
-      setAnnouncement("Attack cancelled.");
-    } else if (status === "error") {
-      const reason =
-        state.message === null || state.message === GENERIC_STOP_COPY
-          ? "the worker stopped unexpectedly"
-          : state.message.replace(/\.\s*$/, "");
-      setAnnouncement(`Attack failed: ${reason}.`);
-    }
-  }, [state.status, state.message, resultCount, topResult, resultNoun]);
+  const [announcedStatus, setAnnouncedStatus] = useState(state.status);
+  const [announcement, setAnnouncement] = useState("");
+  if (announcedStatus !== state.status) {
+    setAnnouncedStatus(state.status);
+    setAnnouncement(
+      announcementFor(state.status, {
+        message: state.message,
+        resultCount,
+        resultNoun,
+        topResult,
+      }),
+    );
+  }
 
   return (
     <section
@@ -192,14 +213,13 @@ export function AttackRunner({
       className="attack-runner"
       onKeyDown={handleKeyDown}
     >
-      <p
+      <output
         className="visually-hidden"
-        role="status"
         aria-live="polite"
         data-announce="attack"
       >
         {announcement}
-      </p>
+      </output>
       <h2 className="attack-runner__title">{title}</h2>
 
       <ToggleGroup

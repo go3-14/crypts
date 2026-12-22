@@ -512,7 +512,7 @@ test("WR-11: the attack status is one polite live region that announces the fini
   await page.getByRole("button", { name: "Run attack" }).click();
   await expect.element(page.getByText(/Finished\./)).toBeVisible();
   const live = document.querySelector(
-    '[role="status"][aria-live="polite"][data-announce="attack"]',
+    'output[aria-live="polite"][data-announce="attack"]',
   );
   expect(live?.textContent ?? "").toContain(
     "Attack finished. 4 candidates shown. Top result: CIPHER.",
