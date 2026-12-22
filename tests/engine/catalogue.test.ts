@@ -80,7 +80,9 @@ describe("catalogue data", () => {
   });
 
   it("flags exactly the quantum-vulnerable entries", () => {
-    const flagged = ENTRIES.filter((entry) => entry.quantum).map((entry) => entry.slug);
+    const flagged = ENTRIES.filter((entry) => entry.quantum).map(
+      (entry) => entry.slug,
+    );
     expect(flagged.sort()).toEqual([...QUANTUM].sort());
   });
 

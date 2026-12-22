@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import type { Config } from "@react-router/dev/config";
 
 const catalogue = JSON.parse(
-  readFileSync(new URL("./app/catalogue/catalogue.json", import.meta.url), "utf8"),
+  readFileSync(
+    new URL("./app/catalogue/catalogue.json", import.meta.url),
+    "utf8",
+  ),
 ) as { slug: string }[];
 
 export default {
