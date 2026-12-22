@@ -282,3 +282,21 @@ test("CR-02: Use this key applies the key, clears the result and says so", async
     "Key applied. Run the attack again to compare.",
   );
 });
+
+test("VG-01: the too-short example explains why it fails and CIPHER is not ranked first", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await page.getByRole("button", { name: "Load a too-short example" }).click();
+  await settle();
+  await page.getByRole("button", { name: "Run attack" }).click();
+  await expect.element(page.getByText(/Finished\./)).toBeVisible();
+
+  await expect.element(page.getByText("Often fails.")).toBeVisible();
+  expect(document.body.textContent).toContain(
+    "This text has 31 letters, too few for the letter patterns to show. Even 12-letter keys fail more than half the time at this length, and longer keys are harder. Try a longer text.",
+  );
+  const topKey = document.querySelector(
+    'table[aria-label="Ranked candidate keys"] tbody tr .ranked-table__key',
+  );
+  expect(topKey?.textContent ?? "").not.toContain("CIPHER");
+});
