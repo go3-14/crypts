@@ -76,14 +76,20 @@ export function KnownPlaintextView({ result, usedKey = null }: Props) {
       </div>
       <p>{result.label}.</p>
       {conflicting && (
-        <p className="known-plaintext__covered" role="alert">
+        <p
+          className="attack-runner__danger known-plaintext__problem"
+          role="alert"
+        >
           The known letters disagree at key position{" "}
           {result.conflictPositions.join(", ")}. The known text or its start
           position is probably wrong, so no key is reported.
         </p>
       )}
       {wrongAssumption && (
-        <p className="known-plaintext__covered" role="alert">
+        <p
+          className="attack-runner__danger known-plaintext__problem"
+          role="alert"
+        >
           The known letters do not match the key you used at the assumed key
           length of {result.keyLength}. That length is probably not the real
           one, so no key is reported as recovered.
