@@ -19,32 +19,32 @@ Topic pages (block cipher structure, hash constructions, primality testing, RSA 
 
 ### Algorithm Page Template (PAGE)
 
-- [ ] **PAGE-01**: User can move between Overview, How it works, What it leaks and How it breaks using sticky section navigation
-- [ ] **PAGE-02**: User can see each algorithm's formula, key and block size, and security status (secure, legacy, broken, plus a quantum-vulnerable marker) with an "as of" date
-- [ ] **PAGE-03**: User can edit input and key and see every visual update live, starting from a prefilled working example that can be reset
-- [ ] **PAGE-04**: User sees an explanation of why a key or input is invalid (such as an affine multiplier not coprime with 26)
+- [x] **PAGE-01**: User can move between Overview, How it works, What it leaks and How it breaks using sticky section navigation
+- [x] **PAGE-02**: User can see each algorithm's formula, key and block size, and security status (secure, legacy, broken, plus a quantum-vulnerable marker) with an "as of" date
+- [x] **PAGE-03**: User can edit input and key and see every visual update live, starting from a prefilled working example that can be reset
+- [x] **PAGE-04**: User sees an explanation of why a key or input is invalid (such as an affine multiplier not coprime with 26)
 - [ ] **PAGE-05**: User can enter and view data as text, hex, binary or Base64 where the algorithm works on bytes
-- [ ] **PAGE-06**: User can expand derivations and short notes on less familiar concepts (such as finite fields and modular inverses)
-- [ ] **PAGE-07**: User can recognise plaintext, key, ciphertext, intermediate state and recovered data by the same colour and a non-colour cue on every page
-- [ ] **PAGE-08**: User sees a notice that implementations are for teaching and not for real use
+- [x] **PAGE-06**: User can expand derivations and short notes on less familiar concepts (such as finite fields and modular inverses)
+- [x] **PAGE-07**: User can recognise plaintext, key, ciphertext, intermediate state and recovered data by the same colour and a non-colour cue on every page
+- [x] **PAGE-08**: User sees a notice that implementations are for teaching and not for real use
 
 ### Step Player (PLAY)
 
-- [ ] **PLAY-01**: User can play, pause, step forward, step back, scrub and change speed, by mouse or keyboard
-- [ ] **PLAY-02**: User can see the current pseudocode line highlighted in sync with the state
-- [ ] **PLAY-03**: User can read a formula with the current values and a plain explanation for each step
+- [x] **PLAY-01**: User can play, pause, step forward, step back, scrub and change speed, by mouse or keyboard
+- [x] **PLAY-02**: User can see the current pseudocode line highlighted in sync with the state
+- [x] **PLAY-03**: User can read a formula with the current values and a plain explanation for each step
 - [ ] **PLAY-04**: User can hover or focus an output unit and see which inputs affected it
 - [ ] **PLAY-05**: User can jump by round or block, and long traces (such as SHA-256 and RC4) stay responsive
 - [ ] **PLAY-06**: User can flip one input bit and compare how the change spreads by round (avalanche view)
 
 ### Attack Map and Demos (ATTK)
 
-- [ ] **ATTK-01**: User can read an attack map with the same columns on every page: what the attacker needs, what it exploits, result, complexity
-- [ ] **ATTK-02**: User can see each attack's cause (algorithm, parameters, misuse, implementation) separately from its demo feasibility (practical, toy parameters only, no practical attack known)
+- [x] **ATTK-01**: User can read an attack map with the same columns on every page: what the attacker needs, what it exploits, result, complexity
+- [x] **ATTK-02**: User can see each attack's cause (algorithm, parameters, misuse, implementation) separately from its demo feasibility (practical, toy parameters only, no practical attack known)
 - [ ] **ATTK-03**: User can see what a reduced or toy demo stands in for, with demo parameters beside real ones
-- [ ] **ATTK-04**: User can run a live attack, watch progress and cancel it without the page freezing
-- [ ] **ATTK-05**: User can see ranked candidates with scores, not only a single answer, in statistical and search attacks
-- [ ] **ATTK-06**: User is told how reliable a statistical attack is for the current text length, and can load an example that is too short to succeed
+- [x] **ATTK-04**: User can run a live attack, watch progress and cancel it without the page freezing
+- [x] **ATTK-05**: User can see ranked candidates with scores, not only a single answer, in statistical and search attacks
+- [x] **ATTK-06**: User is told how reliable a statistical attack is for the current text length, and can load an example that is too short to succeed
 
 ### Text Analysis Lab (ANLZ)
 
@@ -64,7 +64,7 @@ Topic pages (block cipher structure, hash constructions, primality testing, RSA 
 
 ### Polyalphabetic Ciphers (POLY)
 
-- [ ] **POLY-01**: User can explore Vigenère [Kasiski, index of coincidence by key length, per-column histograms, known plaintext]
+- [x] **POLY-01**: User can explore Vigenère [Kasiski, index of coincidence by key length, per-column histograms, known plaintext]
 - [ ] **POLY-02**: User can explore Autokey [why Kasiski fails, and the attacks that work instead]
 - [ ] **POLY-03**: User can explore Enigma [rotor wiring and double stepping, no letter maps to itself, crib dragging, staged ciphertext-only search with its limits stated]
 
@@ -129,13 +129,13 @@ Topic pages (block cipher structure, hash constructions, primality testing, RSA 
 
 ### Site-Wide (SITE)
 
-- [ ] **SITE-01**: User can browse every algorithm by family on the home page, marked secure, legacy or broken, with unfinished pages marked as planned
+- [x] **SITE-01**: User can browse every algorithm by family on the home page, marked secure, legacy or broken, with unfinished pages marked as planned
 - [ ] **SITE-02**: User can search for an algorithm, attack or term
 - [ ] **SITE-03**: User can start from an attack in the attack index and see which algorithms it affects
 - [ ] **SITE-04**: User can share a link that restores the exact input, settings and step, without that data being sent to the server
-- [ ] **SITE-05**: User can switch between light and dark themes, following the system setting by default
+- [x] **SITE-05**: User can switch between light and dark themes, following the system setting by default
 - [ ] **SITE-06**: User can look up terms in a glossary linked from the pages
-- [ ] **SITE-07**: User can open the site at a public address, with every page loading directly from its own URL
+- [x] **SITE-07**: User can open the site at a public address, with every page loading directly from its own URL
 
 ### Learning Features (LERN)
 
@@ -187,26 +187,26 @@ Each v1 requirement maps to exactly one phase in ROADMAP.md.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| PAGE-01 | Phase 1 | Pending |
-| PAGE-02 | Phase 1 | Pending |
-| PAGE-03 | Phase 1 | Pending |
-| PAGE-04 | Phase 1 | Pending |
+| PAGE-01 | Phase 1 | Complete |
+| PAGE-02 | Phase 1 | Complete |
+| PAGE-03 | Phase 1 | Complete |
+| PAGE-04 | Phase 1 | Complete |
 | PAGE-05 | Phase 2 | Pending |
-| PAGE-06 | Phase 1 | Pending |
-| PAGE-07 | Phase 1 | Pending |
-| PAGE-08 | Phase 1 | Pending |
-| PLAY-01 | Phase 1 | Pending |
-| PLAY-02 | Phase 1 | Pending |
-| PLAY-03 | Phase 1 | Pending |
+| PAGE-06 | Phase 1 | Complete |
+| PAGE-07 | Phase 1 | Complete |
+| PAGE-08 | Phase 1 | Complete |
+| PLAY-01 | Phase 1 | Complete |
+| PLAY-02 | Phase 1 | Complete |
+| PLAY-03 | Phase 1 | Complete |
 | PLAY-04 | Phase 2 | Pending |
 | PLAY-05 | Phase 2 | Pending |
 | PLAY-06 | Phase 2 | Pending |
-| ATTK-01 | Phase 1 | Pending |
-| ATTK-02 | Phase 1 | Pending |
+| ATTK-01 | Phase 1 | Complete |
+| ATTK-02 | Phase 1 | Complete |
 | ATTK-03 | Phase 2 | Pending |
-| ATTK-04 | Phase 1 | Pending |
-| ATTK-05 | Phase 1 | Pending |
-| ATTK-06 | Phase 1 | Pending |
+| ATTK-04 | Phase 1 | Complete |
+| ATTK-05 | Phase 1 | Complete |
+| ATTK-06 | Phase 1 | Complete |
 | ANLZ-01 | Phase 3 | Pending |
 | ANLZ-02 | Phase 3 | Pending |
 | ANLZ-03 | Phase 3 | Pending |
@@ -217,7 +217,7 @@ Each v1 requirement maps to exactly one phase in ROADMAP.md.
 | MONO-02 | Phase 3 | Pending |
 | MONO-03 | Phase 3 | Pending |
 | MONO-04 | Phase 3 | Pending |
-| POLY-01 | Phase 1 | Pending |
+| POLY-01 | Phase 1 | Complete |
 | POLY-02 | Phase 4 | Pending |
 | POLY-03 | Phase 4 | Pending |
 | TRAN-01 | Phase 4 | Pending |
@@ -255,13 +255,13 @@ Each v1 requirement maps to exactly one phase in ROADMAP.md.
 | SIGN-03 | Phase 10 | Pending |
 | PQC-01 | Phase 10 | Pending |
 | PQC-02 | Phase 10 | Pending |
-| SITE-01 | Phase 1 | Pending |
+| SITE-01 | Phase 1 | Complete |
 | SITE-02 | Phase 11 | Pending |
 | SITE-03 | Phase 3 | Pending |
 | SITE-04 | Phase 2 | Pending |
-| SITE-05 | Phase 1 | Pending |
+| SITE-05 | Phase 1 | Complete |
 | SITE-06 | Phase 11 | Pending |
-| SITE-07 | Phase 1 | Pending |
+| SITE-07 | Phase 1 | Complete |
 | LERN-01 | Phase 11 | Pending |
 | LERN-02 | Phase 6 | Pending |
 | LERN-03 | Phase 11 | Pending |

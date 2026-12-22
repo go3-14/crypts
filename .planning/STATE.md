@@ -1,19 +1,20 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.5
-current_phase: 1
-current_phase_name: Live Site and First Cipher
-status: executing
-stopped_at: context exhaustion at 75% (2026-12-23)
-last_updated: "2026-12-22T22:10:12.440Z"
+current_phase: 2
+current_phase_name: AES and Trace Format Freeze
+status: planning
+stopped_at: Phase 1 complete, ready to plan Phase 2
+last_updated: "2026-12-22T23:05:23.271Z"
 last_activity: 2026-12-23
-last_activity_desc: Phase 1 execution started
-state_head: 1cbfc514561f8c9564d1e42dc391caa0adf62636
+last_activity_desc: Phase 1 complete, transitioned to Phase 2
+state_head: 7f24b5f598a60822c5cdbcae95704b73cb9c8c7e
 progress:
   total_phases: 11
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 12
   completed_plans: 12
+  percent: 9
 ---
 
 # Project State
@@ -27,17 +28,17 @@ See: .planning/PROJECT.md (updated 2026-12-22)
 
 ## Current Position
 
-Phase: 1 (Live Site and First Cipher) — EXECUTING
-Plan: 1 of 12
-Status: Executing Phase 1
-Last activity: 2026-12-23 — Phase 1 execution started
+Phase: 2 — AES and Trace Format Freeze
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-23 — Phase 1 complete, transitioned to Phase 2
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [█░░░░░░░░░] 9%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 0
+- Total plans completed: 12
 - Average duration: -
 - Total execution time: 0 hours
 
@@ -45,7 +46,7 @@ Progress: [░░░░░░░░░░] 0%
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 1 | 12 | - | - |
 
 **Recent Trend:**
 - Last 5 plans: none
@@ -67,7 +68,13 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-None yet.
+Carried from Phase 1 into Phase 2:
+- Load the attack worker in advance. The first attack on the live site took about 5 seconds on a slow connection, against 0.13 locally.
+- tests/ui/section-nav.test.tsx sometimes times out when all tests run at once. Make it wait for the settled state.
+- The reliability note says "nearest measured length" for key lengths 9 and 11. The code uses the next higher one. Fix the wording.
+- InputPanel, RankedTable and ReliabilityHint now live in app/algorithms/vigenere/ui. Turn them back into shared components, with wording passed in, when AES or Caesar needs them.
+- Check Firefox and Safari, and do a screen reader pass.
+- Before Phase 3, ask a few people with CS basics to try both pages.
 
 ### Blockers/Concerns
 
@@ -87,5 +94,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-22T22:10:12.394Z
-Stopped at: context exhaustion at 75% (2026-12-23)
+Stopped at: Phase 1 complete, ready to plan Phase 2
 Resume file: .planning/phases/01-live-site-and-first-cipher/01-UI-SPEC.md
