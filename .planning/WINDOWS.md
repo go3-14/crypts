@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 1
+open_count: 0
 waived_count: 0
-fixed_count: 0
+fixed_count: 1
 total_count: 1
-last_updated: 2026-12-22T20:37:05.289Z
+last_updated: 2026-12-22T22:11:58.764Z
 ---
 
 # Broken Windows Ledger
@@ -15,7 +15,7 @@ last_updated: 2026-12-22T20:37:05.289Z
 
 | id | phase | kind | file | line | description | status | reason | recorded_at | resolved_at |
 |----|-------|------|------|------|-------------|--------|--------|-------------|-------------|
-| 1 | 01 | stub | app/routes/cipher.tsx | 18 | Non-vigenere slug renders placeholder text 'This page is not built yet.' until plan 01-03 adds catalogue-driven rendering | open |  | 2026-12-22T20:37:05.289Z |  |
+| 1 | 01 | stub | app/routes/cipher.tsx | 18 | Non-vigenere slug renders placeholder text 'This page is not built yet.' until plan 01-03 adds catalogue-driven rendering | fixed |  | 2026-12-22T20:37:05.289Z | 2026-12-22T22:11:58.764Z |
 
 ````json
 [
@@ -26,10 +26,10 @@ last_updated: 2026-12-22T20:37:05.289Z
     "file": "app/routes/cipher.tsx",
     "line": 18,
     "description": "Non-vigenere slug renders placeholder text 'This page is not built yet.' until plan 01-03 adds catalogue-driven rendering",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-22T20:37:05.289Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-22T22:11:58.764Z",
     "milestone": "v1.5"
   }
 ]
