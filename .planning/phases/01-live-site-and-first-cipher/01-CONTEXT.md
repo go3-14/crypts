@@ -29,6 +29,17 @@ A public static site with a home page listing all 42 planned pages and one compl
 - Interface accent: near-black in the light theme, near-white in the dark theme. No hue is used for buttons, links or active tabs, so all hue belongs to the data roles
 - Data roles stay as set in PROJECT.md: plaintext blue, key amber, ciphertext magenta, intermediate grey, recovered green, each with a non-colour cue and shades that pass contrast in both themes
 
+### Resolved after research
+- Install the versions resolved in 01-RESEARCH.md (TypeScript 7.0.2, React Router 8.5.4, fast-check 4.11.0 and so on), which supersede the version numbers in research/STACK.md. No TypeScript 6 fallback
+- Keep `min-release-age=7` in a committed `.npmrc` and commit the lockfile, as a guard against freshly compromised packages
+- Node 26 (LTS) in every workflow job, pinned through `.nvmrc`
+- Packages: the user approved the main dependencies. All flagged packages were flagged only because their latest release is recent. The seven the audit did not check, or not at the pinned version (react, react-dom, vite, typescript, playwright, @playwright/test, fast-check 4.11.0), were checked on the npm registry and point at their official repositories. No per-package human checkpoint is needed. Any package outside the list in 01-RESEARCH.md does need one
+- Install only what Phase 1 uses. Leave out @noble/*, fflate and valibot until a phase needs them
+- Rank Vigenere candidates by average letter-pair log-probability. Use chi-squared only per column. Suggested key length tolerance is 0.01
+- The default 300-letter example uses the 6-letter key CIPHER
+- The build script always chains the post-build step (CSP hashes, flattening, 404.html, .nojekyll)
+- Both /ciphers/vigenere and /ciphers/vigenere/ must load on the deployed site
+
 ### Decided autonomously
 - [Code layout] Q: 'How is the source organised?' → Selected: 'Crypto engine, trace types, analysis, attacks and UI in separate folders with lint-enforced import rules' (moving files is cheap this early)
 - [Input] Q: 'How does Vigenère treat characters outside A-Z?' → Selected: 'Encrypt A-Z only; spaces and punctuation pass through unchanged and do not advance the key' (one function to change)
