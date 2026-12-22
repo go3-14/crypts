@@ -35,3 +35,19 @@ test("layout at 320px: no sideways page scroll, and the formula panel scrolls in
   expect(panel.overflowX).toBe("auto");
   expect(panel.scroll).toBeGreaterThanOrEqual(panel.client);
 });
+
+test("styles: the Vigenère page's stylesheet is linked in the HTML, so the page never shows unstyled", async ({
+  page,
+}) => {
+  // Hold back every script: only what the HTML itself links may style the page.
+  await page.route("**/*.js", (route) => route.abort());
+  await page.goto("ciphers/vigenere", { waitUntil: "load" });
+  const styled = await page.evaluate(() =>
+    [...document.styleSheets].some((sheet) =>
+      [...sheet.cssRules].some((rule) =>
+        rule.cssText.includes(".attack-map__table"),
+      ),
+    ),
+  );
+  expect(styled).toBe(true);
+});
