@@ -53,7 +53,33 @@ The first two phases build one complete page each, Vigenère and then AES. They 
   3. User can play, pause, step both ways, scrub and change speed for encryption and decryption, by mouse or keyboard. The pseudocode line, worked formula and explanation stay in sync, and each data role has a colour and a non-colour cue.
   4. User can see Kasiski distances, index of coincidence by key length and per-column histograms for the current ciphertext, with a statement of what they can and cannot show and a short expandable note on index of coincidence.
   5. User can read the attack map, run a live key recovery and a known-plaintext attack, watch progress, cancel, and compare ranked keys with a reliability estimate. A too-short example fails and explains why.
-**Plans**: TBD
+**Plans**: 12 plans, in six waves
+
+Plans:
+**Wave 1**
+- [ ] 01-01-PLAN.md: Walking skeleton and toolchain (tracer; install, engine key rules, test and lint setup). Wave 1
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 01-02-PLAN.md: Trace contract and Vigenère trace, one step per character with the lines each step ran. Wave 2
+- [ ] 01-03-PLAN.md: Catalogue of 42 entries, colour tokens and contrast, theme, home, planned and not-found pages. Wave 2
+- [ ] 01-04-PLAN.md: Analysis library (index of coincidence, Kasiski, columns, candidate lengths) and example texts. Wave 2
+- [ ] 01-05-PLAN.md: Attack harness, protocol, module worker and attack hook. Wave 2
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 01-06-PLAN.md: Vigenère attacks (ciphertext only, known plaintext, brute force up to five letters) and reliability bands. Wave 3
+- [ ] 01-07-PLAN.md: Step player: reducer, store, transport, tape, pseudocode with ran marks, worked step. Wave 3
+- [ ] 01-08-PLAN.md: Leak components: Kasiski table, index of coincidence chart, column histograms. Wave 3
+- [ ] 01-10-PLAN.md: Page frame: header with teaching notice, sticky section navigation, input panel and input rules. Wave 3
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 01-09-PLAN.md: Attack components: attack map, reliability hint, ranked table, known plaintext view, runner. Wave 4
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 01-11-PLAN.md: Vigenère page assembly: player layout, tabula recta and shift views, manifest, registry, cipher route. Wave 5
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 01-12-PLAN.md: Post-build CSP and flattening, smoke test, Pages workflow, and the end-to-end suite. Wave 6
+
 **UI hint**: yes
 **Notes**: Verify the toolchain in the first scaffold (TypeScript 7 with Oxlint and React Router, colour token script, content security policy on the built site). The trace format stays provisional here.
 
@@ -213,7 +239,7 @@ Numeric order, with the parallel options listed in the Overview.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Live Site and First Cipher | 0/TBD | Not started | - |
+| 1. Live Site and First Cipher | 0/12 | Planned | - |
 | 2. AES and Trace Format Freeze | 0/TBD | Not started | - |
 | 3. Monoalphabetic Ciphers and Analysis Lab | 0/TBD | Not started | - |
 | 4. Remaining Classical Ciphers | 0/TBD | Not started | - |
