@@ -1,8 +1,8 @@
 // Ranked candidate keys with their scores, the gap between the first two, and the check against the
 // key the learner used. Only a candidate that matches the key used in encrypt mode takes the
 // recovered role; every other candidate stays in the intermediate role.
-import { RoleMarker } from "./Markers";
-import "./attacks.css";
+import { RoleMarker } from "../../../ui/attacks/Markers";
+import "../../../ui/attacks/attacks.css";
 
 export type RankedCandidate = {
   rank: number;

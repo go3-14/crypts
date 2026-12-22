@@ -21,6 +21,9 @@ export type KnownPlaintextResult = {
   key: string;
   // 1-based key positions that the known letters reveal, sorted and unique.
   coveredPositions: number[];
+  // 1-based key positions where two known letters imply different key letters. Those positions are
+  // "?" in the key, and the result is never complete while any exist.
+  conflictPositions: number[];
   complete: boolean;
   preview: string;
   label: string;
@@ -60,12 +63,21 @@ function* solve(
   yield { done: 0, total: 1, label: "Matching known text", snapshot: null };
 
   const key: Array<number | null> = new Array<number | null>(m).fill(null);
+  const conflicts = new Set<number>();
   for (let i = 0; i < known.length; i++) {
     const p = start - 1 + i;
     const index = p % m;
-    if (key[index] === null) {
-      key[index] = value(letters, p) - value(known, i);
-      key[index] = ((key[index] ?? 0) + 26) % 26;
+    if (conflicts.has(index)) {
+      continue;
+    }
+    const implied = (((value(letters, p) - value(known, i)) % 26) + 26) % 26;
+    const current = key[index];
+    if (current === null) {
+      key[index] = implied;
+    } else if (current !== implied) {
+      // The known letters disagree, so this key position is not recovered at all.
+      conflicts.add(index);
+      key[index] = null;
     }
   }
 
@@ -75,6 +87,9 @@ function* solve(
       covered.push(index + 1);
     }
   }
+  const conflictPositions = [...conflicts]
+    .map((index) => index + 1)
+    .sort((a, b) => a - b);
 
   const keyText = key.map((v) => (v === null ? "?" : letter(v))).join("");
 
@@ -85,13 +100,20 @@ function* solve(
     preview += k === null ? "?" : letter(value(letters, p) - k + 26);
   }
 
+  const coverage = `Covers key positions ${covered.length > 0 ? covered.join(", ") : "none"} of ${m}`;
+  const label =
+    conflictPositions.length > 0
+      ? `${coverage}. Known letters disagree at key position ${conflictPositions.join(", ")}`
+      : coverage;
+
   return {
     keyLength: m,
     key: keyText,
     coveredPositions: covered,
-    complete: covered.length === m,
+    conflictPositions,
+    complete: covered.length === m && conflictPositions.length === 0,
     preview,
-    label: `Covers key positions ${covered.join(", ")} of ${m}`,
+    label,
   };
 }
 

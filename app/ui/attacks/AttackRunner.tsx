@@ -1,7 +1,13 @@
 // The attack runner shell. It shows the mode toggle, the run and cancel controls, the progress and
 // every state of an attack. It receives the attack state and calls the start and cancel callbacks;
 // it does not create workers or timers itself, so the page owns the attack lifecycle.
-import type { KeyboardEvent, ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import type { AttackState } from "../../workers/useAttack";
@@ -14,7 +20,21 @@ export type AttackMode = {
   controls: ReactNode;
 };
 
-const DEFAULT_PROGRESS_LABEL = "Scoring key lengths: 0 of 20";
+// The words the runner shows. An algorithm passes its own; these are neutral defaults.
+export type AttackRunnerCopy = {
+  // Shown while the run has not reported progress yet.
+  progressLabel: string;
+  // What a finished run counts, as in "4 candidates shown".
+  resultNoun: string;
+  // The text under the empty-state heading, before any run.
+  emptyBody: string;
+};
+
+const DEFAULT_COPY: AttackRunnerCopy = {
+  progressLabel: "Working",
+  resultNoun: "results",
+  emptyBody: "Run the attack to see its results here.",
+};
 const UNSUPPORTED_COPY =
   "This browser cannot run the attack in the background. The visuals still work.";
 const GENERIC_STOP_COPY = "The attack stopped.";
@@ -36,11 +56,16 @@ export type AttackRunnerProps = {
   state: AttackState;
   progressLabel?: string | null;
   notice?: string | null;
+  // What the progress counts, for the cancelled line: "keys tried", "steps" and so on.
+  progressUnit?: string;
+  // The key of the top result, read out when the run finishes. Null when there is none.
+  topResult?: string | null;
   onRun: (mode: string) => void;
   onCancel: () => void;
   renderResult?: (state: AttackState) => ReactNode;
   // Number of candidates shown when the run finished, or null when the page shows none.
   resultCount?: number | null;
+  copy?: Partial<AttackRunnerCopy>;
   reliability?: ReactNode | null;
   footer?: ReactNode | null;
 };
@@ -60,8 +85,45 @@ function percent(done: number, total: number): number {
   return Math.min(100, Math.max(0, (done / total) * 100));
 }
 
+// The words for the polite announcement of a status change. Lower case "finished" and "failed" keep the
+// announcement apart from the visible status line, so a test or a reader can tell them apart.
+function announcementFor(
+  status: AttackState["status"],
+  detail: {
+    message: string | null;
+    resultCount: number | null;
+    resultNoun: string;
+    topResult: string | null;
+  },
+): string {
+  if (status === "running") {
+    return "Attack started.";
+  }
+  if (status === "done") {
+    const finished =
+      detail.resultCount === null
+        ? "Attack finished."
+        : `Attack finished. ${detail.resultCount} ${detail.resultNoun} shown.`;
+    return detail.topResult !== null
+      ? `${finished} Top result: ${detail.topResult}.`
+      : finished;
+  }
+  if (status === "cancelled") {
+    return "Attack cancelled.";
+  }
+  if (status === "error") {
+    const reason =
+      detail.message === null || detail.message === GENERIC_STOP_COPY
+        ? "the worker stopped unexpectedly"
+        : detail.message.replace(/\.\s*$/, "");
+    return `Attack failed: ${reason}.`;
+  }
+  return "";
+}
+
 export function AttackRunner({
-  title = "Run an attack on this ciphertext",
+  title = "Run an attack",
+  copy: copyOverrides = {},
   modes,
   selectedMode,
   onModeChange,
@@ -70,6 +132,8 @@ export function AttackRunner({
   state,
   progressLabel = null,
   notice = null,
+  progressUnit = "steps",
+  topResult = null,
   onRun,
   onCancel,
   renderResult,
@@ -77,6 +141,7 @@ export function AttackRunner({
   reliability = null,
   footer = null,
 }: AttackRunnerProps) {
+  const copy: AttackRunnerCopy = { ...DEFAULT_COPY, ...copyOverrides };
   const running = state.status === "running";
   const progress = state.progress;
   const done = progress?.done ?? 0;
@@ -97,8 +162,64 @@ export function AttackRunner({
 
   const activeMode = modes.find((mode) => mode.id === selectedMode);
 
+  // Focus stays in the run area. Run is disabled while a run goes, so focus moves to Cancel when this
+  // learner started the run, and back to Run when it ends (unless the learner has moved elsewhere).
+  const sectionRef = useRef<HTMLElement>(null);
+  const runRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const launchedHere = useRef(false);
+  useEffect(() => {
+    if (running) {
+      if (launchedHere.current) {
+        cancelRef.current?.focus();
+      }
+      return;
+    }
+    if (!launchedHere.current) {
+      return;
+    }
+    launchedHere.current = false;
+    const active = document.activeElement;
+    if (
+      active === null ||
+      active === document.body ||
+      (sectionRef.current?.contains(active) ?? false)
+    ) {
+      runRef.current?.focus();
+    }
+  }, [running]);
+
+  // One polite live region for the start, the finish with its top result, a cancel and a failure. The
+  // progress ticks are not announced. The text is recomputed only when the status changes, during
+  // render, so no state is set from an effect.
+  const resultNoun = copy.resultNoun;
+  const [announcedStatus, setAnnouncedStatus] = useState(state.status);
+  const [announcement, setAnnouncement] = useState("");
+  if (announcedStatus !== state.status) {
+    setAnnouncedStatus(state.status);
+    setAnnouncement(
+      announcementFor(state.status, {
+        message: state.message,
+        resultCount,
+        resultNoun,
+        topResult,
+      }),
+    );
+  }
+
   return (
-    <section className="attack-runner" onKeyDown={handleKeyDown}>
+    <section
+      ref={sectionRef}
+      className="attack-runner"
+      onKeyDown={handleKeyDown}
+    >
+      <output
+        className="visually-hidden"
+        aria-live="polite"
+        data-announce="attack"
+      >
+        {announcement}
+      </output>
       <h2 className="attack-runner__title">{title}</h2>
 
       <ToggleGroup
@@ -120,16 +241,21 @@ export function AttackRunner({
 
       <div className="attack-runner__row">
         <button
+          ref={runRef}
           type="button"
           className="attack-btn"
           disabled={!runnable || running}
           aria-busy={running ? true : undefined}
-          onClick={() => onRun(selectedMode)}
+          onClick={() => {
+            launchedHere.current = true;
+            onRun(selectedMode);
+          }}
         >
           {running ? "Running" : "Run attack"}
         </button>
         {running && (
           <button
+            ref={cancelRef}
             type="button"
             className="attack-btn attack-btn--secondary"
             onClick={onCancel}
@@ -145,7 +271,7 @@ export function AttackRunner({
       {running && (
         <div className="attack-runner__progress">
           <p className="attack-runner__label">
-            {progressLabel ?? progress?.label ?? DEFAULT_PROGRESS_LABEL}
+            {progressLabel ?? progress?.label ?? copy.progressLabel}
           </p>
           <div
             className="attack-runner__track"
@@ -173,10 +299,7 @@ export function AttackRunner({
         {state.status === "idle" && (
           <div className="attack-runner__empty">
             <h3>No attack run yet</h3>
-            <p>
-              Run the attack to rank candidate keys for this text. Results
-              appear here.
-            </p>
+            <p>{copy.emptyBody}</p>
           </div>
         )}
 
@@ -185,7 +308,7 @@ export function AttackRunner({
             <p className="attack-runner__status">
               {resultCount === null
                 ? "Finished."
-                : `Finished. ${resultCount} candidates shown.`}
+                : `Finished. ${resultCount} ${copy.resultNoun} shown.`}
             </p>
             {renderResult?.(state)}
             {reliability}
@@ -195,7 +318,7 @@ export function AttackRunner({
         {state.status === "cancelled" && (
           <>
             <p className="attack-runner__status">
-              {`Partial. Cancelled after ${groupThousands(done)} of ${groupThousands(total)} candidates.`}
+              {`Partial. Cancelled after ${groupThousands(done)} of ${groupThousands(total)} ${progressUnit}.`}
             </p>
             {renderResult?.(state)}
             {reliability}

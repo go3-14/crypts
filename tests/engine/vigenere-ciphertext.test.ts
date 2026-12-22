@@ -59,7 +59,25 @@ describe("ciphertextOnly on the analysis example", () => {
   it("starts its progress with Scoring key lengths: 1 of 20", () => {
     const { progress } = attack(ANALYSIS_CIPHERTEXT);
     expect(progress[0]?.label).toBe("Scoring key lengths: 1 of 20");
-    expect(progress[0]?.total).toBe(20);
+    // One total for the whole run: 20 length scores, then one step per kept key column.
+    const kept = keepTopLengths(
+      meanIocByLength(lettersOf(ANALYSIS_CIPHERTEXT), 20),
+    );
+    const columns = kept.reduce((sum, length) => sum + length, 0);
+    expect(progress[0]?.total).toBe(20 + columns);
+  });
+
+  it("WR-03: the progress total is the same for every report and done never goes backwards", () => {
+    const { progress } = attack(ANALYSIS_CIPHERTEXT);
+    const totals = new Set(progress.map((p) => p.total));
+    expect(totals.size).toBe(1);
+    for (let i = 1; i < progress.length; i++) {
+      expect(progress[i]?.done ?? 0).toBeGreaterThanOrEqual(
+        progress[i - 1]?.done ?? 0,
+      );
+    }
+    const last = progress[progress.length - 1];
+    expect(last?.done).toBe(last?.total);
   });
 
   it("reports every length from 1 to 20 with a flag and a top length", () => {

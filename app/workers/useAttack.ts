@@ -34,6 +34,7 @@ export function useAttack(): {
   state: AttackState;
   start: (attack: string, params: unknown) => void;
   cancel: () => void;
+  reset: () => void;
 } {
   const [state, setState] = useState<AttackState>(INITIAL_STATE);
   const workerRef = useRef<Worker | null>(null);
@@ -148,10 +149,17 @@ export function useAttack(): {
     setState((prev) => ({ ...prev, status: "cancelled", message: null }));
   }, [terminate]);
 
+  // Returns to idle: stops any run and drops its state, so a result for an old input is never shown.
+  const reset = useCallback(() => {
+    terminate();
+    jobIdRef.current += 1;
+    setState(INITIAL_STATE);
+  }, [terminate]);
+
   // Unmounting terminates the running worker, so a closed page cannot keep an attack alive.
   useEffect(() => {
     return () => terminate();
   }, [terminate]);
 
-  return { state, start, cancel };
+  return { state, start, cancel, reset };
 }

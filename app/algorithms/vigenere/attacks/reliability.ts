@@ -24,6 +24,8 @@ export type Reliability = {
   band: ReliabilityBand;
   probability: number | null;
   trials: number;
+  // The key length the reading was asked for (the estimate from the text).
+  keyLength: number;
   rowN: number | null;
   columnM: number | null;
   reason: ReliabilityReason;
@@ -60,6 +62,7 @@ export function reliabilityFor(
       band: "not-measured",
       probability: null,
       trials,
+      keyLength,
       rowN: null,
       columnM: null,
       reason: "short",
@@ -85,6 +88,7 @@ export function reliabilityFor(
       band: limit < MARGINAL_AT ? "often-fails" : "not-measured",
       probability: null,
       trials,
+      keyLength,
       rowN: null,
       columnM: null,
       reason: "long-key",
@@ -100,6 +104,7 @@ export function reliabilityFor(
     band: bandFor(probability),
     probability,
     trials,
+    keyLength,
     rowN: TABLE_N[rowIndex] ?? null,
     columnM: TABLE_M[columnIndex] ?? null,
     reason: "measured",

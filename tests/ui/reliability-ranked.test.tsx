@@ -7,12 +7,12 @@ import {
 } from "../../app/algorithms/vigenere/attacks/knownPlaintext";
 import { reliabilityFor } from "../../app/algorithms/vigenere/attacks/reliability";
 import { VIGENERE_RELIABILITY_LIMITS } from "../../app/algorithms/vigenere/attack-map";
-import { ReliabilityHint } from "../../app/ui/attacks/ReliabilityHint";
+import { ReliabilityHint } from "../../app/algorithms/vigenere/ui/ReliabilityHint";
 import {
   RankedTable,
   type RankedCandidate,
-} from "../../app/ui/attacks/RankedTable";
-import { KnownPlaintextView } from "../../app/ui/attacks/KnownPlaintextView";
+} from "../../app/algorithms/vigenere/ui/RankedTable";
+import { KnownPlaintextView } from "../../app/algorithms/vigenere/ui/KnownPlaintextView";
 
 const LIMITS = VIGENERE_RELIABILITY_LIMITS;
 
@@ -46,6 +46,10 @@ const CANDIDATES: RankedCandidate[] = [
   },
 ];
 
+// The often-fails reading for the 31-letter example: the letter count, the reason and the 12-letter rule.
+const OFTEN_FAILS_31 =
+  "This text has 31 letters, too few for the letter patterns to show. Even 12-letter keys fail more than half the time at this length, and longer keys are harder. Try a longer text.";
+
 test("ReliabilityHint quotes the tabulated cell for 300 letters and key length 6", async () => {
   await render(
     <ReliabilityHint
@@ -57,7 +61,7 @@ test("ReliabilityHint quotes the tabulated cell for 300 letters and key length 6
   await expect
     .element(
       page.getByText(
-        "In our tests with 300 letters and key length 6, the page recovered the full key in 198 of 200 texts.",
+        "In our tests, texts of 300 letters with a 6-letter key were fully recovered in 198 of 200 runs. The key length here is estimated from the text, so this rate only applies if the estimate is right.",
         { exact: false },
       ),
     )
@@ -94,13 +98,9 @@ test("ReliabilityHint for 31 letters at key length 3 reads often fails with the 
   );
   await expect.element(page.getByText("Often fails.")).toBeVisible();
   await expect
-    .element(
-      page.getByText(
-        "In our tests with 31 letters and key length 3, the page recovered the full key in 58 of 200 texts.",
-        { exact: false },
-      ),
-    )
+    .element(page.getByText(OFTEN_FAILS_31, { exact: false }))
     .toBeVisible();
+  expect(document.body.textContent).not.toContain("of 200");
 });
 
 test("ReliabilityHint for the 31 letter example at key length 13 reads often fails with no percentage", async () => {
@@ -113,12 +113,7 @@ test("ReliabilityHint for the 31 letter example at key length 13 reads often fai
   );
   await expect.element(page.getByText("Often fails.")).toBeVisible();
   await expect
-    .element(
-      page.getByText(
-        "Key lengths above 12 were not measured, so there is no success rate to show.",
-        { exact: false },
-      ),
-    )
+    .element(page.getByText(OFTEN_FAILS_31, { exact: false }))
     .toBeVisible();
   expect(document.body.textContent).not.toContain("%");
 });
