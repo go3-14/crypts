@@ -10,7 +10,7 @@
 |------|---------|
 | [F] | Read from the tool's or author's own page during this research (MEDIUM) |
 | [S] | From a web search summary only (LOW) |
-| [M] | Measured here with a throwaway JavaScript benchmark, Node 26, single thread, Ryzen 7 7435HS (MEDIUM, student laptops may be 2 to 4 times slower) |
+| [M] | Measured here with a throwaway JavaScript benchmark, Node 26, single thread, a mid-range laptop CPU (MEDIUM, student laptops may be 2 to 4 times slower) |
 | [T] | Textbook or training knowledge, not re-verified (LOW to MEDIUM, verify during the phase that uses it) |
 
 Complexity is LOW (days or less on top of the shared parts), MEDIUM (a focused plan of its own) or HIGH (likely needs its own phase or phase research).
