@@ -1,11 +1,25 @@
 import type { ReactNode } from "react";
-import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import {
+  Link,
+  Links,
+  Meta,
+  Outlet,
+  Scripts,
+  ScrollRestoration,
+} from "react-router";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "./ui/tokens.css";
+import "./ui/base.css";
+import { ThemeSwitch } from "./ui/ThemeSwitch";
+import { THEME_SCRIPT } from "./ui/theme";
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
         <meta charSet="utf-8" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="data:," />
         <title>Crypts</title>
@@ -22,5 +36,17 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
-  return <Outlet />;
+  return (
+    <>
+      <header className="site-header">
+        <Link to="/" className="site-header__wordmark">
+          Crypts
+        </Link>
+        <ThemeSwitch />
+      </header>
+      <main className="site-main">
+        <Outlet />
+      </main>
+    </>
+  );
 }
