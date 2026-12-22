@@ -117,7 +117,7 @@
   color: var(--danger);
 }
 
-.text-field {
+.known-text-field {
   box-sizing: border-box;
   width: 100%;
   max-width: 320px;
@@ -173,4 +173,14 @@
   text-decoration: underline;
   cursor: pointer;
   align-self: flex-start;
+}
+
+/* Formulas line up with the other facts instead of floating in the centre. */
+.facts .katex-display {
+  margin: 0 0 8px;
+  text-align: left;
+}
+
+.facts .katex-display > .katex {
+  text-align: left;
 }

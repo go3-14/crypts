@@ -21,7 +21,7 @@
 
 .input-panel__example {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 12px;
 }
@@ -305,4 +305,14 @@
   .input-panel {
     padding: 16px;
   }
+}
+
+@media (max-width: 767px) {
+  .input-panel__example {
+    flex-wrap: wrap;
+  }
+}
+
+.input-panel__example button {
+  white-space: nowrap;
 }

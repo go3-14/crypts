@@ -34,7 +34,7 @@
 .player-header {
   display: flex;
   flex-wrap: wrap;
-  gap: 0;
+  gap: 0 16px;
   margin: 0;
 }
 

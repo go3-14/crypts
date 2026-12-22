@@ -473,7 +473,7 @@ export default function VigenerePage() {
           </label>
           <input
             id={`${idBase}-known`}
-            className="text-field mono"
+            className="known-text-field mono"
             value={knownText}
             placeholder="THE"
             spellCheck={false}

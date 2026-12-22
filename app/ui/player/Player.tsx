@@ -134,7 +134,7 @@ function PlayerBody({
       <div className="player-visual">
         <p className="player-header label-muted">
           <span>{`${modeLabel}, step ${index} of ${lastIndex}`}</span>
-          <span>{` · Line ${lineNumber} of ${listing.length}`}</span>
+          <span>{`Line ${lineNumber} of ${listing.length}`}</span>
         </p>
         <TapeWindow
           panes={tapes}
