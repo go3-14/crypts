@@ -1,25 +1,13 @@
 ---
 phase: 01-live-site-and-first-cipher
 verified: 2026-12-22T22:09:04Z
-status: gaps_found
-score: 4/5 must-haves verified
+status: human_needed
+score: 5/5 must-haves verified
 covered_files: [".github/workflows/pages.yml",".npmrc",".nvmrc",".oxlintrc.json",".planning/phases/01-live-site-and-first-cipher/01-01-PLAN.md",".planning/phases/01-live-site-and-first-cipher/01-01-SUMMARY.md",".planning/phases/01-live-site-and-first-cipher/01-02-PLAN.md",".planning/phases/01-live-site-and-first-cipher/01-02-SUMMARY.md",".planning/phases/01-live-site-and-first-cipher/01-03-PLAN.md",".planning/phases/01-live-site-and-first-cipher/01-03-SUMMARY.md",".planning/phases/01-live-site-and-first-cipher/01-04-PLAN.md",".planning/phases/01-live-site-and-first-cipher/01-04-SUMMARY.md",".planning/phases/01-live-site-and-first-cipher/01-05-PLAN.md",".planning/phases/01-live-site-and-first-cipher/01-05-SUMMARY.md",".planning/phases/01-live-site-and-first-cipher/01-06-PLAN.md",".planning/phases/01-live-site-and-first-cipher/01-06-SUMMARY.md",".planning/phases/01-live-site-and-first-cipher/01-07-PLAN.md",".planning/phases/01-live-site-and-first-cipher/01-07-SUMMARY.md",".planning/phases/01-live-site-and-first-cipher/01-08-PLAN.md",".planning/phases/01-live-site-and-first-cipher/01-08-SUMMARY.md",".planning/phases/01-live-site-and-first-cipher/01-09-PLAN.md",".planning/phases/01-live-site-and-first-cipher/01-09-SUMMARY.md",".planning/phases/01-live-site-and-first-cipher/01-10-PLAN.md",".planning/phases/01-live-site-and-first-cipher/01-10-SUMMARY.md",".planning/phases/01-live-site-and-first-cipher/01-11-PLAN.md",".planning/phases/01-live-site-and-first-cipher/01-11-SUMMARY.md",".planning/phases/01-live-site-and-first-cipher/01-12-PLAN.md",".planning/phases/01-live-site-and-first-cipher/01-12-SUMMARY.md","README.md","app/algorithms/registry.ts","app/algorithms/types.ts","app/algorithms/vigenere/attack-map.ts","app/algorithms/vigenere/attacks/bruteForce.ts","app/algorithms/vigenere/attacks/ciphertextOnly.ts","app/algorithms/vigenere/attacks/index.ts","app/algorithms/vigenere/attacks/knownPlaintext.ts","app/algorithms/vigenere/attacks/reliability.json","app/algorithms/vigenere/attacks/reliability.ts","app/algorithms/vigenere/bruteTime.ts","app/algorithms/vigenere/examples.ts","app/algorithms/vigenere/inputRules.ts","app/algorithms/vigenere/leak/ColumnHistograms.tsx","app/algorithms/vigenere/leak/IocChart.tsx","app/algorithms/vigenere/leak/KasiskiTable.tsx","app/algorithms/vigenere/leak/LeakSection.tsx","app/algorithms/vigenere/leak/leak.css","app/algorithms/vigenere/listing.ts","app/algorithms/vigenere/manifest.ts","app/algorithms/vigenere/page.css","app/algorithms/vigenere/page.tsx","app/algorithms/vigenere/trace.ts","app/algorithms/vigenere/views/ShiftView.tsx","app/algorithms/vigenere/views/TabulaRecta.tsx","app/algorithms/vigenere/views/views.css","app/analysis/bigram.ts","app/analysis/candidates.ts","app/analysis/columns.ts","app/analysis/data/english-bigrams.json","app/analysis/english.ts","app/analysis/frequency.ts","app/analysis/ioc.ts","app/analysis/kasiski.ts","app/attacks/types.ts","app/catalogue/catalogue.json","app/catalogue/catalogue.ts","app/catalogue/types.ts","app/engine/limits.ts","app/engine/rng.ts","app/engine/vigenere.ts","app/env.d.ts","app/player/keymap.ts","app/player/reducer.ts","app/root.tsx","app/routes.ts","app/routes/cipher.tsx","app/routes/home.tsx","app/routes/not-found.tsx","app/trace/adapters.ts","app/trace/index.ts","app/trace/invariants.ts","app/trace/types.ts","app/ui/Icon.tsx","app/ui/StatusBadge.tsx","app/ui/TeachingNotice.tsx","app/ui/Tex.tsx","app/ui/ThemeSwitch.tsx","app/ui/algorithm/AlgorithmPage.tsx","app/ui/algorithm/SectionNav.tsx","app/ui/algorithm/algorithm.css","app/ui/attacks/AttackMap.tsx","app/ui/attacks/AttackRunner.tsx","app/ui/attacks/KnownPlaintextView.tsx","app/ui/attacks/Markers.tsx","app/ui/attacks/RankedTable.tsx","app/ui/attacks/ReliabilityHint.tsx","app/ui/attacks/attacks.css","app/ui/base.css","app/ui/input/InputPanel.tsx","app/ui/input/input.css","app/ui/planned/PlannedPage.tsx","app/ui/player/Player.css","app/ui/player/Player.tsx","app/ui/player/PlayerProvider.tsx","app/ui/player/PseudocodePanel.tsx","app/ui/player/Transport.tsx","app/ui/player/WorkedStep.tsx","app/ui/player/player.css","app/ui/player/usePlayback.ts","app/ui/theme.ts","app/ui/tokens.css","app/ui/tokens.source.json","app/ui/views/TapeRow.tsx","app/ui/views/TapeView.tsx","app/ui/views/TapeWindow.tsx","app/ui/views/scroll.ts","app/workers/attack.worker.ts","app/workers/harness.ts","app/workers/protocol.ts","app/workers/useAttack.ts","e2e/a11y.spec.ts","e2e/attack.spec.ts","e2e/layout.spec.ts","e2e/privacy-csp.spec.ts","e2e/routes.spec.ts","e2e/smoke.spec.ts","e2e/theme.spec.ts","package-lock.json","package.json","playwright.config.ts","react-router.config.ts","scripts/build-tokens.mjs","scripts/gen-bigram-table.mjs","scripts/postbuild.mjs","scripts/serve-built.mjs","scripts/smoke-live.mjs","tests/engine/analysis-basic.test.ts","tests/engine/analysis-kasiski-columns.test.ts","tests/engine/bigram.test.ts","tests/engine/catalogue.test.ts","tests/engine/contrast.test.ts","tests/engine/examples.test.ts","tests/engine/harness.test.ts","tests/engine/player-reducer.test.ts","tests/engine/trace-contract.test.ts","tests/engine/vigenere-ciphertext.test.ts","tests/engine/vigenere-known-brute.test.ts","tests/engine/vigenere.property.test.ts","tests/engine/vigenere.test.ts","tests/ui/attack-map.test.tsx","tests/ui/attack-runner.test.tsx","tests/ui/histograms.test.tsx","tests/ui/input-panel.test.tsx","tests/ui/leak-ioc.test.tsx","tests/ui/page.test.tsx","tests/ui/player-sync.test.tsx","tests/ui/reliability-ranked.test.tsx","tests/ui/section-nav.test.tsx","tests/ui/tape-window.test.tsx","tsconfig.engine.json","tsconfig.json","vite.config.ts","vitest.config.ts"]
 covered_digest: "v4:sha256:d0c47bdbe288dd9bac370da2e2108d616fb1e1e1585c4abd6f84cf64e7fe9d14"
 behavior_unverified: 0
 overrides_applied: 0
-gaps:
-  - truth: "A too-short example fails and explains why, and the reliability hint tells the user how reliable the attack is for the current text length (Success Criterion 5; ATTK-06; plan 01-09 ReliabilityHint copy rule)"
-    status: failed
-    reason: "Loading the 31-letter too-short example and running ciphertext-only gives a suggested key length above 12. The reliability band is often-fails, but ReliabilityHint takes the long-key branch for every band, so the page shows 'Often fails. Key lengths above 12 were not measured, so there is no success rate to show.' The band and the sentence contradict each other, and the sentence explains the failure by key length. The text length (31 letters) is never stated. The often-fails sentence that quotes the letter count is unreachable on this path."
-    artifacts:
-      - path: "app/ui/attacks/ReliabilityHint.tsx"
-        issue: "bodyText() returns the long-key 'not measured' sentence at line 47 before the band switch at line 56, so reason long-key with band often-fails never reaches the often-fails copy."
-      - path: "app/algorithms/vigenere/attacks/reliability.ts"
-        issue: "Returns band often-fails with reason long-key for key lengths above 12 (lines 88 to 100); the band is correct, the copy is not."
-    missing:
-      - "For reason long-key with band often-fails, show the often-fails sentence with this text's letter count (This text has N letters, so at this length the attack often fails. Treat the ranking as a guess and try a longer text.) and do not show the 'no success rate' sentence."
-      - "Reserve the 'Key lengths above 12 were not measured' sentence for band not-measured only."
-      - "Add a UI test in tests/ui/reliability-ranked.test.tsx and an e2e check that the 31-letter example shows its letter count and no 'no success rate' sentence."
+gaps: []
 ---
 
 # Phase 1: Live Site and First Cipher Verification Report
@@ -180,3 +168,17 @@ Debt-marker gate: no TBD, FIXME or XXX in app, scripts, e2e, tests or .github. N
 
 _Verified: 2026-12-22T22:09:04Z_
 _Verifier: Claude (gsd-verifier)_
+
+## Re-verification after fixes (2026-12-23)
+
+The one gap (the too-short example did not explain itself) is closed, along with every finding in 01-REVIEW.md. See 01-REVIEW-FIX.md.
+
+| Check | Result |
+|---|---|
+| Load the 31-letter example and run the attack | CIPHER is not first. The note reads "Often fails. This text has 31 letters, too few for the letter patterns to show..." |
+| Go to the end, then shorten and clear the text | Step 5 of 5, then step 0 of 0. No error page |
+| Finish an attack, then change the text | Old results and the match label are gone |
+| Switch to Decrypt | The input becomes the ciphertext |
+| Automated suite | 184 engine, 106 component and 25 browser tests pass. Type checks, lint, formatting and build pass |
+
+Still pending: the live address after the merge (SITE-07), and the manual items listed above.
