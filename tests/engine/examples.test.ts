@@ -5,7 +5,12 @@ import {
   SHORT_EXAMPLE,
   WORKED_EXAMPLE,
 } from "../../app/algorithms/vigenere/examples";
-import { checkKey, encrypt, lettersOf } from "../../app/engine/vigenere";
+import {
+  checkKey,
+  decrypt,
+  encrypt,
+  lettersOf,
+} from "../../app/engine/vigenere";
 import { PLAYER_CHAR_LIMIT } from "../../app/engine/limits";
 
 describe("analysis example", () => {
@@ -83,4 +88,16 @@ describe("example set", () => {
       expect(example.plaintext.includes("\u2014")).toBe(false);
     }
   });
+});
+
+describe("every example can be decrypted (WR-08)", () => {
+  for (const example of EXAMPLES) {
+    it(`${example.id}: decrypting its ciphertext with its key gives its plaintext`, () => {
+      // The engine writes letters in capitals and leaves every other character as it was.
+      const folded = example.plaintext.replace(/[a-z]/g, (ch) =>
+        ch.toUpperCase(),
+      );
+      expect(decrypt(example.ciphertext, example.key)).toBe(folded);
+    });
+  }
 });
