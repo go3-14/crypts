@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { MemoryRouter, Route, Routes } from "react-router";
-import CipherRoute from "../../app/routes/cipher";
+import CipherRoute, { ErrorBoundary } from "../../app/routes/cipher";
 
 async function renderAt(path: string) {
   await render(
@@ -156,5 +156,73 @@ test("a planned slug shows the planned page", async () => {
         exact: false,
       }),
     )
+    .toBeVisible();
+});
+
+// The step counter reads "step N of M" in the player header. Returns N and M.
+function stepCounter(): { index: number; last: number } | null {
+  const match = /step (\d+) of (\d+)/.exec(document.body.textContent ?? "");
+  if (match === null) {
+    return null;
+  }
+  return { index: Number(match[1]), last: Number(match[2]) };
+}
+
+test("CR-01: shortening the text past the current step keeps the page and clamps the step", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await page.getByRole("button", { name: "Go to end" }).click();
+  await expect
+    .element(page.getByText("Encrypt, step 374 of 374"))
+    .toBeVisible();
+
+  await userEvent.fill(input("text-input"), "HELLO");
+  await settle();
+  // The page is still there, and the step is the new last step.
+  expect(document.body.textContent).not.toContain("Application Error");
+  expect(stepCounter()).toEqual({ index: 5, last: 5 });
+});
+
+test("CR-01: clearing the text at a late step keeps the page", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await page.getByRole("button", { name: "Go to end" }).click();
+  await expect
+    .element(page.getByText("Encrypt, step 374 of 374"))
+    .toBeVisible();
+
+  await userEvent.clear(input("text-input"));
+  await settle();
+  expect(document.body.textContent).not.toContain("Application Error");
+  const counter = stepCounter();
+  expect(counter).not.toBeNull();
+  expect(counter?.index).toBe(counter?.last);
+});
+
+test("CR-01: loading the too-short example at a late step keeps the page", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await page.getByRole("button", { name: "Go to end" }).click();
+  await expect
+    .element(page.getByText("Encrypt, step 374 of 374"))
+    .toBeVisible();
+
+  await page.getByRole("button", { name: "Load a too-short example" }).click();
+  await settle();
+  expect(document.body.textContent).not.toContain("Application Error");
+  const counter = stepCounter();
+  expect(counter?.index).toBe(counter?.last);
+  expect(counter?.last).toBeLessThan(374);
+});
+
+test("CR-01: the route error boundary shows a plain message and a reload button", async () => {
+  await render(<ErrorBoundary />);
+  await expect
+    .element(
+      page.getByRole("heading", { name: "This page could not be shown" }),
+    )
+    .toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "Reload this page" }))
     .toBeVisible();
 });

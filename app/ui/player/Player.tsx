@@ -98,12 +98,15 @@ function PlayerBody({
   stepForCell,
   onOpenKeys,
 }: PlayerBodyProps) {
-  const index = usePlayer((state) => state.index);
+  const storedIndex = usePlayer((state) => state.index);
   const playing = usePlayer((state) => state.playing);
-  const lastIndex = usePlayer((state) => state.lastIndex);
   const lineSize = usePlayer((state) => state.lineSize);
   const dispatch = usePlayer((state) => state.dispatch);
 
+  // The store is clamped to a new trace only after this render. Clamp here too, so a stale index
+  // can never reach trace.at, which throws for an index outside the trace.
+  const lastIndex = Math.max(trace.length - 1, 0);
+  const index = Math.min(storedIndex, lastIndex);
   const step = trace.at(index);
   const letterStep = letterSteps[index] ?? null;
   const lineNumber = listing.findIndex((line) => line.id === step.line.id) + 1;
