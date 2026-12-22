@@ -3,6 +3,7 @@
 //   1. copy the SPA fallback index.html to 404.html (before flattening overwrites index.html)
 //   2. move the nested crypts/ directory (the router basename) to the artifact root
 //   3. copy ciphers/<slug>/index.html to ciphers/<slug>.html, so both URL forms load
+//      and link each lazy algorithm page's stylesheets in its head, so it never shows unstyled
 //   4. hash every inline script per HTML file and insert one Content-Security-Policy meta tag
 //      directly after the charset meta tag
 //   5. write an empty .nojekyll marker
@@ -84,6 +85,45 @@ function flattenNested(artifact) {
   rmSync(nested, { recursive: true, force: true });
 }
 
+// Every stylesheet a source module and its static imports need, from the Vite manifest.
+function stylesOf(manifest, key, seen = new Set()) {
+  if (seen.has(key)) return [];
+  seen.add(key);
+  const chunk = manifest[key];
+  if (chunk === undefined) throw new Error(`manifest has no entry for ${key}`);
+  const nested = (chunk.imports ?? []).flatMap((k) =>
+    stylesOf(manifest, k, seen),
+  );
+  return [...new Set([...nested, ...(chunk.css ?? [])])];
+}
+
+// The algorithm page is a lazy chunk, so its stylesheets would otherwise load after its markup.
+function linkPageStyles(artifact) {
+  const manifestFile = join(artifact, ".vite", "manifest.json");
+  if (!existsSync(manifestFile)) {
+    throw new Error("manifest.json not found; build.manifest must be true");
+  }
+  const manifest = JSON.parse(readFileSync(manifestFile, "utf8"));
+  let linked = 0;
+  for (const key of Object.keys(manifest)) {
+    const slug = /^app\/algorithms\/([a-z0-9-]+)\/page\.tsx$/.exec(key)?.[1];
+    if (slug === undefined) continue;
+    const file = join(artifact, "ciphers", slug, "index.html");
+    const html = readFileSync(file, "utf8");
+    const base = /href="([^"]*\/)assets\/[^"]+\.css"/.exec(html)?.[1];
+    if (base === undefined) throw new Error(`no stylesheet link in ${file}`);
+    const links = stylesOf(manifest, key)
+      .map((css) => base + css)
+      .filter((href) => !html.includes(`rel="stylesheet" href="${href}"`))
+      .map((href) => `<link rel="stylesheet" href="${href}"/>`)
+      .join("");
+    writeFileSync(file, html.replace("</head>", `${links}</head>`));
+    linked += 1;
+  }
+  rmSync(join(artifact, ".vite"), { recursive: true, force: true });
+  return linked;
+}
+
 function copyCipherPages(artifact) {
   const ciphers = join(artifact, "ciphers");
   if (!existsSync(ciphers)) return 0;
@@ -141,6 +181,7 @@ function main() {
 
   copyFileSync(join(root, "index.html"), join(root, "404.html"));
   flattenNested(root);
+  const styled = linkPageStyles(root);
   const cipherPages = copyCipherPages(root);
 
   const htmlFiles = walk(root).filter((file) => file.endsWith(".html"));
@@ -157,7 +198,7 @@ function main() {
   }
   writeFileSync(join(root, ".nojekyll"), "");
   console.log(
-    `postbuild: ${htmlFiles.length} HTML files, ${cipherPages} cipher alias pages, 404.html and .nojekyll written`,
+    `postbuild: ${htmlFiles.length} HTML files, ${cipherPages} cipher alias pages, ${styled} with linked styles, 404.html and .nojekyll written`,
   );
 }
 

@@ -5,5 +5,6 @@ export default defineConfig({
   base: "/crypts/",
   plugins: [reactRouter()],
   worker: { format: "es" },
-  build: { assetsInlineLimit: 0 },
+  // The manifest lets the post-build step find each lazy page's stylesheets.
+  build: { assetsInlineLimit: 0, manifest: true },
 });
