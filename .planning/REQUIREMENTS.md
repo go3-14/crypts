@@ -183,11 +183,105 @@ Topic pages (block cipher structure, hash constructions, primality testing, RSA 
 
 ## Traceability
 
-Filled in during roadmap creation.
+Each v1 requirement maps to exactly one phase in ROADMAP.md.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| PAGE-01 | Phase 1 | Pending |
+| PAGE-02 | Phase 1 | Pending |
+| PAGE-03 | Phase 1 | Pending |
+| PAGE-04 | Phase 1 | Pending |
+| PAGE-05 | Phase 2 | Pending |
+| PAGE-06 | Phase 1 | Pending |
+| PAGE-07 | Phase 1 | Pending |
+| PAGE-08 | Phase 1 | Pending |
+| PLAY-01 | Phase 1 | Pending |
+| PLAY-02 | Phase 1 | Pending |
+| PLAY-03 | Phase 1 | Pending |
+| PLAY-04 | Phase 2 | Pending |
+| PLAY-05 | Phase 2 | Pending |
+| PLAY-06 | Phase 2 | Pending |
+| ATTK-01 | Phase 1 | Pending |
+| ATTK-02 | Phase 1 | Pending |
+| ATTK-03 | Phase 2 | Pending |
+| ATTK-04 | Phase 1 | Pending |
+| ATTK-05 | Phase 1 | Pending |
+| ATTK-06 | Phase 1 | Pending |
+| ANLZ-01 | Phase 3 | Pending |
+| ANLZ-02 | Phase 3 | Pending |
+| ANLZ-03 | Phase 3 | Pending |
+| ANLZ-04 | Phase 3 | Pending |
+| ANLZ-05 | Phase 3 | Pending |
+| ANLZ-06 | Phase 3 | Pending |
+| MONO-01 | Phase 3 | Pending |
+| MONO-02 | Phase 3 | Pending |
+| MONO-03 | Phase 3 | Pending |
+| MONO-04 | Phase 3 | Pending |
+| POLY-01 | Phase 1 | Pending |
+| POLY-02 | Phase 4 | Pending |
+| POLY-03 | Phase 4 | Pending |
+| TRAN-01 | Phase 4 | Pending |
+| TRAN-02 | Phase 4 | Pending |
+| TRAN-03 | Phase 4 | Pending |
+| TRAN-04 | Phase 4 | Pending |
+| STRM-01 | Phase 5 | Pending |
+| STRM-02 | Phase 5 | Pending |
+| STRM-03 | Phase 5 | Pending |
+| STRM-04 | Phase 5 | Pending |
+| BLCK-01 | Phase 6 | Pending |
+| BLCK-02 | Phase 6 | Pending |
+| BLCK-03 | Phase 6 | Pending |
+| BLCK-04 | Phase 6 | Pending |
+| BLCK-05 | Phase 2 | Pending |
+| MODE-01 | Phase 7 | Pending |
+| MODE-02 | Phase 7 | Pending |
+| MODE-03 | Phase 7 | Pending |
+| MODE-04 | Phase 7 | Pending |
+| HASH-01 | Phase 8 | Pending |
+| HASH-02 | Phase 8 | Pending |
+| HASH-03 | Phase 8 | Pending |
+| HASH-04 | Phase 8 | Pending |
+| HASH-05 | Phase 8 | Pending |
+| HASH-06 | Phase 8 | Pending |
+| HASH-07 | Phase 8 | Pending |
+| PUBK-01 | Phase 9 | Pending |
+| PUBK-02 | Phase 9 | Pending |
+| PUBK-03 | Phase 9 | Pending |
+| PUBK-04 | Phase 10 | Pending |
+| PUBK-05 | Phase 9 | Pending |
+| PUBK-06 | Phase 9 | Pending |
+| SIGN-01 | Phase 10 | Pending |
+| SIGN-02 | Phase 10 | Pending |
+| SIGN-03 | Phase 10 | Pending |
+| PQC-01 | Phase 10 | Pending |
+| PQC-02 | Phase 10 | Pending |
+| SITE-01 | Phase 1 | Pending |
+| SITE-02 | Phase 11 | Pending |
+| SITE-03 | Phase 3 | Pending |
+| SITE-04 | Phase 2 | Pending |
+| SITE-05 | Phase 1 | Pending |
+| SITE-06 | Phase 11 | Pending |
+| SITE-07 | Phase 1 | Pending |
+| LERN-01 | Phase 11 | Pending |
+| LERN-02 | Phase 6 | Pending |
+| LERN-03 | Phase 11 | Pending |
+| LERN-04 | Phase 4 | Pending |
+| LERN-05 | Phase 6 | Pending |
+| LERN-06 | Phase 7 | Pending |
+| LERN-07 | Phase 11 | Pending |
+| LERN-08 | Phase 11 | Pending |
+| QUAL-01 | Phase 11 | Pending |
+| QUAL-02 | Phase 11 | Pending |
+| QUAL-03 | Phase 11 | Pending |
+| QUAL-04 | Phase 11 | Pending |
+
+**Coverage:**
+- v1 requirements: 87 total
+- Mapped to phases: 87
+- Unmapped: 0
+
+QUAL-01 to QUAL-04 apply to every page from Phase 1. They are mapped to Phase 11 because that is the first point where they can be verified across the whole site.
 
 ---
 *Requirements defined: 2026-12-22*
-*Last updated: 2026-12-22 after initial definition*
+*Last updated: 2026-12-22 after roadmap creation*
