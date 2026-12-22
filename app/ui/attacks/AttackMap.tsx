@@ -1,0 +1,95 @@
+// The attack map table. Every page shows the same eight columns. Cause and feasibility are separate
+// columns. On phone widths the CSS turns each row into a stacked block: the name as a heading line,
+// then each other field as a label and value pair (the data-label attribute supplies the label).
+import type {
+  AttackCause,
+  AttackMapRow,
+  Feasibility,
+} from "../../attacks/types";
+import "./attacks.css";
+
+const COLUMNS = [
+  "Attack",
+  "Attacker needs",
+  "Exploits",
+  "Result",
+  "Complexity",
+  "Cause",
+  "Feasibility",
+  "Demo",
+] as const;
+
+const CAUSE_WORD: Record<AttackCause, string> = {
+  algorithm: "Algorithm",
+  parameters: "Parameters",
+  misuse: "Misuse",
+  implementation: "Implementation",
+};
+
+const FEASIBILITY_WORD: Record<Feasibility, string> = {
+  practical: "Practical",
+  "toy-only": "Toy parameters only",
+  "misuse-only": "Misuse only",
+  "none-known": "No practical attack known",
+};
+
+// The cause word, then its note in brackets when there is one.
+export function causeText(row: AttackMapRow): string {
+  const word = CAUSE_WORD[row.cause];
+  return row.causeNote === "" ? word : `${word} (${row.causeNote})`;
+}
+
+// The feasibility word, then its note. A note that already says the word is shown alone, so the
+// cell does not repeat itself.
+export function feasibilityText(row: AttackMapRow): string {
+  const word = FEASIBILITY_WORD[row.feasibility];
+  if (row.feasibilityNote === "") return word;
+  if (row.feasibilityNote.toLowerCase().includes(word.toLowerCase())) {
+    return row.feasibilityNote;
+  }
+  return `${word}: ${row.feasibilityNote}`;
+}
+
+export function AttackMap({ rows }: { rows: readonly AttackMapRow[] }) {
+  return (
+    <div className="attack-map">
+      <p className="attack-map__intro">
+        Each attack lists what it needs, what it exploits, the result, and its
+        complexity. Cause and feasibility are separate.
+      </p>
+      <div className="attack-map__scroll">
+        <table className="attack-map__table" aria-label="Attack map">
+          <thead>
+            <tr>
+              {COLUMNS.map((column) => (
+                <th key={column} scope="col">
+                  {column}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id}>
+                <th scope="row" className="attack-map__name">
+                  {row.name}
+                </th>
+                <td data-label="Attacker needs">{row.needs}</td>
+                <td data-label="Exploits">{row.exploits}</td>
+                <td data-label="Result">{row.result}</td>
+                <td data-label="Complexity">{row.complexity}</td>
+                <td data-label="Cause">{causeText(row)}</td>
+                <td data-label="Feasibility">{feasibilityText(row)}</td>
+                <td data-label="Demo">{row.demoNote}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="attack-map__legend">
+        Demo legend: Live means the page runs it on the current input. Text only
+        means the page explains the attack and links to its planned page.
+      </p>
+    </div>
+  );
+}
