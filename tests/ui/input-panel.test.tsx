@@ -52,7 +52,7 @@ function Harness({
 }
 
 const SPACE_MESSAGE =
-  'Key letters must be A to Z. Remove "space". Digits, spaces and symbols are not allowed in the key. Showing results for the last valid key: LEMON.';
+  "Key letters must be A to Z. Remove the space. Showing results for the last valid key: LEMON.";
 const EMPTY_MESSAGE =
   "Enter a key. The key needs at least one letter. Showing results for the last valid key: LEMON.";
 const TOO_LONG_MESSAGE =

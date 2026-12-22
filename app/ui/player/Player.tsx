@@ -70,6 +70,8 @@ export interface PlayerProps {
   // Key length for the key dividers, or null when there is no key.
   keyLength: number | null;
   lineSize?: number;
+  // The formula the worked step shows for a step. The page uses it to colour the numbers by role.
+  workedFormula?: (step: Step) => Step["formula"];
   // The view column: receives the current step, the latest letter step and the step index.
   renderViews: (
     step: Step,
@@ -91,6 +93,7 @@ function PlayerBody({
   modeLabel,
   keyLength,
   renderViews,
+  workedFormula = (step: Step) => step.formula,
   letterSteps,
   stepForCell,
   onOpenKeys,
@@ -149,7 +152,7 @@ function PlayerBody({
           mainId={step.line.id}
           ranIds={step.ran}
         />
-        <WorkedStep formula={step.formula} />
+        <WorkedStep formula={workedFormula(step)} />
         <section className="what-happens" aria-labelledby="what-happens-title">
           <h3 id="what-happens-title" className="heading">
             What happens

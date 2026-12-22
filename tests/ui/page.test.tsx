@@ -4,8 +4,8 @@ import { render } from "vitest-browser-react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import CipherRoute from "../../app/routes/cipher";
 
-function renderAt(path: string) {
-  return render(
+async function renderAt(path: string) {
+  await render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/ciphers/:slug" element={<CipherRoute />} />
@@ -50,7 +50,7 @@ test.beforeEach(async () => {
 });
 
 test("the Vigenère page renders its title and the teaching notice", async () => {
-  renderAt("/ciphers/vigenere");
+  await renderAt("/ciphers/vigenere");
   await expect
     .element(page.getByRole("heading", { name: "Vigenère cipher", level: 1 }))
     .toBeVisible();
@@ -58,7 +58,7 @@ test("the Vigenère page renders its title and the teaching notice", async () =>
 });
 
 test("PAGE-03: a key edit changes the output tape and the leak charts", async () => {
-  renderAt("/ciphers/vigenere");
+  await renderAt("/ciphers/vigenere");
   await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
   await page.getByRole("button", { name: "Step forward" }).click();
   expect(cellText("out", 0)).toBe("K");
@@ -75,7 +75,7 @@ test("PAGE-03: a key edit changes the output tape and the leak charts", async ()
 });
 
 test("PAGE-03: the attack reads the new ciphertext after a key edit", async () => {
-  renderAt("/ciphers/vigenere");
+  await renderAt("/ciphers/vigenere");
   await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
   await userEvent.fill(input("key-input"), "LEMON");
   await settle();
@@ -88,7 +88,7 @@ test("PAGE-03: the attack reads the new ciphertext after a key edit", async () =
 });
 
 test("PAGE-03: decrypt reads the plaintext back at the end of the tape", async () => {
-  renderAt("/ciphers/vigenere");
+  await renderAt("/ciphers/vigenere");
   await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
   await page.getByRole("button", { name: "Decrypt" }).click();
   await userEvent.fill(input("text-input"), "LXFOPVEFRNHR");
@@ -102,7 +102,7 @@ test("PAGE-03: decrypt reads the plaintext back at the end of the tape", async (
 });
 
 test("PAGE-03: Reset to example applies at once, and asks first after an edit", async () => {
-  renderAt("/ciphers/vigenere");
+  await renderAt("/ciphers/vigenere");
   await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
   await page.getByRole("button", { name: "Reset to example" }).click();
   expect(document.querySelector('[role="dialog"]')).toBeNull();
@@ -115,7 +115,7 @@ test("PAGE-03: Reset to example applies at once, and asks first after an edit", 
 });
 
 test("PAGE-02: the overview states the security status and its date", async () => {
-  renderAt("/ciphers/vigenere");
+  await renderAt("/ciphers/vigenere");
   await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
   expect(document.getElementById("overview")?.textContent).toContain("Broken");
   expect(document.getElementById("overview")?.textContent).toContain(
@@ -124,7 +124,7 @@ test("PAGE-02: the overview states the security status and its date", async () =
 });
 
 test("PAGE-06: the index of coincidence note is closed until it is opened", async () => {
-  renderAt("/ciphers/vigenere");
+  await renderAt("/ciphers/vigenere");
   await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
   const trigger = Array.from(document.querySelectorAll("button")).find(
     (button) => button.textContent?.trim() === "Index of coincidence",
@@ -142,14 +142,14 @@ test("PAGE-06: the index of coincidence note is closed until it is opened", asyn
 });
 
 test("an unknown slug shows the not-found content", async () => {
-  renderAt("/ciphers/no-such-page");
+  await renderAt("/ciphers/no-such-page");
   await expect
     .element(page.getByRole("heading", { name: "No page at this address" }))
     .toBeVisible();
 });
 
 test("a planned slug shows the planned page", async () => {
-  renderAt("/ciphers/caesar");
+  await renderAt("/ciphers/caesar");
   await expect
     .element(
       page.getByText("This page is planned and not built yet.", {
