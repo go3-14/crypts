@@ -2,13 +2,20 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family:
+    "Inter Variable",
+    Inter,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
   font-size: 16px;
   line-height: 1.5;
 }
 
 .mono {
-  font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
   font-variant-ligatures: none;
 }
 
@@ -44,4 +51,364 @@ body {
 
 .role-recovered-text {
   color: var(--recovered-text);
+}
+
+a {
+  color: var(--text);
+  text-underline-offset: 2px;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+.display {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  margin-bottom: 16px;
+}
+
+.heading {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.label-muted {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-3);
+}
+
+.icon {
+  display: inline-block;
+  flex: none;
+  line-height: 0;
+}
+
+.icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.icon path {
+  fill: currentColor;
+}
+
+/* Header */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 56px;
+  padding: 0 32px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--hair);
+}
+
+.site-header__wordmark {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.site-main {
+  box-sizing: border-box;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 64px 32px 48px;
+}
+
+.narrow-page {
+  max-width: 720px;
+}
+
+.narrow-page p {
+  max-width: 68ch;
+  margin-top: 16px;
+}
+
+/* Theme switch */
+
+.theme-switch,
+.filter-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--ctrl);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.theme-switch__item,
+.filter-group__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.theme-switch__item + .theme-switch__item,
+.filter-group__item + .filter-group__item {
+  border-left: 1px solid var(--ctrl);
+}
+
+.theme-switch__item[data-pressed],
+.filter-group__item[data-pressed] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Status and availability */
+
+.status-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--text-2);
+  border-radius: 4px;
+  background: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.status-badge--secure {
+  color: var(--text);
+}
+
+.status-badge--legacy {
+  color: var(--status-legacy);
+  border-color: var(--status-legacy);
+}
+
+.status-badge--broken {
+  color: var(--status-broken);
+  border-color: var(--status-broken);
+}
+
+.status-badge--quantum {
+  font-weight: 400;
+  border-style: dotted;
+}
+
+.availability {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.availability--planned {
+  color: var(--status-planned);
+}
+
+.planned-page__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 16px 0 24px;
+}
+
+/* Buttons */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button--primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Home */
+
+.home-lead {
+  max-width: 68ch;
+  margin-top: 16px;
+}
+
+.home-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 24px 0 16px;
+}
+
+.filter-group {
+  margin-bottom: 24px;
+}
+
+.families {
+  border-top: 1px solid var(--hair);
+}
+
+.family {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 24px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--hair);
+}
+
+.family__head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.family__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 140px 120px;
+  align-items: center;
+  min-height: 40px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.row--open {
+  background: var(--surface-1);
+  font-weight: 600;
+}
+
+.row__name {
+  padding: 0 8px;
+}
+
+.row__link {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.row__status {
+  padding: 4px 0;
+}
+
+.row__avail {
+  text-align: right;
+  padding-right: 8px;
+}
+
+.home-footer {
+  display: grid;
+  gap: 16px;
+  margin-top: 48px;
+}
+
+/* Teaching-only notice */
+
+.teaching-notice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 16px;
+  border: 1px solid var(--hair);
+  border-left: 2px solid var(--ink);
+  border-radius: 16px;
+  background: var(--surface-1);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.teaching-notice .icon {
+  margin-top: 2px;
+}
+
+/* Tablet and phone */
+
+@media (max-width: 1023px) {
+  .site-main {
+    padding: 48px 24px 48px;
+  }
+}
+
+@media (max-width: 639px) {
+  .site-header {
+    padding: 0 16px;
+  }
+
+  .site-main {
+    padding: 32px 16px 48px;
+  }
+
+  .family {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "name avail"
+      "status status";
+    min-height: 56px;
+    padding: 8px 0;
+  }
+
+  .row__name {
+    grid-area: name;
+    padding-left: 0;
+  }
+
+  .row__status {
+    grid-area: status;
+    padding: 0 0 8px;
+  }
+
+  .row__avail {
+    grid-area: avail;
+    padding-right: 0;
+  }
+
+  .home-summary {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
