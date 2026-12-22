@@ -137,7 +137,7 @@
 .tape {
   box-sizing: border-box;
   max-height: 360px;
-  overflow-y: auto;
+  overflow: auto;
   padding: 16px;
   border: 1px solid var(--hair);
   border-radius: 16px;
@@ -166,9 +166,8 @@
 
 .tape__cells {
   display: flex;
-  flex-wrap: wrap;
-  /* Cells keep their size; a long line wraps inside the tape, never past a cell. */
-  align-content: flex-start;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .tape__cell {
@@ -177,9 +176,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
+  flex: 0 1 36px;
+  width: 36px;
+  min-width: 32px;
   height: 36px;
-  margin: 0 2px 2px 0;
   border-radius: 4px;
   font-family:
     "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
@@ -202,10 +202,6 @@
     flex: 0 0 112px;
     width: 112px;
     padding-right: 8px;
-  }
-
-  .tape__cell {
-    width: 36px;
   }
 }
 
@@ -272,13 +268,13 @@
 }
 
 /* A cell not produced yet shows a middle dot in muted text. */
-.tape__cell--pending {
+.tape .tape__cell--pending {
   background: transparent;
   color: var(--text-3);
 }
 
 /* A pass-through character in the key row: hollow, hatched, "not used". */
-.tape__cell--unused {
+.tape .tape__cell--unused {
   border: 1px solid var(--hair);
   background: repeating-linear-gradient(
     45deg,
