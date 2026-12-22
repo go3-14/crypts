@@ -53,7 +53,7 @@ The first two phases build one complete page each, Vigenère and then AES. They 
   3. User can play, pause, step both ways, scrub and change speed for encryption and decryption, by mouse or keyboard. The pseudocode line, worked formula and explanation stay in sync, and each data role has a colour and a non-colour cue.
   4. User can see Kasiski distances, index of coincidence by key length and per-column histograms for the current ciphertext, with a statement of what they can and cannot show and a short expandable note on index of coincidence.
   5. User can read the attack map, run a live key recovery and a known-plaintext attack, watch progress, cancel, and compare ranked keys with a reliability estimate. A too-short example fails and explains why.
-**Plans**: 11/12 plans executed, in six waves
+**Plans**: 12/12 plans executed, in six waves
 
 Plans:
 **Wave 1**
@@ -78,7 +78,7 @@ Plans:
 - [x] 01-11-PLAN.md: Vigenère page assembly: player layout, tabula recta and shift views, manifest, registry, cipher route. Wave 5
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 01-12-PLAN.md: Post-build CSP and flattening, smoke test, Pages workflow, and the end-to-end suite. Wave 6
+- [x] 01-12-PLAN.md: Post-build CSP and flattening, smoke test, Pages workflow, and the end-to-end suite. Wave 6
 
 **UI hint**: yes
 **Notes**: Verify the toolchain in the first scaffold (TypeScript 7 with Oxlint and React Router, colour token script, content security policy on the built site). The trace format stays provisional here.
@@ -239,7 +239,7 @@ Numeric order, with the parallel options listed in the Overview.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Live Site and First Cipher | 11/12 | In Progress | - |
+| 1. Live Site and First Cipher | 12/12 | In Progress | - |
 | 2. AES and Trace Format Freeze | 0/TBD | Not started | - |
 | 3. Monoalphabetic Ciphers and Analysis Lab | 0/TBD | Not started | - |
 | 4. Remaining Classical Ciphers | 0/TBD | Not started | - |
