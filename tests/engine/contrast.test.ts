@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -5,10 +6,16 @@ type Theme = "light" | "dark";
 type Tokens = Record<string, string>;
 
 const source = JSON.parse(
-  readFileSync(new URL("../../app/ui/tokens.source.json", import.meta.url), "utf8"),
+  readFileSync(
+    new URL("../../app/ui/tokens.source.json", import.meta.url),
+    "utf8",
+  ),
 ) as Record<Theme, Tokens>;
 
-const css = readFileSync(new URL("../../app/ui/tokens.css", import.meta.url), "utf8");
+const css = readFileSync(
+  new URL("../../app/ui/tokens.css", import.meta.url),
+  "utf8",
+);
 
 // Pairs follow the Contrast results table in 01-UI-SPEC.md. "page" is bg,
 // "panel" is surface-1, "inset" is surface-2, and "own tint" is the role's tint.
@@ -145,7 +152,7 @@ describe("generated tokens.css", () => {
     const start = css.indexOf("@media (prefers-color-scheme: dark)");
     expect(start).toBeGreaterThanOrEqual(0);
     const block = css.slice(start);
-    expect(block).toContain(":root:not([data-theme=\"light\"])");
+    expect(block).toContain(':root:not([data-theme="light"])');
     expect(block).toContain("color-scheme: dark;");
   });
 });

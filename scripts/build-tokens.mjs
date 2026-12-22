@@ -15,6 +15,7 @@ function declarations(tokens, indent) {
 
 function rule(selector, scheme, tokens, indent) {
   return [
+    `${indent}/* prettier-ignore */`,
     `${indent}${selector} {`,
     `${indent}  color-scheme: ${scheme};`,
     declarations(tokens, `${indent}  `),
