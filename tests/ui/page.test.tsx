@@ -3,6 +3,8 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import CipherRoute, { ErrorBoundary } from "../../app/routes/cipher";
+import { ANALYSIS_EXAMPLE } from "../../app/algorithms/vigenere/examples";
+import { encrypt } from "../../app/engine/vigenere";
 
 async function renderAt(path: string) {
   await render(
@@ -373,4 +375,81 @@ test("WR-04: a cancelled brute force run shows the best keys tried so far, marke
     'table[aria-label="Ranked candidate keys"] tbody tr',
   );
   expect(rows.length).toBeGreaterThan(0);
+});
+
+test("WR-08: switching to Decrypt carries the output over, so encrypt then decrypt round-trips", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await userEvent.fill(input("text-input"), "ATTACKATDAWN");
+  await userEvent.fill(input("key-input"), "LEMON");
+  await settle();
+  await page.getByRole("button", { name: "Decrypt" }).click();
+  await settle();
+  expect(input("text-input").value).toBe("LXFOPVEFRNHR");
+  await page.getByRole("button", { name: "Encrypt" }).click();
+  await settle();
+  expect(input("text-input").value).toBe("ATTACKATDAWN");
+});
+
+test("WR-08: in Decrypt mode the analysis example loads its ciphertext, not its plaintext", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await page.getByRole("button", { name: "Decrypt" }).click();
+  await settle();
+  await page.getByRole("button", { name: "Reset to example" }).click();
+  await settle();
+  expect(input("text-input").value).toBe(
+    encrypt(ANALYSIS_EXAMPLE.plaintext, ANALYSIS_EXAMPLE.key),
+  );
+  expect(input("text-input").value.startsWith("It is a truth")).toBe(false);
+});
+
+test("WR-09: choosing an example asks first when typed input would be lost, and Keep keeps it", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await userEvent.fill(input("text-input"), "HELLO");
+  await settle();
+  await page.getByRole("combobox", { name: "Example" }).click();
+  await page
+    .getByRole("option", {
+      name: "Worked example, ATTACKATDAWN with key LEMON",
+    })
+    .click();
+  await expect
+    .element(page.getByRole("heading", { name: "Replace input" }))
+    .toBeVisible();
+  expect(input("text-input").value).toBe("HELLO");
+  await page.getByRole("button", { name: "Keep my input" }).click();
+  await settle();
+  expect(input("text-input").value).toBe("HELLO");
+});
+
+test("WR-09: choosing an example replaces the input after Replace input", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await userEvent.fill(input("text-input"), "HELLO");
+  await settle();
+  await page.getByRole("combobox", { name: "Example" }).click();
+  await page
+    .getByRole("option", {
+      name: "Worked example, ATTACKATDAWN with key LEMON",
+    })
+    .click();
+  await page.getByRole("button", { name: "Replace input" }).click();
+  await settle();
+  expect(input("text-input").value).toBe("ATTACKATDAWN");
+});
+
+test("WR-18: the Gutenberg example shows its source under the text field, with a link", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  const source = document.querySelector<HTMLElement>(
+    '[data-testid="example-source"]',
+  );
+  expect(source?.textContent ?? "").toContain("Project Gutenberg, eBook 1342");
+  const link = source?.querySelector("a");
+  expect(link?.getAttribute("href")).toBe(
+    "https://www.gutenberg.org/ebooks/1342",
+  );
+  expect(link?.getAttribute("rel")).toBe("noreferrer");
 });

@@ -189,7 +189,9 @@ export default function VigenerePage() {
   const [keyRaw, setKeyRaw] = useState(DEFAULT_KEY);
   const [exampleId, setExampleId] = useState(ANALYSIS_EXAMPLE.id);
   const [lastValidKey, setLastValidKey] = useState(DEFAULT_KEY);
-  const [resetOpen, setResetOpen] = useState(false);
+  const [resetOpen, setResetOpenState] = useState(false);
+  // The example the learner picked from the list, waiting for confirmation when input would be lost.
+  const [pendingExampleId, setPendingExampleId] = useState<string | null>(null);
   const [attackMode, setAttackMode] = useState<string>(
     ATTACK_KEYS.ciphertextOnly,
   );
@@ -262,8 +264,26 @@ export default function VigenerePage() {
     setAttackNotice(null);
   }, [attack]);
 
+  // The dialog closes without a pending example, so a later Reset applies the current example.
+  function setResetOpen(open: boolean) {
+    setResetOpenState(open);
+    if (!open) {
+      setPendingExampleId(null);
+    }
+  }
+
+  // Switching mode carries the current output across as the new input. Encrypt then decrypt is then
+  // a round trip: the ciphertext of the text becomes the text to decrypt.
   function onModeChange(next: Mode) {
+    if (next === mode) {
+      return;
+    }
     invalidateRun();
+    const output =
+      mode === "encrypt"
+        ? encrypt(text, effectiveKey)
+        : decrypt(text, effectiveKey);
+    setText(output);
     setMode(next);
   }
 
@@ -296,8 +316,24 @@ export default function VigenerePage() {
   }
 
   function onConfirmReset() {
-    applyExample(example);
+    const chosen =
+      EXAMPLES.find((item) => item.id === pendingExampleId) ?? example;
+    applyExample(chosen);
     setResetOpen(false);
+  }
+
+  // Choosing an example uses the same confirmation as Reset when typed input would be lost.
+  function requestExample(id: string) {
+    const next = EXAMPLES.find((item) => item.id === id);
+    if (next === undefined) {
+      return;
+    }
+    if (differsFromExample) {
+      setPendingExampleId(id);
+      setResetOpenState(true);
+    } else {
+      applyExample(next);
+    }
   }
 
   // The key with its repeat removed: the key the attack should recover in encrypt mode.
@@ -636,12 +672,8 @@ export default function VigenerePage() {
         lastValidKey={lastValidKey}
         examples={EXAMPLES}
         selectedExampleId={exampleId}
-        onSelectExample={(id) => {
-          const next = EXAMPLES.find((item) => item.id === id);
-          if (next !== undefined) {
-            applyExample(next);
-          }
-        }}
+        exampleSource={example.source.url !== null ? example.source : null}
+        onSelectExample={requestExample}
         differsFromExample={differsFromExample}
         onConfirmReset={onConfirmReset}
         resetOpen={resetOpen}
@@ -806,7 +838,7 @@ export default function VigenerePage() {
             <button
               type="button"
               className="link-button"
-              onClick={() => applyExample(SHORT_EXAMPLE)}
+              onClick={() => requestExample(SHORT_EXAMPLE.id)}
             >
               Load a too-short example
             </button>

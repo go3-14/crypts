@@ -1,3 +1,5 @@
+import { encrypt } from "../../engine/vigenere";
+
 // Example texts for the Vigenere page. Each example that quotes a text records its source.
 // The analysis passage is the opening of Pride and Prejudice (Jane Austen, 1813), taken from
 // Project Gutenberg eBook 1342 (retrieved 2026-12-23). It is in the public domain in the United
@@ -20,9 +22,20 @@ export type Example = {
   label: string;
   plaintext: string;
   key: string;
-  ciphertext?: string;
+  // The plaintext encrypted with the key, so Decrypt mode always has an input for every example.
+  ciphertext: string;
   source: ExampleSource;
 };
+
+// Fills in the ciphertext of an example that does not state one.
+function withCiphertext(
+  example: Omit<Example, "ciphertext"> & { ciphertext?: string },
+): Example {
+  return {
+    ...example,
+    ciphertext: example.ciphertext ?? encrypt(example.plaintext, example.key),
+  };
+}
 
 const GUTENBERG_1342: ExampleSource = {
   title: "Pride and Prejudice",
@@ -34,14 +47,14 @@ const GUTENBERG_1342: ExampleSource = {
   note: "Chapter 1, opening 300 letters",
 };
 
-export const ANALYSIS_EXAMPLE: Example = {
+export const ANALYSIS_EXAMPLE: Example = withCiphertext({
   id: "analysis",
   label: "Analysis example (default)",
   plaintext:
     "It is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife. However little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families, that he is considered as the rightful property of some one or other of their daughte",
   key: "CIPHER",
   source: GUTENBERG_1342,
-};
+});
 
 export const WORKED_EXAMPLE: Example = {
   id: "worked",
@@ -61,7 +74,7 @@ export const WORKED_EXAMPLE: Example = {
 };
 
 // The first 31 ASCII letters of the analysis passage.
-export const SHORT_EXAMPLE: Example = {
+export const SHORT_EXAMPLE: Example = withCiphertext({
   id: "short",
   label: "Too-short example, 31 letters",
   plaintext: "It is a truth universally acknowledg",
@@ -70,7 +83,7 @@ export const SHORT_EXAMPLE: Example = {
     ...GUTENBERG_1342,
     note: "First 31 letters of the analysis passage",
   },
-};
+});
 
 // The order of the Select options in the UI.
 export const EXAMPLES: readonly Example[] = [

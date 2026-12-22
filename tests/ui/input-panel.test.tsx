@@ -41,6 +41,7 @@ function Harness({
       lastValidKey={lastValidKey}
       examples={EXAMPLES}
       selectedExampleId={WORKED_EXAMPLE.id}
+      exampleSource={null}
       onSelectExample={() => {}}
       differsFromExample={differsFromExample}
       onConfirmReset={onConfirmReset}
