@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2024"],
+    "types": [],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "app/engine/**/*.ts",
+    "app/trace/**/*.ts",
+    "app/analysis/**/*.ts",
+    "app/attacks/**/*.ts",
+    "app/player/**/*.ts",
+    "app/algorithms/*/trace.ts",
+    "app/algorithms/*/listing.ts",
+    "app/algorithms/*/examples.ts",
+    "app/algorithms/*/attacks/**/*.ts",
+    "tests/engine/**/*.ts"
+  ]
+}
