@@ -230,7 +230,8 @@ export default function VigenerePage() {
   const letters = useMemo(() => lettersOf(analysedText), [analysedText]);
   const debouncedLetters = useDebounced(letters, DEBOUNCE_MS);
   const repeats = useMemo(
-    () => repeatedSequences(debouncedLetters, { minLength: 3, maxRows: 10 }),
+    // Every repeat up to the cap is passed on, so the table's Show all control reaches them.
+    () => repeatedSequences(debouncedLetters, { minLength: 3, maxRows: 50 }),
     [debouncedLetters],
   );
   const scores = useMemo(

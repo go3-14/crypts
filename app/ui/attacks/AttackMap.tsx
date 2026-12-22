@@ -1,6 +1,7 @@
 // The attack map table. Every page shows the same eight columns. Cause and feasibility are separate
 // columns. On phone widths the CSS turns each row into a stacked block: the name as a heading line,
 // then each other field as a label and value pair (the data-label attribute supplies the label).
+import { Link } from "react-router";
 import type {
   AttackCause,
   AttackMapRow,
@@ -80,7 +81,15 @@ export function AttackMap({ rows }: { rows: readonly AttackMapRow[] }) {
                 <td data-label="Complexity">{row.complexity}</td>
                 <td data-label="Cause">{causeText(row)}</td>
                 <td data-label="Feasibility">{feasibilityText(row)}</td>
-                <td data-label="Demo">{row.demoNote}</td>
+                <td data-label="Demo">
+                  {row.demoNote}
+                  {row.demoLink !== undefined ? (
+                    <>
+                      {" "}
+                      <Link to={row.demoLink.to}>{row.demoLink.label}</Link>
+                    </>
+                  ) : null}
+                </td>
               </tr>
             ))}
           </tbody>
