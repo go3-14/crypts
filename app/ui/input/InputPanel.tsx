@@ -138,7 +138,26 @@ export function InputPanel({
           >
             <Select.Label className="field-label">Example</Select.Label>
             <Select.Trigger className="select-trigger">
-              <Select.Value />
+              <span className="select-trigger__value">
+                <Select.Value />
+              </span>
+              <svg
+                className="select-trigger__chevron"
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  d="M7 10l5 5 5-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </Select.Trigger>
             <Select.Portal>
               <Select.Positioner className="select-positioner" sideOffset={4}>

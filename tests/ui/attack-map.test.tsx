@@ -47,7 +47,7 @@ test("the brute force row reads toy parameters only and up to 5 letters", async 
   const brute = bodyRows()[4];
   expect(brute?.querySelector("th")?.textContent).toBe("Brute force over keys");
   const feasibility = brute?.querySelector('td[data-label="Feasibility"]');
-  expect(feasibility?.textContent).toContain("toy parameters only");
+  expect(feasibility?.textContent).toContain("Toy parameters only");
   const demo = brute?.querySelector('td[data-label="Demo"]');
   expect(demo?.textContent).toContain("up to 5 letters");
 });

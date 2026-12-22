@@ -10,7 +10,7 @@ export const VIGENERE_ATTACK_MAP: readonly AttackMapRow[] = [
     exploits: "Repeats recur at distances that are multiples of the key length",
     result: "Candidate key lengths (evidence, with chance repeats)",
     complexity:
-      "Linear in text length to find repeats, then distances per repeat",
+      "O(n) to index repeats of a fixed length. Plain: one pass over the text; very repetitive text can cost O(n²) in the extension step.",
     cause: "algorithm",
     causeNote: "repeating key",
     feasibility: "practical",
@@ -25,7 +25,8 @@ export const VIGENERE_ATTACK_MAP: readonly AttackMapRow[] = [
     exploits:
       "Each key column is a Caesar cipher, which keeps a language-like index of coincidence",
     result: "Ranked key lengths",
-    complexity: "Linear in text length, per candidate length",
+    complexity:
+      "O(n) per key length, O(20n) over the 20 lengths tried. Plain: one pass over the text for each length.",
     cause: "algorithm",
     causeNote: "repeating key",
     feasibility: "practical",
@@ -40,7 +41,8 @@ export const VIGENERE_ATTACK_MAP: readonly AttackMapRow[] = [
     exploits:
       "Each column is one Caesar shift, so ranking shifts per column recovers each key letter",
     result: "Ranked key candidates, one letter per column",
-    complexity: "26 candidates per column",
+    complexity:
+      "O(n + 26 × 26 × m). Plain: 26 shifts tried per column, each scored against English.",
     cause: "algorithm",
     causeNote: "repeating key",
     feasibility: "practical",
@@ -55,7 +57,8 @@ export const VIGENERE_ATTACK_MAP: readonly AttackMapRow[] = [
     exploits:
       "Subtracting known plaintext from ciphertext gives key letters directly",
     result: "Key letters covered; full key if every key position is covered",
-    complexity: "Linear in fragment length",
+    complexity:
+      "O(L), where L is the length of the known text. Plain: one pass over the known text.",
     cause: "algorithm",
     causeNote: "linear key",
     feasibility: "practical",
@@ -69,11 +72,11 @@ export const VIGENERE_ATTACK_MAP: readonly AttackMapRow[] = [
     needs: "Ciphertext and a way to recognise plaintext",
     exploits: "Key space is 26 to the power of m",
     result: "Full key",
-    complexity: "26 to the power of m trials",
+    complexity: "O(26^m × n). Plain: every key is scored over the whole text.",
     cause: "parameters",
     causeNote: "short key",
     feasibility: "toy-only",
-    feasibilityNote: "toy parameters only (short keys)",
+    feasibilityNote: "Toy parameters only (short keys)",
     demo: "live-below-limited",
     demoNote: "Live, below, up to 5 letters; key count shown beyond that",
   },
@@ -84,7 +87,8 @@ export const VIGENERE_ATTACK_MAP: readonly AttackMapRow[] = [
     exploits:
       "The key cancels when the ciphertexts are combined, so the plaintexts relate directly",
     result: "A relation between two messages",
-    complexity: "Linear in message length",
+    complexity:
+      "O(n). Plain: one subtraction per letter of the two ciphertexts.",
     cause: "misuse",
     causeNote: "same key on two messages",
     feasibility: "practical",

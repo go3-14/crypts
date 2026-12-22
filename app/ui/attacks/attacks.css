@@ -346,6 +346,8 @@
 }
 
 .attack-toggle {
+  justify-self: start;
+  width: max-content;
   display: inline-flex;
   flex-wrap: wrap;
   border: 1px solid var(--ctrl);

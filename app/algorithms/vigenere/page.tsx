@@ -45,7 +45,7 @@ import { VIGENERE_ATTACK_MAP, VIGENERE_RELIABILITY_LIMITS } from "./attack-map";
 import { bruteTimeCopy, formatKeyCount } from "./bruteTime";
 import { textLimitMessage } from "./inputRules";
 import { VIGENERE_MANIFEST } from "./manifest";
-import { TabulaRecta } from "./views/TabulaRecta";
+import { readLetter, TabulaRecta } from "./views/TabulaRecta";
 import { ShiftView } from "./views/ShiftView";
 import { LeakSection } from "./leak/LeakSection";
 import { Player } from "../../ui/player/Player";
@@ -60,8 +60,10 @@ import {
 import { ReliabilityHint } from "../../ui/attacks/ReliabilityHint";
 import { KnownPlaintextView } from "../../ui/attacks/KnownPlaintextView";
 import { StatusBadge } from "../../ui/StatusBadge";
+import { ROLE_TEX_COLOURS } from "../../ui/Tex";
 import { Tex } from "../../ui/Tex";
 import { findEntry } from "../../catalogue/catalogue";
+import type { Step } from "../../trace/types";
 import "./page.css";
 
 const SECTIONS: readonly SectionItem[] = [
@@ -158,6 +160,22 @@ function closestOf(
 }
 
 const ASOF = findEntry("vigenere")?.asOf ?? "";
+
+// The worked line with each number in its role colour: plaintext, key and ciphertext. The numbers
+// are the same as the trace's worked formula; only their colour changes.
+function roleFormula(step: Step): Step["formula"] {
+  const reading = readLetter(step);
+  if (step.formula === undefined || reading === null) {
+    return step.formula;
+  }
+  const plain = `\\textcolor{${ROLE_TEX_COLOURS.plain}}{${reading.plainValue}}`;
+  const key = `\\textcolor{${ROLE_TEX_COLOURS.key}}{${reading.keyValue}}`;
+  const cipher = `\\textcolor{${ROLE_TEX_COLOURS.cipher}}{${reading.cipherValue}}`;
+  const worked = reading.encrypting
+    ? `(${plain} + ${key}) \\bmod 26 = ${cipher}`
+    : `(${cipher} - ${key}) \\bmod 26 = ${plain}`;
+  return { general: step.formula.general, worked };
+}
 
 export default function VigenerePage() {
   const idBase = useId();
@@ -605,6 +623,7 @@ export default function VigenerePage() {
           modeLabel={mode === "encrypt" ? "Encrypt" : "Decrypt"}
           keyLength={effectiveKey.length}
           lineSize={16}
+          workedFormula={roleFormula}
           renderViews={(step, _index, letterStep) => (
             <div className={`views views--${view}`}>
               <div className="views__control">

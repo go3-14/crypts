@@ -47,6 +47,7 @@
   gap: 8px;
 }
 
+/* No colour here: the role class on the label (plaintext, key or ciphertext) sets it. */
 .field-label {
   display: inline-flex;
   align-items: center;
@@ -54,7 +55,6 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
-  color: var(--text);
 }
 
 .field-tag {
@@ -180,13 +180,27 @@
   color: var(--on-accent);
 }
 
+.select-trigger__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select-trigger__chevron {
+  flex: none;
+  color: var(--text-2);
+}
+
 .select-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   min-height: 40px;
+  width: min(100%, 360px);
   max-width: 100%;
+  box-sizing: border-box;
   padding: 0 12px;
   border: 1px solid var(--ctrl);
   border-radius: 12px;

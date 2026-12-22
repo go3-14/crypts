@@ -19,6 +19,13 @@ const UNSUPPORTED_COPY =
   "This browser cannot run the attack in the background. The visuals still work.";
 const GENERIC_STOP_COPY = "The attack stopped.";
 
+// Thousands separators for counts, as in "1,240 of 4,000". Fixed, so the copy does not depend on locale.
+export function groupThousands(n: number): string {
+  return Math.round(n)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
 export type AttackRunnerProps = {
   title?: string;
   modes: readonly AttackMode[];
@@ -188,7 +195,7 @@ export function AttackRunner({
         {state.status === "cancelled" && (
           <>
             <p className="attack-runner__status">
-              {`Partial. Cancelled after ${done} of ${total} candidates.`}
+              {`Partial. Cancelled after ${groupThousands(done)} of ${groupThousands(total)} candidates.`}
             </p>
             {renderResult?.(state)}
             {reliability}
