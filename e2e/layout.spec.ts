@@ -10,6 +10,13 @@ test("layout at 320px: no sideways page scroll, and the formula panel scrolls in
     page.getByRole("heading", { level: 1, name: "Vigenère cipher" }),
   ).toBeVisible();
 
+  // The attack map table arrives in a lazy chunk. Measure only once its phone rule has applied, so an
+  // unstyled table that is still wide does not count as a layout result.
+  await expect(page.locator(".attack-map__table")).toHaveCSS(
+    "display",
+    "block",
+  );
+
   const pageWidth = await page.evaluate(() => ({
     scroll: document.documentElement.scrollWidth,
     viewport: window.innerWidth,
