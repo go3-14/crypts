@@ -1,0 +1,318 @@
+/* Input panel and its controls. Colours come from the tokens in app/ui/tokens.css
+   only. Corners: 12px on buttons and controls, 16px on panels. */
+
+.input-panel {
+  box-sizing: border-box;
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  background: var(--surface-1);
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+}
+
+.input-panel__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.input-panel__example {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.input-panel__fields {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px 24px;
+  align-items: start;
+}
+
+.input-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.field-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* No colour here: the role class on the label (plaintext, key or ciphertext) sets it. */
+.field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.field-tag {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.input-marker {
+  flex: none;
+  display: block;
+}
+
+.text-field,
+.key-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.text-field {
+  resize: vertical;
+  min-height: 6em;
+}
+
+.key-field--invalid {
+  border: 2px solid var(--danger);
+  padding: 7px 11px;
+}
+
+.field-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.field-message--danger {
+  color: var(--danger);
+}
+
+.field-message .icon {
+  margin-top: 3px;
+}
+
+.input-empty {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.input-empty p {
+  color: var(--text-2);
+}
+
+/* Shared controls */
+
+.control-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+}
+
+.control-group__item {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--ctrl);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.control-group__item:first-child {
+  border-radius: 12px 0 0 12px;
+}
+
+.control-group__item:last-child {
+  border-radius: 0 12px 12px 0;
+  margin-left: -1px;
+}
+
+.control-group__item[data-pressed] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.control-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.control-button--danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--on-accent);
+}
+
+.select-trigger__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select-trigger__chevron {
+  flex: none;
+  color: var(--text-2);
+}
+
+.select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  width: min(100%, 360px);
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.select-positioner {
+  z-index: 30;
+}
+
+.select-popup {
+  box-sizing: border-box;
+  min-width: 240px;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+}
+
+.select-item {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.select-item[data-highlighted] {
+  background: var(--surface-2);
+}
+
+.select-item[data-selected] {
+  font-weight: 600;
+}
+
+/* Reset dialog */
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--text) 40%, transparent);
+}
+
+.dialog-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 50;
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 32px));
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  background: var(--bg);
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+}
+
+.dialog-body {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Tablet and phone: the fields stack. */
+
+@media (max-width: 1023px) {
+  .input-panel__fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 639px) {
+  .input-panel {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 767px) {
+  .input-panel__example {
+    flex-wrap: wrap;
+  }
+}
+
+.input-panel__example button {
+  white-space: nowrap;
+}

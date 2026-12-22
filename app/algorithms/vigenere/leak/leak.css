@@ -1,0 +1,599 @@
+/* Styles for the What it leaks part of the Vigenere page. Colours and type come from the
+   token and role classes in app/ui; this file adds layout, shapes and motion only. */
+
+/* Visually hidden text, kept for screen readers (table captions, column summaries). */
+.leak-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.leak-section {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.leak-part {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.leak-part__heading {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.leak-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--text);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.leak-button:disabled {
+  border-color: var(--hair);
+  color: var(--text-3);
+  cursor: default;
+}
+
+.leak-button--step {
+  min-width: 40px;
+  padding: 0;
+  border-color: var(--ctrl);
+}
+
+/* Repeated sequences table */
+
+.leak-kasiski {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.leak-table-wrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.leak-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+
+.leak-table caption {
+  caption-side: top;
+  text-align: left;
+}
+
+.leak-table th,
+.leak-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--hair);
+  text-align: left;
+  vertical-align: top;
+}
+
+.leak-table th {
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.leak-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+  background: var(--surface-1);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.leak-empty__heading {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.leak-empty p {
+  margin: 0;
+}
+
+/* Index of coincidence chart */
+
+.leak-ioc {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.leak-ioc__svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.leak-ioc__grid {
+  stroke: var(--hair);
+  stroke-width: 1;
+}
+
+.leak-ioc__axis {
+  stroke: var(--text-2);
+  stroke-width: 1;
+}
+
+.leak-ioc__tick,
+.leak-ioc__axis-label {
+  fill: var(--text-2);
+  font-size: 14px;
+}
+
+.leak-ioc__tick--end {
+  fill: var(--text-2);
+}
+
+.leak-ioc__bar--top {
+  fill: var(--cipher-graphic);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.leak-ioc__bar--other {
+  fill: none;
+  stroke: var(--cipher-graphic);
+  stroke-width: 1;
+}
+
+/* Multiples of the top length: the hatch is set as the fill attribute, this adds the outline. */
+.leak-ioc__bar--multiple {
+  stroke: var(--cipher-graphic);
+  stroke-width: 1;
+}
+
+/* Phone: the chart keeps its full size and scrolls sideways inside this wrapper. */
+.leak-ioc__scroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.leak-ioc__hatch {
+  stroke: var(--cipher-graphic);
+  stroke-width: 2;
+}
+
+.leak-ioc__ref-random {
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+}
+
+.leak-ioc__ref-english {
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-dasharray: 8 5;
+}
+
+.leak-ioc__ref-label {
+  fill: var(--text-2);
+  font-size: 14px;
+}
+
+.leak-ioc__flag {
+  fill: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.leak-ioc__diamond {
+  fill: var(--text);
+}
+
+.leak-ioc__empty {
+  fill: var(--text-2);
+  font-size: 16px;
+}
+
+.leak-collapsible {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.leak-collapsible__panel {
+  width: 100%;
+  min-width: 0;
+}
+
+.leak-collapsible__panel[hidden] {
+  display: none;
+}
+
+/* Letter distributions per key column */
+
+.leak-hist-panel {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.leak-hist-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.leak-number {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.leak-number__input {
+  width: 4.5ch;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  text-align: center;
+}
+
+.leak-number__step {
+  min-width: 40px;
+  border: 0;
+  background: var(--surface-1);
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.leak-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.leak-legend svg {
+  display: block;
+  overflow: visible;
+}
+
+.leak-legend__area {
+  fill: var(--state-tint);
+}
+
+.leak-legend__line {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.leak-candidate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.leak-candidate__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.leak-candidate__marker {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--state-graphic);
+  border-radius: 0;
+}
+
+.leak-hist-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.leak-hist {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+  background: var(--surface-1);
+}
+
+.leak-hist__label {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.leak-hist__plot {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.leak-hist__plot:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.leak-hist__svg {
+  display: block;
+  overflow: hidden;
+}
+
+/* Heights change only when the text or the column count changes. */
+.leak-hist__bar {
+  fill: var(--cipher-graphic);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 250ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.leak-hist__bar--active {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Sliding: the whole set of bars moves by whole letter slots. */
+.leak-hist__shift {
+  transition: transform 250ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.leak-hist--instant .leak-hist__shift,
+.leak-hist--instant .leak-hist__bar {
+  transition: none;
+}
+
+.leak-hist__axis {
+  stroke: var(--text-2);
+  stroke-width: 1;
+}
+
+.leak-hist__english-area {
+  fill: var(--state-tint);
+  stroke: none;
+}
+
+.leak-hist__english {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.leak-hist__summary {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.leak-hist__readout {
+  margin: 0;
+  min-height: 1.4em;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.leak-hist__diamond {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  background: var(--key-graphic);
+  transform: rotate(45deg);
+}
+
+.leak-hist__tick {
+  fill: var(--text-3);
+  font-size: 12px;
+}
+
+.leak-hist__empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.leak-hist__letter {
+  display: inline-flex;
+  align-items: center;
+  min-width: 2ch;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.leak-hist__fit {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.leak-hist__note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.leak-slider {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.leak-slider__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.leak-slider__root {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-width: 0;
+}
+
+.leak-hist__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.leak-slider__control {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 80px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+}
+
+.leak-slider__track {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--hair);
+}
+
+.leak-slider__indicator {
+  position: absolute;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--ink);
+}
+
+.leak-slider__thumb {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--bg);
+  box-sizing: border-box;
+}
+
+.leak-hist-nav {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.leak-hist-nav p {
+  margin: 0;
+}
+
+@media (max-width: 1023px) {
+  .leak-hist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .leak-hist-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .leak-hist:not(.leak-hist--current) {
+    display: none;
+  }
+
+  .leak-hist-nav {
+    display: flex;
+  }
+
+  .leak-table thead {
+    display: none;
+  }
+
+  .leak-table tr {
+    display: block;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--hair);
+  }
+
+  .leak-table td {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 0;
+  }
+
+  .leak-table td::before {
+    content: attr(data-label);
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leak-hist__bar,
+  .leak-hist__shift {
+    transition: none;
+  }
+}
