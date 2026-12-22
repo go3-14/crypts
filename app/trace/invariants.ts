@@ -3,7 +3,10 @@ import type { Trace } from "./types";
 
 // Generic checks that every built trace must pass. Returns one message per violation,
 // so an empty list means the trace is well formed. The function is pure.
-export function traceViolations(trace: Trace, lineIds: ReadonlySet<string>): string[] {
+export function traceViolations(
+  trace: Trace,
+  lineIds: ReadonlySet<string>,
+): string[] {
   const violations: string[] = [];
   const seenIds = new Set<string>();
 
@@ -22,7 +25,9 @@ export function traceViolations(trace: Trace, lineIds: ReadonlySet<string>): str
     }
 
     if (!lineIds.has(step.line.id)) {
-      violations.push(`${label}: main line id "${step.line.id}" is not in the listing`);
+      violations.push(
+        `${label}: main line id "${step.line.id}" is not in the listing`,
+      );
     }
     for (const id of step.ran) {
       if (!lineIds.has(id)) {
@@ -30,7 +35,9 @@ export function traceViolations(trace: Trace, lineIds: ReadonlySet<string>): str
       }
     }
     if (!step.ran.includes(step.line.id)) {
-      violations.push(`${label}: main line id "${step.line.id}" is missing from ran`);
+      violations.push(
+        `${label}: main line id "${step.line.id}" is missing from ran`,
+      );
     }
 
     if (index === 0) {
@@ -38,7 +45,9 @@ export function traceViolations(trace: Trace, lineIds: ReadonlySet<string>): str
     }
     const previous = trace.at(index - 1);
     for (const pane of step.panes) {
-      const before = previous.panes.find((candidate) => candidate.id === pane.id);
+      const before = previous.panes.find(
+        (candidate) => candidate.id === pane.id,
+      );
       for (const cell of cellsOf(pane)) {
         const now = readCell(pane, cell);
         const was =

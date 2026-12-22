@@ -2,12 +2,19 @@
 // from every algorithm's attacks module, so a new algorithm adds its attacks without edits here.
 // This file must not import React or anything from app/ui.
 import type { AttackRegistry, AttackRun } from "../attacks/types";
-import { DEFAULT_HARNESS_OPTIONS, runAttackJob, type HarnessHooks } from "./harness";
+import {
+  DEFAULT_HARNESS_OPTIONS,
+  runAttackJob,
+  type HarnessHooks,
+} from "./harness";
 import type { FromWorker, StartMessage } from "./protocol";
 
-const modules = import.meta.glob<{ attacks: AttackRegistry }>("../algorithms/*/attacks/index.ts", {
-  eager: true,
-});
+const modules = import.meta.glob<{ attacks: AttackRegistry }>(
+  "../algorithms/*/attacks/index.ts",
+  {
+    eager: true,
+  },
+);
 
 const registry: AttackRegistry = {};
 for (const mod of Object.values(modules)) {

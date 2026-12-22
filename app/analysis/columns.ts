@@ -30,7 +30,7 @@ export function chiSquared(letters: string): number {
       continue;
     }
     const observed = counts[i] ?? 0;
-    chi += ((observed - expected) ** 2) / expected;
+    chi += (observed - expected) ** 2 / expected;
   }
   return chi;
 }
@@ -40,7 +40,9 @@ function unshift(letters: string, s: number): string {
   let out = "";
   for (let i = 0; i < letters.length; i++) {
     const code = letters.charCodeAt(i) - 65;
-    out += String.fromCharCode(65 + ((((code - s) % ALPHABET) + ALPHABET) % ALPHABET));
+    out += String.fromCharCode(
+      65 + ((((code - s) % ALPHABET) + ALPHABET) % ALPHABET),
+    );
   }
   return out;
 }
@@ -80,7 +82,7 @@ export function reduceKey(key: readonly number[]): number[] {
 export function keyToString(key: readonly number[]): string {
   let out = "";
   for (const k of key) {
-    out += String.fromCharCode(65 + ((((k % ALPHABET) + ALPHABET) % ALPHABET)));
+    out += String.fromCharCode(65 + (((k % ALPHABET) + ALPHABET) % ALPHABET));
   }
   return out;
 }

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { ENGLISH_FREQUENCY_PERCENT, ENGLISH_IOC, RANDOM_IOC } from "../../app/analysis/english";
-import { letterCounts, letterPercentages, mostCommon } from "../../app/analysis/frequency";
+import {
+  ENGLISH_FREQUENCY_PERCENT,
+  ENGLISH_IOC,
+  RANDOM_IOC,
+} from "../../app/analysis/english";
+import {
+  letterCounts,
+  letterPercentages,
+  mostCommon,
+} from "../../app/analysis/frequency";
 import { indexOfCoincidence } from "../../app/analysis/ioc";
 
 describe("letterCounts", () => {

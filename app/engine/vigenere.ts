@@ -6,7 +6,8 @@ export type KeyError =
   | { code: "invalid-char"; char: string }
   | { code: "too-long"; length: number };
 
-export type KeyCheck = { ok: true; key: string } | { ok: false; error: KeyError };
+export type KeyCheck =
+  { ok: true; key: string } | { ok: false; error: KeyError };
 
 // Fold ASCII a to z (97 to 122) to capitals. Other code points are unchanged.
 // String.prototype.toUpperCase is deliberately not used: it changes length for
@@ -27,7 +28,9 @@ function shiftsOf(key: string): number[] {
   for (const ch of Array.from(key)) {
     const code = foldCode(ch.codePointAt(0) ?? -1);
     if (!isAsciiUpper(code)) {
-      throw new RangeError(`Key must contain only A to Z, found ${JSON.stringify(ch)}`);
+      throw new RangeError(
+        `Key must contain only A to Z, found ${JSON.stringify(ch)}`,
+      );
     }
     shifts.push(code - 65);
   }

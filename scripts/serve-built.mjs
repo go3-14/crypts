@@ -30,7 +30,10 @@ function isFile(path) {
 }
 
 function respond(res, status, contentType, body) {
-  res.writeHead(status, { "content-type": contentType, "cache-control": "no-store" });
+  res.writeHead(status, {
+    "content-type": contentType,
+    "cache-control": "no-store",
+  });
   res.end(body);
 }
 

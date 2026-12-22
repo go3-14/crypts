@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FromWorker, StartMessage } from "./protocol";
 
-export type AttackStatus = "idle" | "running" | "done" | "cancelled" | "error" | "unsupported";
+export type AttackStatus =
+  "idle" | "running" | "done" | "cancelled" | "error" | "unsupported";
 
 export interface AttackProgressState {
   done: number;
@@ -19,8 +20,14 @@ export interface AttackState {
   message: string | null;
 }
 
-const INITIAL_STATE: AttackState = { status: "idle", progress: null, result: null, message: null };
-const UNSUPPORTED_COPY = "This browser cannot run the attack in the background. The visuals still work.";
+const INITIAL_STATE: AttackState = {
+  status: "idle",
+  progress: null,
+  result: null,
+  message: null,
+};
+const UNSUPPORTED_COPY =
+  "This browser cannot run the attack in the background. The visuals still work.";
 const STOPPED_COPY = "The attack stopped.";
 
 export function useAttack(): {
@@ -41,7 +48,12 @@ export function useAttack(): {
   const start = useCallback(
     (attack: string, params: unknown) => {
       if (typeof Worker === "undefined") {
-        setState({ status: "unsupported", progress: null, result: null, message: UNSUPPORTED_COPY });
+        setState({
+          status: "unsupported",
+          progress: null,
+          result: null,
+          message: UNSUPPORTED_COPY,
+        });
         return;
       }
       terminate();
@@ -50,9 +62,16 @@ export function useAttack(): {
 
       let worker: Worker;
       try {
-        worker = new Worker(new URL("./attack.worker.ts", import.meta.url), { type: "module" });
+        worker = new Worker(new URL("./attack.worker.ts", import.meta.url), {
+          type: "module",
+        });
       } catch {
-        setState({ status: "unsupported", progress: null, result: null, message: UNSUPPORTED_COPY });
+        setState({
+          status: "unsupported",
+          progress: null,
+          result: null,
+          message: UNSUPPORTED_COPY,
+        });
         return;
       }
       workerRef.current = worker;
@@ -75,11 +94,20 @@ export function useAttack(): {
             return;
           case "done":
             terminate();
-            setState((prev) => ({ ...prev, status: "done", result: message.result, message: null }));
+            setState((prev) => ({
+              ...prev,
+              status: "done",
+              result: message.result,
+              message: null,
+            }));
             return;
           case "error":
             terminate();
-            setState((prev) => ({ ...prev, status: "error", message: message.message }));
+            setState((prev) => ({
+              ...prev,
+              status: "error",
+              message: message.message,
+            }));
             return;
         }
       };
@@ -87,11 +115,25 @@ export function useAttack(): {
       worker.onerror = () => {
         if (workerRef.current !== worker) return;
         terminate();
-        setState((prev) => ({ ...prev, status: "error", message: STOPPED_COPY }));
+        setState((prev) => ({
+          ...prev,
+          status: "error",
+          message: STOPPED_COPY,
+        }));
       };
 
-      setState({ status: "running", progress: null, result: null, message: null });
-      const startMessage: StartMessage = { type: "start", jobId, attack, params };
+      setState({
+        status: "running",
+        progress: null,
+        result: null,
+        message: null,
+      });
+      const startMessage: StartMessage = {
+        type: "start",
+        jobId,
+        attack,
+        params,
+      };
       worker.postMessage(startMessage);
     },
     [terminate],

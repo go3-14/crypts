@@ -15,7 +15,10 @@ export type LengthFlag = "top" | "multiple" | "none" | "not-enough-letters";
 // For each key length from 1 to maxLength, the mean index of coincidence of its columns.
 // A length with fewer than two letters per column has a null mean. Columns with fewer
 // than two letters are ignored in the mean.
-export function meanIocByLength(letters: string, maxLength = 20): LengthScore[] {
+export function meanIocByLength(
+  letters: string,
+  maxLength = 20,
+): LengthScore[] {
   const scores: LengthScore[] = [];
   for (let length = 1; length <= maxLength; length++) {
     if (letters.length < 2 * length) {
@@ -30,7 +33,9 @@ export function meanIocByLength(letters: string, maxLength = 20): LengthScore[] 
       }
     }
     const meanIoc =
-      values.length === 0 ? null : values.reduce((sum, v) => sum + v, 0) / values.length;
+      values.length === 0
+        ? null
+        : values.reduce((sum, v) => sum + v, 0) / values.length;
     scores.push({ length, meanIoc });
   }
   return scores;
@@ -87,13 +92,18 @@ export function keepTopLengths(
 ): number[] {
   return scores
     .filter((s): s is { length: number; meanIoc: number } => s.meanIoc !== null)
-    .sort((a, b) => (b.meanIoc === a.meanIoc ? a.length - b.length : b.meanIoc - a.meanIoc))
+    .sort((a, b) =>
+      b.meanIoc === a.meanIoc ? a.length - b.length : b.meanIoc - a.meanIoc,
+    )
     .slice(0, Math.max(0, k))
     .map((s) => s.length);
 }
 
 // Flag for one length. The suggested length is shown separately and is not a flag here.
-export function flagFor(length: number, scores: readonly LengthScore[]): LengthFlag {
+export function flagFor(
+  length: number,
+  scores: readonly LengthScore[],
+): LengthFlag {
   const score = scores.find((s) => s.length === length);
   if (!score || score.meanIoc === null) {
     return "not-enough-letters";

@@ -53,7 +53,10 @@ describe("repeatedSequences", () => {
   });
 
   it("keeps at most maxRows rows", () => {
-    const repeats = repeatedSequences("ABCXABCYABCZABCW", { minLength: 3, maxRows: 1 });
+    const repeats = repeatedSequences("ABCXABCYABCZABCW", {
+      minLength: 3,
+      maxRows: 1,
+    });
     expect(repeats.length).toBeLessThanOrEqual(1);
   });
 });

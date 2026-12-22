@@ -84,7 +84,8 @@ export function repeatedSequences(
 
   const sequences = [...found.keys()];
   const maximal = sequences.filter(
-    (s) => !sequences.some((other) => other.length > s.length && other.includes(s)),
+    (s) =>
+      !sequences.some((other) => other.length > s.length && other.includes(s)),
   );
 
   const repeats: Repeat[] = maximal.map((sequence) => {

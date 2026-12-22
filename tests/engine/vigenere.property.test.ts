@@ -33,7 +33,8 @@ describe("Vigenere properties", () => {
         }
         return input.every((ch, i) => {
           const code = ch.codePointAt(0) ?? -1;
-          const isAsciiLetter = (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+          const isAsciiLetter =
+            (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
           if (isAsciiLetter) {
             const out = output[i] ?? "";
             return out.length === 1 && out >= "A" && out <= "Z";
