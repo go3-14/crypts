@@ -1,0 +1,257 @@
+import { expect, test, vi } from "vitest";
+import { page } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import {
+  knownPlaintext,
+  type KnownPlaintextResult,
+} from "../../app/algorithms/vigenere/attacks/knownPlaintext";
+import { reliabilityFor } from "../../app/algorithms/vigenere/attacks/reliability";
+import { VIGENERE_RELIABILITY_LIMITS } from "../../app/algorithms/vigenere/attack-map";
+import { ReliabilityHint } from "../../app/ui/attacks/ReliabilityHint";
+import {
+  RankedTable,
+  type RankedCandidate,
+} from "../../app/ui/attacks/RankedTable";
+import { KnownPlaintextView } from "../../app/ui/attacks/KnownPlaintextView";
+
+const LIMITS = VIGENERE_RELIABILITY_LIMITS;
+
+// Runs a generator attack to its return value, as the worker does.
+function runToEnd(
+  gen: Generator<unknown, KnownPlaintextResult, void>,
+): KnownPlaintextResult {
+  let step = gen.next();
+  while (!step.done) step = gen.next();
+  return step.value;
+}
+
+const CANDIDATES: RankedCandidate[] = [
+  {
+    rank: 1,
+    key: "CIPHER",
+    score: -2.1,
+    preview: "ATTACKATDAWNATTACKATDAWNATTAC",
+  },
+  {
+    rank: 2,
+    key: "CIPHERCIPHERCIFHER",
+    score: -2.141,
+    preview: "ATTACKATDAWNATTACKATDAWNATTAC",
+  },
+  {
+    rank: 3,
+    key: "CIPHERX",
+    score: -2.3,
+    preview: "QWERTYQWERTYQWERTYQWERTYQWERTY",
+  },
+];
+
+test("ReliabilityHint quotes the tabulated cell for 300 letters and key length 6", async () => {
+  await render(
+    <ReliabilityHint
+      reliability={reliabilityFor(300, 6)}
+      letterCount={300}
+      limits={LIMITS}
+    />,
+  );
+  await expect
+    .element(
+      page.getByText(
+        "In our tests with 300 letters and key length 6, the page recovered the full key in 198 of 200 texts.",
+        { exact: false },
+      ),
+    )
+    .toBeVisible();
+  await expect.element(page.getByText("Usually works.")).toBeVisible();
+});
+
+test("ReliabilityHint for key length 13 says not measured and gives no rate", async () => {
+  await render(
+    <ReliabilityHint
+      reliability={reliabilityFor(300, 13)}
+      letterCount={300}
+      limits={LIMITS}
+    />,
+  );
+  await expect
+    .element(
+      page.getByText(
+        "Key lengths above 12 were not measured, so there is no success rate to show.",
+        { exact: false },
+      ),
+    )
+    .toBeVisible();
+  expect(document.body.textContent).not.toContain("of 200");
+});
+
+test("ReliabilityHint for 31 letters at key length 3 reads often fails with the tabulated rate", async () => {
+  await render(
+    <ReliabilityHint
+      reliability={reliabilityFor(31, 3)}
+      letterCount={31}
+      limits={LIMITS}
+    />,
+  );
+  await expect.element(page.getByText("Often fails.")).toBeVisible();
+  await expect
+    .element(
+      page.getByText(
+        "In our tests with 31 letters and key length 3, the page recovered the full key in 58 of 200 texts.",
+        { exact: false },
+      ),
+    )
+    .toBeVisible();
+});
+
+test("ReliabilityHint for the 31 letter example at key length 13 reads often fails with no percentage", async () => {
+  await render(
+    <ReliabilityHint
+      reliability={reliabilityFor(31, 13)}
+      letterCount={31}
+      limits={LIMITS}
+    />,
+  );
+  await expect.element(page.getByText("Often fails.")).toBeVisible();
+  await expect
+    .element(
+      page.getByText(
+        "Key lengths above 12 were not measured, so there is no success rate to show.",
+        { exact: false },
+      ),
+    )
+    .toBeVisible();
+  expect(document.body.textContent).not.toContain("%");
+});
+
+test("ReliabilityHint for a text shorter than 31 letters says it was not measured", async () => {
+  await render(
+    <ReliabilityHint
+      reliability={reliabilityFor(20, 3)}
+      letterCount={20}
+      limits={LIMITS}
+    />,
+  );
+  await expect
+    .element(
+      page.getByText(
+        "Texts shorter than 31 letters were not measured, so there is no success rate to show.",
+        { exact: false },
+      ),
+    )
+    .toBeVisible();
+  await expect.element(page.getByText("Not measured.")).toBeVisible();
+});
+
+test("RankedTable shows the gap between rank 1 and rank 2", async () => {
+  await render(
+    <RankedTable
+      candidates={CANDIDATES}
+      matchedRank={null}
+      closestRank={null}
+      closestCorrect={null}
+      keyLength={6}
+      onUseKey={() => {}}
+    />,
+  );
+  await expect
+    .element(page.getByText("Gap between rank 1 and rank 2: 0.041."))
+    .toBeVisible();
+  await expect.element(page.getByText("Top", { exact: true })).toBeVisible();
+});
+
+test("Use this key passes the row's key to onUseKey", async () => {
+  const onUseKey = vi.fn();
+  await render(
+    <RankedTable
+      candidates={CANDIDATES}
+      matchedRank={null}
+      closestRank={null}
+      closestCorrect={null}
+      keyLength={6}
+      onUseKey={onUseKey}
+    />,
+  );
+  await page.getByRole("button", { name: "Use this key" }).nth(1).click();
+  expect(onUseKey).toHaveBeenCalledTimes(1);
+  expect(onUseKey).toHaveBeenCalledWith("CIPHERCIPHERCIFHER");
+});
+
+test("a matching candidate is labelled Matches the key you used", async () => {
+  await render(
+    <RankedTable
+      candidates={CANDIDATES}
+      matchedRank={1}
+      closestRank={null}
+      closestCorrect={null}
+      keyLength={6}
+      onUseKey={() => {}}
+    />,
+  );
+  await expect
+    .element(page.getByText("Matches the key you used"))
+    .toBeVisible();
+  expect(document.body.textContent).not.toContain("None of these");
+});
+
+test("when no candidate matches, the closest rank and its letters are shown", async () => {
+  await render(
+    <RankedTable
+      candidates={CANDIDATES}
+      matchedRank={null}
+      closestRank={2}
+      closestCorrect={4}
+      keyLength={6}
+      onUseKey={() => {}}
+    />,
+  );
+  await expect
+    .element(
+      page.getByText(
+        "None of these is the key you used. Closest: rank 2, with 4 of 6 letters correct.",
+      ),
+    )
+    .toBeVisible();
+});
+
+test("KnownPlaintextView covers key positions 1, 2 and 3 and shows ? for the rest", async () => {
+  const result = runToEnd(
+    knownPlaintext({
+      ciphertext: "LXFOPVEFRNHR",
+      known: "ATT",
+      start: 1,
+      keyLength: 5,
+    }),
+  );
+  await render(<KnownPlaintextView result={result} />);
+  await expect
+    .element(
+      page.getByText("Covers key positions 1, 2, 3 of 5.", { exact: false }),
+    )
+    .toBeVisible();
+  const cells = Array.from(
+    document.querySelectorAll(".known-plaintext__cell"),
+  ).map((cell) => cell.textContent?.trim());
+  expect(cells).toEqual(["L", "E", "M", "?", "?"]);
+  expect(document.body.textContent).not.toContain(
+    "Recovered from the known text",
+  );
+});
+
+test("KnownPlaintextView marks a complete key as recovered", async () => {
+  const result = runToEnd(
+    knownPlaintext({
+      ciphertext: "LXFOPVEFRNHR",
+      known: "ATTACKATDAWN",
+      start: 1,
+      keyLength: 5,
+    }),
+  );
+  await render(<KnownPlaintextView result={result} />);
+  await expect
+    .element(
+      page.getByText(
+        "Recovered from the known text you supplied. Check the preview: it should read as the plaintext.",
+      ),
+    )
+    .toBeVisible();
+});
