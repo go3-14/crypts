@@ -1,0 +1,416 @@
+/* Step player styles. Colours come only from the tokens in app/ui/tokens.css.
+   Corners: 12px on controls, 16px on panels, 4px on tape cells and badges. */
+
+/* Scrubbing disables data transitions so the picture never lags behind the slider. */
+.player--scrubbing,
+.player--scrubbing * {
+  transition: none !important;
+}
+
+/* Transport bar */
+
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 16px;
+}
+
+.transport__buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.transport__button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.transport__slider {
+  flex: 1 1 200px;
+  min-width: 160px;
+}
+
+.transport__counter {
+  white-space: nowrap;
+}
+
+.transport__select {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  min-width: 88px;
+  padding: 0 12px;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 639px) {
+  .transport__button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Slider */
+
+.slider-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  touch-action: none;
+}
+
+.slider-track {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--ctrl);
+}
+
+.slider-indicator {
+  position: absolute;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.slider-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* Tooltip and select popup */
+
+.tooltip {
+  padding: 4px 8px;
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.select-popup {
+  box-sizing: border-box;
+  padding: 4px;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 4px 12px rgba(22, 22, 22, 0.08);
+}
+
+.select-item {
+  padding: 8px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.select-item[data-highlighted] {
+  background: var(--surface-2);
+}
+
+/* Tape: one pane as lines of cells */
+
+.tape {
+  box-sizing: border-box;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+  background: var(--surface-1);
+}
+
+.tape__line {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.tape__line:last-child {
+  margin-bottom: 0;
+}
+
+.tape__label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.tape__cells {
+  display: flex;
+  flex-wrap: wrap;
+  /* Cells keep their size; a long line wraps inside the tape, never past a cell. */
+  align-content: flex-start;
+}
+
+.tape__cell {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 36px;
+  margin: 0 2px 2px 0;
+  border-radius: 4px;
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 20px;
+  line-height: 1;
+  font-variant-ligatures: none;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (min-width: 640px) {
+  .tape__line {
+    flex-direction: row;
+    align-items: center;
+    gap: 0;
+  }
+
+  .tape__label {
+    flex: 0 0 112px;
+    width: 112px;
+    padding-right: 8px;
+  }
+
+  .tape__cell {
+    width: 36px;
+  }
+}
+
+.tape__marker {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.tape--plain .tape__marker,
+.tape--plain .tape__label {
+  color: var(--plain-text);
+}
+
+.tape--key .tape__marker,
+.tape--key .tape__label {
+  color: var(--key-text);
+}
+
+.tape--cipher .tape__marker,
+.tape--cipher .tape__label {
+  color: var(--cipher-text);
+}
+
+.tape--state .tape__marker,
+.tape--state .tape__label {
+  color: var(--state-text);
+}
+
+.tape--recovered .tape__marker,
+.tape--recovered .tape__label {
+  color: var(--recovered-text);
+}
+
+/* Each role has its own tint, text and border style, so it is recognisable without colour. */
+.tape--plain .tape__cell {
+  background: var(--plain-tint);
+  color: var(--plain-cell-text);
+  border: 1px solid var(--plain-graphic);
+}
+
+.tape--key .tape__cell {
+  background: var(--key-tint);
+  color: var(--key-cell-text);
+  border: 2px dashed var(--key-graphic);
+}
+
+.tape--cipher .tape__cell {
+  background: var(--cipher-tint);
+  color: var(--cipher-cell-text);
+  border: 3px double var(--cipher-graphic);
+}
+
+.tape--state .tape__cell {
+  background: var(--state-tint);
+  color: var(--state-cell-text);
+  border: 2px dotted var(--state-graphic);
+}
+
+.tape--recovered .tape__cell {
+  background: var(--recovered-tint);
+  color: var(--recovered-cell-text);
+  border: 2px solid var(--recovered-graphic);
+}
+
+/* A cell not produced yet shows a middle dot in muted text. */
+.tape__cell--pending {
+  background: transparent;
+  color: var(--text-3);
+}
+
+/* A pass-through character in the key row: hollow, hatched, "not used". */
+.tape__cell--unused {
+  border: 1px solid var(--hair);
+  background: repeating-linear-gradient(
+    45deg,
+    var(--hair) 0 1px,
+    transparent 1px 6px
+  );
+}
+
+/* Dashed divider at every key boundary, counted over letters only. */
+.tape__cell--group::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: -2px;
+  border-left: 2px dashed var(--key-graphic);
+  pointer-events: none;
+}
+
+/* Current cell: 2px accent outline inside the cell and a 4px accent bar above it. */
+.tape__cell--current {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  font-weight: 600;
+}
+
+.tape__cell--current::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -8px;
+  height: 4px;
+  background: var(--accent);
+}
+
+/* Pseudocode panel */
+
+.pseudocode {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 0;
+  overflow-x: auto;
+  list-style: none;
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+  background: var(--surface-1);
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 16px;
+  line-height: 1.5;
+  font-variant-ligatures: none;
+}
+
+.pseudocode__line {
+  position: relative;
+  display: flex;
+  min-width: max-content;
+  padding: 0 16px 0 16px;
+  white-space: pre;
+}
+
+.pseudocode__line::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+}
+
+.pseudocode__line--ran::before {
+  border-left: 1px dotted var(--text-3);
+}
+
+.pseudocode__line--main {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.pseudocode__line--main::before {
+  width: 4px;
+  background: var(--ink);
+}
+
+.pseudocode__no {
+  flex: none;
+  width: 32px;
+  padding-right: 8px;
+  font-family: "Inter Variable", Inter, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-3);
+  line-height: 1.5;
+}
+
+.pseudocode__code {
+  flex: 1 1 auto;
+  white-space: pre;
+}
+
+.pseudocode__tag {
+  flex: none;
+  margin-left: 24px;
+  padding-top: 2px;
+  font-family: "Inter Variable", Inter, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+/* Worked step */
+
+.worked-step {
+  box-sizing: border-box;
+  margin-top: 16px;
+  padding: 16px 24px;
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+  background: var(--surface-1);
+}
+
+.worked-step__formula {
+  overflow-x: auto;
+  max-width: 100%;
+  margin-top: 8px;
+}
+
+/* KaTeX output: scrolls inside its panel instead of widening the page. */
+.tex {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
