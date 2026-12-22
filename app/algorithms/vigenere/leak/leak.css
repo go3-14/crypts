@@ -293,10 +293,14 @@
   overflow: visible;
 }
 
+.leak-legend__area {
+  fill: var(--state-tint);
+}
+
 .leak-legend__line {
   stroke: var(--ink);
   stroke-width: 1.5;
-  stroke-dasharray: 3 2;
+  stroke-dasharray: 4 3;
 }
 
 .leak-candidate {
@@ -350,8 +354,14 @@
 
 .leak-hist__plot {
   position: relative;
-  width: 154px;
-  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+  border-radius: 4px;
+}
+
+.leak-hist__plot:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .leak-hist__svg {
@@ -359,6 +369,7 @@
   overflow: visible;
 }
 
+/* Heights change only when the text or the column count changes. */
 .leak-hist__bar {
   fill: var(--cipher-graphic);
   transform-box: fill-box;
@@ -366,6 +377,18 @@
   transition: transform 250ms cubic-bezier(0.2, 0, 0, 1);
 }
 
+.leak-hist__bar--active {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Sliding: the whole set of bars moves by whole letter slots. */
+.leak-hist__shift {
+  transition: transform 250ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.leak-hist--instant .leak-hist__shift,
 .leak-hist--instant .leak-hist__bar {
   transition: none;
 }
@@ -375,11 +398,38 @@
   stroke-width: 1;
 }
 
+.leak-hist__english-area {
+  fill: var(--state-tint);
+  stroke: none;
+}
+
 .leak-hist__english {
   fill: none;
   stroke: var(--ink);
   stroke-width: 1.5;
-  stroke-dasharray: 3 2;
+  stroke-dasharray: 4 3;
+}
+
+.leak-hist__summary {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.leak-hist__readout {
+  margin: 0;
+  min-height: 1.4em;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.leak-hist__diamond {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  background: var(--key-graphic);
+  transform: rotate(45deg);
 }
 
 .leak-hist__tick {
@@ -401,8 +451,10 @@
 }
 
 .leak-hist__letter {
+  display: inline-flex;
+  align-items: center;
   min-width: 2ch;
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 600;
   text-align: center;
 }
@@ -538,7 +590,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .leak-hist__bar {
+  .leak-hist__bar,
+  .leak-hist__shift {
     transition: none;
   }
 }
