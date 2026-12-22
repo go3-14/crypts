@@ -57,7 +57,12 @@ export interface Link {
 
 export type Ask =
   | { kind: "cells"; prompt: string; targets: readonly CellRef[] }
-  | { kind: "choice"; prompt: string; options: readonly string[]; answer: number };
+  | {
+      kind: "choice";
+      prompt: string;
+      options: readonly string[];
+      answer: number;
+    };
 
 export interface Mark {
   ref: CellRef;

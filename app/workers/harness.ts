@@ -24,7 +24,10 @@ export interface HarnessOptions {
   progressIntervalMs: number;
 }
 
-export const DEFAULT_HARNESS_OPTIONS: HarnessOptions = { sliceMs: 40, progressIntervalMs: 50 };
+export const DEFAULT_HARNESS_OPTIONS: HarnessOptions = {
+  sliceMs: 40,
+  progressIntervalMs: 50,
+};
 
 /**
  * Drives one attack to completion. Posts at most one progress message per interval, each with
@@ -38,7 +41,12 @@ export async function runAttackJob(
   options: HarnessOptions = DEFAULT_HARNESS_OPTIONS,
 ): Promise<void> {
   let lastPost = -Infinity;
-  let latest: { done: number; total: number; label: string; snapshot: unknown } | null = null;
+  let latest: {
+    done: number;
+    total: number;
+    label: string;
+    snapshot: unknown;
+  } | null = null;
   try {
     for (;;) {
       if (hooks.isCancelled(jobId)) return;
@@ -51,7 +59,10 @@ export async function runAttackJob(
         }
         latest = step.value;
       }
-      if (latest !== null && hooks.now() - lastPost >= options.progressIntervalMs) {
+      if (
+        latest !== null &&
+        hooks.now() - lastPost >= options.progressIntervalMs
+      ) {
         hooks.post({
           type: "progress",
           jobId,

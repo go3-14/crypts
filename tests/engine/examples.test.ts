@@ -14,9 +14,11 @@ describe("analysis example", () => {
   });
 
   it("begins with the opening sentence of Pride and Prejudice", () => {
-    expect(ANALYSIS_EXAMPLE.plaintext.startsWith("It is a truth universally acknowledged")).toBe(
-      true,
-    );
+    expect(
+      ANALYSIS_EXAMPLE.plaintext.startsWith(
+        "It is a truth universally acknowledged",
+      ),
+    ).toBe(true);
   });
 
   it("uses the key CIPHER", () => {
@@ -26,11 +28,15 @@ describe("analysis example", () => {
   });
 
   it("fits within the player character limit", () => {
-    expect(Array.from(ANALYSIS_EXAMPLE.plaintext).length).toBeLessThanOrEqual(PLAYER_CHAR_LIMIT);
+    expect(Array.from(ANALYSIS_EXAMPLE.plaintext).length).toBeLessThanOrEqual(
+      PLAYER_CHAR_LIMIT,
+    );
   });
 
   it("records the Project Gutenberg source and the public domain licence", () => {
-    expect(ANALYSIS_EXAMPLE.source.url?.startsWith("https://www.gutenberg.org/")).toBe(true);
+    expect(
+      ANALYSIS_EXAMPLE.source.url?.startsWith("https://www.gutenberg.org/"),
+    ).toBe(true);
     expect(ANALYSIS_EXAMPLE.source.licence).toContain("Public domain");
     expect(ANALYSIS_EXAMPLE.source.retrieved).toBe("2026-12-23");
   });
@@ -38,14 +44,18 @@ describe("analysis example", () => {
 
 describe("worked example", () => {
   it("encrypts ATTACKATDAWN with LEMON to LXFOPVEFRNHR", () => {
-    expect(encrypt(WORKED_EXAMPLE.plaintext, WORKED_EXAMPLE.key)).toBe(WORKED_EXAMPLE.ciphertext);
+    expect(encrypt(WORKED_EXAMPLE.plaintext, WORKED_EXAMPLE.key)).toBe(
+      WORKED_EXAMPLE.ciphertext,
+    );
   });
 });
 
 describe("too-short example", () => {
   it("has exactly 31 letters and is a prefix of the analysis passage", () => {
     expect(lettersOf(SHORT_EXAMPLE.plaintext)).toHaveLength(31);
-    expect(ANALYSIS_EXAMPLE.plaintext.startsWith(SHORT_EXAMPLE.plaintext)).toBe(true);
+    expect(ANALYSIS_EXAMPLE.plaintext.startsWith(SHORT_EXAMPLE.plaintext)).toBe(
+      true,
+    );
   });
 
   it("uses the key CIPHER", () => {

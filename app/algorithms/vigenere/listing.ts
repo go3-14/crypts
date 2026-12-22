@@ -37,6 +37,8 @@ const DECRYPT_LINES: readonly ListingLine[] = [
   { id: "advance", code: "  j ← j + 1" },
 ];
 
-export function vigenereLines(mode: "encrypt" | "decrypt"): readonly ListingLine[] {
+export function vigenereLines(
+  mode: "encrypt" | "decrypt",
+): readonly ListingLine[] {
   return mode === "encrypt" ? ENCRYPT_LINES : DECRYPT_LINES;
 }

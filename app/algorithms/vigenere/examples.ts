@@ -73,4 +73,8 @@ export const SHORT_EXAMPLE: Example = {
 };
 
 // The order of the Select options in the UI.
-export const EXAMPLES: readonly Example[] = [ANALYSIS_EXAMPLE, WORKED_EXAMPLE, SHORT_EXAMPLE];
+export const EXAMPLES: readonly Example[] = [
+  ANALYSIS_EXAMPLE,
+  WORKED_EXAMPLE,
+  SHORT_EXAMPLE,
+];

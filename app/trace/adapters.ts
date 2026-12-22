@@ -36,7 +36,8 @@ function gridCells(pane: GridPane): CellId[] {
 export const adapters: Adapters = {
   tape: {
     cells: tapeCells,
-    read: (pane, cell) => (typeof cell === "number" ? tapeValue(pane, cell) : undefined),
+    read: (pane, cell) =>
+      typeof cell === "number" ? tapeValue(pane, cell) : undefined,
   },
   grid: {
     cells: gridCells,

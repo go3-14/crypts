@@ -18,9 +18,21 @@ const START_NOTE =
   "Step 0: no letter has been processed. Press Step forward or Space to begin.";
 
 // Every listing line a letter step executes, in order.
-const LETTER_RAN: readonly string[] = ["loop", "test", "key", "shift", "emit", "advance"];
+const LETTER_RAN: readonly string[] = [
+  "loop",
+  "test",
+  "key",
+  "shift",
+  "emit",
+  "advance",
+];
 // Every listing line a passed-through step executes, in order.
-const PASS_RAN: readonly string[] = ["loop", "test", "pass-output", "pass-continue"];
+const PASS_RAN: readonly string[] = [
+  "loop",
+  "test",
+  "pass-output",
+  "pass-continue",
+];
 
 // 0 to 25 for an ASCII letter (code units 65 to 90 and 97 to 122), otherwise -1.
 // Never String.prototype.toUpperCase: it changes length for some accented letters.
@@ -87,7 +99,9 @@ export function buildVigenereTrace(input: VigenereTraceInput): Trace {
   }
 
   // The trace must agree with the engine. A divergence is a bug, never a display issue.
-  const expected = encrypting ? encrypt(displayed, key) : decrypt(displayed, key);
+  const expected = encrypting
+    ? encrypt(displayed, key)
+    : decrypt(displayed, key);
   if (outputCells.join("") !== expected) {
     throw new Error("vigenere trace diverges from engine");
   }
@@ -156,7 +170,9 @@ export function buildVigenereTrace(input: VigenereTraceInput): Trace {
       const worked = encrypting
         ? `(${w.inIndex} + ${w.keyIndex}) \\bmod 26 = ${w.outIndex}`
         : `(${w.inIndex} - ${w.keyIndex}) \\bmod 26 = ${w.outIndex}`;
-      const general = encrypting ? "c = (p + k) \\bmod 26" : "p = (c - k) \\bmod 26";
+      const general = encrypting
+        ? "c = (p + k) \\bmod 26"
+        : "p = (c - k) \\bmod 26";
       const note = encrypting
         ? `${inLetter} is plaintext letter ${w.inIndex}. The key letter at this position is ${keyLetter} (${w.keyIndex}). The ciphertext is (${w.inIndex} + ${w.keyIndex}) mod 26 = ${w.outIndex}, which is ${outLetter}.`
         : `${inLetter} is ciphertext letter ${w.inIndex}. The key letter at this position is ${keyLetter} (${w.keyIndex}). The plaintext is (${w.inIndex} - ${w.keyIndex}) mod 26 = ${w.outIndex}, which is ${outLetter}.`;

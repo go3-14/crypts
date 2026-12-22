@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { checkKey, decrypt, encrypt, lettersOf } from "../../app/engine/vigenere";
+import {
+  checkKey,
+  decrypt,
+  encrypt,
+  lettersOf,
+} from "../../app/engine/vigenere";
 
 describe("encrypt and decrypt, published and hand-checked vectors", () => {
   it("encrypts the worked example to the published ciphertext", () => {

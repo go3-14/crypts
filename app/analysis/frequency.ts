@@ -32,7 +32,9 @@ export function letterPercentages(letters: string): number[] {
 }
 
 // The most common letter, the earliest letter on a tie, or null when there are no letters.
-export function mostCommon(letters: string): { letter: string; percent: number } | null {
+export function mostCommon(
+  letters: string,
+): { letter: string; percent: number } | null {
   const counts = letterCounts(letters);
   const total = counts.reduce((sum, c) => sum + c, 0);
   if (total === 0) {

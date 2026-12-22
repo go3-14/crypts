@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { seededRandom } from "../../app/engine/rng";
 import type { AttackRun } from "../../app/attacks/types";
-import { DEFAULT_HARNESS_OPTIONS, runAttackJob, type HarnessHooks } from "../../app/workers/harness";
+import {
+  DEFAULT_HARNESS_OPTIONS,
+  runAttackJob,
+  type HarnessHooks,
+} from "../../app/workers/harness";
 import type { FromWorker } from "../../app/workers/protocol";
 
 // A fake clock lets the harness run without real time passing.
@@ -61,7 +65,9 @@ describe("runAttackJob", () => {
     expect(progress.length).toBeGreaterThanOrEqual(1);
     expect(progress.length).toBeLessThanOrEqual(Math.ceil(5000 / 50) + 1);
 
-    const doneValues = progress.map((m) => (m.type === "progress" ? m.done : -1));
+    const doneValues = progress.map((m) =>
+      m.type === "progress" ? m.done : -1,
+    );
     for (let i = 1; i < doneValues.length; i++) {
       expect(doneValues[i]).toBeGreaterThan(doneValues[i - 1] as number);
     }

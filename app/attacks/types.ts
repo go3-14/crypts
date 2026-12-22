@@ -29,19 +29,22 @@ export type AttackRegistry = Record<string, AttackFactory>;
  * Why a scheme is weak. The attack map shows cause and feasibility as separate columns,
  * and these values are the same on every page.
  */
-export type AttackCause = "algorithm" | "parameters" | "misuse" | "implementation";
+export type AttackCause =
+  "algorithm" | "parameters" | "misuse" | "implementation";
 
 /**
  * How practical an attack is. The attack map shows this as its own column, and these values
  * are the same on every page.
  */
-export type Feasibility = "practical" | "toy-only" | "misuse-only" | "none-known";
+export type Feasibility =
+  "practical" | "toy-only" | "misuse-only" | "none-known";
 
 /**
  * How an attack is demonstrated on the page. Live kinds run in the attack runner or the charts;
  * text-only rows are explained without a run.
  */
-export type DemoKind = "live-above" | "live-below" | "live-below-limited" | "text-only";
+export type DemoKind =
+  "live-above" | "live-below" | "live-below-limited" | "text-only";
 
 /**
  * One row of the attack map. The columns are the same on every page: what the attack needs,
