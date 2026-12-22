@@ -80,6 +80,7 @@ const BRUTE_LIVE_MAX = 5;
 const DEBOUNCE_MS = 150;
 const NOTICE_CANCELLED =
   "Input changed, so the attack was cancelled. Run it again on the new text.";
+const NOTICE_KEY_APPLIED = "Key applied. Run the attack again to compare.";
 const ATTACK_KEYS = {
   ciphertextOnly: "ciphertext-only",
   knownPlaintext: "known-plaintext",
@@ -239,12 +240,18 @@ export default function VigenerePage() {
       : example.plaintext;
   const differsFromExample = text !== exampleText || keyRaw !== example.key;
 
-  // Any change to the text or the key while an attack runs cancels it.
+  // Any change to the text, key, mode, example or attack settings makes a shown result stale. A run in
+  // progress is cancelled and keeps its notice. A finished, cancelled or failed result goes back to idle.
   const invalidateRun = useCallback(() => {
     if (attack.state.status === "running") {
-      attack.cancel();
+      attack.reset();
       setAttackNotice(NOTICE_CANCELLED);
+      return;
     }
+    if (attack.state.status !== "idle") {
+      attack.reset();
+    }
+    setAttackNotice(null);
   }, [attack]);
 
   function onModeChange(next: Mode) {
@@ -296,6 +303,7 @@ export default function VigenerePage() {
     setKeyRaw(candidate);
     setLastValidKey(candidate);
     setAcceptedUnverified(!matched);
+    setAttackNotice(NOTICE_KEY_APPLIED);
   }
 
   const keyTooLong = effectiveKey.length > KEY_SEARCH_LIMIT;
@@ -477,11 +485,12 @@ export default function VigenerePage() {
             value={knownText}
             placeholder="THE"
             spellCheck={false}
-            onChange={(event) =>
+            onChange={(event) => {
+              invalidateRun();
               setKnownText(
                 event.target.value.toUpperCase().replace(/[^A-Z]/g, ""),
-              )
-            }
+              );
+            }}
           />
           <NumberFieldControl
             id={`${idBase}-start`}
@@ -489,7 +498,10 @@ export default function VigenerePage() {
             value={knownStart}
             min={1}
             max={knownMax}
-            onChange={(value) => setKnownStart(value)}
+            onChange={(value) => {
+              invalidateRun();
+              setKnownStart(value);
+            }}
           />
           <p className="attack-controls__note" aria-live="polite">
             {coverage !== null
@@ -508,7 +520,10 @@ export default function VigenerePage() {
           value={bruteLength}
           min={1}
           max={BRUTE_MAX_LENGTH}
-          onChange={(value) => setBruteLength(value)}
+          onChange={(value) => {
+            invalidateRun();
+            setBruteLength(value);
+          }}
         />
         <p className="attack-controls__note">
           {`26^${bruteLength} = ${formatKeyCount(bruteCount)} keys`}

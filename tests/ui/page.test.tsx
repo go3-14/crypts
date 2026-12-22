@@ -226,3 +226,59 @@ test("CR-01: the route error boundary shows a plain message and a reload button"
     .element(page.getByRole("button", { name: "Reload this page" }))
     .toBeVisible();
 });
+
+test("CR-02: editing the text after a finished run clears the result", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await page.getByRole("button", { name: "Run attack" }).click();
+  await expect.element(page.getByText(/Finished\./)).toBeVisible();
+  expect(
+    document.querySelectorAll(
+      'table[aria-label="Ranked candidate keys"] tbody tr',
+    ).length,
+  ).toBeGreaterThan(0);
+
+  await userEvent.fill(input("text-input"), "HELLO WORLD");
+  await settle();
+  expect(document.body.textContent).not.toContain("Finished.");
+  expect(
+    document.querySelectorAll(
+      'table[aria-label="Ranked candidate keys"] tbody tr',
+    ).length,
+  ).toBe(0);
+});
+
+test("CR-02: changing the key after a finished run clears the result", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await page.getByRole("button", { name: "Run attack" }).click();
+  await expect.element(page.getByText(/Finished\./)).toBeVisible();
+
+  await userEvent.fill(input("key-input"), "LEMON");
+  await settle();
+  expect(document.body.textContent).not.toContain("Finished.");
+  expect(
+    document.querySelectorAll(
+      'table[aria-label="Ranked candidate keys"] tbody tr',
+    ).length,
+  ).toBe(0);
+});
+
+test("CR-02: Use this key applies the key, clears the result and says so", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await page.getByRole("button", { name: "Run attack" }).click();
+  await expect.element(page.getByText(/Finished\./)).toBeVisible();
+
+  await page.getByRole("button", { name: "Use this key" }).first().click();
+  await settle();
+  expect(document.body.textContent).not.toContain("Finished.");
+  expect(
+    document.querySelectorAll(
+      'table[aria-label="Ranked candidate keys"] tbody tr',
+    ).length,
+  ).toBe(0);
+  expect(document.body.textContent).toContain(
+    "Key applied. Run the attack again to compare.",
+  );
+});
