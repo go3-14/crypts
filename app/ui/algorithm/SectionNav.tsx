@@ -61,6 +61,9 @@ export function SectionNav({ sections }: { sections: readonly SectionItem[] }) {
   // section tops, so the change happens exactly when a top crosses the margin.
   useEffect(() => {
     const ids = idsKey.split(",").filter((id) => id !== "");
+    // The document's scroll padding carries the margin. A scroll-margin on the
+    // sections as well would stack with it: scrollIntoView then lands a section
+    // at twice the margin (measured at 240px), so the sections carry none.
     const root = document.documentElement;
     const previousPadding = root.style.scrollPaddingTop;
     root.style.scrollPaddingTop = `${margin}px`;
@@ -68,9 +71,6 @@ export function SectionNav({ sections }: { sections: readonly SectionItem[] }) {
     const sectionElements = ids
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null);
-    for (const el of sectionElements) {
-      el.style.scrollMarginTop = `${margin}px`;
-    }
 
     let frame = 0;
     const update = () => {
@@ -112,9 +112,6 @@ export function SectionNav({ sections }: { sections: readonly SectionItem[] }) {
         window.cancelAnimationFrame(frame);
       }
       root.style.scrollPaddingTop = previousPadding;
-      for (const el of sectionElements) {
-        el.style.scrollMarginTop = "";
-      }
     };
   }, [idsKey, margin]);
 
