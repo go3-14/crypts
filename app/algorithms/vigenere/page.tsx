@@ -14,6 +14,7 @@ import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { ANALYSIS_CHAR_LIMIT } from "../../engine/limits";
 import {
   checkKey,
+  decrypt,
   encrypt,
   lettersOf,
   type KeyCheck,
@@ -49,16 +50,13 @@ import { readLetter, TabulaRecta } from "./views/TabulaRecta";
 import { ShiftView } from "./views/ShiftView";
 import { LeakSection } from "./leak/LeakSection";
 import { Player } from "../../ui/player/Player";
-import { InputPanel, type Mode } from "../../ui/input/InputPanel";
+import { InputPanel, type Mode } from "./ui/InputPanel";
 import { SectionNav, type SectionItem } from "../../ui/algorithm/SectionNav";
 import { AttackMap } from "../../ui/attacks/AttackMap";
 import { AttackRunner, type AttackMode } from "../../ui/attacks/AttackRunner";
-import {
-  RankedTable,
-  type RankedCandidate,
-} from "../../ui/attacks/RankedTable";
-import { ReliabilityHint } from "../../ui/attacks/ReliabilityHint";
-import { KnownPlaintextView } from "../../ui/attacks/KnownPlaintextView";
+import { RankedTable, type RankedCandidate } from "./ui/RankedTable";
+import { ReliabilityHint } from "./ui/ReliabilityHint";
+import { KnownPlaintextView } from "./ui/KnownPlaintextView";
 import { StatusBadge } from "../../ui/StatusBadge";
 import { ROLE_TEX_COLOURS } from "../../ui/Tex";
 import { Tex } from "../../ui/Tex";
@@ -74,12 +72,26 @@ const SECTIONS: readonly SectionItem[] = [
 ];
 
 const DEFAULT_KEY = "CIPHER";
+// The tapes the player shows, in row order: input, key, output.
+const TAPE_PANE_IDS: readonly string[] = ["in", "key", "out"];
+const OUTPUT_PANE_ID = "out";
+// The words the attack runner shows on this page.
+const RUNNER_COPY = {
+  progressLabel: "Scoring key lengths: 0 of 20",
+  resultNoun: "candidates",
+  emptyBody:
+    "Run the attack to rank candidate keys for this text. Results appear here.",
+};
 const KEY_SEARCH_LIMIT = 20;
 const BRUTE_MAX_LENGTH = 12;
 const BRUTE_LIVE_MAX = 5;
 const DEBOUNCE_MS = 150;
+const PREVIEW_LETTERS = 32;
+// One key of a brute force progress snapshot: the best keys so far, highest score first.
+type BruteSnapshotEntry = { key: string; score: number };
 const NOTICE_CANCELLED =
   "Input changed, so the attack was cancelled. Run it again on the new text.";
+const NOTICE_KEY_APPLIED = "Key applied. Run the attack again to compare.";
 const ATTACK_KEYS = {
   ciphertextOnly: "ciphertext-only",
   knownPlaintext: "known-plaintext",
@@ -184,13 +196,17 @@ export default function VigenerePage() {
   const [keyRaw, setKeyRaw] = useState(DEFAULT_KEY);
   const [exampleId, setExampleId] = useState(ANALYSIS_EXAMPLE.id);
   const [lastValidKey, setLastValidKey] = useState(DEFAULT_KEY);
-  const [resetOpen, setResetOpen] = useState(false);
+  const [resetOpen, setResetOpenState] = useState(false);
+  // The example the learner picked from the list, waiting for confirmation when input would be lost.
+  const [pendingExampleId, setPendingExampleId] = useState<string | null>(null);
   const [attackMode, setAttackMode] = useState<string>(
     ATTACK_KEYS.ciphertextOnly,
   );
   const [runMode, setRunMode] = useState<string | null>(null);
   const [knownText, setKnownText] = useState("THE");
   const [knownStart, setKnownStart] = useState(1);
+  // The key length the known-plaintext attack assumes. Null follows the suggested length from the text.
+  const [knownKeyLength, setKnownKeyLength] = useState<number | null>(null);
   const [bruteLength, setBruteLength] = useState(1);
   const [attackNotice, setAttackNotice] = useState<string | null>(null);
   const [acceptedUnverified, setAcceptedUnverified] = useState(false);
@@ -221,7 +237,8 @@ export default function VigenerePage() {
   const letters = useMemo(() => lettersOf(analysedText), [analysedText]);
   const debouncedLetters = useDebounced(letters, DEBOUNCE_MS);
   const repeats = useMemo(
-    () => repeatedSequences(debouncedLetters, { minLength: 3, maxRows: 10 }),
+    // Every repeat up to the cap is passed on, so the table's Show all control reaches them.
+    () => repeatedSequences(debouncedLetters, { minLength: 3, maxRows: 50 }),
     [debouncedLetters],
   );
   const scores = useMemo(
@@ -230,6 +247,8 @@ export default function VigenerePage() {
   );
   const suggested = useMemo(() => suggestedLength(scores), [scores]);
   const top = useMemo(() => topLength(scores), [scores]);
+  // An attacker does not know the key length: the assumed length is the suggested one unless edited.
+  const assumedLength = knownKeyLength ?? suggested ?? 1;
 
   const example =
     EXAMPLES.find((item) => item.id === exampleId) ?? ANALYSIS_EXAMPLE;
@@ -239,16 +258,40 @@ export default function VigenerePage() {
       : example.plaintext;
   const differsFromExample = text !== exampleText || keyRaw !== example.key;
 
-  // Any change to the text or the key while an attack runs cancels it.
+  // Any change to the text, key, mode, example or attack settings makes a shown result stale. A run in
+  // progress is cancelled and keeps its notice. A finished, cancelled or failed result goes back to idle.
   const invalidateRun = useCallback(() => {
     if (attack.state.status === "running") {
-      attack.cancel();
+      attack.reset();
       setAttackNotice(NOTICE_CANCELLED);
+      return;
     }
+    if (attack.state.status !== "idle") {
+      attack.reset();
+    }
+    setAttackNotice(null);
   }, [attack]);
 
+  // The dialog closes without a pending example, so a later Reset applies the current example.
+  function setResetOpen(open: boolean) {
+    setResetOpenState(open);
+    if (!open) {
+      setPendingExampleId(null);
+    }
+  }
+
+  // Switching mode carries the current output across as the new input. Encrypt then decrypt is then
+  // a round trip: the ciphertext of the text becomes the text to decrypt.
   function onModeChange(next: Mode) {
+    if (next === mode) {
+      return;
+    }
     invalidateRun();
+    const output =
+      mode === "encrypt"
+        ? encrypt(text, effectiveKey)
+        : decrypt(text, effectiveKey);
+    setText(output);
     setMode(next);
   }
 
@@ -281,8 +324,24 @@ export default function VigenerePage() {
   }
 
   function onConfirmReset() {
-    applyExample(example);
+    const chosen =
+      EXAMPLES.find((item) => item.id === pendingExampleId) ?? example;
+    applyExample(chosen);
     setResetOpen(false);
+  }
+
+  // Choosing an example uses the same confirmation as Reset when typed input would be lost.
+  function requestExample(id: string) {
+    const next = EXAMPLES.find((item) => item.id === id);
+    if (next === undefined) {
+      return;
+    }
+    if (differsFromExample) {
+      setPendingExampleId(id);
+      setResetOpenState(true);
+    } else {
+      applyExample(next);
+    }
   }
 
   // The key with its repeat removed: the key the attack should recover in encrypt mode.
@@ -296,9 +355,11 @@ export default function VigenerePage() {
     setKeyRaw(candidate);
     setLastValidKey(candidate);
     setAcceptedUnverified(!matched);
+    setAttackNotice(NOTICE_KEY_APPLIED);
   }
 
-  const keyTooLong = effectiveKey.length > KEY_SEARCH_LIMIT;
+  // The warning is about the key's shortest repeating unit: a key repeated past the limit is found.
+  const keyTooLong = reducedKey.length > KEY_SEARCH_LIMIT;
   const lengthMessage = textLimitMessage(Array.from(text).length);
 
   // The attack controls.
@@ -313,7 +374,7 @@ export default function VigenerePage() {
           ciphertext: analysedText,
           known: knownLetters,
           start: knownStart,
-          keyLength: effectiveKey.length,
+          keyLength: assumedLength,
         }),
       );
     } catch (error) {
@@ -321,18 +382,36 @@ export default function VigenerePage() {
         error instanceof Error ? error.message : "Check the known text.";
     }
   }
-  const bruteCount = Math.pow(26, bruteLength);
+  // A BigInt, so the count is exact at every length the page offers (26 to the power of 12 is above 2^53).
+  const bruteCount = BigInt(26) ** BigInt(bruteLength);
   const bruteLive = bruteLength <= BRUTE_LIVE_MAX;
 
   const keyOk = keyCheck.ok;
   const hasLetters = letters.length > 0;
-  let runnable = keyOk && hasLetters;
-  if (attackMode === ATTACK_KEYS.knownPlaintext) {
-    runnable = runnable && coverage !== null;
+
+  // Why Run is disabled. Every disabled state gives a reason, so the learner knows what to change.
+  function disabledReasonFor(): string | null {
+    if (!keyOk) {
+      return "Fix the key to run the attack.";
+    }
+    if (!hasLetters) {
+      return "Enter at least one letter from A to Z to run the attack.";
+    }
+    if (attackMode === ATTACK_KEYS.knownPlaintext && coverage === null) {
+      return (
+        coverageError ?? "Enter a known text that fits in the analysed letters."
+      );
+    }
+    if (attackMode === ATTACK_KEYS.bruteForce && letters.length < 2) {
+      return "Enter at least two letters to run brute force.";
+    }
+    if (attackMode === ATTACK_KEYS.bruteForce && !bruteLive) {
+      return `Brute force runs live up to ${BRUTE_LIVE_MAX} letters. The time for longer keys is shown in the controls.`;
+    }
+    return null;
   }
-  if (attackMode === ATTACK_KEYS.bruteForce) {
-    runnable = runnable && bruteLive;
-  }
+  const disabledReason = disabledReasonFor();
+  const runnable = disabledReason === null;
 
   function runAttack(id: string) {
     if (!runnable) {
@@ -351,7 +430,7 @@ export default function VigenerePage() {
         ciphertext: analysedText,
         known: knownLetters,
         start: knownStart,
-        keyLength: effectiveKey.length,
+        keyLength: assumedLength,
       });
     } else {
       attack.start("vigenere/brute-force", {
@@ -388,8 +467,28 @@ export default function VigenerePage() {
       ? (attack.state.result as KnownPlaintextResult | null)
       : null;
 
+  // A cancelled brute force run keeps the best keys from its last progress snapshot, marked partial.
+  const bruteSnapshot =
+    resultIsCurrent &&
+    runMode === ATTACK_KEYS.bruteForce &&
+    attack.state.status === "cancelled"
+      ? ((attack.state.progress?.snapshot as BruteSnapshotEntry[] | null) ?? [])
+      : null;
+  const partialCandidates: RankedCandidate[] | null =
+    bruteSnapshot === null
+      ? null
+      : bruteSnapshot.map((entry, index) => ({
+          rank: index + 1,
+          key: entry.key,
+          score: entry.score,
+          preview: decrypt(analysedText, entry.key).slice(0, PREVIEW_LETTERS),
+        }));
+
   const candidates: readonly RankedCandidate[] =
-    ciphertextResult?.candidates ?? bruteResult?.candidates ?? [];
+    ciphertextResult?.candidates ??
+    bruteResult?.candidates ??
+    partialCandidates ??
+    [];
   const encryptMatch =
     mode === "encrypt"
       ? candidates.find((candidate) => candidate.key === reducedKey)
@@ -437,8 +536,31 @@ export default function VigenerePage() {
         />
       );
     }
+    if (partialCandidates !== null && partialCandidates.length > 0) {
+      return (
+        <>
+          <p className="attack-runner__partial-note">
+            These are the best keys tried before the run stopped. The true key
+            may not be among them.
+          </p>
+          <RankedTable
+            candidates={partialCandidates}
+            matchedRank={null}
+            closestRank={null}
+            closestCorrect={null}
+            keyLength={effectiveKey.length}
+            onUseKey={useCandidate}
+          />
+        </>
+      );
+    }
     if (knownResult) {
-      return <KnownPlaintextView result={knownResult} />;
+      return (
+        <KnownPlaintextView
+          result={knownResult}
+          usedKey={mode === "encrypt" ? reducedKey : null}
+        />
+      );
     }
     return null;
   }
@@ -459,7 +581,7 @@ export default function VigenerePage() {
           </p>
           {keyTooLong ? (
             <p className="attack-controls__warn">
-              {`This key has ${effectiveKey.length} letters. The attack searches lengths up to 20, so it will not find it.`}
+              {`This key's shortest repeating unit has ${reducedKey.length} letters. The attack searches lengths up to 20, so it will not find it.`}
             </p>
           ) : null}
         </div>
@@ -477,11 +599,12 @@ export default function VigenerePage() {
             value={knownText}
             placeholder="THE"
             spellCheck={false}
-            onChange={(event) =>
+            onChange={(event) => {
+              invalidateRun();
               setKnownText(
                 event.target.value.toUpperCase().replace(/[^A-Z]/g, ""),
-              )
-            }
+              );
+            }}
           />
           <NumberFieldControl
             id={`${idBase}-start`}
@@ -489,8 +612,27 @@ export default function VigenerePage() {
             value={knownStart}
             min={1}
             max={knownMax}
-            onChange={(value) => setKnownStart(value)}
+            onChange={(value) => {
+              invalidateRun();
+              setKnownStart(value);
+            }}
           />
+          <NumberFieldControl
+            id={`${idBase}-assumed`}
+            label="Key length to assume"
+            value={assumedLength}
+            min={1}
+            max={KEY_SEARCH_LIMIT}
+            onChange={(value) => {
+              invalidateRun();
+              setKnownKeyLength(value);
+            }}
+          />
+          <p className="attack-controls__note">
+            The attacker does not know the key length. The default is the
+            suggested length from the text, and the attack uses the length you
+            set here.
+          </p>
           <p className="attack-controls__note" aria-live="polite">
             {coverage !== null
               ? coverage.label
@@ -508,7 +650,10 @@ export default function VigenerePage() {
           value={bruteLength}
           min={1}
           max={BRUTE_MAX_LENGTH}
-          onChange={(value) => setBruteLength(value)}
+          onChange={(value) => {
+            invalidateRun();
+            setBruteLength(value);
+          }}
         />
         <p className="attack-controls__note">
           {`26^${bruteLength} = ${formatKeyCount(bruteCount)} keys`}
@@ -521,8 +666,6 @@ export default function VigenerePage() {
       </div>
     );
   }
-
-  const disabledReason = keyOk ? null : "Fix the key to run the attack.";
 
   return (
     <div className="vigenere-page">
@@ -537,12 +680,8 @@ export default function VigenerePage() {
         lastValidKey={lastValidKey}
         examples={EXAMPLES}
         selectedExampleId={exampleId}
-        onSelectExample={(id) => {
-          const next = EXAMPLES.find((item) => item.id === id);
-          if (next !== undefined) {
-            applyExample(next);
-          }
-        }}
+        exampleSource={example.source.url !== null ? example.source : null}
+        onSelectExample={requestExample}
         differsFromExample={differsFromExample}
         onConfirmReset={onConfirmReset}
         resetOpen={resetOpen}
@@ -622,6 +761,8 @@ export default function VigenerePage() {
           listing={listing}
           modeLabel={mode === "encrypt" ? "Encrypt" : "Decrypt"}
           keyLength={effectiveKey.length}
+          tapePaneIds={TAPE_PANE_IDS}
+          outputPaneId={OUTPUT_PANE_ID}
           lineSize={16}
           workedFormula={roleFormula}
           renderViews={(step, _index, letterStep) => (
@@ -687,6 +828,8 @@ export default function VigenerePage() {
         </h2>
         <AttackMap rows={VIGENERE_ATTACK_MAP} />
         <AttackRunner
+          title="Run an attack on this ciphertext"
+          copy={RUNNER_COPY}
           modes={modes}
           selectedMode={attackMode}
           onModeChange={(next) => {
@@ -696,6 +839,10 @@ export default function VigenerePage() {
           disabledReason={disabledReason}
           state={attack.state}
           notice={attackNotice}
+          progressUnit={
+            attackMode === ATTACK_KEYS.bruteForce ? "keys tried" : "steps"
+          }
+          topResult={candidates[0]?.key ?? null}
           onRun={runAttack}
           onCancel={attack.cancel}
           renderResult={renderResult}
@@ -704,7 +851,7 @@ export default function VigenerePage() {
             <button
               type="button"
               className="link-button"
-              onClick={() => applyExample(SHORT_EXAMPLE)}
+              onClick={() => requestExample(SHORT_EXAMPLE.id)}
             >
               Load a too-short example
             </button>

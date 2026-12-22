@@ -57,15 +57,6 @@ export function* ciphertextOnly(
 ): AttackRun<CiphertextOnlyResult> {
   const letters = lettersOf(params.ciphertext);
   const scores = meanIocByLength(letters, MAX_KEY_LENGTH);
-
-  for (const score of scores) {
-    yield progress(
-      score.length,
-      MAX_KEY_LENGTH,
-      `Scoring key lengths: ${score.length} of ${MAX_KEY_LENGTH}`,
-    );
-  }
-
   const top = topLength(scores);
   const suggested = suggestedLength(scores);
   const kept = keepTopLengths(scores);
@@ -75,8 +66,20 @@ export function* ciphertextOnly(
     flag: flagFor(s.length, scores),
   }));
 
+  // One progress total for the whole run: a step for each length scored, then a step for each key
+  // column ranked. The bar only moves forward, so the second phase starts after the first ends.
+  const columnTotal = kept.reduce((sum, length) => sum + length, 0);
+  const total = MAX_KEY_LENGTH + columnTotal;
+
+  for (const score of scores) {
+    yield progress(
+      score.length,
+      total,
+      `Scoring key lengths: ${score.length} of ${MAX_KEY_LENGTH}`,
+    );
+  }
+
   // One shift per column, for each kept length. Duplicate reduced keys keep their first length.
-  const total = kept.reduce((sum, length) => sum + length, 0);
   let done = 0;
   const found: Found[] = [];
   const seenKeys = new Set<string>();
@@ -87,7 +90,7 @@ export function* ciphertextOnly(
       shifts.push(bestShift(columns[j] ?? "").shift);
       done += 1;
       yield progress(
-        done,
+        MAX_KEY_LENGTH + done,
         total,
         `Ranking key letters for length ${length}: column ${j + 1} of ${length}`,
       );

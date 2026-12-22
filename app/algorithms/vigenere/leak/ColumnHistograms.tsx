@@ -291,6 +291,22 @@ function ColumnPanel({
     ? `ciphertext ${LETTERS[readoutIndex]}, read as ${LETTERS[mod(readoutIndex - shift, ALPHABET)]}, ${Math.round(percents[readoutIndex] ?? 0)}%`
     : null;
 
+  // Only a keyboard move is announced. The visible readout also follows the pointer, and reading out
+  // every pointer move would flood a screen reader.
+  const keyboardMoved = useRef(false);
+  const [announced, setAnnounced] = useState("");
+  useEffect(() => {
+    if (!keyboardMoved.current) {
+      return;
+    }
+    keyboardMoved.current = false;
+    setAnnounced(
+      usable
+        ? `ciphertext ${LETTERS[selected]}, read as ${LETTERS[mod(selected - shift, ALPHABET)]}, ${Math.round(percents[selected] ?? 0)}%`
+        : "",
+    );
+  }, [selected, usable, shift, percents]);
+
   // Ciphertext letter shown at a visible position (position p is the plaintext guess p).
   function letterAtPointer(event: PointerEvent<HTMLDivElement>): number {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -303,6 +319,7 @@ function ColumnPanel({
     if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
       event.preventDefault();
       const step = event.key === "ArrowRight" ? 1 : -1;
+      keyboardMoved.current = true;
       setHover(null);
       setSelected((s) => mod(s + step, ALPHABET));
     }
@@ -413,6 +430,9 @@ function ColumnPanel({
         ) : null}
       </div>
 
+      <output className="visually-hidden" aria-live="polite">
+        {announced}
+      </output>
       <p className="leak-hist__readout" aria-live="off">
         {readout ?? "\u00a0"}
       </p>

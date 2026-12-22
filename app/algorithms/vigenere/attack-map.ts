@@ -93,7 +93,9 @@ export const VIGENERE_ATTACK_MAP: readonly AttackMapRow[] = [
     feasibility: "practical",
     feasibilityNote: "",
     demo: "text-only",
-    demoNote: "Text only, linked to the planned one-time pad page",
+    demoNote:
+      "Text only. The page explains the attack and links to its planned page.",
+    demoLink: { to: "/ciphers/one-time-pad", label: "One-time pad page" },
   },
 ];
 

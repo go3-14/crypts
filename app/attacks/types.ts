@@ -64,4 +64,6 @@ export interface AttackMapRow {
   feasibilityNote: string;
   demo: DemoKind;
   demoNote: string;
+  /** A link to a page the note names, such as a planned page. Rendered after the note. */
+  demoLink?: { to: string; label: string };
 }

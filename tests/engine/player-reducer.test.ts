@@ -207,3 +207,29 @@ describe("actionForKey", () => {
     expect(actionForKey({ key: "Enter", shiftKey: false })).toBeNull();
   });
 });
+
+describe("actionForKey ignores modifier chords (WR-13)", () => {
+  const base = {
+    key: "ArrowLeft",
+    shiftKey: false,
+    ctrlKey: false,
+    altKey: false,
+    metaKey: false,
+  };
+
+  it("returns no action for Alt + ArrowLeft, which is the browser Back chord", () => {
+    expect(actionForKey({ ...base, altKey: true })).toBeNull();
+  });
+
+  it("returns no action for Ctrl, Alt or Meta with any mapped key", () => {
+    for (const key of [" ", "ArrowRight", "Home", "End", "ArrowUp", "Escape"]) {
+      expect(actionForKey({ ...base, key, ctrlKey: true })).toBeNull();
+      expect(actionForKey({ ...base, key, altKey: true })).toBeNull();
+      expect(actionForKey({ ...base, key, metaKey: true })).toBeNull();
+    }
+  });
+
+  it("still maps the plain key", () => {
+    expect(actionForKey(base)).toEqual({ type: "step", delta: -1 });
+  });
+});

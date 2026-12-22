@@ -11,6 +11,26 @@ export function meta({ params }: { params: { slug?: string } }) {
   return [{ title: entry ? `${entry.name} | Crypts` : "Crypts" }];
 }
 
+// Shown in place of the route when rendering throws. The header and the rest of the site stay up,
+// and the reload button is a React handler, so it works under the site's Content Security Policy.
+export function ErrorBoundary() {
+  return (
+    <article className="narrow-page" role="alert">
+      <h1 className="display">This page could not be shown</h1>
+      <p>
+        Something went wrong while drawing it. Reload this page to try again.
+      </p>
+      <button
+        type="button"
+        className="control-button"
+        onClick={() => window.location.reload()}
+      >
+        Reload this page
+      </button>
+    </article>
+  );
+}
+
 // One route for every /ciphers/:slug. Unknown slugs show the not-found content, entries that are not
 // available or have no page module show the planned page, and the rest show the lazy page.
 // The root already renders the main landmark, so this route adds none.

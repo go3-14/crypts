@@ -3,14 +3,11 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Select } from "@base-ui/react/select";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
-import type { Example } from "../../algorithms/vigenere/examples";
-import {
-  keyErrorMessage,
-  textLimitMessage,
-} from "../../algorithms/vigenere/inputRules";
-import { ANALYSIS_CHAR_LIMIT, PLAYER_CHAR_LIMIT } from "../../engine/limits";
-import { lettersOf, type KeyCheck } from "../../engine/vigenere";
-import { Icon } from "../Icon";
+import type { Example, ExampleSource } from "../examples";
+import { keyErrorMessage, textLimitMessage } from "../inputRules";
+import { ANALYSIS_CHAR_LIMIT, PLAYER_CHAR_LIMIT } from "../../../engine/limits";
+import { lettersOf, type KeyCheck } from "../../../engine/vigenere";
+import { Icon } from "../../../ui/Icon";
 import "./input.css";
 
 export type Mode = "encrypt" | "decrypt";
@@ -26,6 +23,8 @@ export type InputPanelProps = {
   lastValidKey: string;
   examples: readonly Example[];
   selectedExampleId: string;
+  // The source of the selected example when it quotes a public text, shown under the text field.
+  exampleSource: ExampleSource | null;
   onSelectExample: (id: string) => void;
   differsFromExample: boolean;
   onConfirmReset: () => void;
@@ -67,6 +66,7 @@ export function InputPanel({
   lastValidKey,
   examples,
   selectedExampleId,
+  exampleSource,
   onSelectExample,
   differsFromExample,
   onConfirmReset,
@@ -223,6 +223,21 @@ export function InputPanel({
               data-testid="text-limit"
             >
               {limitMessage}
+            </p>
+          ) : null}
+          {exampleSource !== null ? (
+            <p
+              className="label-muted input-source"
+              data-testid="example-source"
+            >
+              Source: {exampleSource.title} by {exampleSource.author},{" "}
+              {exampleSource.publisher}. {exampleSource.note}.{" "}
+              {exampleSource.licence}. Retrieved {exampleSource.retrieved}.{" "}
+              {exampleSource.url !== null ? (
+                <a href={exampleSource.url} rel="noreferrer">
+                  Read the source
+                </a>
+              ) : null}
             </p>
           ) : null}
           {text === "" ? (

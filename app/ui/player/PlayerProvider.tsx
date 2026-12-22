@@ -29,7 +29,8 @@ export interface PlayerStore extends PlayerState {
 
 const PlayerContext = createContext<StoreApi<PlayerStore> | null>(null);
 
-// Controls that keep their own keys. The player shortcuts do not fire from these.
+// Controls that keep their own keys. The player shortcuts do not fire from these. Popups (Select,
+// Dialog) render outside the player, so their keys never reach this listener and are not listed.
 const OWN_KEYS_SELECTOR = [
   "button",
   "input",
@@ -37,11 +38,7 @@ const OWN_KEYS_SELECTOR = [
   "textarea",
   "a[href]",
   '[role="slider"]',
-  '[role="listbox"]',
-  '[role="combobox"]',
   '[role="grid"]',
-  '[role="option"]',
-  '[role="menu"]',
 ].join(", ");
 
 export interface PlayerProviderProps {
@@ -110,6 +107,9 @@ export function PlayerProvider({
       const action = actionForKey({
         key: event.key,
         shiftKey: event.shiftKey,
+        ctrlKey: event.ctrlKey,
+        altKey: event.altKey,
+        metaKey: event.metaKey,
       });
       if (action === null) {
         return;

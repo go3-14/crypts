@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
+import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { MemoryRouter } from "react-router";
 import { VIGENERE_ATTACK_MAP } from "../../app/algorithms/vigenere/attack-map";
 import {
   bruteTimeCopy,
@@ -24,7 +26,11 @@ test("the attack map has six rows in table order", () => {
 });
 
 test("AttackMap renders six body rows and eight header cells", async () => {
-  await render(<AttackMap rows={VIGENERE_ATTACK_MAP} />);
+  await render(
+    <MemoryRouter>
+      <AttackMap rows={VIGENERE_ATTACK_MAP} />
+    </MemoryRouter>,
+  );
   expect(bodyRows().length).toBe(6);
   expect(document.querySelectorAll("thead th").length).toBe(8);
   const headers = Array.from(document.querySelectorAll("thead th")).map(
@@ -43,7 +49,11 @@ test("AttackMap renders six body rows and eight header cells", async () => {
 });
 
 test("the brute force row reads toy parameters only and up to 5 letters", async () => {
-  await render(<AttackMap rows={VIGENERE_ATTACK_MAP} />);
+  await render(
+    <MemoryRouter>
+      <AttackMap rows={VIGENERE_ATTACK_MAP} />
+    </MemoryRouter>,
+  );
   const brute = bodyRows()[4];
   expect(brute?.querySelector("th")?.textContent).toBe("Brute force over keys");
   const feasibility = brute?.querySelector('td[data-label="Feasibility"]');
@@ -53,7 +63,11 @@ test("the brute force row reads toy parameters only and up to 5 letters", async 
 });
 
 test("cause and feasibility sit in separate columns", async () => {
-  await render(<AttackMap rows={VIGENERE_ATTACK_MAP} />);
+  await render(
+    <MemoryRouter>
+      <AttackMap rows={VIGENERE_ATTACK_MAP} />
+    </MemoryRouter>,
+  );
   const kasiski = bodyRows()[0];
   expect(kasiski?.querySelector('td[data-label="Cause"]')?.textContent).toBe(
     "Algorithm (repeating key)",
@@ -65,7 +79,7 @@ test("cause and feasibility sit in separate columns", async () => {
 
 test("bruteTimeCopy quotes the research speed when nothing ran on the page", () => {
   const copy = bruteTimeCopy(308915776, null);
-  expect(copy).toContain("1.3 million keys per second");
+  expect(copy).toContain("1.4 million keys per second");
   expect(copy).toContain("308,915,776 keys");
   expect(copy).toContain("so it does not run here.");
 });
@@ -73,7 +87,7 @@ test("bruteTimeCopy quotes the research speed when nothing ran on the page", () 
 test("bruteTimeCopy names this browser's speed when a run has finished", () => {
   const copy = bruteTimeCopy(11881376, 1100000);
   expect(copy).toContain("At the speed this browser just ran");
-  expect(copy).not.toContain("1.3 million");
+  expect(copy).not.toContain("1.4 million");
 });
 
 test("formatKeyCount writes comma thousands separators", () => {
@@ -84,4 +98,15 @@ test("formatKeyCount writes comma thousands separators", () => {
 test("formatDuration says seconds below 90 and minutes otherwise", () => {
   expect(formatDuration(12.4)).toBe("about 12 seconds");
   expect(formatDuration(240)).toBe("about 4 minutes");
+});
+
+test("WR-16: the key-reuse row links to the planned one-time pad page", async () => {
+  await render(
+    <MemoryRouter>
+      <AttackMap rows={VIGENERE_ATTACK_MAP} />
+    </MemoryRouter>,
+  );
+  const link = page.getByRole("link", { name: "One-time pad page" });
+  await expect.element(link).toBeVisible();
+  expect(link.element().getAttribute("href")).toBe("/ciphers/one-time-pad");
 });
