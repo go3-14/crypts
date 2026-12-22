@@ -1,0 +1,381 @@
+[
+  {
+    "slug": "caesar",
+    "name": "Caesar cipher",
+    "family": "Monoalphabetic",
+    "status": "broken",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "affine",
+    "name": "Affine cipher",
+    "family": "Monoalphabetic",
+    "status": "broken",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "substitution",
+    "name": "Simple substitution cipher",
+    "family": "Monoalphabetic",
+    "status": "broken",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "atbash",
+    "name": "Atbash cipher",
+    "family": "Monoalphabetic",
+    "status": "broken",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "vigenere",
+    "name": "Vigenère cipher",
+    "family": "Polyalphabetic",
+    "status": "broken",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": true,
+    "subtitle": "A repeating keyword shifts each letter by a Caesar cipher, so the key length decides which letters share a shift."
+  },
+  {
+    "slug": "autokey",
+    "name": "Autokey cipher",
+    "family": "Polyalphabetic",
+    "status": "broken",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "enigma",
+    "name": "Enigma machine",
+    "family": "Polyalphabetic",
+    "status": "broken",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "playfair",
+    "name": "Playfair cipher",
+    "family": "Polygraphic and transposition",
+    "status": "broken",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "hill",
+    "name": "Hill cipher",
+    "family": "Polygraphic and transposition",
+    "status": "broken",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "rail-fence",
+    "name": "Rail fence cipher",
+    "family": "Polygraphic and transposition",
+    "status": "broken",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "columnar-transposition",
+    "name": "Columnar transposition",
+    "family": "Polygraphic and transposition",
+    "status": "broken",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "one-time-pad",
+    "name": "One-time pad",
+    "family": "Stream",
+    "status": "secure",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "lfsr",
+    "name": "Linear feedback shift register",
+    "family": "Stream",
+    "status": "broken",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "rc4",
+    "name": "RC4",
+    "family": "Stream",
+    "status": "broken",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "chacha20",
+    "name": "ChaCha20",
+    "family": "Stream",
+    "status": "secure",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "feistel-network",
+    "name": "Feistel network",
+    "family": "Block",
+    "status": "topic",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "toy-spn",
+    "name": "Toy substitution-permutation cipher",
+    "family": "Block",
+    "status": "topic",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "des",
+    "name": "DES",
+    "family": "Block",
+    "status": "broken",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "triple-des",
+    "name": "Triple DES (3DES)",
+    "family": "Block",
+    "status": "legacy",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "aes",
+    "name": "AES",
+    "family": "Block",
+    "status": "secure",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "ecb",
+    "name": "ECB mode",
+    "family": "Modes",
+    "status": "broken",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "cbc",
+    "name": "CBC mode",
+    "family": "Modes",
+    "status": "legacy",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "ctr",
+    "name": "CTR mode",
+    "family": "Modes",
+    "status": "secure",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "gcm",
+    "name": "GCM mode",
+    "family": "Modes",
+    "status": "secure",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "hash-constructions",
+    "name": "Hash constructions",
+    "family": "Hashes, MACs and passwords",
+    "status": "topic",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "md5",
+    "name": "MD5",
+    "family": "Hashes, MACs and passwords",
+    "status": "broken",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "sha1",
+    "name": "SHA-1",
+    "family": "Hashes, MACs and passwords",
+    "status": "broken",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "sha256",
+    "name": "SHA-256",
+    "family": "Hashes, MACs and passwords",
+    "status": "secure",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "sha3",
+    "name": "SHA-3",
+    "family": "Hashes, MACs and passwords",
+    "status": "secure",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "hmac",
+    "name": "HMAC",
+    "family": "Hashes, MACs and passwords",
+    "status": "secure",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "password-hashing",
+    "name": "Password hashing",
+    "family": "Hashes, MACs and passwords",
+    "status": "topic",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "diffie-hellman",
+    "name": "Diffie-Hellman key exchange",
+    "family": "Public key",
+    "status": "secure",
+    "quantum": true,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "primality-testing",
+    "name": "Primality testing",
+    "family": "Public key",
+    "status": "topic",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "rsa",
+    "name": "RSA encryption",
+    "family": "Public key",
+    "status": "secure",
+    "quantum": true,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "rsa-padding",
+    "name": "RSA padding",
+    "family": "Public key",
+    "status": "topic",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "elgamal",
+    "name": "ElGamal encryption",
+    "family": "Public key",
+    "status": "secure",
+    "quantum": true,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "ecc",
+    "name": "Elliptic curve cryptography",
+    "family": "Public key",
+    "status": "secure",
+    "quantum": true,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "rsa-signatures",
+    "name": "RSA signatures",
+    "family": "Signatures",
+    "status": "secure",
+    "quantum": true,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "dsa",
+    "name": "DSA",
+    "family": "Signatures",
+    "status": "legacy",
+    "quantum": true,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "ecdsa",
+    "name": "ECDSA",
+    "family": "Signatures",
+    "status": "secure",
+    "quantum": true,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "toy-lwe",
+    "name": "Toy learning with errors",
+    "family": "Post-quantum",
+    "status": "topic",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  },
+  {
+    "slug": "ml-kem",
+    "name": "ML-KEM",
+    "family": "Post-quantum",
+    "status": "secure",
+    "quantum": false,
+    "asOf": "2026-12-23",
+    "available": false
+  }
+]
