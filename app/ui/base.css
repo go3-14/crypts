@@ -147,7 +147,7 @@ p {
   display: inline-flex;
   flex-wrap: wrap;
   border: 1px solid var(--ctrl);
-  border-radius: 4px;
+  border-radius: 12px;
   overflow: hidden;
 }
 
@@ -249,7 +249,7 @@ p {
   min-height: 40px;
   padding: 0 16px;
   border: 1px solid var(--accent);
-  border-radius: 4px;
+  border-radius: 12px;
   font-size: 16px;
   font-weight: 600;
   text-decoration: none;

@@ -3,10 +3,6 @@
 import type { KeyError } from "../../engine/vigenere";
 import { KEY_MAX_LETTERS, PLAYER_CHAR_LIMIT } from "../../engine/limits";
 
-function describeChar(char: string): string {
-  return char === " " ? "space" : char;
-}
-
 // The message names the problem and says which key the page is still showing.
 export function keyErrorMessage(error: KeyError, lastValidKey: string): string {
   const showing = `Showing results for the last valid key: ${lastValidKey}.`;
@@ -14,7 +10,10 @@ export function keyErrorMessage(error: KeyError, lastValidKey: string): string {
     case "empty":
       return `Enter a key. The key needs at least one letter. ${showing}`;
     case "invalid-char":
-      return `Key letters must be A to Z. Remove "${describeChar(error.char)}". Digits, spaces and symbols are not allowed in the key. ${showing}`;
+      if (error.char === " ") {
+        return `Key letters must be A to Z. Remove the space. ${showing}`;
+      }
+      return `Key letters must be A to Z. Remove "${error.char}". Digits, spaces and symbols are not allowed in the key. ${showing}`;
     case "too-long":
       return `Keys are limited to ${KEY_MAX_LETTERS} letters so the key row stays readable. ${showing}`;
   }

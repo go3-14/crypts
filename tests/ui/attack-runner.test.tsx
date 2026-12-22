@@ -122,7 +122,7 @@ test("a cancelled run keeps its partial count", async () => {
   );
   await expect
     .element(
-      page.getByText("Partial. Cancelled after 1240 of 4000 candidates."),
+      page.getByText("Partial. Cancelled after 1,240 of 4,000 candidates."),
     )
     .toBeVisible();
 });

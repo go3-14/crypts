@@ -1,0 +1,160 @@
+import { expect, test } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import { MemoryRouter, Route, Routes } from "react-router";
+import CipherRoute from "../../app/routes/cipher";
+
+async function renderAt(path: string) {
+  await render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/ciphers/:slug" element={<CipherRoute />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+function input(id: string): HTMLInputElement | HTMLTextAreaElement {
+  const el = document.getElementById(id);
+  if (
+    !(el instanceof HTMLInputElement) &&
+    !(el instanceof HTMLTextAreaElement)
+  ) {
+    throw new Error(`missing field ${id}`);
+  }
+  return el;
+}
+
+// The text of one cell of a tape row. The rows carry data-pane-id: in, key and out.
+function cellText(paneId: string, index: number): string {
+  const row = document.querySelector(`[data-pane-id="${paneId}"]`);
+  const cell = row?.querySelectorAll(".tape__cell")[index];
+  return (cell?.textContent ?? "").trim();
+}
+
+// The text of the whole output tape, with every cell in order.
+function outputText(): string {
+  const row = document.querySelector('[data-pane-id="out"]');
+  return Array.from(row?.querySelectorAll(".tape__cell") ?? [])
+    .map((cell) => (cell.textContent ?? "").trim())
+    .join("");
+}
+
+// Gives the debounced leak section time to settle (150 ms) and React a frame.
+async function settle(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 400));
+}
+
+test.beforeEach(async () => {
+  await page.viewport(1280, 900);
+});
+
+test("the Vigenère page renders its title and the teaching notice", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect
+    .element(page.getByRole("heading", { name: "Vigenère cipher", level: 1 }))
+    .toBeVisible();
+  expect(document.body.textContent).toContain("For teaching only.");
+});
+
+test("PAGE-03: a key edit changes the output tape and the leak charts", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await page.getByRole("button", { name: "Step forward" }).click();
+  expect(cellText("out", 0)).toBe("K");
+
+  const leaksBefore =
+    document.getElementById("what-it-leaks")?.textContent ?? "";
+  await userEvent.fill(input("key-input"), "LEMON");
+  await settle();
+  // The output tape is the same step, now read with the new key.
+  expect(cellText("out", 0)).toBe("T");
+  const leaksAfter =
+    document.getElementById("what-it-leaks")?.textContent ?? "";
+  expect(leaksAfter).not.toBe(leaksBefore);
+});
+
+test("PAGE-03: the attack reads the new ciphertext after a key edit", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await userEvent.fill(input("key-input"), "LEMON");
+  await settle();
+  await page.getByRole("button", { name: "Run attack" }).click();
+  await expect.element(page.getByText(/Finished\./)).toBeVisible();
+  const first = document.querySelector(
+    'table[aria-label="Ranked candidate keys"] tbody tr',
+  );
+  expect(first?.textContent ?? "").toContain("LEMON");
+});
+
+test("PAGE-03: decrypt reads the plaintext back at the end of the tape", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await page.getByRole("button", { name: "Decrypt" }).click();
+  await userEvent.fill(input("text-input"), "LXFOPVEFRNHR");
+  await userEvent.fill(input("key-input"), "LEMON");
+  await settle();
+  const player = document.querySelector<HTMLElement>(".tape-window");
+  player?.focus();
+  await userEvent.keyboard("{End}");
+  await expect.element(page.getByText("Decrypt, step 12 of 12")).toBeVisible();
+  expect(outputText()).toBe("ATTACKATDAWN");
+});
+
+test("PAGE-03: Reset to example applies at once, and asks first after an edit", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await page.getByRole("button", { name: "Reset to example" }).click();
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+
+  await userEvent.fill(input("text-input"), "HELLO");
+  await page.getByRole("button", { name: "Reset to example" }).click();
+  await expect
+    .element(page.getByRole("heading", { name: "Replace input" }))
+    .toBeVisible();
+});
+
+test("PAGE-02: the overview states the security status and its date", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  expect(document.getElementById("overview")?.textContent).toContain("Broken");
+  expect(document.getElementById("overview")?.textContent).toContain(
+    "as of 2026-12-23",
+  );
+});
+
+test("PAGE-06: the index of coincidence note is closed until it is opened", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  const trigger = Array.from(document.querySelectorAll("button")).find(
+    (button) => button.textContent?.trim() === "Index of coincidence",
+  );
+  expect(trigger?.getAttribute("aria-expanded")).toBe("false");
+  expect(document.body.textContent).not.toContain(
+    "The index of coincidence is the chance",
+  );
+  trigger?.click();
+  await settle();
+  expect(trigger?.getAttribute("aria-expanded")).toBe("true");
+  expect(document.body.textContent).toContain(
+    "The index of coincidence is the chance",
+  );
+});
+
+test("an unknown slug shows the not-found content", async () => {
+  await renderAt("/ciphers/no-such-page");
+  await expect
+    .element(page.getByRole("heading", { name: "No page at this address" }))
+    .toBeVisible();
+});
+
+test("a planned slug shows the planned page", async () => {
+  await renderAt("/ciphers/caesar");
+  await expect
+    .element(
+      page.getByText("This page is planned and not built yet.", {
+        exact: false,
+      }),
+    )
+    .toBeVisible();
+});
