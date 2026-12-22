@@ -518,3 +518,18 @@ test("WR-11: the attack status is one polite live region that announces the fini
     "Attack finished. 4 candidates shown. Top result: CIPHER.",
   );
 });
+
+test("WR-02: the known plaintext length to assume is the learner's value and does not follow the typed key", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await page.getByRole("button", { name: "Known plaintext" }).click();
+  const assumed = page.getByLabelText("Key length to assume");
+  await expect.element(assumed).toBeVisible();
+  await page.getByRole("button", { name: "Less Key length to assume" }).click();
+  const chosen = (assumed.element() as HTMLInputElement).value;
+
+  // A nine-letter key is typed. The assumed length keeps the learner's value: it never takes the key's length.
+  await userEvent.fill(input("key-input"), "ABCDEFGHI");
+  await settle();
+  expect((assumed.element() as HTMLInputElement).value).toBe(chosen);
+});
