@@ -249,6 +249,11 @@
   font-weight: 600;
 }
 
+/* A known text that conflicts, or a length that does not match the key: a problem, not a recovery. */
+.known-plaintext__problem {
+  font-weight: 600;
+}
+
 .known-plaintext__preview {
   overflow-wrap: anywhere;
   font-size: 16px;
