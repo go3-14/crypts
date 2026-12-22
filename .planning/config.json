@@ -13,12 +13,12 @@
   "serply_search": false,
   "webrouter_search": false,
   "git": {
-    "branching_strategy": "none",
+    "branching_strategy": "phase",
     "create_tag": true,
     "repo_tagging": "single",
-    "phase_branch_template": "gsd/phase-{phase}-{slug}",
+    "phase_branch_template": "phase-{phase}-{slug}",
     "milestone_branch_template": "gsd/{milestone}-{slug}",
-    "quick_branch_template": null
+    "quick_branch_template": "feature/{slug}"
   },
   "workflow": {
     "research": true,
@@ -68,5 +68,43 @@
     "source_grounding_authority": "grep"
   },
   "mode": "yolo",
-  "granularity": "fine"
+  "granularity": "fine",
+  "model_overrides": {
+    "gsd-advisor-researcher": "haiku",
+    "gsd-ai-researcher": "haiku",
+    "gsd-assumptions-analyzer": "haiku",
+    "gsd-behavior-verifier": "haiku",
+    "gsd-codebase-mapper": "haiku",
+    "gsd-code-fixer": "haiku",
+    "gsd-code-reviewer": "haiku",
+    "gsd-debugger": "haiku",
+    "gsd-debug-session-manager": "haiku",
+    "gsd-doc-classifier": "haiku",
+    "gsd-doc-synthesizer": "haiku",
+    "gsd-doc-verifier": "haiku",
+    "gsd-doc-writer": "haiku",
+    "gsd-domain-researcher": "haiku",
+    "gsd-dom-verifier": "haiku",
+    "gsd-eval-auditor": "haiku",
+    "gsd-eval-planner": "haiku",
+    "gsd-executor": "haiku",
+    "gsd-framework-selector": "haiku",
+    "gsd-integration-checker": "haiku",
+    "gsd-intel-updater": "haiku",
+    "gsd-mempalace-curator": "haiku",
+    "gsd-nyquist-auditor": "haiku",
+    "gsd-pattern-mapper": "haiku",
+    "gsd-phase-researcher": "haiku",
+    "gsd-plan-checker": "haiku",
+    "gsd-planner": "haiku",
+    "gsd-project-researcher": "haiku",
+    "gsd-research-synthesizer": "haiku",
+    "gsd-roadmapper": "haiku",
+    "gsd-security-auditor": "haiku",
+    "gsd-ui-auditor": "haiku",
+    "gsd-ui-checker": "haiku",
+    "gsd-ui-researcher": "haiku",
+    "gsd-user-profiler": "haiku",
+    "gsd-verifier": "haiku"
+  }
 }
