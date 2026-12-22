@@ -157,6 +157,7 @@ export function AttackRunner({
   // progress ticks are not announced.
   const [announcement, setAnnouncement] = useState("");
   const previousStatus = useRef(state.status);
+  const resultNoun = copy.resultNoun;
   useEffect(() => {
     const status = state.status;
     if (previousStatus.current === status) {
@@ -170,7 +171,7 @@ export function AttackRunner({
       const finished =
         resultCount === null
           ? "Attack finished."
-          : `Attack finished. ${resultCount} ${copy.resultNoun} shown.`;
+          : `Attack finished. ${resultCount} ${resultNoun} shown.`;
       setAnnouncement(
         topResult !== null ? `${finished} Top result: ${topResult}.` : finished,
       );
@@ -183,7 +184,7 @@ export function AttackRunner({
           : state.message.replace(/\.\s*$/, "");
       setAnnouncement(`Attack failed: ${reason}.`);
     }
-  }, [state.status, state.message, resultCount, topResult]);
+  }, [state.status, state.message, resultCount, topResult, resultNoun]);
 
   return (
     <section
