@@ -248,3 +248,37 @@ describe("ColumnHistograms", () => {
     expect(onUseKey).toHaveBeenCalledWith("CIPHER");
   });
 });
+
+test("WR-11: a keyboard move is announced in one polite status region, and a pointer move is not", async () => {
+  const { container } = await render(
+    <ColumnHistograms
+      letters={ANALYSIS_LETTERS}
+      keyLength={6}
+      onUseKey={vi.fn()}
+    />,
+  );
+  const column = nth(columnsIn(container), 0);
+  const status = column.querySelector<HTMLElement>(
+    '[role="status"][aria-live="polite"]',
+  );
+  expect(status).not.toBeNull();
+  expect(status?.textContent ?? "").toBe("");
+
+  plotOf(column).focus();
+  await userEvent.keyboard("{ArrowRight}");
+  expect(status?.textContent ?? "").toContain("ciphertext ");
+  const afterKey = status?.textContent ?? "";
+
+  // A pointer move changes the visible readout, not the announcement.
+  const plot = plotOf(column);
+  const rect = plot.getBoundingClientRect();
+  plot.dispatchEvent(
+    new PointerEvent("pointermove", {
+      clientX: rect.left + rect.width * 0.1,
+      clientY: rect.top + rect.height / 2,
+      bubbles: true,
+    }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(status?.textContent ?? "").toBe(afterKey);
+});
