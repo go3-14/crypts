@@ -1,0 +1,64 @@
+// Shared attack and attack-map vocabulary. Every attack and every attack-map row uses these
+// types. This file imports nothing from the catalogue or the UI, so it can run in a worker.
+
+/**
+ * One progress report from a running attack. The snapshot is bounded by the attack itself:
+ * the top candidates and a histogram, never the full history of the run.
+ */
+export interface AttackProgress {
+  /** Units of work finished so far. */
+  done: number;
+  /** Total units of work for the run. */
+  total: number;
+  /** Plain text describing the current step. Never HTML. */
+  label: string;
+  /** Bounded, plain data for the page. */
+  snapshot: unknown;
+}
+
+/** An attack is a generator: it yields progress and returns its final result. */
+export type AttackRun<R> = Generator<AttackProgress, R, void>;
+
+/** Builds a run from parameters that arrived over the worker message channel. */
+export type AttackFactory = (params: unknown) => AttackRun<unknown>;
+
+/** Attacks keyed by name. Each algorithm's attacks/index.ts exports one of these. */
+export type AttackRegistry = Record<string, AttackFactory>;
+
+/**
+ * Why a scheme is weak. The attack map shows cause and feasibility as separate columns,
+ * and these values are the same on every page.
+ */
+export type AttackCause = "algorithm" | "parameters" | "misuse" | "implementation";
+
+/**
+ * How practical an attack is. The attack map shows this as its own column, and these values
+ * are the same on every page.
+ */
+export type Feasibility = "practical" | "toy-only" | "misuse-only" | "none-known";
+
+/**
+ * How an attack is demonstrated on the page. Live kinds run in the attack runner or the charts;
+ * text-only rows are explained without a run.
+ */
+export type DemoKind = "live-above" | "live-below" | "live-below-limited" | "text-only";
+
+/**
+ * One row of the attack map. The columns are the same on every page: what the attack needs,
+ * what it exploits, its result and complexity, then the cause, feasibility and demo columns,
+ * each with a note.
+ */
+export interface AttackMapRow {
+  id: string;
+  name: string;
+  needs: string;
+  exploits: string;
+  result: string;
+  complexity: string;
+  cause: AttackCause;
+  causeNote: string;
+  feasibility: Feasibility;
+  feasibilityNote: string;
+  demo: DemoKind;
+  demoNote: string;
+}
