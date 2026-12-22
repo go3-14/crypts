@@ -18,11 +18,12 @@ For every algorithm, a learner can see the link between how it works, what it le
 
 **Algorithm pages**
 - [ ] Every algorithm in the catalogue below has its own page with four sections: Overview, How it works, What it leaks, How it breaks
-- [ ] Overview: two or three sentence technical summary, formula, key and block size, security status (secure, legacy, broken)
+- [ ] Overview: two or three sentence technical summary, formula, key and block size, security status (secure, legacy, broken, plus a quantum-vulnerable marker)
 - [ ] How it works: step player (play, pause, step, scrub, speed, keyboard control) with synced pseudocode that highlights the current line
 - [ ] What it leaks: the signature visual suited to that algorithm, compared with plaintext and random data where useful
 - [ ] How it breaks: attack map with the same columns everywhere (what the attacker needs, what it exploits, result, complexity), with live demos where feasible
-- [ ] Every attack labelled as practical, toy parameters only, misuse only, or no practical attack known
+- [ ] Every attack records its cause (algorithm, parameters, misuse, implementation) separately from its demo feasibility (practical, toy parameters only, no practical attack known)
+- [ ] Statistical and search attacks show ranked candidates and how reliable they are at the current text length
 - [ ] Inputs and keys are editable, prefilled with working examples, and update visuals live
 - [ ] Derivations expand on demand; less familiar concepts get short expandable notes
 
@@ -58,10 +59,10 @@ For every algorithm, a learner can see the link between how it works, what it le
 | Polyalphabetic | Vigenère, Autokey, Enigma | Kasiski, index of coincidence by key length, per-column histograms, Enigma crib dragging |
 | Polygraphic and transposition | Playfair, Hill, rail fence, columnar | Digram heatmap, known-plaintext matrix solve, anagramming |
 | Stream | One-time pad, LFSR, RC4, ChaCha20 | Two-time pad, Berlekamp-Massey, RC4 byte bias, nonce reuse |
-| Block | Feistel network, DES, 3DES, AES | Avalanche grid, S-box difference tables, reduced-round attacks, meet in the middle |
+| Block | Feistel network, toy substitution-permutation cipher, DES, 3DES, AES | Avalanche grid, S-box difference and linear tables, reduced-round attacks, meet in the middle on double encryption, 64-bit block collisions (Sweet32) for 3DES |
 | Modes | ECB, CBC, CTR, GCM | ECB penguin, bit flipping, padding oracle, nonce reuse |
-| Hashes and MACs | MD5, SHA-1, SHA-256, SHA-3, HMAC | Birthday collisions on truncated hashes, length extension |
-| Public key | Diffie-Hellman, RSA, ElGamal, ECC | Factoring small moduli, small-exponent RSA, baby-step giant-step, Pollard's rho |
+| Hashes, MACs and passwords | Hash constructions, MD5, SHA-1, SHA-256, SHA-3, HMAC, password hashing | Real precomputed MD5 and SHA-1 collisions, birthday collisions on truncated hashes, length extension, rainbow tables |
+| Public key | Diffie-Hellman, primality testing, RSA, RSA padding, ElGamal, ECC | Man in the middle, Bleichenbacher oracle, factoring small moduli, small-exponent RSA, baby-step giant-step, Pollard's rho |
 | Signatures | RSA, DSA, ECDSA | Private key recovery from a reused nonce |
 | Post-quantum | Toy LWE, ML-KEM | 2D lattice with noise; ML-KEM is a higher-level walkthrough |
 
@@ -87,6 +88,7 @@ For every algorithm, a learner can see the link between how it works, what it le
 **Design direction.** Neutral Material 3 at medium density, with code and visuals side by side. Closer to good developer documentation with live demos than to a course or a dashboard.
 - Colour belongs to the data. The interface stays near neutral with one accent
 - Fixed colour roles on every page: plaintext blue, key amber, ciphertext magenta, intermediate state neutral grey, recovered by attack green
+- Role shades must meet 3:1 contrast against their background; default amber and mid-green on white do not
 - Every colour role is paired with a label or shape so it works for colour-blind users
 - Interface type: Inter or Roboto Flex. Letters, bytes and keys: JetBrains Mono
 - Corners: 12-16px on panels and controls, 2-4px on byte cells and matrices
@@ -104,11 +106,11 @@ For every algorithm, a learner can see the link between how it works, what it le
 - **Tech stack**: Vite, React and TypeScript, built as a static site. No backend is needed
 - **Crypto engine**: Pure TypeScript, separate from the UI. WebCrypto hides the intermediate states that need to be shown
 - **Correctness**: Every implementation is tested against published vectors where they exist. A teaching tool that is wrong is worse than none
-- **Trace format**: Each algorithm emits a shared list of steps (state, highlighted cells, formula, explanation, pseudocode line) that one player renders. This keeps about 35 algorithms affordable
+- **Trace format**: Each algorithm emits steps in one shared envelope with typed panes (letters, grid, words, bits, curve, lattice and so on) that one player renders. This keeps 42 pages affordable. Test it against SHA-256, ECC, RC4 and a streaming attack before freezing it
 - **Performance**: Attacks run in Web Workers and stream progress, so the page never freezes
-- **Rendering**: SVG with D3 scales for charts, canvas for large heatmaps
+- **Rendering**: SVG with D3 scales for charts, the 26x26 digram heatmap and anything exportable. Canvas only for 256x256 grids and images
 - **Components**: Custom components using Material 3 colour tokens. Google's Material Web library is in maintenance mode
-- **Privacy**: User input stays in the browser
+- **Privacy**: User input stays in the browser. Shared state goes in the URL fragment, never the query string
 - **Devices**: Desktop first
 
 ## Key Decisions
@@ -116,6 +118,8 @@ For every algorithm, a learner can see the link between how it works, what it le
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
 | Public tool for students with CS basics | Sets the technical level and polish | Pending |
+| Add toy block cipher, hash constructions, password hashing, RSA padding and primality testing to v1 | Commonly taught topics the original list missed; brings v1 to 42 pages | Pending |
+| Vertical slices, not horizontal layers | Each phase ships complete, usable pages | Pending |
 | All 10 algorithm groups in v1, delivered in stages | The user wants full coverage; stages only set the order | Pending |
 | Build Vigenère and AES first | They are very different and dense, so they test whether one page template handles everything | Pending |
 | Four sections per algorithm page | Same structure everywhere, easy to jump between | Pending |
@@ -144,4 +148,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-22 after initialization*
+*Last updated: 2026-12-22 after requirements definition*
