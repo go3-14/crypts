@@ -258,6 +258,8 @@
 
 .attack-runner {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 16px;
   box-sizing: border-box;
   padding: 24px;
@@ -346,6 +348,9 @@
 }
 
 .attack-toggle {
+  justify-self: start;
+  width: max-content;
+  max-width: 100%;
   display: inline-flex;
   flex-wrap: wrap;
   border: 1px solid var(--ctrl);

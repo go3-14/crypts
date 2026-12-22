@@ -357,6 +357,8 @@
   width: 100%;
   min-width: 0;
   border-radius: 4px;
+  overflow: hidden;
+  max-width: 100%;
 }
 
 .leak-hist__plot:focus-visible {
@@ -366,7 +368,7 @@
 
 .leak-hist__svg {
   display: block;
-  overflow: visible;
+  overflow: hidden;
 }
 
 /* Heights change only when the text or the column count changes. */

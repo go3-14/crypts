@@ -1,21 +1,45 @@
+import { Suspense } from "react";
 import { useParams } from "react-router";
-import { encrypt } from "../engine/vigenere";
+import { findEntry } from "../catalogue/catalogue";
+import { getPage } from "../algorithms/registry";
+import { AlgorithmBody, AlgorithmHeader } from "../ui/algorithm/AlgorithmPage";
+import { PlannedPage } from "../ui/planned/PlannedPage";
 
+// The title for each page. Unknown slugs keep the site name.
+export function meta({ params }: { params: { slug?: string } }) {
+  const entry = findEntry(params.slug ?? "");
+  return [{ title: entry ? `${entry.name} | Crypts` : "Crypts" }];
+}
+
+// One route for every /ciphers/:slug. Unknown slugs show the not-found content, entries that are not
+// available or have no page module show the planned page, and the rest show the lazy page.
+// The root already renders the main landmark, so this route adds none.
 export default function CipherRoute() {
-  const { slug } = useParams();
+  const { slug = "" } = useParams();
+  const entry = findEntry(slug);
 
-  if (slug === "vigenere") {
+  if (entry === undefined) {
     return (
-      <main>
-        <h1>Vigenère cipher</h1>
-        <p data-testid="ciphertext">{encrypt("ATTACKATDAWN", "LEMON")}</p>
-      </main>
+      <article className="narrow-page">
+        <h1 className="display">No page at this address</h1>
+        <p>Check the address, or go back to the list of pages.</p>
+      </article>
     );
   }
 
+  const Page = getPage(slug);
+  if (!entry.available || Page === undefined) {
+    return <PlannedPage entry={entry} />;
+  }
+
   return (
-    <main>
-      <p>This page is not built yet.</p>
-    </main>
+    <>
+      <AlgorithmHeader entry={entry} subtitle={entry.subtitle} />
+      <AlgorithmBody>
+        <Suspense fallback={<p className="label-muted">Loading this page</p>}>
+          <Page />
+        </Suspense>
+      </AlgorithmBody>
+    </>
   );
 }

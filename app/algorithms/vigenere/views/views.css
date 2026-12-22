@@ -1,0 +1,206 @@
+/* The two Vigenère views: the tabula recta and the shift view. Colours come from the role tokens only.
+   Corners: 4px on letter cells, 16px on panels. The tabula recta shows from a visual column of 680px
+   (a container query on .player-visual). Below that the shift view is the only view.
+
+   The page wraps the views in .views with the class of the chosen view (views--tabula or
+   views--shift). Narrow columns always show the shift view, and the switch is hidden. */
+
+.views__tabula,
+.views__shift {
+  display: none;
+}
+
+.views__shift {
+  display: block;
+}
+
+@container player-visual (min-width: 680px) {
+  .views__control {
+    display: flex;
+  }
+
+  .views--tabula .views__tabula {
+    display: block;
+  }
+
+  .views--tabula .views__shift {
+    display: none;
+  }
+
+  .views--shift .views__shift {
+    display: block;
+  }
+
+  .views--shift .views__tabula {
+    display: none;
+  }
+}
+
+.views__control {
+  display: none;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+/* Tabula recta: 27 by 27 cells (header row and column plus 26 by 26 letters), 24px each. */
+
+.tabula {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tabula__grid {
+  display: block;
+  align-self: flex-start;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+  background: var(--surface-1);
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 13px;
+  font-variant-ligatures: none;
+}
+
+.tabula__grid td,
+.tabula__grid th {
+  padding: 0;
+  margin: 0;
+}
+
+.tabula__corner {
+  width: 24px;
+  height: 24px;
+}
+
+.tabula__cell {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  box-sizing: border-box;
+  text-align: center;
+  vertical-align: middle;
+  color: var(--text);
+  border-radius: 4px;
+}
+
+.tabula__head {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.tabula__head--band-plain {
+  background: var(--plain-tint);
+  color: var(--plain-text);
+}
+
+.tabula__head--band-key {
+  background: var(--key-tint);
+  color: var(--key-text);
+}
+
+.tabula__cell--band-key {
+  background: color-mix(in srgb, var(--key-tint) 55%, transparent);
+}
+
+.tabula__cell--band-plain {
+  background: color-mix(in srgb, var(--plain-tint) 55%, transparent);
+}
+
+.tabula__cell--current {
+  background: var(--cipher-tint);
+  color: var(--ink);
+  font-weight: 700;
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.tabula__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.tabula__grid:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tabula__readout {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+  min-height: 1.5em;
+}
+
+.tabula__note {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* Shift view: two rows of 26 letters in mono 16px. */
+
+.shift-view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.shift-view__row {
+  display: grid;
+  grid-template-columns: repeat(26, minmax(16px, 1fr));
+  gap: 2px;
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 16px;
+  font-variant-ligatures: none;
+  min-width: 26ch;
+}
+
+.shift-view__cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: var(--text-2);
+}
+
+.shift-view__cell--current {
+  color: var(--ink);
+  font-weight: 700;
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.shift-view__cell--plain.shift-view__cell--current {
+  color: var(--plain-text);
+  background: var(--plain-tint);
+}
+
+.shift-view__cell--cipher.shift-view__cell--current {
+  color: var(--cipher-text);
+  background: var(--cipher-tint);
+}
+
+.shift-view__label {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.shift-view__marker {
+  display: inline-block;
+  margin-right: 6px;
+  color: var(--state-text);
+}
