@@ -300,3 +300,77 @@ test("VG-01: the too-short example explains why it fails and CIPHER is not ranke
   );
   expect(topKey?.textContent ?? "").not.toContain("CIPHER");
 });
+
+test("WR-14: a text with no letters disables Run and says why", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await userEvent.fill(input("text-input"), "123 !?");
+  await settle();
+  await expect
+    .element(page.getByRole("button", { name: "Run attack" }))
+    .toBeDisabled();
+  await expect
+    .element(
+      page.getByText(
+        "Enter at least one letter from A to Z to run the attack.",
+      ),
+    )
+    .toBeVisible();
+});
+
+test("WR-05: brute force on one letter is refused with a reason and Run stays disabled", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await page.getByRole("button", { name: "Brute force" }).click();
+  await userEvent.fill(input("text-input"), "A");
+  await settle();
+  await expect
+    .element(page.getByRole("button", { name: "Run attack" }))
+    .toBeDisabled();
+  await expect
+    .element(page.getByText("Enter at least two letters to run brute force."))
+    .toBeVisible();
+  expect(document.body.textContent).not.toContain("keys tried before");
+});
+
+test("WR-06: a key whose repeating unit is over 20 letters warns, a repeated short key does not", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await userEvent.fill(input("key-input"), "ABCDEFGHIJKLMNOPQRSTU");
+  await settle();
+  await expect
+    .element(
+      page.getByText("shortest repeating unit has 21 letters", {
+        exact: false,
+      }),
+    )
+    .toBeVisible();
+
+  await userEvent.fill(input("key-input"), "CIPHERCIPHERCIPHERCIPHER");
+  await settle();
+  expect(document.body.textContent).not.toContain("searches lengths up to 20");
+});
+
+test("WR-04: a cancelled brute force run shows the best keys tried so far, marked partial", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await page.getByRole("button", { name: "Brute force" }).click();
+  // Four key letters: 456,976 keys, long enough to cancel mid-run.
+  for (let i = 0; i < 3; i++) {
+    await page.getByRole("button", { name: "More Key length to try" }).click();
+  }
+  await page.getByRole("button", { name: "Run attack" }).click();
+  await expect.element(page.getByText(/Trying keys:/)).toBeVisible();
+  await page.getByRole("button", { name: "Cancel attack" }).click();
+
+  await expect
+    .element(page.getByText(/Partial\. Cancelled after .* keys tried\./))
+    .toBeVisible();
+  expect(document.body.textContent).toContain(
+    "best keys tried before the run stopped",
+  );
+  const rows = document.querySelectorAll(
+    'table[aria-label="Ranked candidate keys"] tbody tr',
+  );
+  expect(rows.length).toBeGreaterThan(0);
+});

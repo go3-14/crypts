@@ -36,6 +36,8 @@ export type AttackRunnerProps = {
   state: AttackState;
   progressLabel?: string | null;
   notice?: string | null;
+  // What the progress counts, for the cancelled line: "keys tried", "steps" and so on.
+  progressUnit?: string;
   onRun: (mode: string) => void;
   onCancel: () => void;
   renderResult?: (state: AttackState) => ReactNode;
@@ -70,6 +72,7 @@ export function AttackRunner({
   state,
   progressLabel = null,
   notice = null,
+  progressUnit = "steps",
   onRun,
   onCancel,
   renderResult,
@@ -195,7 +198,7 @@ export function AttackRunner({
         {state.status === "cancelled" && (
           <>
             <p className="attack-runner__status">
-              {`Partial. Cancelled after ${groupThousands(done)} of ${groupThousands(total)} candidates.`}
+              {`Partial. Cancelled after ${groupThousands(done)} of ${groupThousands(total)} ${progressUnit}.`}
             </p>
             {renderResult?.(state)}
             {reliability}
