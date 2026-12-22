@@ -38,6 +38,7 @@ type Overrides = {
   runnable?: boolean;
   disabledReason?: string | null;
   selectedMode?: string;
+  progressUnit?: string;
   onRun?: (mode: string) => void;
   onCancel?: () => void;
 };
@@ -47,6 +48,7 @@ function Runner({
   runnable = true,
   disabledReason = null,
   selectedMode = "ciphertext-only",
+  progressUnit,
   onRun = () => {},
   onCancel = () => {},
 }: Overrides) {
@@ -58,6 +60,7 @@ function Runner({
       runnable={runnable}
       disabledReason={disabledReason}
       state={state}
+      progressUnit={progressUnit}
       onRun={onRun}
       onCancel={onCancel}
     />
@@ -109,6 +112,7 @@ test("Cancel attack is absent while idle", async () => {
 test("a cancelled run keeps its partial count", async () => {
   await render(
     <Runner
+      progressUnit="keys tried"
       state={stateWith({
         status: "cancelled",
         progress: {
@@ -122,7 +126,7 @@ test("a cancelled run keeps its partial count", async () => {
   );
   await expect
     .element(
-      page.getByText("Partial. Cancelled after 1,240 of 4,000 candidates."),
+      page.getByText("Partial. Cancelled after 1,240 of 4,000 keys tried."),
     )
     .toBeVisible();
 });

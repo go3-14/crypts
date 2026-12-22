@@ -14,6 +14,7 @@ import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { ANALYSIS_CHAR_LIMIT } from "../../engine/limits";
 import {
   checkKey,
+  decrypt,
   encrypt,
   lettersOf,
   type KeyCheck,
@@ -78,6 +79,9 @@ const KEY_SEARCH_LIMIT = 20;
 const BRUTE_MAX_LENGTH = 12;
 const BRUTE_LIVE_MAX = 5;
 const DEBOUNCE_MS = 150;
+const PREVIEW_LETTERS = 32;
+// One key of a brute force progress snapshot: the best keys so far, highest score first.
+type BruteSnapshotEntry = { key: string; score: number };
 const NOTICE_CANCELLED =
   "Input changed, so the attack was cancelled. Run it again on the new text.";
 const NOTICE_KEY_APPLIED = "Key applied. Run the attack again to compare.";
@@ -310,7 +314,8 @@ export default function VigenerePage() {
     setAttackNotice(NOTICE_KEY_APPLIED);
   }
 
-  const keyTooLong = effectiveKey.length > KEY_SEARCH_LIMIT;
+  // The warning is about the key's shortest repeating unit: a key repeated past the limit is found.
+  const keyTooLong = reducedKey.length > KEY_SEARCH_LIMIT;
   const lengthMessage = textLimitMessage(Array.from(text).length);
 
   // The attack controls.
@@ -339,13 +344,30 @@ export default function VigenerePage() {
 
   const keyOk = keyCheck.ok;
   const hasLetters = letters.length > 0;
-  let runnable = keyOk && hasLetters;
-  if (attackMode === ATTACK_KEYS.knownPlaintext) {
-    runnable = runnable && coverage !== null;
+
+  // Why Run is disabled. Every disabled state gives a reason, so the learner knows what to change.
+  function disabledReasonFor(): string | null {
+    if (!keyOk) {
+      return "Fix the key to run the attack.";
+    }
+    if (!hasLetters) {
+      return "Enter at least one letter from A to Z to run the attack.";
+    }
+    if (attackMode === ATTACK_KEYS.knownPlaintext && coverage === null) {
+      return (
+        coverageError ?? "Enter a known text that fits in the analysed letters."
+      );
+    }
+    if (attackMode === ATTACK_KEYS.bruteForce && letters.length < 2) {
+      return "Enter at least two letters to run brute force.";
+    }
+    if (attackMode === ATTACK_KEYS.bruteForce && !bruteLive) {
+      return `Brute force runs live up to ${BRUTE_LIVE_MAX} letters. The time for longer keys is shown in the controls.`;
+    }
+    return null;
   }
-  if (attackMode === ATTACK_KEYS.bruteForce) {
-    runnable = runnable && bruteLive;
-  }
+  const disabledReason = disabledReasonFor();
+  const runnable = disabledReason === null;
 
   function runAttack(id: string) {
     if (!runnable) {
@@ -401,8 +423,28 @@ export default function VigenerePage() {
       ? (attack.state.result as KnownPlaintextResult | null)
       : null;
 
+  // A cancelled brute force run keeps the best keys from its last progress snapshot, marked partial.
+  const bruteSnapshot =
+    resultIsCurrent &&
+    runMode === ATTACK_KEYS.bruteForce &&
+    attack.state.status === "cancelled"
+      ? ((attack.state.progress?.snapshot as BruteSnapshotEntry[] | null) ?? [])
+      : null;
+  const partialCandidates: RankedCandidate[] | null =
+    bruteSnapshot === null
+      ? null
+      : bruteSnapshot.map((entry, index) => ({
+          rank: index + 1,
+          key: entry.key,
+          score: entry.score,
+          preview: decrypt(analysedText, entry.key).slice(0, PREVIEW_LETTERS),
+        }));
+
   const candidates: readonly RankedCandidate[] =
-    ciphertextResult?.candidates ?? bruteResult?.candidates ?? [];
+    ciphertextResult?.candidates ??
+    bruteResult?.candidates ??
+    partialCandidates ??
+    [];
   const encryptMatch =
     mode === "encrypt"
       ? candidates.find((candidate) => candidate.key === reducedKey)
@@ -450,6 +492,24 @@ export default function VigenerePage() {
         />
       );
     }
+    if (partialCandidates !== null && partialCandidates.length > 0) {
+      return (
+        <>
+          <p className="attack-runner__partial-note">
+            These are the best keys tried before the run stopped. The true key
+            may not be among them.
+          </p>
+          <RankedTable
+            candidates={partialCandidates}
+            matchedRank={null}
+            closestRank={null}
+            closestCorrect={null}
+            keyLength={effectiveKey.length}
+            onUseKey={useCandidate}
+          />
+        </>
+      );
+    }
     if (knownResult) {
       return (
         <KnownPlaintextView
@@ -477,7 +537,7 @@ export default function VigenerePage() {
           </p>
           {keyTooLong ? (
             <p className="attack-controls__warn">
-              {`This key has ${effectiveKey.length} letters. The attack searches lengths up to 20, so it will not find it.`}
+              {`This key's shortest repeating unit has ${reducedKey.length} letters. The attack searches lengths up to 20, so it will not find it.`}
             </p>
           ) : null}
         </div>
@@ -562,8 +622,6 @@ export default function VigenerePage() {
       </div>
     );
   }
-
-  const disabledReason = keyOk ? null : "Fix the key to run the attack.";
 
   return (
     <div className="vigenere-page">
@@ -737,6 +795,9 @@ export default function VigenerePage() {
           disabledReason={disabledReason}
           state={attack.state}
           notice={attackNotice}
+          progressUnit={
+            attackMode === ATTACK_KEYS.bruteForce ? "keys tried" : "steps"
+          }
           onRun={runAttack}
           onCancel={attack.cancel}
           renderResult={renderResult}

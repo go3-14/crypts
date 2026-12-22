@@ -140,6 +140,17 @@ describe("knownPlaintext conflicts (WR-01)", () => {
   });
 });
 
+describe("bruteForce with too little text (WR-05)", () => {
+  it("refuses a text with fewer than two letters, so no keys are counted as tried", () => {
+    expect(() => bruteForce({ ciphertext: "A", keyLength: 5 })).toThrow(
+      RangeError,
+    );
+    expect(() => bruteForce({ ciphertext: "1 !?", keyLength: 1 })).toThrow(
+      RangeError,
+    );
+  });
+});
+
 describe("bruteForce", () => {
   it("throws RangeError with the live limit for key length 6", () => {
     expect(() =>
@@ -182,11 +193,6 @@ describe("bruteForce", () => {
     expect(top?.score).toBe(
       bigramScore(toValues(decrypt(letters, top?.key ?? ""))),
     );
-  });
-
-  it("gives no candidates for a text with one letter", () => {
-    const { result } = run(bruteForce({ ciphertext: "A", keyLength: 1 }));
-    expect(result.candidates).toEqual([]);
   });
 });
 

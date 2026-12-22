@@ -42,22 +42,18 @@ export function bruteForce(
   if (!Number.isInteger(m) || m < 1 || m > BRUTE_FORCE_MAX_LENGTH) {
     throw new RangeError("brute force runs live up to 5 letters");
   }
-  return search(lettersOf(params.ciphertext), m);
+  const letters = lettersOf(params.ciphertext);
+  // A text with fewer than two letters has no bigram to score, so no keys are tried and no speed is
+  // measured. The run is refused with a reason rather than reporting every key as tried.
+  if (letters.length < 2) {
+    throw new RangeError("brute force needs at least two letters of text");
+  }
+  return search(letters, m);
 }
 
 function* search(letters: string, m: number): AttackRun<BruteForceResult> {
   const total = ALPHABET ** m;
   const n = letters.length;
-  if (n < 2) {
-    // A text with fewer than two letters has no bigram score, so there is nothing to rank.
-    return {
-      keyLength: m,
-      keysTried: total,
-      total,
-      complete: true,
-      candidates: [],
-    };
-  }
 
   const values = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
