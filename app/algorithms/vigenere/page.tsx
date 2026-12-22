@@ -1,0 +1,752 @@
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { Collapsible } from "@base-ui/react/collapsible";
+import { NumberField } from "@base-ui/react/number-field";
+import { Toggle } from "@base-ui/react/toggle";
+import { ToggleGroup } from "@base-ui/react/toggle-group";
+import { ANALYSIS_CHAR_LIMIT } from "../../engine/limits";
+import {
+  checkKey,
+  encrypt,
+  lettersOf,
+  type KeyCheck,
+} from "../../engine/vigenere";
+import { keyToString, reduceKey } from "../../analysis/columns";
+import {
+  meanIocByLength,
+  suggestedLength,
+  topLength,
+} from "../../analysis/candidates";
+import { repeatedSequences } from "../../analysis/kasiski";
+import type { CiphertextOnlyResult } from "./attacks/ciphertextOnly";
+import {
+  knownPlaintext,
+  type KnownPlaintextResult,
+} from "./attacks/knownPlaintext";
+import type { BruteForceResult } from "./attacks/bruteForce";
+import type { AttackRun } from "../../attacks/types";
+import { useAttack } from "../../workers/useAttack";
+import { buildVigenereTrace } from "./trace";
+import { vigenereLines } from "./listing";
+import {
+  ANALYSIS_EXAMPLE,
+  EXAMPLES,
+  SHORT_EXAMPLE,
+  type Example,
+} from "./examples";
+import { VIGENERE_ATTACK_MAP, VIGENERE_RELIABILITY_LIMITS } from "./attack-map";
+import { bruteTimeCopy, formatKeyCount } from "./bruteTime";
+import { textLimitMessage } from "./inputRules";
+import { VIGENERE_MANIFEST } from "./manifest";
+import { TabulaRecta } from "./views/TabulaRecta";
+import { ShiftView } from "./views/ShiftView";
+import { LeakSection } from "./leak/LeakSection";
+import { Player } from "../../ui/player/Player";
+import { InputPanel, type Mode } from "../../ui/input/InputPanel";
+import { SectionNav, type SectionItem } from "../../ui/algorithm/SectionNav";
+import { AttackMap } from "../../ui/attacks/AttackMap";
+import { AttackRunner, type AttackMode } from "../../ui/attacks/AttackRunner";
+import {
+  RankedTable,
+  type RankedCandidate,
+} from "../../ui/attacks/RankedTable";
+import { ReliabilityHint } from "../../ui/attacks/ReliabilityHint";
+import { KnownPlaintextView } from "../../ui/attacks/KnownPlaintextView";
+import { StatusBadge } from "../../ui/StatusBadge";
+import { Tex } from "../../ui/Tex";
+import { findEntry } from "../../catalogue/catalogue";
+import "./page.css";
+
+const SECTIONS: readonly SectionItem[] = [
+  { id: "overview", label: "Overview" },
+  { id: "how-it-works", label: "How it works" },
+  { id: "what-it-leaks", label: "What it leaks" },
+  { id: "how-it-breaks", label: "How it breaks" },
+];
+
+const DEFAULT_KEY = "CIPHER";
+const KEY_SEARCH_LIMIT = 20;
+const BRUTE_MAX_LENGTH = 12;
+const BRUTE_LIVE_MAX = 5;
+const DEBOUNCE_MS = 150;
+const NOTICE_CANCELLED =
+  "Input changed, so the attack was cancelled. Run it again on the new text.";
+const ATTACK_KEYS = {
+  ciphertextOnly: "ciphertext-only",
+  knownPlaintext: "known-plaintext",
+  bruteForce: "brute-force",
+} as const;
+
+const ATTACK_MODES: readonly AttackMode[] = [
+  {
+    id: ATTACK_KEYS.ciphertextOnly,
+    label: "Ciphertext only",
+    controls: null,
+  },
+  { id: ATTACK_KEYS.knownPlaintext, label: "Known plaintext", controls: null },
+  { id: ATTACK_KEYS.bruteForce, label: "Brute force", controls: null },
+];
+
+// Runs a generator to its end on the calling thread. The known plaintext match is O(length of the
+// known text), so the live coverage label can use it directly.
+function runNow<T>(run: AttackRun<T>): T {
+  let step = run.next();
+  while (!step.done) {
+    step = run.next();
+  }
+  return step.value;
+}
+
+// The value after a delay. The first value is returned at once, so pre-rendering has the analysis.
+function useDebounced<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return settled;
+}
+
+// True when the viewport matches. Starts false, so pre-rendering never reads window.
+function useMediaMatch(query: string): boolean {
+  const [matches, setMatches] = useState(false);
+  useEffect(() => {
+    const list = window.matchMedia(query);
+    const update = () => setMatches(list.matches);
+    update();
+    list.addEventListener("change", update);
+    return () => list.removeEventListener("change", update);
+  }, [query]);
+  return matches;
+}
+
+// The first ANALYSIS_CHAR_LIMIT code points of the text. The analysis never reads more.
+function limitText(text: string): string {
+  return Array.from(text).slice(0, ANALYSIS_CHAR_LIMIT).join("");
+}
+
+// The key letters as numbers 0 to 25.
+function keyValues(key: string): number[] {
+  return Array.from(key, (ch) => ch.charCodeAt(0) - 65);
+}
+
+// The candidate with the most letters equal to the reduced key, for the closest-match note.
+function closestOf(
+  candidates: readonly RankedCandidate[],
+  reducedKey: string,
+): { rank: number; correct: number } | null {
+  let best: { rank: number; correct: number } | null = null;
+  for (const candidate of candidates) {
+    let correct = 0;
+    for (let i = 0; i < reducedKey.length; i++) {
+      if (candidate.key.charAt(i) === reducedKey.charAt(i)) {
+        correct += 1;
+      }
+    }
+    if (best === null || correct > best.correct) {
+      best = { rank: candidate.rank, correct };
+    }
+  }
+  return best;
+}
+
+const ASOF = findEntry("vigenere")?.asOf ?? "";
+
+export default function VigenerePage() {
+  const idBase = useId();
+  const [mode, setMode] = useState<Mode>("encrypt");
+  const [text, setText] = useState(ANALYSIS_EXAMPLE.plaintext);
+  const [keyRaw, setKeyRaw] = useState(DEFAULT_KEY);
+  const [exampleId, setExampleId] = useState(ANALYSIS_EXAMPLE.id);
+  const [lastValidKey, setLastValidKey] = useState(DEFAULT_KEY);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [attackMode, setAttackMode] = useState<string>(
+    ATTACK_KEYS.ciphertextOnly,
+  );
+  const [runMode, setRunMode] = useState<string | null>(null);
+  const [knownText, setKnownText] = useState("THE");
+  const [knownStart, setKnownStart] = useState(1);
+  const [bruteLength, setBruteLength] = useState(1);
+  const [attackNotice, setAttackNotice] = useState<string | null>(null);
+  const [acceptedUnverified, setAcceptedUnverified] = useState(false);
+  const [view, setView] = useState<"tabula" | "shift">("tabula");
+  const [measuredKeysPerSecond, setMeasuredKeysPerSecond] = useState<
+    number | null
+  >(null);
+  const attack = useAttack();
+  const runStartRef = useRef(0);
+  const narrow = useMediaMatch("(max-width: 639px)");
+
+  const keyCheck: KeyCheck = useMemo(() => checkKey(keyRaw), [keyRaw]);
+  // Every visual keeps the last valid key while the typed key is invalid.
+  const effectiveKey = keyCheck.ok ? keyCheck.key : lastValidKey;
+  const trace = useMemo(
+    () => buildVigenereTrace({ mode, text, key: effectiveKey }),
+    [mode, text, effectiveKey],
+  );
+  const listing = useMemo(() => vigenereLines(mode), [mode]);
+  // The ciphertext the attacks read: encrypted from the plaintext, or the text itself in decrypt.
+  const analysedText = useMemo(
+    () =>
+      mode === "encrypt"
+        ? encrypt(limitText(text), effectiveKey)
+        : limitText(text),
+    [mode, text, effectiveKey],
+  );
+  const letters = useMemo(() => lettersOf(analysedText), [analysedText]);
+  const debouncedLetters = useDebounced(letters, DEBOUNCE_MS);
+  const repeats = useMemo(
+    () => repeatedSequences(debouncedLetters, { minLength: 3, maxRows: 10 }),
+    [debouncedLetters],
+  );
+  const scores = useMemo(
+    () => meanIocByLength(debouncedLetters, KEY_SEARCH_LIMIT),
+    [debouncedLetters],
+  );
+  const suggested = useMemo(() => suggestedLength(scores), [scores]);
+  const top = useMemo(() => topLength(scores), [scores]);
+
+  const example =
+    EXAMPLES.find((item) => item.id === exampleId) ?? ANALYSIS_EXAMPLE;
+  const exampleText =
+    mode === "decrypt" && example.ciphertext !== undefined
+      ? example.ciphertext
+      : example.plaintext;
+  const differsFromExample = text !== exampleText || keyRaw !== example.key;
+
+  // Any change to the text or the key while an attack runs cancels it.
+  const invalidateRun = useCallback(() => {
+    if (attack.state.status === "running") {
+      attack.cancel();
+      setAttackNotice(NOTICE_CANCELLED);
+    }
+  }, [attack]);
+
+  function onModeChange(next: Mode) {
+    invalidateRun();
+    setMode(next);
+  }
+
+  function onTextChange(next: string) {
+    invalidateRun();
+    setText(next);
+  }
+
+  function onKeyChange(next: string) {
+    invalidateRun();
+    setKeyRaw(next);
+    setAcceptedUnverified(false);
+    const check = checkKey(next);
+    if (check.ok) {
+      setLastValidKey(check.key);
+    }
+  }
+
+  function applyExample(item: Example) {
+    invalidateRun();
+    setExampleId(item.id);
+    setText(
+      mode === "decrypt" && item.ciphertext !== undefined
+        ? item.ciphertext
+        : item.plaintext,
+    );
+    setKeyRaw(item.key);
+    setLastValidKey(item.key);
+    setAcceptedUnverified(false);
+  }
+
+  function onConfirmReset() {
+    applyExample(example);
+    setResetOpen(false);
+  }
+
+  // The key with its repeat removed: the key the attack should recover in encrypt mode.
+  const reducedKey = keyToString(reduceKey(keyValues(effectiveKey)));
+
+  // Use this key: the candidate becomes the key. It counts as verified only when encrypt mode
+  // finds it equal to the key used.
+  function useCandidate(candidate: string) {
+    invalidateRun();
+    const matched = mode === "encrypt" && candidate === reducedKey;
+    setKeyRaw(candidate);
+    setLastValidKey(candidate);
+    setAcceptedUnverified(!matched);
+  }
+
+  const keyTooLong = effectiveKey.length > KEY_SEARCH_LIMIT;
+  const lengthMessage = textLimitMessage(Array.from(text).length);
+
+  // The attack controls.
+  const knownLetters = lettersOf(knownText);
+  const knownMax = Math.max(1, letters.length - knownLetters.length + 1);
+  let coverage: KnownPlaintextResult | null = null;
+  let coverageError: string | null = null;
+  if (knownLetters.length > 0 && knownStart >= 1 && knownStart <= knownMax) {
+    try {
+      coverage = runNow(
+        knownPlaintext({
+          ciphertext: analysedText,
+          known: knownLetters,
+          start: knownStart,
+          keyLength: effectiveKey.length,
+        }),
+      );
+    } catch (error) {
+      coverageError =
+        error instanceof Error ? error.message : "Check the known text.";
+    }
+  }
+  const bruteCount = Math.pow(26, bruteLength);
+  const bruteLive = bruteLength <= BRUTE_LIVE_MAX;
+
+  const keyOk = keyCheck.ok;
+  const hasLetters = letters.length > 0;
+  let runnable = keyOk && hasLetters;
+  if (attackMode === ATTACK_KEYS.knownPlaintext) {
+    runnable = runnable && coverage !== null;
+  }
+  if (attackMode === ATTACK_KEYS.bruteForce) {
+    runnable = runnable && bruteLive;
+  }
+
+  function runAttack(id: string) {
+    if (!runnable) {
+      return;
+    }
+    setAttackNotice(null);
+    setRunMode(id);
+    runStartRef.current = performance.now();
+    if (id === ATTACK_KEYS.ciphertextOnly) {
+      attack.start("vigenere/ciphertext-only", {
+        ciphertext: analysedText,
+        seed: 1,
+      });
+    } else if (id === ATTACK_KEYS.knownPlaintext) {
+      attack.start("vigenere/known-plaintext", {
+        ciphertext: analysedText,
+        known: knownLetters,
+        start: knownStart,
+        keyLength: effectiveKey.length,
+      });
+    } else {
+      attack.start("vigenere/brute-force", {
+        ciphertext: analysedText,
+        keyLength: bruteLength,
+      });
+    }
+  }
+
+  // A completed brute force run sets this browser's speed, measured from start to done.
+  useEffect(() => {
+    if (attack.state.status === "done" && runMode === ATTACK_KEYS.bruteForce) {
+      const result = attack.state.result as BruteForceResult;
+      const seconds = (performance.now() - runStartRef.current) / 1000;
+      if (seconds > 0) {
+        setMeasuredKeysPerSecond(result.keysTried / seconds);
+      }
+    }
+  }, [attack.state.status, attack.state.result, runMode]);
+
+  const shownResult =
+    attack.state.status === "done" || attack.state.status === "cancelled";
+  const resultIsCurrent = runMode === attackMode && shownResult;
+  const ciphertextResult =
+    resultIsCurrent && runMode === ATTACK_KEYS.ciphertextOnly
+      ? (attack.state.result as CiphertextOnlyResult | null)
+      : null;
+  const bruteResult =
+    resultIsCurrent && runMode === ATTACK_KEYS.bruteForce
+      ? (attack.state.result as BruteForceResult | null)
+      : null;
+  const knownResult =
+    resultIsCurrent && runMode === ATTACK_KEYS.knownPlaintext
+      ? (attack.state.result as KnownPlaintextResult | null)
+      : null;
+
+  const candidates: readonly RankedCandidate[] =
+    ciphertextResult?.candidates ?? bruteResult?.candidates ?? [];
+  const encryptMatch =
+    mode === "encrypt"
+      ? candidates.find((candidate) => candidate.key === reducedKey)
+      : undefined;
+  const closest =
+    mode === "encrypt" && encryptMatch === undefined
+      ? closestOf(candidates, reducedKey)
+      : null;
+
+  const resultCount = ciphertextResult
+    ? ciphertextResult.candidates.length
+    : bruteResult
+      ? bruteResult.candidates.length
+      : null;
+
+  function renderResult() {
+    if (ciphertextResult) {
+      return (
+        <>
+          <ReliabilityHint
+            reliability={ciphertextResult.reliability}
+            letterCount={ciphertextResult.letterCount}
+            limits={VIGENERE_RELIABILITY_LIMITS}
+          />
+          <RankedTable
+            candidates={candidates}
+            matchedRank={encryptMatch?.rank ?? null}
+            closestRank={closest?.rank ?? null}
+            closestCorrect={closest?.correct ?? null}
+            keyLength={effectiveKey.length}
+            onUseKey={useCandidate}
+          />
+        </>
+      );
+    }
+    if (bruteResult) {
+      return (
+        <RankedTable
+          candidates={candidates}
+          matchedRank={null}
+          closestRank={null}
+          closestCorrect={null}
+          keyLength={effectiveKey.length}
+          onUseKey={useCandidate}
+        />
+      );
+    }
+    if (knownResult) {
+      return <KnownPlaintextView result={knownResult} />;
+    }
+    return null;
+  }
+
+  // The mode-specific controls, shown inside the runner.
+  const modes: readonly AttackMode[] = ATTACK_MODES.map((item) => ({
+    ...item,
+    controls: controlsFor(item.id),
+  }));
+
+  function controlsFor(id: string): ReactNode {
+    if (id === ATTACK_KEYS.ciphertextOnly) {
+      return (
+        <div className="attack-controls">
+          <p className="attack-controls__note">
+            Searches key lengths 1 to 20, then ranks keys for the most likely
+            lengths.
+          </p>
+          {keyTooLong ? (
+            <p className="attack-controls__warn">
+              {`This key has ${effectiveKey.length} letters. The attack searches lengths up to 20, so it will not find it.`}
+            </p>
+          ) : null}
+        </div>
+      );
+    }
+    if (id === ATTACK_KEYS.knownPlaintext) {
+      return (
+        <div className="attack-controls">
+          <label className="field-label" htmlFor={`${idBase}-known`}>
+            Known plaintext
+          </label>
+          <input
+            id={`${idBase}-known`}
+            className="text-field mono"
+            value={knownText}
+            placeholder="THE"
+            spellCheck={false}
+            onChange={(event) =>
+              setKnownText(
+                event.target.value.toUpperCase().replace(/[^A-Z]/g, ""),
+              )
+            }
+          />
+          <NumberFieldControl
+            id={`${idBase}-start`}
+            label="Start position"
+            value={knownStart}
+            min={1}
+            max={knownMax}
+            onChange={(value) => setKnownStart(value)}
+          />
+          <p className="attack-controls__note" aria-live="polite">
+            {coverage !== null
+              ? coverage.label
+              : (coverageError ??
+                "Enter a known text that fits in the analysed letters.")}
+          </p>
+        </div>
+      );
+    }
+    return (
+      <div className="attack-controls">
+        <NumberFieldControl
+          id={`${idBase}-length`}
+          label="Key length to try"
+          value={bruteLength}
+          min={1}
+          max={BRUTE_MAX_LENGTH}
+          onChange={(value) => setBruteLength(value)}
+        />
+        <p className="attack-controls__note">
+          {`26^${bruteLength} = ${formatKeyCount(bruteCount)} keys`}
+        </p>
+        {bruteLive ? null : (
+          <p className="attack-controls__note">
+            {bruteTimeCopy(bruteCount, measuredKeysPerSecond)}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  const disabledReason = keyOk ? null : "Fix the key to run the attack.";
+
+  return (
+    <div className="vigenere-page">
+      <InputPanel
+        mode={mode}
+        onModeChange={onModeChange}
+        text={text}
+        onTextChange={onTextChange}
+        keyRaw={keyRaw}
+        onKeyChange={onKeyChange}
+        keyCheck={keyCheck}
+        lastValidKey={lastValidKey}
+        examples={EXAMPLES}
+        selectedExampleId={exampleId}
+        onSelectExample={(id) => {
+          const next = EXAMPLES.find((item) => item.id === id);
+          if (next !== undefined) {
+            applyExample(next);
+          }
+        }}
+        differsFromExample={differsFromExample}
+        onConfirmReset={onConfirmReset}
+        resetOpen={resetOpen}
+        setResetOpen={setResetOpen}
+        acceptedUnverified={acceptedUnverified}
+      />
+      {lengthMessage !== null ? (
+        <p className="vigenere-page__notice">{lengthMessage}</p>
+      ) : null}
+
+      <SectionNav sections={SECTIONS} />
+
+      <section
+        id="overview"
+        className="page-section"
+        aria-labelledby={`${idBase}-overview`}
+      >
+        <h2 id={`${idBase}-overview`} className="heading">
+          Overview
+        </h2>
+        <p className="page-section__summary">
+          {VIGENERE_MANIFEST.summary.join(" ")}
+        </p>
+        <dl className="facts">
+          <dt>Formula</dt>
+          <dd>
+            <Tex math={VIGENERE_MANIFEST.facts.formulaGeneral} displayMode />
+            <Tex math={VIGENERE_MANIFEST.facts.formulaDecrypt} displayMode />
+          </dd>
+          <dt>Key</dt>
+          <dd>{VIGENERE_MANIFEST.facts.keyRule}</dd>
+          <dt>Block size</dt>
+          <dd>{VIGENERE_MANIFEST.facts.blockSize}</dd>
+          <dt>Alphabet</dt>
+          <dd>{VIGENERE_MANIFEST.facts.alphabet}</dd>
+          <dt>Input rule</dt>
+          <dd>{VIGENERE_MANIFEST.facts.inputRule}</dd>
+          <dt>Security status</dt>
+          <dd>
+            <StatusBadge
+              status={VIGENERE_MANIFEST.facts.securityStatus}
+              asOf={ASOF}
+            />
+          </dd>
+          <dt>Quantum marker</dt>
+          <dd>{VIGENERE_MANIFEST.facts.quantum}</dd>
+        </dl>
+        <div className="notes">
+          {VIGENERE_MANIFEST.notes.map((note) => (
+            <Collapsible.Root key={note.title} className="note">
+              <Collapsible.Trigger className="note__trigger">
+                {note.title}
+              </Collapsible.Trigger>
+              <Collapsible.Panel className="note__body">
+                <p>{note.body}</p>
+              </Collapsible.Panel>
+            </Collapsible.Root>
+          ))}
+        </div>
+      </section>
+
+      <section
+        id="how-it-works"
+        className="page-section"
+        aria-labelledby={`${idBase}-how`}
+      >
+        <h2 id={`${idBase}-how`} className="heading">
+          How it works
+        </h2>
+        {keyOk ? null : (
+          <output className="vigenere-page__banner">
+            {`Showing results for the last valid key: ${lastValidKey}`}
+          </output>
+        )}
+        <Player
+          trace={trace}
+          listing={listing}
+          modeLabel={mode === "encrypt" ? "Encrypt" : "Decrypt"}
+          keyLength={effectiveKey.length}
+          lineSize={16}
+          renderViews={(step, _index, letterStep) => (
+            <div className={`views views--${view}`}>
+              <div className="views__control">
+                <ToggleGroup
+                  aria-label="View"
+                  className="control-group"
+                  value={[view]}
+                  onValueChange={(values) => {
+                    const next = values[0];
+                    if (next === "tabula" || next === "shift") {
+                      setView(next);
+                    }
+                  }}
+                >
+                  <Toggle value="tabula" className="control-group__item">
+                    Tabula recta
+                  </Toggle>
+                  <Toggle value="shift" className="control-group__item">
+                    Shift view
+                  </Toggle>
+                </ToggleGroup>
+              </div>
+              <div className="views__tabula">
+                <TabulaRecta step={step} letterStep={letterStep} />
+              </div>
+              <div className="views__shift">
+                <ShiftView step={step} letterStep={letterStep} />
+              </div>
+            </div>
+          )}
+        />
+      </section>
+
+      <section
+        id="what-it-leaks"
+        className="page-section"
+        aria-labelledby={`${idBase}-leaks`}
+      >
+        <h2 id={`${idBase}-leaks`} className="heading">
+          What it leaks
+        </h2>
+        <LeakSection
+          letters={debouncedLetters}
+          repeats={repeats}
+          scores={scores}
+          suggested={suggested}
+          top={top}
+          keyLength={suggested ?? 1}
+          onUseKey={useCandidate}
+          narrow={narrow}
+        />
+      </section>
+
+      <section
+        id="how-it-breaks"
+        className="page-section"
+        aria-labelledby={`${idBase}-breaks`}
+      >
+        <h2 id={`${idBase}-breaks`} className="heading">
+          How it breaks
+        </h2>
+        <p className="page-section__intro">
+          Each attack lists what it needs, what it exploits, the result, and its
+          complexity. Cause and feasibility are separate.
+        </p>
+        <AttackMap rows={VIGENERE_ATTACK_MAP} />
+        <AttackRunner
+          modes={modes}
+          selectedMode={attackMode}
+          onModeChange={(next) => {
+            setAttackMode(next);
+          }}
+          runnable={runnable}
+          disabledReason={disabledReason}
+          state={attack.state}
+          notice={attackNotice}
+          onRun={runAttack}
+          onCancel={attack.cancel}
+          renderResult={renderResult}
+          resultCount={resultCount}
+          footer={
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => applyExample(SHORT_EXAMPLE)}
+            >
+              Load a too-short example
+            </button>
+          }
+        />
+      </section>
+    </div>
+  );
+}
+
+// A labelled number field with the page's bounds, for the attack controls.
+function NumberFieldControl({
+  id,
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div className="number-field">
+      <label className="field-label" htmlFor={id}>
+        {label}
+      </label>
+      <NumberField.Root
+        value={value}
+        min={min}
+        max={max}
+        onValueChange={(next) => {
+          if (next !== null) {
+            onChange(Math.min(max, Math.max(min, Math.round(next))));
+          }
+        }}
+      >
+        <NumberField.Group className="number-field__group">
+          <NumberField.Decrement
+            className="number-field__step"
+            aria-label={`Less ${label}`}
+          >
+            −
+          </NumberField.Decrement>
+          <NumberField.Input id={id} className="number-field__input mono" />
+          <NumberField.Increment
+            className="number-field__step"
+            aria-label={`More ${label}`}
+          >
+            +
+          </NumberField.Increment>
+        </NumberField.Group>
+      </NumberField.Root>
+    </div>
+  );
+}
