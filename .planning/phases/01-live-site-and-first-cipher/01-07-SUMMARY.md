@@ -16,16 +16,19 @@ provides:
   - "Transport bar: five icon buttons with tooltips, the Step slider, the counter, the Speed select and the Keyboard keys button"
   - "KaTeX display component with trust off (Tex)"
   - "Generic tape view for one pane, with role marker shapes, key dividers and the current-cell marks (TapeView)"
+  - "Aligned tape window: plaintext, key and ciphertext rows stacked per text line in one panel, with letters per line measured from the panel width (TapeWindow)"
+  - "Shared tape row (label, marker and cells) used by TapeView and TapeWindow (TapeRow)"
+  - "Container-only scrolling helper that moves only the scrollable container's scrollTop (keepInView)"
   - "Pseudocode panel with the main and ran marks and role-coloured variable letters (PseudocodePanel)"
   - "Worked step panel that renders the general and worked formulas, or nothing (WorkedStep)"
   - "Browser test that checks stepping, playback, End, Escape and a passed-through character against the Vigenere trace"
 affects: [01-10, 01-11, 01-12, phase-02-aes-page, phase-03-monoalphabetic-pages]
 
-# Actuals (#2632): chars/4 over the 12 files this plan changed (43666 characters). Not a harness token count.
+# Actuals (#2632): chars/4 over the 16 code files this plan changed (55659 characters). Not a harness token count.
 actuals:
-  tokens: 10916
+  tokens: 13914
   tasks: 3
-  commits: 3
+  commits: 4
 
 # Tech tracking
 tech-stack:
@@ -47,10 +50,14 @@ key-files:
     - app/ui/player/player.css
     - app/ui/Tex.tsx
     - app/ui/views/TapeView.tsx
+    - app/ui/views/TapeRow.tsx
+    - app/ui/views/TapeWindow.tsx
+    - app/ui/views/scroll.ts
     - app/ui/player/PseudocodePanel.tsx
     - app/ui/player/WorkedStep.tsx
     - tests/engine/player-reducer.test.ts
     - tests/ui/player-sync.test.tsx
+    - tests/ui/tape-window.test.tsx
   modified: []
 
 # Key decisions
@@ -62,6 +69,8 @@ key-decisions:
   - "The step counter reads Step k of N with N the character count, from lastIndex = trace.length - 1."
   - "Numbers in the worked line take no role colour in Phase 1 (the flagged worked-line colour deviation)."
   - "The step slider uses Thumb getAriaLabel for its name Step. Pointer down on the control sets scrubbing; the committed value clears it."
+  - "Following the current line sets only the scrollable container's scrollTop (keepInView). scrollIntoView is not used anywhere in the player, because it can move the whole page during playback."
+  - "The current column is outlined in every row of the aligned window, and the accent bar is drawn once, above the top row of the current line."
 
 # Requirement IDs copied verbatim from the plan frontmatter. The orchestrator's ready-ids gate decides when they are marked complete; this plan did not edit REQUIREMENTS.md. PAGE-07 is shared with plans 01-03 and 01-11.
 requirements: [PLAY-01, PLAY-02, PLAY-03, PAGE-07]
@@ -127,9 +136,9 @@ coverage:
 duration: "approximately 15 min (the plan start time was not captured)"
 completed: 2026-12-23
 status: complete
-commits: 3
+commits: 4
 plan_head_before: 6f7918c51e203694c6bcd3f4f19ae2085126c6de
-plan_head_after: a29554a
+plan_head_after: df79f8b
 ---
 
 # Phase 1 Plan 07: Shared Step Player Summary
@@ -154,6 +163,8 @@ plan_head_after: a29554a
 - `PseudocodePanel` marks the main line with a 4px ink bar, the surface-2 background, weight 600 and the tag "current". It marks other ran lines with a dotted left border and the tag "ran". It colours standalone P, p, K, k, C and c with their role text shade.
 - `WorkedStep` renders the general and worked formulas through `Tex` (display mode) and renders nothing for steps without a formula.
 - The browser test drives the real Vigenere trace through the player: it checks the counter, the output cell, the main and ran marks, the worked value 11, Space to play and pause, End, Escape, and a passed-through space with no worked step.
+- `TapeWindow` (added after the first hand-off) aligns the three tapes by column in one panel. Each text line shows its rows stacked, then a gap. Letters per line are measured with ResizeObserver after mount: as many 36px cells as fit, at most `lineSize` and at least 8. The window is one tab stop and scrolls inside itself at 360px.
+- `TapeRow` is the shared row. `TapeView` and `TapeWindow` both render through it, so the cell code exists once.
 
 ## Task Commits
 
@@ -162,6 +173,8 @@ Each task was committed atomically:
 1. **Task 1: Pure player reducer and key mapping with engine tests** - `88c7d59` (feat)
 2. **Task 2: Store, playback timer and transport bar** - `ba70ca3` (feat)
 3. **Task 3: Tape view, pseudocode with the ran marks, worked step and the behaviour test** - `a29554a` (feat)
+
+**Course correction (after the first hand-off):** aligned tape window and the shared tape row - `df79f8b` (feat)
 
 **Plan metadata:** this SUMMARY is committed separately, after the three task commits.
 
@@ -190,11 +203,15 @@ Each task was committed atomically:
 | App typecheck | `npx tsc -p tsconfig.json --noEmit` | exit 0 |
 | Lint of player files | `npx oxlint --type-aware --config .oxlintrc.json app/ui/player app/ui/views app/ui/Tex.tsx app/player` | exit 0, no warnings |
 | Browser player test | `CHROME_EXE=/usr/bin/chromium npx vitest run --project ui tests/ui/player-sync.test.tsx` | 6 passed, exit 0 |
+| Aligned window test | `CHROME_EXE=/usr/bin/chromium npx vitest run --project ui tests/ui/tape-window.test.tsx` | 5 passed, exit 0 |
+| All browser tests | `CHROME_EXE=/usr/bin/chromium npx vitest run --project ui` | 11 passed, exit 0 |
 | dangerouslySetInnerHTML gate | `grep -rl dangerouslySetInnerHTML app` | app/root.tsx, app/ui/Icon.tsx, app/ui/Tex.tsx |
 | Trust off | `grep -c "trust: false" app/ui/Tex.tsx` | 1 |
 | Formatting | `npx prettier --check` on the new files | all pass |
 
 Visual checks (not committed): screenshots were taken of the step player at step 1, at a passed-through step, with long text and a 64-letter key, and of the worked step at 320px, in light and dark. They were viewed and the issues they showed were fixed (tape wrap, tint on pending and not-used cells). They are kept outside the repository.
+
+Aligned window (screenshots, not committed): the 374-character analysis example (`ANALYSIS_EXAMPLE`) with key CIPHER (6 letters, so dividers fall every 6 letters) at step 60 of 374, in light and dark, at a 1000px panel and at a 390px viewport. At 390px the labels sit above the rows and 9 letters fit per line. The earlier LEMON screenshot used a divider length of 6 by mistake; these use the real key length.
 
 ## Decisions Made
 
@@ -255,6 +272,10 @@ Visual checks (not committed): screenshots were taken of the step player at step
 **11. Explanation text is not rendered in this plan.** The plan's tasks cover the formula (WorkedStep) but not the "What happens" explanation panel, so PLAY-03's explanation text and the passed-through explanation are not shown here. The page composition (plan 01-11) renders `step.note`.
 
 **12. Keyboard map dialog and the question mark key are not built here.** The keyboard keys button calls an optional `onOpenKeys` prop, and the `?` key calls an optional `onHelp` prop on PlayerProvider. The page supplies both.
+
+**13. [Course correction] Aligned tape window added.** The coordinator asked for three tapes to be comparable letter by letter on long text. The window is `TapeWindow`: one surface-1 panel, rows stacked per text line, labels in a 112px left column when the panel is at least 640px wide and above the rows otherwise (a container query, so the label placement follows the panel and not the page). Verified by `tests/ui/tape-window.test.tsx` (5 tests): DOM order per line, scrolling that moves only the window's scrollTop with the page position unchanged, one bar above the top row, key dividers before letters 6 and 11 with LEMON on letters only, a narrower panel holding fewer letters per line, and the width fit.
+
+**14. TapeView no longer uses scrollIntoView.** It follows the current line through `keepInView`, so the page does not move during playback. The earlier note about the bar (deviation 8) is superseded: a single pane draws its bar on the current line's row, and the window draws it once above the top row.
 
 **Total deviations:** 4 auto-fixed (1 bug in the playback design, 2 visual bugs, 1 lint-related structure) and 8 interpretations or flagged items. **Impact:** None on the reducer contract or on the pure trace. The UI parts beyond the transport and the tape window (explanation panel, keyboard dialog, page layout) belong to plans 01-10 and 01-11.
 
