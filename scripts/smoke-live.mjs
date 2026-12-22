@@ -2,11 +2,25 @@
 // Example: node scripts/smoke-live.mjs https://example.org/site/
 // Node built-ins and fetch only. No cookies, no custom headers, no environment variables,
 // and no user data is sent. Prints PASS or FAIL per check and exits 1 when any check fails.
+import { readFileSync } from "node:fs";
+
 const rawBase = process.argv[2];
 if (!rawBase) {
   console.error("usage: node scripts/smoke-live.mjs <base-url>");
   process.exit(2);
 }
+
+// The expected counts come from the catalogue the build was made from, so a new page or family does
+// not break the check. Read from the repository, not from the network.
+const catalogue = JSON.parse(
+  readFileSync(
+    new URL("../app/catalogue/catalogue.json", import.meta.url),
+    "utf8",
+  ),
+);
+const pageCount = catalogue.length;
+const familyCount = new Set(catalogue.map((entry) => entry.family)).size;
+const summaryPrefix = `${pageCount} pages in ${familyCount} families`;
 
 const base = new URL(rawBase.endsWith("/") ? rawBase : `${rawBase}/`);
 const at = (path) => new URL(path, base).href;
@@ -33,8 +47,19 @@ const checks = [
       const body = home.body;
       if (!body.includes("Cryptography, step by step"))
         return "heading missing";
-      if (!body.includes("42 pages in 10 families"))
-        return "summary line missing";
+      if (!body.includes(summaryPrefix)) return "summary line missing";
+      return null;
+    },
+  },
+  {
+    name: "home page lists every catalogue page by name",
+    async run() {
+      if (home.error) return `network error: ${home.error.message}`;
+      const missing = catalogue
+        .filter((entry) => !home.body.includes(entry.name))
+        .map((entry) => entry.name);
+      if (missing.length > 0)
+        return `missing: ${missing.slice(0, 3).join(", ")}`;
       return null;
     },
   },

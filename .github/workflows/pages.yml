@@ -41,6 +41,13 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run test:e2e
+      # The exact site these tests ran against. The deploy job uploads these bytes, unchanged.
+      - name: Keep the tested site
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-site
+          path: build/client
+          if-no-files-found: error
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
@@ -54,6 +61,30 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Fetch the tested site
+        uses: actions/download-artifact@v4
+        with:
+          name: pages-site
+          path: build/client
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/client
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  # After the deploy, the live URL is checked. Each attempt runs the same checks as before; the site
+  # gets about a minute to publish. A failure here leaves the deployed site as it is.
+  smoke:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -61,12 +92,16 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: ".nvmrc"
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: build/client
-      - id: deployment
-        uses: actions/deploy-pages@v5
+      - name: Check the live site, with retries for about a minute
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if node scripts/smoke-live.mjs "$PAGE_URL"; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed. Retrying in 15 seconds."
+            sleep 15
+          done
+          echo "The live site failed every attempt."
+          exit 1
