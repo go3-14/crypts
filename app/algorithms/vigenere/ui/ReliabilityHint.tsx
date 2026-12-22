@@ -1,12 +1,9 @@
 // The reliability note. Every number it quotes comes from the measured cell the reading was taken
 // from (rowN and columnM), never from the current text. A band is always named in words, and a
 // reading the page did not measure says so and shows no percentage.
-import type {
-  Reliability,
-  ReliabilityBand,
-} from "../../algorithms/vigenere/attacks/reliability";
-import { Icon } from "../Icon";
-import "./attacks.css";
+import type { Reliability, ReliabilityBand } from "../attacks/reliability";
+import { Icon } from "../../../ui/Icon";
+import "../../../ui/attacks/attacks.css";
 
 export type ReliabilityLimits = {
   // Texts with fewer letters than this were not measured.

@@ -50,16 +50,13 @@ import { readLetter, TabulaRecta } from "./views/TabulaRecta";
 import { ShiftView } from "./views/ShiftView";
 import { LeakSection } from "./leak/LeakSection";
 import { Player } from "../../ui/player/Player";
-import { InputPanel, type Mode } from "../../ui/input/InputPanel";
+import { InputPanel, type Mode } from "./ui/InputPanel";
 import { SectionNav, type SectionItem } from "../../ui/algorithm/SectionNav";
 import { AttackMap } from "../../ui/attacks/AttackMap";
 import { AttackRunner, type AttackMode } from "../../ui/attacks/AttackRunner";
-import {
-  RankedTable,
-  type RankedCandidate,
-} from "../../ui/attacks/RankedTable";
-import { ReliabilityHint } from "../../ui/attacks/ReliabilityHint";
-import { KnownPlaintextView } from "../../ui/attacks/KnownPlaintextView";
+import { RankedTable, type RankedCandidate } from "./ui/RankedTable";
+import { ReliabilityHint } from "./ui/ReliabilityHint";
+import { KnownPlaintextView } from "./ui/KnownPlaintextView";
 import { StatusBadge } from "../../ui/StatusBadge";
 import { ROLE_TEX_COLOURS } from "../../ui/Tex";
 import { Tex } from "../../ui/Tex";
@@ -75,6 +72,16 @@ const SECTIONS: readonly SectionItem[] = [
 ];
 
 const DEFAULT_KEY = "CIPHER";
+// The tapes the player shows, in row order: input, key, output.
+const TAPE_PANE_IDS: readonly string[] = ["in", "key", "out"];
+const OUTPUT_PANE_ID = "out";
+// The words the attack runner shows on this page.
+const RUNNER_COPY = {
+  progressLabel: "Scoring key lengths: 0 of 20",
+  resultNoun: "candidates",
+  emptyBody:
+    "Run the attack to rank candidate keys for this text. Results appear here.",
+};
 const KEY_SEARCH_LIMIT = 20;
 const BRUTE_MAX_LENGTH = 12;
 const BRUTE_LIVE_MAX = 5;
@@ -754,6 +761,8 @@ export default function VigenerePage() {
           listing={listing}
           modeLabel={mode === "encrypt" ? "Encrypt" : "Decrypt"}
           keyLength={effectiveKey.length}
+          tapePaneIds={TAPE_PANE_IDS}
+          outputPaneId={OUTPUT_PANE_ID}
           lineSize={16}
           workedFormula={roleFormula}
           renderViews={(step, _index, letterStep) => (
@@ -819,6 +828,8 @@ export default function VigenerePage() {
         </h2>
         <AttackMap rows={VIGENERE_ATTACK_MAP} />
         <AttackRunner
+          title="Run an attack on this ciphertext"
+          copy={RUNNER_COPY}
           modes={modes}
           selectedMode={attackMode}
           onModeChange={(next) => {

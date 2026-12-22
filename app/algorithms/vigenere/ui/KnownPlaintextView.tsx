@@ -2,9 +2,9 @@
 // marker, green). Key positions the known text does not reach are "?" in the intermediate role
 // (hollow square). A key is reported as recovered only when every key position is covered, the known
 // letters agree at every position, and, in encrypt mode, the letters and the length match the key used.
-import type { KnownPlaintextResult } from "../../algorithms/vigenere/attacks/knownPlaintext";
-import { RoleMarker } from "./Markers";
-import "./attacks.css";
+import type { KnownPlaintextResult } from "../attacks/knownPlaintext";
+import { RoleMarker } from "../../../ui/attacks/Markers";
+import "../../../ui/attacks/attacks.css";
 
 type Props = {
   result: KnownPlaintextResult;

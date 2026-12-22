@@ -7,12 +7,12 @@ import {
 } from "../../app/algorithms/vigenere/attacks/knownPlaintext";
 import { reliabilityFor } from "../../app/algorithms/vigenere/attacks/reliability";
 import { VIGENERE_RELIABILITY_LIMITS } from "../../app/algorithms/vigenere/attack-map";
-import { ReliabilityHint } from "../../app/ui/attacks/ReliabilityHint";
+import { ReliabilityHint } from "../../app/algorithms/vigenere/ui/ReliabilityHint";
 import {
   RankedTable,
   type RankedCandidate,
-} from "../../app/ui/attacks/RankedTable";
-import { KnownPlaintextView } from "../../app/ui/attacks/KnownPlaintextView";
+} from "../../app/algorithms/vigenere/ui/RankedTable";
+import { KnownPlaintextView } from "../../app/algorithms/vigenere/ui/KnownPlaintextView";
 
 const LIMITS = VIGENERE_RELIABILITY_LIMITS;
 

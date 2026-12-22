@@ -39,7 +39,7 @@ function readout(): string {
 test("WR-12: the tabula readout follows the step again after the grid was moved", async () => {
   await render(<Harness />);
   const grid = page.getByRole("grid", { name: "Tabula recta" });
-  await grid.element().focus();
+  grid.element().focus();
   await userEvent.keyboard("{ArrowDown}{ArrowDown}");
   expect(readout()).toContain("Key K (10)");
 

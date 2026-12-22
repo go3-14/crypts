@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { knownPlaintext } from "../../app/algorithms/vigenere/attacks/knownPlaintext";
-import { KnownPlaintextView } from "../../app/ui/attacks/KnownPlaintextView";
+import { KnownPlaintextView } from "../../app/algorithms/vigenere/ui/KnownPlaintextView";
 import { encrypt } from "../../app/engine/vigenere";
 
 // Ciphertext of ATTACKATDAWN under LEMON, the worked example.
