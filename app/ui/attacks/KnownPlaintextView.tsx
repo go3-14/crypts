@@ -1,38 +1,69 @@
 // The known plaintext result. Key letters the known text reveals are in the recovered role (star
 // marker, green). Key positions the known text does not reach are "?" in the intermediate role
-// (hollow square). The recovered role is used only for letters the page verified from the known
-// text the learner supplied.
+// (hollow square). A key is reported as recovered only when every key position is covered, the known
+// letters agree at every position, and, in encrypt mode, the letters and the length match the key used.
 import type { KnownPlaintextResult } from "../../algorithms/vigenere/attacks/knownPlaintext";
 import { RoleMarker } from "./Markers";
 import "./attacks.css";
 
 type Props = {
   result: KnownPlaintextResult;
+  // The key the learner used, reduced to its shortest repeating unit, in encrypt mode. Null in decrypt
+  // mode, where the key is not known to the page and is taken from the known text alone.
+  usedKey?: string | null;
 };
 
-export function KnownPlaintextView({ result }: Props) {
+// True when a covered key letter (not "?") differs from the key used at its position.
+function badLetter(
+  letter: string,
+  index: number,
+  usedKey: string | null,
+): boolean {
+  return (
+    usedKey !== null &&
+    letter !== "?" &&
+    letter !== usedKey.charAt(index % usedKey.length)
+  );
+}
+
+export function KnownPlaintextView({ result, usedKey = null }: Props) {
+  const conflicting = result.conflictPositions.length > 0;
+  const letters = Array.from(result.key);
+  const mismatch = letters.some((letter, index) =>
+    badLetter(letter, index, usedKey),
+  );
+  const lengthOk = usedKey === null || result.keyLength === usedKey.length;
+  const wrongAssumption =
+    !conflicting &&
+    usedKey !== null &&
+    (mismatch || (result.complete && !lengthOk));
+  const recovered = result.complete && !conflicting && !wrongAssumption;
+
   return (
     <div className="known-plaintext">
       <div>
         <p className="attack-runner__label">Key</p>
         <ol className="known-plaintext__key" aria-label="Key letters">
-          {Array.from(result.key).map((letter, index) => {
+          {letters.map((letter, index) => {
             const covered = letter !== "?";
+            const bad = badLetter(letter, index, usedKey);
             return (
               <li
                 key={index}
                 className={
-                  covered
+                  covered && !bad
                     ? "role-cell role-cell--recovered known-plaintext__cell"
                     : "role-cell role-cell--state known-plaintext__cell"
                 }
                 title={
-                  covered
-                    ? `Key position ${index + 1}, verified from the known text`
-                    : `Key position ${index + 1}, not covered by the known text`
+                  bad
+                    ? `Key position ${index + 1}, does not match the key you used`
+                    : covered
+                      ? `Key position ${index + 1}, from the known text`
+                      : `Key position ${index + 1}, not covered by the known text`
                 }
               >
-                {covered ? (
+                {covered && !bad ? (
                   <RoleMarker kind="star" />
                 ) : (
                   <RoleMarker kind="hollow-square" />
@@ -44,7 +75,21 @@ export function KnownPlaintextView({ result }: Props) {
         </ol>
       </div>
       <p>{result.label}.</p>
-      {result.complete && (
+      {conflicting && (
+        <p className="known-plaintext__covered" role="alert">
+          The known letters disagree at key position{" "}
+          {result.conflictPositions.join(", ")}. The known text or its start
+          position is probably wrong, so no key is reported.
+        </p>
+      )}
+      {wrongAssumption && (
+        <p className="known-plaintext__covered" role="alert">
+          The known letters do not match the key you used at the assumed key
+          length of {result.keyLength}. That length is probably not the real
+          one, so no key is reported as recovered.
+        </p>
+      )}
+      {recovered && (
         <p className="known-plaintext__covered">
           <RoleMarker kind="star" /> Recovered from the known text you supplied.
           Check the preview: it should read as the plaintext.
