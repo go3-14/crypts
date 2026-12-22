@@ -7,9 +7,21 @@ import type { PlayerAction } from "./reducer";
 export interface KeyInput {
   key: string;
   shiftKey: boolean;
+  ctrlKey?: boolean;
+  altKey?: boolean;
+  metaKey?: boolean;
 }
 
+// A key with Ctrl, Alt or Meta is a browser or system chord (Alt + Left is Back), so the player
+// leaves it alone.
 export function actionForKey(input: KeyInput): PlayerAction | null {
+  if (
+    input.ctrlKey === true ||
+    input.altKey === true ||
+    input.metaKey === true
+  ) {
+    return null;
+  }
   switch (input.key) {
     case " ":
       return { type: "toggle" };

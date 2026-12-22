@@ -57,8 +57,12 @@ scope.onmessage = (event) => {
   const message = event.data;
   if (message.type !== "start") return;
 
-  // Object.hasOwn keeps inherited names such as "toString" out of the lookup.
-  if (!Object.hasOwn(registry, message.attack)) {
+  // Object.hasOwn keeps inherited names such as "toString" out of the lookup. Every own name maps to a
+  // factory, so one check covers an unknown name.
+  const factory = Object.hasOwn(registry, message.attack)
+    ? registry[message.attack]
+    : undefined;
+  if (factory === undefined) {
     scope.postMessage({
       type: "error",
       jobId: message.jobId,
@@ -66,8 +70,6 @@ scope.onmessage = (event) => {
     });
     return;
   }
-  const factory = registry[message.attack];
-  if (factory === undefined) return;
 
   let run: AttackRun<unknown>;
   try {
