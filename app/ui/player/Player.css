@@ -1,0 +1,80 @@
+/* Player layout: the visual column and the panel column. Colours come from the tokens only.
+   Desktop (1024px and up): visual 1fr, panel 400px, 32px gap. Below 1024px the columns stack
+   in the order visual, transport, pseudocode, worked step, explanation. */
+
+.player-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .player-layout {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 32px;
+  }
+}
+
+.player-visual {
+  container: player-visual / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.player-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.player-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 0;
+}
+
+.what-happens {
+  background: var(--surface-1);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.what-happens .heading {
+  margin: 0 0 8px;
+}
+
+.what-happens__body {
+  margin: 0;
+  color: var(--text);
+}
+
+.keyboard-map {
+  max-width: min(560px, calc(100vw - 32px));
+}
+
+.keyboard-map__table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: 14px;
+}
+
+.keyboard-map__table th,
+.keyboard-map__table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--hair);
+  vertical-align: top;
+}
+
+.keyboard-map__table kbd {
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 13px;
+  font-variant-ligatures: none;
+}
