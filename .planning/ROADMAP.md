@@ -53,11 +53,11 @@ The first two phases build one complete page each, Vigenère and then AES. They 
   3. User can play, pause, step both ways, scrub and change speed for encryption and decryption, by mouse or keyboard. The pseudocode line, worked formula and explanation stay in sync, and each data role has a colour and a non-colour cue.
   4. User can see Kasiski distances, index of coincidence by key length and per-column histograms for the current ciphertext, with a statement of what they can and cannot show and a short expandable note on index of coincidence.
   5. User can read the attack map, run a live key recovery and a known-plaintext attack, watch progress, cancel, and compare ranked keys with a reliability estimate. A too-short example fails and explains why.
-**Plans**: 12 plans, in six waves
+**Plans**: 1/12 plans executed, in six waves
 
 Plans:
 **Wave 1**
-- [ ] 01-01-PLAN.md: Walking skeleton and toolchain (tracer; install, engine key rules, test and lint setup). Wave 1
+- [x] 01-01-PLAN.md: Walking skeleton and toolchain (tracer; install, engine key rules, test and lint setup). Wave 1
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 01-02-PLAN.md: Trace contract and Vigenère trace, one step per character with the lines each step ran. Wave 2
@@ -239,7 +239,7 @@ Numeric order, with the parallel options listed in the Overview.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Live Site and First Cipher | 0/12 | Planned | - |
+| 1. Live Site and First Cipher | 1/12 | In Progress | - |
 | 2. AES and Trace Format Freeze | 0/TBD | Not started | - |
 | 3. Monoalphabetic Ciphers and Analysis Lab | 0/TBD | Not started | - |
 | 4. Remaining Classical Ciphers | 0/TBD | Not started | - |
