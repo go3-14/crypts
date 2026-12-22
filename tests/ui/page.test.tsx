@@ -453,3 +453,23 @@ test("WR-18: the Gutenberg example shows its source under the text field, with a
   );
   expect(link?.getAttribute("rel")).toBe("noreferrer");
 });
+
+test("WR-15: the Kasiski table offers Show all past ten repeats and then shows them", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  // Key A leaves the English text as it is, so its three-letter sequences give more than ten repeats.
+  await userEvent.fill(input("key-input"), "A");
+  await settle();
+  const showAll = Array.from(document.querySelectorAll("button")).find(
+    (button) => (button.textContent ?? "").startsWith("Show all"),
+  );
+  expect(showAll).toBeDefined();
+  const before = document.querySelectorAll(".leak-kasiski tbody tr").length;
+  expect(before).toBe(10);
+  expect(showAll?.textContent).toBe("Show all 23");
+  showAll?.click();
+  await settle();
+  expect(
+    document.querySelectorAll(".leak-kasiski tbody tr").length,
+  ).toBeGreaterThan(before);
+});
