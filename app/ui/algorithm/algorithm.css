@@ -1,0 +1,116 @@
+/* Algorithm page frame, header and section navigation. Colours come from the
+   tokens in app/ui/tokens.css only. */
+
+.algorithm-body {
+  box-sizing: border-box;
+  /* .site-main already sets the page width and gutters. */
+  padding: 24px 0 0;
+}
+
+.algorithm-header {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.algorithm-header__crumb {
+  margin: 0;
+}
+
+.algorithm-header__crumb a {
+  color: var(--text-3);
+}
+
+.algorithm-header__title {
+  margin: 0;
+}
+
+.algorithm-header__subtitle {
+  max-width: 68ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.algorithm-header__status {
+  margin-top: 4px;
+}
+
+/* Section navigation: sticky under the 56px site header. */
+
+.section-nav {
+  position: sticky;
+  top: 56px;
+  z-index: 5;
+  box-sizing: border-box;
+  height: 48px;
+  margin: 0 -32px 24px;
+  padding: 0 32px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--hair);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.section-nav__list {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  height: 100%;
+}
+
+.section-nav__item {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px 12px 0 0;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.section-nav__item[aria-current="true"] {
+  color: var(--text);
+}
+
+.section-nav__item[aria-current="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+}
+
+/* Tablet and phone */
+
+@media (max-width: 1023px) {
+  .algorithm-body {
+    padding: 16px 0 0;
+  }
+
+  .section-nav {
+    margin: 0 -24px 24px;
+    padding: 0 24px;
+  }
+}
+
+@media (max-width: 639px) {
+  .algorithm-body {
+    padding: 16px 0 0;
+  }
+
+  .section-nav {
+    height: 44px;
+    margin: 0 -16px 24px;
+    padding: 0 16px;
+  }
+}

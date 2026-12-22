@@ -1,0 +1,186 @@
+/* The Vigenère page: section spacing, the facts list, the notes and the attack controls. Colours come
+   from the tokens only. Corners: 12px on buttons and controls, 16px on panels, 4px on cells. */
+
+.vigenere-page {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-width: 0;
+}
+
+.vigenere-page__notice {
+  margin: 0;
+  color: var(--danger);
+}
+
+.vigenere-page__banner {
+  display: block;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--state-tint);
+  color: var(--state-text);
+}
+
+.page-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  scroll-margin-top: 0;
+}
+
+.page-section__summary,
+.page-section__intro {
+  margin: 0;
+  max-width: 68ch;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  gap: 12px 24px;
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+@media (max-width: 639px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .facts dd {
+    margin-bottom: 12px;
+  }
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.note {
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+  background: var(--surface-1);
+}
+
+.note__trigger {
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 12px;
+}
+
+.note__body {
+  padding: 0 16px 16px;
+}
+
+.note__body p {
+  margin: 0;
+}
+
+.attack-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.attack-controls__note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.attack-controls__warn {
+  margin: 0;
+  font-size: 14px;
+  color: var(--danger);
+}
+
+.known-text-field {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 320px;
+  padding: 8px 12px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+}
+
+.number-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.number-field__group {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.number-field__step {
+  width: 40px;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.number-field__input {
+  width: 72px;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+/* Formulas line up with the other facts instead of floating in the centre. */
+.facts .katex-display {
+  margin: 0 0 8px;
+  text-align: left;
+}
+
+.facts .katex-display > .katex {
+  text-align: left;
+}
