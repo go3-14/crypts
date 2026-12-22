@@ -137,7 +137,7 @@ export function InputPanel({
             }}
           >
             <Select.Label className="field-label">Example</Select.Label>
-            <Select.Trigger className="select-trigger">
+            <Select.Trigger className="select-trigger" aria-label="Example">
               <span className="select-trigger__value">
                 <Select.Value />
               </span>
