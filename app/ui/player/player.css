@@ -38,8 +38,8 @@
 }
 
 .transport__slider {
-  flex: 1 1 200px;
-  min-width: 160px;
+  flex: 1 1 120px;
+  min-width: 100px;
 }
 
 .transport__counter {
