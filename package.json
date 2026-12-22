@@ -8,7 +8,14 @@
   "scripts": {
     "dev": "react-router dev",
     "typegen": "react-router typegen",
-    "build": "react-router build"
+    "build": "react-router build",
+    "build:tokens": "node scripts/build-tokens.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.engine.json --noEmit",
+    "lint": "oxlint --type-aware --config .oxlintrc.json app tests scripts",
+    "test": "vitest run",
+    "test:engine": "vitest run --project engine",
+    "test:ui": "vitest run --project ui",
+    "format:check": "prettier --check app tests scripts"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
