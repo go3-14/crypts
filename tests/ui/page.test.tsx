@@ -357,8 +357,8 @@ test("WR-04: a cancelled brute force run shows the best keys tried so far, marke
   await renderAt("/ciphers/vigenere");
   await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
   await page.getByRole("button", { name: "Brute force" }).click();
-  // Four key letters: 456,976 keys, long enough to cancel mid-run.
-  for (let i = 0; i < 3; i++) {
+  // Five key letters: 11.9 million keys, so the run is still going when Cancel is pressed.
+  for (let i = 0; i < 4; i++) {
     await page.getByRole("button", { name: "More Key length to try" }).click();
   }
   await page.getByRole("button", { name: "Run attack" }).click();
@@ -472,4 +472,49 @@ test("WR-15: the Kasiski table offers Show all past ten repeats and then shows t
   expect(
     document.querySelectorAll(".leak-kasiski tbody tr").length,
   ).toBeGreaterThan(before);
+});
+
+function activeLabel(): string {
+  return (document.activeElement?.textContent ?? "").trim();
+}
+
+test("WR-10: focus moves to Cancel when a brute force run starts, and back to Run when it is cancelled", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await page.getByRole("button", { name: "Brute force" }).click();
+  for (let i = 0; i < 4; i++) {
+    await page.getByRole("button", { name: "More Key length to try" }).click();
+  }
+  await page.getByRole("button", { name: "Run attack" }).click();
+  // Checked at once, before the run can end.
+  await expect
+    .element(page.getByRole("button", { name: "Cancel attack" }))
+    .toBeVisible();
+  expect(activeLabel()).toBe("Cancel attack");
+
+  await page.getByRole("button", { name: "Cancel attack" }).click();
+  await settle();
+  expect(activeLabel()).toBe("Run attack");
+});
+
+test("WR-10: focus stays on Run after a quick run finishes", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await page.getByRole("button", { name: "Run attack" }).click();
+  await expect.element(page.getByText(/Finished\./)).toBeVisible();
+  await settle();
+  expect(activeLabel()).toBe("Run attack");
+});
+
+test("WR-11: the attack status is one polite live region that announces the finish with the top result", async () => {
+  await renderAt("/ciphers/vigenere");
+  await expect.element(page.getByText("Encrypt, step 0 of 374")).toBeVisible();
+  await page.getByRole("button", { name: "Run attack" }).click();
+  await expect.element(page.getByText(/Finished\./)).toBeVisible();
+  const live = document.querySelector(
+    '[role="status"][aria-live="polite"][data-announce="attack"]',
+  );
+  expect(live?.textContent ?? "").toContain(
+    "Attack finished. 4 candidates shown. Top result: CIPHER.",
+  );
 });
