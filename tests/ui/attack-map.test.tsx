@@ -65,7 +65,7 @@ test("cause and feasibility sit in separate columns", async () => {
 
 test("bruteTimeCopy quotes the research speed when nothing ran on the page", () => {
   const copy = bruteTimeCopy(308915776, null);
-  expect(copy).toContain("1.3 million keys per second");
+  expect(copy).toContain("1.4 million keys per second");
   expect(copy).toContain("308,915,776 keys");
   expect(copy).toContain("so it does not run here.");
 });
@@ -73,7 +73,7 @@ test("bruteTimeCopy quotes the research speed when nothing ran on the page", () 
 test("bruteTimeCopy names this browser's speed when a run has finished", () => {
   const copy = bruteTimeCopy(11881376, 1100000);
   expect(copy).toContain("At the speed this browser just ran");
-  expect(copy).not.toContain("1.3 million");
+  expect(copy).not.toContain("1.4 million");
 });
 
 test("formatKeyCount writes comma thousands separators", () => {

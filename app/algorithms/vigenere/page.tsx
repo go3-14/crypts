@@ -329,7 +329,8 @@ export default function VigenerePage() {
         error instanceof Error ? error.message : "Check the known text.";
     }
   }
-  const bruteCount = Math.pow(26, bruteLength);
+  // A BigInt, so the count is exact at every length the page offers (26 to the power of 12 is above 2^53).
+  const bruteCount = BigInt(26) ** BigInt(bruteLength);
   const bruteLive = bruteLength <= BRUTE_LIVE_MAX;
 
   const keyOk = keyCheck.ok;
