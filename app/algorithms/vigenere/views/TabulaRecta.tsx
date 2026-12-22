@@ -104,7 +104,15 @@ export interface TabulaRectaProps {
 export function TabulaRecta({ step, letterStep }: TabulaRectaProps) {
   const reading = readLetter(letterStep);
   const idBase = useId();
-  const [focus, setFocus] = useState<{ row: number; col: number } | null>(null);
+  // The focused cell belongs to the step it was set on. Any step change returns the table to following
+  // the step, so the readout never describes a cell the step does not use.
+  const [focusState, setFocusState] = useState<{
+    row: number;
+    col: number;
+    step: Step;
+  } | null>(null);
+  const focus =
+    focusState !== null && focusState.step === step ? focusState : null;
   const shown =
     focus ??
     (reading === null ? null : { row: reading.keyValue, col: reading.inValue });
@@ -127,7 +135,7 @@ export function TabulaRecta({ step, letterStep }: TabulaRectaProps) {
     const start = shown ?? { row: 0, col: 0 };
     const row = Math.min(25, Math.max(0, start.row + move[0]));
     const col = Math.min(25, Math.max(0, start.col + move[1]));
-    setFocus({ row, col });
+    setFocusState({ row, col, step });
   }
 
   const activeId =
