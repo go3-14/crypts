@@ -45,7 +45,7 @@ A public static site with a home page listing all 42 planned pages and one compl
 - [Input] Q: 'How does Vigenère treat characters outside A-Z?' → Selected: 'Encrypt A-Z only; spaces and punctuation pass through unchanged and do not advance the key' (one function to change)
 - [Attack] Q: 'How is the key length chosen?' → Selected: 'Show scores for every candidate length and flag multiples, never only the top score' (display logic only)
 - [Attack] Q: 'How is randomness handled?' → Selected: 'Seeded generator, so the same input gives the same run' (internal)
-- [Player] Q: 'What is the default state and step size?' → Selected: 'Paused, one letter per step' (a default value)
+- [Player] Q: 'What is the default state and step size?' → Selected: 'Paused, one character per step' (a default value; amended in revision 2: each letter and each passed-through character is one step, so the counter counts characters)
 - [Tests] Q: 'How is correctness checked?' → Selected: 'Published or hand-checked examples plus property tests that decrypting an encryption returns the input' (tests can be extended freely)
 
 ### Claude's Discretion

@@ -729,35 +729,44 @@ Node 26 is the STACK.md choice; Node 24 LTS also works (STACK). The planner shou
 
 **If this table is empty:** not applicable; these claims need user confirmation only where noted.
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+Every item is settled in 01-CONTEXT.md, "Resolved after research", as marked below.
 
 1. **Extensionless URLs on GitHub Pages**
+   - RESOLVED: emit both ciphers/<slug>.html and ciphers/<slug>/index.html, and check both on the live site.
    - What we know: the pre-rendered file is `ciphers/vigenere/index.html`; the local Python server redirects `/ciphers/vigenere` to the slashed form.
    - What's unclear: GitHub's behaviour for the no-slash form, which is the shareable address (`/ciphers/vigenere`).
    - Recommendation: keep one E2E test that requests both forms on the deployed site. If GitHub does not redirect, emit `ciphers/vigenere.html` as well, or accept the slashed form in documentation.
 
 2. **UI-SPEC score wording**
+   - RESOLVED: UI-SPEC amended to average letter-pair log-probability, higher is better.
    - What we know: UI-SPEC says "Score (lower is better for chi-squared, 2 decimals)" and "Fit: {chi-squared}" for the histograms. The measured ranking uses bigram log-probability, which is higher-is-better.
    - What's unclear: whether the user accepts changing the approved contract.
    - Recommendation: display the bigram score as "average log-probability per bigram (higher is better)" in the ranked table, and keep chi-squared only for the per-column "Fit" control, which is a different job. This needs a UI-SPEC amendment.
 
 3. **Should the minimum release age stay?**
+   - RESOLVED: yes, with the lockfile committed.
    - What we know: the rule excludes all fast-check 5.x and several STACK versions. It forces a pin.
    - What's unclear: whether the user wants the protection or the newest versions.
    - Recommendation: keep it (it is a supply-chain control) and commit the lockfile. Update STACK.md's stated versions to the resolved set.
 
 4. **Build chaining**
+   - RESOLVED: the build script always runs the post-build step.
    - What we know: the scratch `build` script does not run `postbuild.mjs`; CI would upload an unflattened artifact.
    - Recommendation: chain the script in `package.json`, or move it to `react-router.config.ts` `buildEnd` (option exists; not tested).
 
 5. **Node runtime for CI**
+   - RESOLVED: Node 26, through .nvmrc.
    - STACK says Node 26 LTS, 24 also works. Node 26.12.0 ran here.
    - Recommendation: use one version in every workflow job, chosen by the planner.
 
 6. **Default example key length**
+   - RESOLVED: 6 letters, CIPHER.
    - Recommend key length 5 to 7 for the 300-letter Analysis example (see Vigenere section).
 
 7. **Engine tsconfig**
+   - RESOLVED: separate tsconfig.engine.json without DOM types (plan 01-01).
    - CONTEXT and STACK ask the engine to compile without DOM types. The scratch tsconfig includes DOM for the whole app. Recommend a separate `tsconfig` for `app/engine` with `lib: ["ES2022"]`, not tested.
 
 ## Runtime State Inventory

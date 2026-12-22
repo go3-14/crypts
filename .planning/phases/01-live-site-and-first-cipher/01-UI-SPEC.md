@@ -31,7 +31,7 @@ Out of scope for this contract: AES and every later page, shareable links (Phase
 | Five data roles: plaintext blue, key amber, ciphertext magenta, intermediate grey, recovered green | PROJECT.md, Design direction | Locked |
 | Vigenère encrypts A to Z only; other characters pass through and do not advance the key | 01-CONTEXT.md, Decided autonomously | Locked |
 | Key length: show every candidate, flag multiples, never only the top score | 01-CONTEXT.md, Decided autonomously | Locked |
-| Seeded randomness in attacks; paused by default; one letter per step | 01-CONTEXT.md, Decided autonomously | Locked |
+| Seeded randomness in attacks; paused by default; one character per step (revision 2) | 01-CONTEXT.md, Decided autonomously | Locked |
 | Interface type Inter; letters, bytes and keys JetBrains Mono; Base UI; Material Symbols icons | PROJECT.md and research/STACK.md | Locked by stack |
 | Corners 12 to 16px on panels and controls; 2 to 4px on byte cells and matrices; thin borders; almost no shadows | PROJECT.md, Design direction | Locked |
 | Motion 200 to 300ms, only for data movement, reduced-motion alternative | PROJECT.md and ROADMAP.md | Locked |
@@ -313,7 +313,7 @@ A panel (surface-1, 16px radius, 1px hair border) at the top of the algorithm pa
 - Row 2 (desktop: two columns, text 2fr and key 1fr; phone: stacked):
   - Text field, a textarea in mono 16px, 4 rows, 12px radius, 1px control border, focus ring on focus. Label: "Plaintext" with a filled-circle marker in encrypt mode, or "Ciphertext" with a filled-triangle marker in decrypt mode. Label text colour is the role text shade.
   - Key field, single-line mono 16px input. Label "Key" with a filled-diamond marker in key amber text. Helper text (Label, muted): "Letters A to Z. Key length: N." (N updates live).
-- Under the text field, Label muted: "N of 400 characters. Letters analysed: M." The 400 character cap applies to the player and the leak section; analysis reads up to 4,000 characters (both caps are data constants).
+- Under the text field, Label muted: "N of 400 characters. Letters analysed: M." The 400 character cap applies to the player; the leak section and the attack runner read up to 4,000 characters (planner resolution, revision 2) (both caps are data constants).
 - Validation runs on every change, with messages announced politely after 300ms of no typing (`aria-live="polite"` on the message region). Errors use the danger text colour, a 2px danger border on the field, an error icon and the message text. Colour is never the only cue.
 - Input rules: letters are case-folded to capitals; other characters pass through unchanged; the key must have at least one letter, use only A to Z, and be at most 64 letters.
 - Invalid key: the message names the problem. Visuals keep showing the last valid key, and the player shows a banner "Showing results for the last valid key: LEMON" (the key is substituted). Attack runner is disabled until the key is valid, with the reason shown beside its button.
@@ -322,13 +322,13 @@ A panel (surface-1, 16px radius, 1px hair border) at the top of the algorithm pa
 
 ### Step player
 
-Visual column and panel column (desktop), or stacked (phone and tablet). The player is paused by default at step 0, with one letter per step.
+Visual column and panel column (desktop), or stacked (phone and tablet). The player is paused by default at step 0, with one character per step: each letter and each passed-through character is one step (amended in revision 2 of the plans).
 
 Visual column:
 
-- Header line (Label): "Encrypt, step 7 of 300" (or Decrypt), and the current line number from the trace (for example "Line 3 of 16").
+- Header line (Label): "Encrypt, step 7 of 300" (or Decrypt), where 300 is the number of displayed characters (one step per character; see the amendment below), and the current line position from the listing (for example "Line 8 of 10", the listing has ten lines).
 - Tape window: a 1px surface-1 well, max height 360px with vertical scrolling. The window scrolls to keep the current line in view, so the page height does not jump during playback.
-- Tape: three rows, Plaintext, Key, Ciphertext, aligned by column. Each line holds 16 letters on desktop (see Layout). Rows keep their marker and tint. Ciphertext cells not yet produced show a middle dot in muted text. Key cells repeat the key with a dashed vertical divider at every key boundary (every m letters, counted over letters, not characters). Pass-through characters take a narrow hatched cell in the key row ("not used"). Current cell: 2px accent outline inside the cell, and a 4px accent bar above its column in the top row.
+- Tape: three rows, Plaintext, Key, Ciphertext, aligned by column. Each line holds 16 characters on desktop (see Layout). Rows keep their marker and tint. Ciphertext cells not yet produced show a middle dot in muted text. Key cells repeat the key with a dashed vertical divider at every key boundary (every m letters, counted over letters, not characters). Pass-through characters take a narrow hatched cell in the key row ("not used"). Current cell: 2px accent outline inside the cell, and a 4px accent bar above its column in the top row.
 - Click or tap a tape cell to jump to that letter. The tape is one tab stop. Left and right arrows move the step while focus is on the tape. Enter on a focused cell jumps to it.
 - Tabula recta (desktop and tablet with visual column 680px or more, otherwise hidden): a 27 by 27 grid of 24px cells (header row and column plus 26 by 26 letters) in mono 13px. The plaintext column band (blue tint) and key row band (amber tint) are highlighted for the current step, and the intersection (magenta tint, ink text) shows the ciphertext letter. Row and column headers carry the diamond (key) and circle (plaintext) markers, and the intersection has a triangle marker in its tooltip. The grid is one tab stop with arrow-key movement. Hover or focus shows the tooltip: "Key E (4), plaintext T (19), ciphertext X (23)".
 - Shift view (phone always; desktop and tablet when the tabula recta is hidden, or on demand through the segmented control "Tabula recta | Shift view"): two rows of 26 letters. The top row is the plaintext alphabet with the current plaintext letter outlined (circle marker). The bottom row is the same alphabet shifted by the current key letter, with the current ciphertext letter outlined (triangle marker). Label beneath: "Shift 4 (E). Intermediate value: 4." The shift is the intermediate role (hollow square marker, grey tint).
@@ -336,7 +336,7 @@ Visual column:
 
 Panel column:
 
-- Pseudocode panel: a listing in mono 16px with line numbers in Label muted. Each line has a stable id (not a line number). The current line has a 4px ink bar on its left, a surface-2 background and 600 weight. Variable names take the role text shade: P in plaintext text, K in key text, C in ciphertext text. Lines never wrap: the panel scrolls horizontally inside its border. Decrypt mode changes only the shift line to `p <- (c - k) mod 26` and keeps its id.
+- Pseudocode panel: a listing in mono 16px with line numbers in Label muted. Each line has a stable id (not a line number). The current line has a 4px ink bar on its left, a surface-2 background and 600 weight. Variable names take the role text shade: P in plaintext text, K in key text, C in ciphertext text. Lines never wrap: the panel scrolls horizontally inside its border. Decrypt mode uses this decrypt listing with the same ids: line 3 "for each character c of C:", line 4 "  if c is not in A to Z:", line 5 "    output c unchanged", line 6 "    continue", line 8 "  p ← (c - k) mod 26" (id shift), line 9 "  output p as a letter" (id emit). Amended in revision 2 of the plans, which replaces the earlier sentence that only the shift line changes. Highlight: the step's main line is marked strongly (4px ink bar, surface-2, weight 600, the word current). Every other line the step ran is marked lightly (a dotted left border and the word ran). Letter steps run loop, test, key, shift, emit and advance; other characters run loop, test, pass-output and pass-continue; the start step runs init-m and init-j.
 
 Pseudocode listing for the encrypt path (the arrow is drawn as the character `←` in the UI):
 
@@ -345,8 +345,8 @@ Pseudocode listing for the encrypt path (the arrow is drawn as the character `�
 2  j <- 0                                   init-j
 3  for each character p of P:               loop
 4    if p is not in A to Z:                 test
-5      output p unchanged                   pass
-6      continue                             pass
+5      output p unchanged                   pass-output
+6      continue                             pass-continue
 7    k <- K[j mod m] as a number 0 to 25    key
 8    c <- (p + k) mod 26                    shift
 9    output c as a letter                   emit
@@ -365,7 +365,7 @@ Heading: "What it leaks". Summary paragraph (Body) first, then three parts.
 
 Summary text: what the charts show (repeated sequences, per-length index of coincidence, letter distributions per key column), and what they cannot show (a proof of key length; statistics give evidence, and the top score can be a multiple of the true length; short texts give weak evidence). Wording is in the Copywriting Contract.
 
-1. Repeated sequences (Kasiski): a table (list-collection), desktop full width, phone stacked. Columns: Repeated sequence (mono 16px), Length (letters), Positions (start indices), Distances (between repeats), Factors (chips, mono 13px, for example "2, 3, 6"). Shows up to 10 rows, sorted by sequence length then by distance. Sequences of 3 or more letters only. Sequence text takes the ciphertext text shade. Empty state: see Copywriting.
+1. Repeated sequences (Kasiski): a table (list-collection), desktop full width, phone stacked. Columns: Repeated sequence (mono 16px), Length (letters), Positions (from 1), Distances (between repeats), Factors (chips, mono 13px, for example "2, 3, 6"). Shows up to 10 rows, sorted by sequence length then by distance. Sequences of 3 or more letters only. Sequence text takes the ciphertext text shade. Empty state: see Copywriting.
 
 2. Index of coincidence by key length: an SVG chart (D3 scales, no D3 DOM mutation), height 240px desktop and 200px phone, full width of its column.
    - X axis: key length 1 to 20, labelled "Key length (letters)".
@@ -402,7 +402,7 @@ Vigenère attack map (the single source for these rows). Rows marked "Live, abov
 | Index of coincidence by key length | Ciphertext and a range of key lengths | Each key column is a Caesar cipher, which keeps a language-like index of coincidence | Ranked key lengths | Linear in text length, per candidate length | Algorithm (repeating key) | practical | Live, above |
 | Per-column frequency analysis | Ciphertext and a key length | Each column is one Caesar shift, so ranking shifts per column recovers each key letter | Ranked key candidates, one letter per column | 26 candidates per column | Algorithm (repeating key) | practical | Live, above by hand and below automatically |
 | Known plaintext | A known fragment of plaintext at a known position | Subtracting known plaintext from ciphertext gives key letters directly | Key letters covered; full key if every key position is covered | Linear in fragment length | Algorithm (linear key) | practical | Live, below |
-| Brute force over keys | Ciphertext and a way to recognise plaintext | Key space is 26 to the power of m | Full key | 26 to the power of m trials | Parameters (short key) | toy parameters only (short keys) | Live, below, up to 4 letters; key count shown beyond that |
+| Brute force over keys | Ciphertext and a way to recognise plaintext | Key space is 26 to the power of m | Full key | 26 to the power of m trials | Parameters (short key) | toy parameters only (short keys) | Live, below, up to 5 letters; key count shown beyond that |
 | Key reuse across messages | Two ciphertexts under the same key | The key cancels when the ciphertexts are combined, so the plaintexts relate directly | A relation between two messages | Linear in message length | Misuse (same key on two messages) | practical | Text only, linked to the planned one-time pad page |
 
 Demo legend: Live means the page runs it on the current input. Text only means the page explains the attack and links to its planned page.
@@ -417,8 +417,8 @@ Heading: "Run an attack on this ciphertext". The runner always analyses the ciph
 - Ciphertext only controls: a single line of Label text: "Searches key lengths 1 to 20, then ranks keys for the most likely lengths." Primary button "Run attack" (accent fill, 40px high).
 - Known plaintext controls: text field "Known plaintext" (mono, uppercase, placeholder "THE"), Number Field "Start position" (1 to the ciphertext length minus the known length plus 1). Label: "Covers key positions 1, 2, 3 of 6." (computed live). Primary button "Run attack".
 - Ciphertext only method: score every length from 1 to 20, keep the most likely lengths (not only the top one), build keys for each by per-column chi-squared, then reduce each key to its shortest repeating unit (CIPHERCIPHER becomes CIPHER) and remove duplicates before ranking. Keys are compared across lengths by the average log-probability of the letter pairs in the decrypted text. Every candidate decrypts the same letters, so this score does not favour longer keys. Chi-squared is used only to fit one column at a time. Research measured this: at 300 letters, whole-text chi-squared often picks the wrong key, while letter pairs recover it in 98 to 100 percent of runs for key lengths 3 to 7. Keys longer than 20 letters are outside the search, and the page says so when the current key is longer than 20.
-- Brute force controls: Number Field "Key length to try" (1 to 4, limit confirmed by measurement) and a line showing the number of keys, for example "26^4 = 456,976 keys". For lengths beyond the live limit the page shows the count and an estimated time, and does not run. Primary button "Run attack".
-- Reliability hint: a bordered note above the results (surface-1 panel, info icon, Body). Copy bands are in the Copywriting Contract. The numbers in the hint come from the measured data file (simulated texts at each length, with source and as-of date). The hint reads "Usually works", "Marginal" or "Often fails" in words, never in colour alone.
+- Brute force controls: Number Field "Key length to try" (1 to 12; lengths 1 to 5 run live, and longer lengths show the count without running) and a line showing the number of keys, for example "26^4 = 456,976 keys". For lengths beyond the live limit the page shows the count and an estimated time, and does not run. Primary button "Run attack".
+- Reliability hint: a bordered note above the results (surface-1 panel, info icon, Body). Copy bands are in the Copywriting Contract. The numbers in the hint come from the measured data file (simulated texts at each length, with source and as-of date). The hint reads "Usually works", "Marginal", "Often fails" or "Not measured" in words, never in colour alone. The numbers quote the tabulated text length and key length the rate was measured at, not the current text, and key lengths between table columns use the next higher tabulated column (revision 2).
 - Progress: determinate bar (4px tall, track surface-2, fill accent) with a Label above it: "Scoring key lengths: 12 of 20", then "Ranking key letters for length 6: column 2 of 6". Brute force shows "Trying keys: 120,000 of 456,976". Progress updates arrive 10 to 20 times per second. The bar sets its width without a transition, so it does not lag behind the worker.
 - Cancel attack: secondary button, visible only while running. Escape cancels a running attack when focus is inside the runner. After cancel, the results stay with the label "Partial. Cancelled after 1,240 of 4,000 candidates."
 - Results (ciphertext only): a ranked table (list-collection) with the top 10 candidates. Columns: Rank, Key candidate (mono, intermediate role: hollow square marker), Score (average log-probability per letter pair of the decrypted text, higher is better, 3 decimals), Preview (first 32 letters of the decrypted candidate, mono, intermediate role). Rank 1 carries the Label "Top" and bold text. A score gap line under the table: "Gap between rank 1 and rank 2: 0.041."
@@ -428,7 +428,7 @@ Heading: "Run an attack on this ciphertext". The runner always analyses the ciph
 - Too-short example: the Select "Example" offers the 31-letter example. The runner also shows a link-styled button "Load a too-short example" which selects the same example. The hint for a short text reads that the attack often fails at this length and the ranking is a guess.
 - Runner states are described in the Copywriting Contract and in UI Considerations.
 
-Live demo limits, Vigenère: practical for the ciphertext-only and known-plaintext attacks on any text the page can hold (up to 4,000 characters). Brute force shows its key count (26 to the power of m) for every length and runs live only up to 4 letters.
+Live demo limits, Vigenère: practical for the ciphertext-only and known-plaintext attacks on any text the page can hold (up to 4,000 characters). Brute force shows its key count (26 to the power of m) for every length and runs live only up to 5 letters (about nine seconds for five letters in a worker, measured in research).
 
 ### Teaching-only notice
 
@@ -483,7 +483,7 @@ Shown from the Keyboard keys button or by pressing `?`. Shortcuts apply when foc
 | Space | Play or pause |
 | Right arrow | Step forward one letter |
 | Left arrow | Step back one letter |
-| Shift + Right arrow | Next line (16 letters on desktop) |
+| Shift + Right arrow | Next line (16 characters on desktop) |
 | Shift + Left arrow | Previous line |
 | Home | Go to start (step 0) |
 | End | Go to end (last step) |
@@ -528,7 +528,7 @@ Tone: short, direct, technically precise. Audience knows CS basics. No hype, no 
 | No match | None of these is the key you used. Closest: rank {n}, with {k} of {m} letters correct. |
 | Comparison note | The ranking uses only the ciphertext. The page compares it with your key afterwards. |
 | Key longer than search range | This key has {m} letters. The attack searches lengths up to 20, so it will not find it. |
-| Brute force beyond live limit | {count} keys. At this browser's measured speed that would take about {time}, so it does not run here. |
+| Brute force beyond live limit | {count} keys. At about 1.3 million keys per second, the speed measured on our test machine, that would take about {time}, so it does not run here. When a run has already finished on this page, use instead: {count} keys. At the speed this browser just ran, that would take about {time}, so it does not run here. |
 | Key length 1 note | A key of length 1 is a Caesar cipher. The column chart is the whole text. |
 | Summary: what the leak section shows | The repeated sequences, the index of coincidence for each candidate key length, and the letter distribution in each key column. |
 | Summary: what the leak section cannot show | These charts give evidence, not proof, of the key length. The top score can be a multiple of the true length. Short texts give weak evidence. A flat distribution is not a proof of security. |
@@ -543,9 +543,11 @@ Tone: short, direct, technically precise. Audience knows CS basics. No hype, no 
 | Attack progress (letters) | Ranking key letters for length {m}: column {n} of {m} |
 | Attack done | Finished. {n} candidates shown. |
 | Attack partial | Partial. Cancelled after {n} of {total} candidates. |
-| Reliability: text too short | This text has {N} letters. At this length the attack often fails. Treat the ranking as a guess and try a longer text. |
-| Reliability: marginal | This text has {N} letters. At this length the top candidate is sometimes right. Compare rank 1 with rank 2 before trusting it. |
-| Reliability: usually works | At {N} letters, the page recovered the full key in {P} of {T} simulated texts with key length {m} (source {source}, as of {date}). Check the gap between rank 1 and rank 2 before trusting it. |
+| Reliability: text too short | In our tests with {rowN} letters and key length {columnM}, the page recovered the full key in {P} of {T} texts. This text has {N} letters, so at this length the attack often fails. Treat the ranking as a guess and try a longer text. |
+| Reliability: marginal | In our tests with {rowN} letters and key length {columnM}, the page recovered the full key in {P} of {T} texts. This is marginal, so compare rank 1 with rank 2 before trusting it. |
+| Reliability: usually works | In our tests with {rowN} letters and key length {columnM}, the page recovered the full key in {P} of {T} texts. Check the gap between rank 1 and rank 2 before trusting it. |
+| Reliability: not measured (key length above 12) | Key lengths above 12 were not measured, so there is no success rate to show. |
+| Reliability: not measured (text shorter than 31 letters) | Texts shorter than 31 letters were not measured, so there is no success rate to show. This text has {N} letters, so treat the ranking as a guess and try a longer text. |
 | Known plaintext coverage | Covers key positions {list} of {m}. Add known text to cover the rest. |
 | Known plaintext recovered | Recovered from the known text you supplied. Check the preview: it should read as the plaintext. |
 | Accepted candidate label | Accepted candidate, not verified |
@@ -652,7 +654,7 @@ These are recorded decisions the planner should confirm during plan creation. No
 1. Confirmed: topic pages (Feistel network, toy SPN, primality testing, hash constructions, RSA padding, password hashing) show the label "Topic" in place of a security status, because they describe structures or techniques, not one algorithm that is secure or broken.
 2. Security status values for all 42 entries are content in the catalogue data file, not part of this contract. Phase 1 fills them with an as-of date each.
 3. Reliability hint numbers come from a measured table produced by the test suite (simulated Vigenère texts by length and key length). The bands in the Copywriting Contract use placeholders until that measurement exists. Do not publish a success rate that was not measured.
-4. The brute-force "live up to 4 letters" limit and the histogram scale are proposed. Confirm them by measuring in the target browser.
+4. The brute-force "live up to 5 letters" limit (revision 2; was 4) and the histogram scale are proposed. Confirm them by measuring in the target browser.
 5. The example passage for the Analysis example must be public domain, and its source is recorded in the data file.
 6. Pseudocode listing and worked-step formula are proposals and will be checked against the trace listing when built (every line id must exist in the listing).
 
