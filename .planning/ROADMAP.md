@@ -53,7 +53,7 @@ The first two phases build one complete page each, Vigenère and then AES. They 
   3. User can play, pause, step both ways, scrub and change speed for encryption and decryption, by mouse or keyboard. The pseudocode line, worked formula and explanation stay in sync, and each data role has a colour and a non-colour cue.
   4. User can see Kasiski distances, index of coincidence by key length and per-column histograms for the current ciphertext, with a statement of what they can and cannot show and a short expandable note on index of coincidence.
   5. User can read the attack map, run a live key recovery and a known-plaintext attack, watch progress, cancel, and compare ranked keys with a reliability estimate. A too-short example fails and explains why.
-**Plans**: 5/12 plans executed, in six waves
+**Plans**: 9/12 plans executed, in six waves
 
 Plans:
 **Wave 1**
@@ -66,10 +66,10 @@ Plans:
 - [x] 01-05-PLAN.md: Attack harness, protocol, module worker and attack hook. Wave 2
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 01-06-PLAN.md: Vigenère attacks (ciphertext only, known plaintext, brute force up to five letters) and reliability bands. Wave 3
-- [ ] 01-07-PLAN.md: Step player: reducer, store, transport, tape, pseudocode with ran marks, worked step. Wave 3
-- [ ] 01-08-PLAN.md: Leak components: Kasiski table, index of coincidence chart, column histograms. Wave 3
-- [ ] 01-10-PLAN.md: Page frame: header with teaching notice, sticky section navigation, input panel and input rules. Wave 3
+- [x] 01-06-PLAN.md: Vigenère attacks (ciphertext only, known plaintext, brute force up to five letters) and reliability bands. Wave 3
+- [x] 01-07-PLAN.md: Step player: reducer, store, transport, tape, pseudocode with ran marks, worked step. Wave 3
+- [x] 01-08-PLAN.md: Leak components: Kasiski table, index of coincidence chart, column histograms. Wave 3
+- [x] 01-10-PLAN.md: Page frame: header with teaching notice, sticky section navigation, input panel and input rules. Wave 3
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 01-09-PLAN.md: Attack components: attack map, reliability hint, ranked table, known plaintext view, runner. Wave 4
@@ -239,7 +239,7 @@ Numeric order, with the parallel options listed in the Overview.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Live Site and First Cipher | 5/12 | In Progress | - |
+| 1. Live Site and First Cipher | 9/12 | In Progress | - |
 | 2. AES and Trace Format Freeze | 0/TBD | Not started | - |
 | 3. Monoalphabetic Ciphers and Analysis Lab | 0/TBD | Not started | - |
 | 4. Remaining Classical Ciphers | 0/TBD | Not started | - |
