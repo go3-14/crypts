@@ -259,7 +259,7 @@ test("WR-11: a keyboard move is announced in one polite status region, and a poi
   );
   const column = nth(columnsIn(container), 0);
   const status = column.querySelector<HTMLElement>(
-    '[role="status"][aria-live="polite"]',
+    'output[aria-live="polite"]',
   );
   expect(status).not.toBeNull();
   expect(status?.textContent ?? "").toBe("");
