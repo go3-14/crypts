@@ -685,10 +685,6 @@ export default function VigenerePage() {
         <h2 id={`${idBase}-breaks`} className="heading">
           How it breaks
         </h2>
-        <p className="page-section__intro">
-          Each attack lists what it needs, what it exploits, the result, and its
-          complexity. Cause and feasibility are separate.
-        </p>
         <AttackMap rows={VIGENERE_ATTACK_MAP} />
         <AttackRunner
           modes={modes}
