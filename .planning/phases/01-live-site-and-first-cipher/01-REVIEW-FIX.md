@@ -132,6 +132,8 @@ f5edfec WR-11 announce histogram keyboard moves once, not pointer moves
 b503836 WR-02 the assumed key length is the learner's value, not the typed key's length
 aa59782 WR-01 show a conflict or a wrong length as a problem, not a recovery
 fbc01f4 lint the attack announcement dependencies
+2705b40 WR-11 derive the announcement during render and use output for live regions
+ff95858 docs(01): code review fix report
 ```
 
 ---
