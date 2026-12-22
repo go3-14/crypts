@@ -444,6 +444,7 @@ function ColumnPanel({
               <Slider.Indicator className="leak-slider__indicator" />
               <Slider.Thumb
                 className="leak-slider__thumb"
+                getAriaLabel={() => "Key letter"}
                 getAriaValueText={(_formatted, value) => LETTERS[value] ?? ""}
               />
             </Slider.Track>
