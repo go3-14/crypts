@@ -91,8 +91,10 @@ export function decodeShare(fragment: string): ShareDecodeResult {
   const bytes = base64urlDecode(fragment.slice(SHARE_PREFIX.length));
   if (bytes === null) return { ok: false, reason: "bad-charset" };
 
-  // The output buffer is one byte over the cap, so a larger result is detected
-  // without inflating the whole bomb.
+  // fflate does not throw when a fixed output buffer fills. It stops decoding and returns the bytes
+  // it wrote, so a bomb costs about the cap to inflate, not its full size. The buffer is one byte over
+  // the cap, so a result of that length is the signal that the payload is over the cap, and the length
+  // check below turns it into too-large.
   let inflated: Uint8Array;
   try {
     inflated = inflateSync(bytes, {
