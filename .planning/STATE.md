@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 milestone: v1.5
 current_phase: 2
 current_phase_name: AES and Trace Format Freeze
-status: executing
-stopped_at: Phase 2 context gathered
+status: awaiting_human_checks
+stopped_at: Phase 2 released, Phase 3 not started
 last_updated: "2026-12-23T11:12:23.753Z"
-last_activity: 2026-12-23
-last_activity_desc: Phase 2 execution started
+last_activity: 2026-12-24
+last_activity_desc: Phase 2 merged (PR 4) and live
 state_head: 6deb337bd87cb003cd68d7e820132b96f8bfc920
 progress:
   total_phases: 11
   completed_phases: 1
   total_plans: 39
-  completed_plans: 12
+  completed_plans: 39
 ---
 
 # Project State
@@ -27,10 +27,11 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 
 ## Current Position
 
-Phase: 2 (AES and Trace Format Freeze) — EXECUTING
-Plan: 1 of 27
-Status: Executing Phase 2
-Last activity: 2026-12-23 — Phase 2 execution started
+Phase: 2 (AES and Trace Format Freeze), merged and live
+Plan: 27 of 27 done
+Status: Phase 2 is live but not marked complete. The human checks in 02-VALIDATION.md are open (Firefox, Safari, keyboard only, screen reader, read round 1). They do not block Phase 3.
+Next: Phase 3 (Monoalphabetic Ciphers and Analysis Lab), starting with /gsd-discuss-phase 3
+Last activity: 2026-12-24, Phase 2 merged in PR 4 and checked on the live site
 
 Progress: [█░░░░░░░░░] 9%
 
