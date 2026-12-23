@@ -463,12 +463,20 @@ test("privacy: the key and the text reach no console output, storage or page tit
   await expect(page.getByText(FINISHED_LINE)).toBeVisible({ timeout: 60_000 });
 
   const secrets = [KEY, spaced(KEY), TEXT, spaced(TEXT), fragment];
-  const storage = await page.evaluate(() =>
-    JSON.stringify({
-      local: { ...localStorage },
-      session: { ...sessionStorage },
-    }),
-  );
+  const storage = await page.evaluate(() => {
+    const read = (store: Storage): [string, string | null][] => {
+      const entries: [string, string | null][] = [];
+      for (let i = 0; i < store.length; i += 1) {
+        const key = store.key(i) ?? "";
+        entries.push([key, store.getItem(key)]);
+      }
+      return entries;
+    };
+    return JSON.stringify({
+      local: read(localStorage),
+      session: read(sessionStorage),
+    });
+  });
   const title = await page.title();
   for (const secret of secrets) {
     expect(
