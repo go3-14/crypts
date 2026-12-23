@@ -1,16 +1,16 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.5
-current_phase: "1.1"
-current_phase_name: Learner Test and Step-by-Step Clarity
+current_phase: 2
+current_phase_name: AES and Trace Format Freeze
 status: planning
-stopped_at: Goals updated, ready to discuss Phase 1.1
-last_updated: "2026-12-23T09:12:28.754Z"
+stopped_at: Goals updated, ready to discuss Phase 2
+last_updated: "2026-12-23T09:16:56.097Z"
 last_activity: 2026-12-23
-last_activity_desc: Learning-first goal set, Phase 1.1 inserted
-state_head: b7630e4cf5fab39d3caf76be66202ab8219bf9be
+last_activity_desc: Learning-first goal set
+state_head: 9e299fc421c01d5fb5c8fe610624208ec40347fc
 progress:
-  total_phases: 12
+  total_phases: 11
   completed_phases: 1
   total_plans: 12
   completed_plans: 12
@@ -23,14 +23,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-23)
 
 **Core value:** For every algorithm, a learner can see the link between how it works, what it leaks, and how that leak breaks it, and can explain that link afterwards.
-**Current focus:** Phase 1.1 — Learner Test and Step-by-Step Clarity
+**Current focus:** Phase 2 — AES and Trace Format Freeze
 
 ## Current Position
 
-Phase: 1.1 — Learner Test and Step-by-Step Clarity
+Phase: 2 — AES and Trace Format Freeze
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-23 — Learning-first goal set, Phase 1.1 inserted
+Last activity: 2026-12-23 — Learning-first goal set
 
 Progress: [█░░░░░░░░░] 9%
 
@@ -81,10 +81,6 @@ Carried from Phase 1 into Phase 2:
 - [Phase 4]: The text length needed for a Playfair attack and the reach of a browser Enigma search are unverified.
 - [Phase 8]: The source and reuse terms of the MD5 and SHA-1 collision pairs are unconfirmed.
 
-### Roadmap Evolution
-
-- Phase 01.1 inserted after Phase 1: Learner Test and Step-by-Step Clarity
-
 ## Deferred Items
 
 Items acknowledged and deferred at milestone close, most recent first:
@@ -96,5 +92,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-22T22:10:12.394Z
-Stopped at: Goals updated, ready to discuss Phase 1.1
+Stopped at: Goals updated, ready to discuss Phase 2
 Resume file: .planning/phases/01-live-site-and-first-cipher/01-UI-SPEC.md
