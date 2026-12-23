@@ -29,10 +29,7 @@ import {
   encodeShare,
   type SharePayloadV1,
 } from "../../../app/share/codec";
-import {
-  SHARE_PARAM,
-  writeFragmentParams,
-} from "../../../app/share/useFragmentState";
+import { SHARE_PARAM } from "../../../app/share/useFragmentState";
 
 const BASE_URL = window.location.href.split("#")[0] ?? "";
 const KEY_HEX = AES_DEFAULT_EXAMPLE.keyHex;
