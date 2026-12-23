@@ -31,6 +31,7 @@ The user set the direction: step-by-step visuals in an easy format, not a copy o
 
 ### Dependency highlighting and avalanche
 - **D-11:** Hover or focus on an output byte highlights the bytes it came from in the previous step, with an option to trace back to the start of the round and to the input. The label says "could affect", because it shows structure, not measured influence
+  - Amended 2026-12-24 (gap W-1, orchestrator decision). The hover and focus line keeps its plain wording, "Byte N after <operation> came from bytes ... before it". That sentence names the bytes the formula reads, so it is true without any claim about influence. The "could affect" count line and the structure note ("This shows which bytes the operation reads. It does not measure how strongly any of them matters to this byte.") appear on the pinned card only. So the label says "came from" on hover and focus, and "could affect" once a byte is pinned. The pinned card carries the caveat, as the built page does.
 - **D-12:** The avalanche view flips one chosen input or key bit and shows a grid per round with the count of changed bits out of 128. It says that good diffusion is not proof of security
 
 ### Leaks and attacks
