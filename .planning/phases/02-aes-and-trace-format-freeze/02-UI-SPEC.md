@@ -286,7 +286,7 @@ The How it works section holds the cipher player first. The layout follows the P
 |  Column 0 reads down: 19 3d e3 be.                     |  | The lookup is the only ... |
 |-------------------------------------------------------|  +----------------------------+
 |  +---------------------------------------------------+ |
-|  | Example: byte 0 of 16                             | |
+|  | Example: byte 0                                   | |
 |  | S-box row 1: ca 82 c9 7d fa 59 47 f0 ad [d4] ...  | |
 |  | 0x19 is row 1, column 9. The result is d4.        | |
 |  | [ Show the full S-box ]                           | |
@@ -334,7 +334,7 @@ Each operation has one picture (D-02). The picture shows byte 0 (or column 0, or
 **SubBytes (encrypt) and InvSubBytes (decrypt).** Picture: one S-box row (16 cells in mono 13px), the row of the example byte, with the selected column highlighted and the result beside it.
 
 ```
-Example: byte 0 of 16, input 0x19
+Example: byte 0, input 0x19
 S-box row 1:  ca 82 c9 7d fa 59 47 f0 ad [d4] a2 af 9c a4 72 c0
 0x19 is row 1, column 9. The result is d4.
 [ Show the full S-box ]     (Collapsible, closed; the 16 by 16 table in 13px mono)
@@ -766,7 +766,7 @@ Tone: short, direct, technically precise. Audience knows CS basics. No hype, no 
 | Operation: decrypt AddRoundKey, what it is for | XOR undoes itself, so the same key bytes remove what AddRoundKey added. |
 | Operation: decrypt round 0, what happens | Round 0 has InvShiftRows, InvSubBytes and AddRoundKey. It has no InvMixColumns. |
 | Operation: decrypt round 0, what it is for | This mirrors the encryption round that has no MixColumns, and it ends with the cipher key. |
-| Operation: picture label, S-box | Example: byte {b} of 16, input {hex}. In decrypt: inverse S-box. |
+| Operation: picture label, S-box | Example: byte {b}, input {hex}. In decrypt: inverse S-box. |
 | Operation: picture label, ShiftRows | Row 1 shifts 1 byte, row 2 shifts 2 bytes, row 3 shifts 3 bytes. |
 | Operation: picture label, MixColumns | Column {c} before: {hex}. After: {hex}. |
 | Operation: picture label, AddRoundKey | State byte, round key byte and result, as bits. |

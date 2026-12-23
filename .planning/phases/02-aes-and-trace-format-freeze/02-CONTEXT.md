@@ -62,6 +62,14 @@ The user set the direction: step-by-step visuals in an easy format, not a copy o
 - **D-30:** The user approved adding fflate 0.8.4 and valibot 1.6.0 as direct dependencies on 2026-12-23, for share links. Pin these exact versions. Any other new package or version needs its own approval
 - **D-31:** Work figures for real AES attacks need a cited source, or the number is left out. AES-192 test values must be checked against the NIST document before use
 
+### Copy and example decisions made after planning
+These are the recorded orchestrator decisions that the plans refer to. They win over the UI-SPEC where the two differ.
+- **D-32:** Wrong-cipher banner: "This link is for the {linked page name} page, so this page shows its example instead." It is followed by a link, "Open it on the {linked page name} page", which keeps the shared state
+- **D-33:** The Example list includes FIPS 197 (2001) Appendix C.1, C.2 and C.3 from the start of plan 12, because plan 06 tests those vectors first. If a vector test fails, plan 06 stops and nothing is listed
+- **D-34:** Round key 0 sentence in the key schedule: "Round key 0 is the first four words of the cipher key, copied without change."
+- **D-35:** Bytes are named by index everywhere, 0 to 15, to match the numbers in the grid. A counter adds the position: "Byte 0, 1 of 16". Columns follow the same rule: "Column 0, 1 of 4"
+- **D-36:** Commits carry no co-author lines
+
 ### Claude's Discretion
 - Exact wording, spacing, icons, component structure and animation within the design direction in PROJECT.md
 
