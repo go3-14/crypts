@@ -335,7 +335,7 @@ describe("Shift with the arrows on a segmented trace (W-2)", () => {
       key: Uint8Array.from({ length: 16 }, (_, i) => i),
       block: Uint8Array.from({ length: 16 }, (_, i) => 0x10 + i),
     });
-    const starts = segmentStartsOf(trace.segments);
+
     const last = trace.length - 1;
     await render(<SegmentHarness trace={trace} />);
     const header = () =>
@@ -367,5 +367,151 @@ describe("Shift with the arrows on a segmented trace (W-2)", () => {
     focusView();
     await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
     await expect.poll(header).toBe(`Encrypt, step 1 of ${trace.length - 1}`);
+  });
+});
+
+// W-3: the player keys work when focus is on a transport button. Space and Enter stay the button's own.
+function TransportHarness({
+  trace,
+  shiftBySegment = false,
+}: {
+  trace: Trace;
+  shiftBySegment?: boolean;
+}) {
+  return (
+    <Player
+      trace={trace}
+      listing={[]}
+      modeLabel="Encrypt"
+      keyLength={null}
+      tapePaneIds={[]}
+      outputPaneId="out"
+      shiftBySegment={shiftBySegment}
+      renderViews={() => null}
+    />
+  );
+}
+
+function transportButton(label: string): HTMLElement {
+  const button = document.querySelector<HTMLElement>(
+    `[data-transport-button][aria-label="${label}"]`,
+  );
+  if (button === null) throw new Error(`no transport button ${label}`);
+  return button;
+}
+
+describe("player keys on the transport buttons (W-3)", () => {
+  test("Left, Right, Home and End move the player from a focused transport button", async () => {
+    const trace = buildAesEncryptTrace({
+      key: Uint8Array.from({ length: 16 }, (_, i) => i),
+      block: Uint8Array.from({ length: 16 }, (_, i) => 0x10 + i),
+    });
+    const last = trace.length - 1;
+    await render(<TransportHarness trace={trace} />);
+    const header = () =>
+      document.querySelector(".player-header > span")?.textContent;
+
+    transportButton("Step forward").focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.poll(header).toBe(`Encrypt, step 1 of ${last}`);
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.poll(header).toBe(`Encrypt, step 2 of ${last}`);
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect.poll(header).toBe(`Encrypt, step 1 of ${last}`);
+    await userEvent.keyboard("{End}");
+    await expect.poll(header).toBe(`Encrypt, step ${last} of ${last}`);
+    await userEvent.keyboard("{Home}");
+    await expect.poll(header).toBe(`Encrypt, step 0 of ${last}`);
+  });
+
+  test("Shift with the arrows from a transport button jumps a segment on a segmented trace", async () => {
+    const trace = buildAesEncryptTrace({
+      key: Uint8Array.from({ length: 16 }, (_, i) => i),
+      block: Uint8Array.from({ length: 16 }, (_, i) => 0x10 + i),
+    });
+    const starts = segmentStartsOf(trace.segments);
+    const last = trace.length - 1;
+    await render(<TransportHarness trace={trace} shiftBySegment />);
+    const header = () =>
+      document.querySelector(".player-header > span")?.textContent;
+
+    transportButton("Step forward").focus();
+    await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    await expect.poll(header).toBe(`Encrypt, step ${starts[1]} of ${last}`);
+  });
+
+  test("Space on a transport button is the button's own click, so it plays once", async () => {
+    const trace = buildAesEncryptTrace({
+      key: Uint8Array.from({ length: 16 }, (_, i) => i),
+      block: Uint8Array.from({ length: 16 }, (_, i) => 0x10 + i),
+    });
+    await render(<TransportHarness trace={trace} />);
+    transportButton("Play").focus();
+    await userEvent.keyboard(" ");
+    await expect
+      .poll(() => transportButton("Pause").getAttribute("aria-label"))
+      .toBe("Pause");
+    await userEvent.keyboard(" ");
+    await expect
+      .poll(() => transportButton("Play").getAttribute("aria-label"))
+      .toBe("Play");
+  });
+
+  test("the speed select and the step slider keep their own keys", async () => {
+    const trace = buildAesEncryptTrace({
+      key: Uint8Array.from({ length: 16 }, (_, i) => i),
+      block: Uint8Array.from({ length: 16 }, (_, i) => 0x10 + i),
+    });
+    await render(<TransportHarness trace={trace} />);
+    const header = () =>
+      document.querySelector(".player-header > span")?.textContent;
+    document.querySelector<HTMLElement>(".slider-thumb input")?.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    // One step from the slider, not two: the slider moves the step, and the player does not step again.
+    await expect.poll(header).toBe(`Encrypt, step 1 of ${trace.length - 1}`);
+  });
+});
+
+describe("focus after a picture change (W-3)", () => {
+  // A view whose focusable element is replaced by each step, as the S-box table is replaced when the
+  // step leaves SubBytes. Its key is the step index, so the element is removed on every step.
+  function VanishingFocusHarness({ trace }: { trace: Trace }) {
+    return (
+      <Player
+        trace={trace}
+        listing={[]}
+        modeLabel="Encrypt"
+        keyLength={null}
+        tapePaneIds={[]}
+        outputPaneId="out"
+        renderViews={(_step, index) => (
+          // A test view: its focusable element is the one a picture would take focus with.
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          <div key={index} className="view-probe" tabIndex={0}>
+            picture {index}
+          </div>
+        )}
+      />
+    );
+  }
+
+  test("a step that removes the focused element moves focus to the player root, and the keys still work", async () => {
+    const trace = buildAesEncryptTrace({
+      key: Uint8Array.from({ length: 16 }, (_, i) => i),
+      block: Uint8Array.from({ length: 16 }, (_, i) => 0x10 + i),
+    });
+    await render(<VanishingFocusHarness trace={trace} />);
+    const header = () =>
+      document.querySelector(".player-header > span")?.textContent;
+    document.querySelector<HTMLElement>(".view-probe")?.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.poll(header).toBe(`Encrypt, step 1 of ${trace.length - 1}`);
+    await expect
+      .poll(() => document.activeElement?.classList.contains("player") ?? false)
+      .toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
+
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.poll(header).toBe(`Encrypt, step 2 of ${trace.length - 1}`);
   });
 });
