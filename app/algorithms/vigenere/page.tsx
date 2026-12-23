@@ -907,7 +907,11 @@ export default function VigenerePage() {
       {lengthMessage !== null ? (
         <p className="vigenere-page__notice">{lengthMessage}</p>
       ) : null}
-      <CopyLink buildPayload={buildShare} blockedReason={shareBlockedReason} />
+      <CopyLink
+        buildPayload={buildShare}
+        blockedReason={shareBlockedReason}
+        blockedTooLong={text.length > VIGENERE_SHARE_TEXT_LIMIT}
+      />
 
       <SectionNav sections={SECTIONS} />
 

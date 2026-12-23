@@ -68,10 +68,13 @@ export function CopyLink({
   buildPayload,
   onCopied,
   blockedReason = COPY_LINK_COPY.blocked,
+  blockedTooLong = false,
 }: {
   buildPayload: () => SharePayloadV1 | null;
   onCopied?: (fragment: string) => void;
   blockedReason?: string;
+  // True when the blocked state is the length of the text, so the button reads "Too long to share".
+  blockedTooLong?: boolean;
 }) {
   const id = useId();
   const warningId = `${id}-warning`;
@@ -128,14 +131,14 @@ export function CopyLink({
       <div className="copy-link__row">
         <button
           type="button"
-          className="button"
+          className="control-button"
           disabled={plan.kind !== "ready"}
           aria-describedby={`${warningId} ${lengthId}`}
           onClick={() => {
             void handleCopy();
           }}
         >
-          {plan.kind === "too-long"
+          {plan.kind === "too-long" || (plan.kind === "none" && blockedTooLong)
             ? COPY_LINK_COPY.buttonTooLong
             : COPY_LINK_COPY.button}
         </button>

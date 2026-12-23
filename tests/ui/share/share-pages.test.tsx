@@ -518,7 +518,7 @@ describe("Vigenere page: Copy link and opening a link", () => {
       )
       .toBeVisible();
     await expect
-      .element(page.getByRole("button", { name: COPY_LINK_COPY.button }))
+      .element(page.getByRole("button", { name: COPY_LINK_COPY.buttonTooLong }))
       .toBeDisabled();
   });
 
