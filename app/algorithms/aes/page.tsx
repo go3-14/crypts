@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Player } from "../../ui/player/Player";
 import { StateGrid, type StateGridCell } from "../../ui/views/StateGrid";
 import type { Step } from "../../trace/types";
+import "./ui/aes.css";
 import { AES_DEFAULT_EXAMPLE, type AesExample } from "./examples";
 import { AES_ENCRYPT_LISTING } from "./listing";
 import { buildAesEncryptTrace } from "./trace";
@@ -61,13 +62,35 @@ function gridCells(step: Step, paneId: "before" | "after"): StateGridCell[] {
   }));
 }
 
+// The round of a step, read from its id: enc/r1/sub is round 1, and the start step is round 0.
+function roundOf(step: Step): number {
+  const match = /\/r(\d+)\//.exec(step.id);
+  return match?.[1] === undefined ? 0 : Number(match[1]);
+}
+
+// The grid name for one side of the step, as the UI spec gives it: State after SubBytes, round 1, 4 by 4.
+function gridLabel(
+  side: "before" | "after",
+  name: string,
+  round: number,
+): string {
+  return `State ${side} ${name}, round ${round}, 4 by 4. Column 0 is the first four bytes.`;
+}
+
 // The before and after states of the current operation, each a 4 by 4 grid.
 function renderStates(step: Step) {
   const name = OPERATION_NAMES[step.line.id] ?? step.line.id;
+  const round = roundOf(step);
   return (
     <>
-      <StateGrid label={`Before ${name}`} cells={gridCells(step, "before")} />
-      <StateGrid label={`After ${name}`} cells={gridCells(step, "after")} />
+      <StateGrid
+        label={gridLabel("before", name, round)}
+        cells={gridCells(step, "before")}
+      />
+      <StateGrid
+        label={gridLabel("after", name, round)}
+        cells={gridCells(step, "after")}
+      />
     </>
   );
 }

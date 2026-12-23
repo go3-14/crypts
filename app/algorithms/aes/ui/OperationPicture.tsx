@@ -3,6 +3,12 @@ import { Collapsible } from "@base-ui/react/collapsible";
 import { invSubByte, shiftSourceIndex, subByte } from "../../../engine/aes";
 import { Icon } from "../../../ui/Icon";
 import {
+  ROLE_MARKER,
+  StateGrid,
+  type CellNote,
+  type StateGridCell,
+} from "../../../ui/views/StateGrid";
+import {
   PICTURE,
   baseOperationId,
   explanationFor,
@@ -14,6 +20,7 @@ import {
   type AesDirection,
 } from "../copy";
 import { mixMatrix, mixRowTerms } from "../formula";
+import { BeforeAfterPair, type PairSide } from "./BeforeAfterPair";
 import { SboxTable } from "./SboxTable";
 import "./aes.css";
 
@@ -32,20 +39,11 @@ export interface OperationPictureProps {
   // The column the step is on, 0 to 3. Used by MixColumns and InvMixColumns.
   column?: number;
   mode?: PictureMode;
-  // Accepted so the page can pass the step's round and rounds. The picture does not need them.
+  // The round of the step, named in the grids. Optional.
   round?: number;
+  // Accepted so the page can pass the rounds. The picture does not need it.
   nr?: number;
 }
-
-// How one state cell is drawn. A role gives a bold, outlined cell, a wrap gives a dashed outline and the
-// tag "wraps", and the tags are the words shown in the cell, so no cue is colour alone.
-interface CellSpec {
-  readonly role?: "from" | "to" | "mark";
-  readonly wraps?: boolean;
-  readonly tags?: readonly string[];
-}
-
-const NO_CELL: CellSpec = {};
 
 // The index when it is a whole number in range, otherwise 0. A picture never throws on a bad index.
 function indexOr0(value: number | undefined, limit: number): number {
@@ -64,7 +62,7 @@ function hexOrBlank(value: number | undefined): string {
 
 // The picture for one operation. Every picture reads in the same order: the Before state, what
 // happens, and the After state. Detail for the operation sits under that stage. An operation with no
-// picture here (AddRoundKey, which plan 26 draws) returns null, so the listing text alone is shown.
+// picture here (AddRoundKey, which AddRoundKeyGrids draws) returns null, so the listing text alone is shown.
 export function OperationPicture(props: OperationPictureProps) {
   const base = baseOperationId(props.op);
   const direction = props.direction;
@@ -83,6 +81,7 @@ export function OperationPicture(props: OperationPictureProps) {
           before={props.before}
           after={props.after}
           happens={happens}
+          round={props.round}
         />
       );
       break;
@@ -95,6 +94,8 @@ export function OperationPicture(props: OperationPictureProps) {
           after={props.after}
           byteIndex={byteIndex}
           happens={happens}
+          name={name}
+          round={props.round}
         />
       );
       break;
@@ -108,6 +109,8 @@ export function OperationPicture(props: OperationPictureProps) {
           mode={mode}
           byteIndex={byteIndex}
           happens={happens}
+          name={name}
+          round={props.round}
         />
       );
       break;
@@ -120,6 +123,8 @@ export function OperationPicture(props: OperationPictureProps) {
           after={props.after}
           column={column}
           happens={happens}
+          name={name}
+          round={props.round}
         />
       );
       break;
@@ -146,150 +151,114 @@ function happensFor(direction: AesDirection, base: string): string {
   return explanationFor(direction, base, 0, 0)?.happens ?? "";
 }
 
-// The Before stage, the happens sentence and the After stage, in that order. The stage is a grid, which
-// sits side by side when the picture is wide enough and stacks in reading order when it is not.
-function Stage(props: {
-  before: ReactNode;
-  after: ReactNode;
-  happens: string;
-}) {
-  return (
-    <div className="op-stage">
-      <div className="op-stage__panel" data-part="before">
-        <p className="op-stage__name">Before</p>
-        {props.before}
-      </div>
-      <p className="op-stage__happens">{props.happens}</p>
-      <div className="op-stage__panel" data-part="after">
-        <p className="op-stage__name">After</p>
-        {props.after}
-      </div>
-    </div>
-  );
+// How one input cell of the Start picture is drawn: a bold, outlined cell for the example column.
+interface CellSpec {
+  readonly role?: "mark";
 }
 
-// One state cell: the index in small text, the value in mono, and the tags.
-function StateCell(props: {
-  grid: "before" | "after" | "input";
+const NO_CELL: CellSpec = {};
+
+// One input byte of the Start picture: the index in small text and the value in mono.
+function InputCell(props: {
   index: number;
   value: number | undefined;
   spec: CellSpec;
 }) {
-  const { grid, index, value, spec } = props;
+  const { index, value, spec } = props;
   const classes = ["op-cell"];
   if (spec.role !== undefined) {
     classes.push(`op-cell--${spec.role}`);
   }
-  if (spec.wraps === true) {
-    classes.push("op-cell--wraps");
-  }
   return (
     <span
       className={classes.join(" ")}
-      data-grid={grid}
+      data-grid="input"
       data-index={index}
       data-role={spec.role ?? ""}
-      data-wrap={spec.wraps === true ? "true" : "false"}
     >
       <span className="op-cell__index">{index}</span>
       <span className="op-cell__value mono">{hexOrBlank(value)}</span>
-      {(spec.tags ?? []).map((tag) => (
-        <span key={tag} className="op-cell__tag">
-          {tag}
-        </span>
-      ))}
     </span>
   );
 }
 
-// A 4 by 4 state. Row r holds bytes r, r+4, r+8 and r+12, so a column reads down, as the input does.
-function StateGrid(props: {
-  grid: "before" | "after";
-  values: readonly (number | undefined)[];
-  cell: (index: number) => CellSpec;
-}) {
-  const { grid, values, cell } = props;
-  const columns = [0, 1, 2, 3];
-  return (
-    <div className="op-grid" data-state-grid={grid}>
-      <div className="op-grid__head" aria-hidden="true">
-        <span className="op-grid__corner" />
-        {columns.map((col) => (
-          <span key={col} className="op-grid__label">
-            Col {col}
-          </span>
-        ))}
-      </div>
-      {columns.map((row) => (
-        <div key={row} className="op-grid__row">
-          <span className="op-grid__label">Row {row}</span>
-          {columns.map((col) => {
-            const index = row + 4 * col;
-            return (
-              <StateCell
-                key={col}
-                grid={grid}
-                index={index}
-                value={values[index]}
-                spec={cell(index)}
-              />
-            );
-          })}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// Start: the 16 input bytes in order, with column 0 marked, then the state they fill.
+// Start: the 16 input bytes in order, with column 0 marked, then the state they fill. The input is a
+// list in order, not a grid, so this picture keeps its own stage.
 function StartPicture(props: {
   before: readonly number[];
   after: readonly number[];
   happens: string;
+  round?: number;
 }) {
   const mark = (index: number): CellSpec =>
     index < 4 ? { role: "mark" } : NO_CELL;
+  const afterCells: StateGridCell[] = Array.from(
+    { length: 16 },
+    (_, index) => ({
+      value: props.after[index] ?? null,
+      changed: false,
+      filler: false,
+      marked: index < 4,
+    }),
+  );
+  const roundText = props.round === undefined ? "" : `, round ${props.round}`;
   return (
     <div className="op-picture__body">
-      <Stage
-        happens={props.happens}
-        before={
-          <>
-            <ol className="op-input" aria-label="Input bytes in order">
-              {Array.from({ length: 16 }, (_, index) => (
-                <li key={index} className="op-input__item">
-                  <StateCell
-                    grid="input"
-                    index={index}
-                    value={props.before[index]}
-                    spec={mark(index)}
-                  />
-                </li>
-              ))}
-            </ol>
-            <p className="op-picture__note">{PICTURE.start}</p>
-          </>
-        }
-        after={
-          <>
-            <StateGrid grid="after" values={props.after} cell={mark} />
-            <p className="op-picture__note">{PICTURE.startExample}</p>
-          </>
-        }
-      />
+      <div className="op-stage">
+        <div className="op-stage__panel" data-part="before">
+          <p className="op-stage__name">Before</p>
+          <ol className="op-input" aria-label="Input bytes in order">
+            {Array.from({ length: 16 }, (_, index) => (
+              <li key={index} className="op-input__item">
+                <InputCell
+                  index={index}
+                  value={props.before[index]}
+                  spec={mark(index)}
+                />
+              </li>
+            ))}
+          </ol>
+          <p className="op-picture__note">{PICTURE.start}</p>
+        </div>
+        <p className="op-stage__happens">{props.happens}</p>
+        <section
+          className="ba-pair__side ba-pair__side--after"
+          data-part="after"
+        >
+          <div className="ba-pair__head">
+            <span className="ba-pair__marker" aria-hidden="true">
+              {ROLE_MARKER.state}
+            </span>
+            <p className="op-stage__name">After</p>
+          </div>
+          <StateGrid
+            label={`State after Start${roundText}, 4 by 4. Column 0 is the first four bytes.`}
+            cells={afterCells}
+            role="state"
+            size={48}
+            showIndex
+            axisLabels
+            interactive={false}
+          />
+          <p className="op-picture__note">{PICTURE.startExample}</p>
+        </section>
+      </div>
     </div>
   );
 }
 
-// SubBytes and InvSubBytes: the example byte as a lookup. Its input is split into a row digit and a
-// column digit, the S-box row is shown with its column headers, the cell is marked, and the result
-// follows. The full table sits in a closed Collapsible, with the same row and column marked.
+// SubBytes and InvSubBytes: the Before and After grids, with the example byte marked "input" and
+// "result". Under them the example byte is a lookup: its input is split into a row digit and a column
+// digit, the S-box row is shown with its column headers, the cell is marked, and the result follows.
+// The full table sits in a closed Collapsible, with the same row and column marked.
 function SubPicture(props: {
   inverse: boolean;
   before: readonly number[];
   after: readonly number[];
   byteIndex: number;
   happens: string;
+  name: string;
+  round?: number;
 }) {
   const { inverse, before, after, byteIndex } = props;
   const input = before[byteIndex];
@@ -298,19 +267,24 @@ function SubPicture(props: {
   const hasExample = input !== undefined && output !== undefined;
   const high = input === undefined ? 0 : input >>> 4;
   const low = input === undefined ? 0 : input & 0x0f;
-  const exampleBefore = (index: number): CellSpec =>
-    index === byteIndex ? { role: "mark", tags: ["input"] } : NO_CELL;
-  const exampleAfter = (index: number): CellSpec =>
-    index === byteIndex ? { role: "mark", tags: ["result"] } : NO_CELL;
+  const annotate = (side: PairSide, index: number): CellNote => {
+    if (index !== byteIndex) {
+      return {};
+    }
+    return side === "before"
+      ? { marked: true, tags: ["input"] }
+      : { marked: true, tags: ["result"] };
+  };
 
   return (
     <div className="op-picture__body">
-      <Stage
+      <BeforeAfterPair
+        before={before}
+        after={after}
+        opName={props.name}
+        round={props.round}
         happens={props.happens}
-        before={
-          <StateGrid grid="before" values={before} cell={exampleBefore} />
-        }
-        after={<StateGrid grid="after" values={after} cell={exampleAfter} />}
+        annotate={annotate}
       />
       {hasExample ? (
         <div className="op-lookup">
@@ -408,8 +382,8 @@ function SboxRow(props: {
 }
 
 // ShiftRows and InvShiftRows. A byte wraps round when it moves past the edge of its row: left past
-// column 0 in encrypt, right past column 3 in decrypt. Wrapping bytes are marked in both grids. In byte
-// mode the source is marked in Before and the target in After.
+// column 0 in encrypt, right past column 3 in decrypt. Wrapping bytes are marked in both grids with a
+// dashed outline and the tag "wraps". In byte mode the source is marked in Before and the target in After.
 function ShiftPicture(props: {
   inverse: boolean;
   before: readonly number[];
@@ -417,6 +391,8 @@ function ShiftPicture(props: {
   mode: PictureMode;
   byteIndex: number;
   happens: string;
+  name: string;
+  round?: number;
 }) {
   const { inverse, before, after, mode, byteIndex } = props;
   const target = mode === "byte" ? byteIndex : null;
@@ -428,34 +404,29 @@ function ShiftPicture(props: {
     return inverse ? col + row >= 4 : col < row;
   };
 
-  const beforeCell = (index: number): CellSpec => {
-    const tags: string[] = [];
-    if (index === source) tags.push("from");
-    if (wrapsFrom(index)) tags.push("wraps");
-    return {
-      role: index === source ? "from" : undefined,
-      wraps: wrapsFrom(index),
-      tags,
-    };
-  };
-  const afterCell = (index: number): CellSpec => {
+  const annotate = (side: PairSide, index: number): CellNote => {
+    if (side === "before") {
+      const tags: string[] = [];
+      if (index === source) tags.push("from");
+      if (wrapsFrom(index)) tags.push("wraps");
+      return { marked: index === source, wraps: wrapsFrom(index), tags };
+    }
     const wraps = wrapsFrom(shiftSourceIndex(index, inverse));
     const tags: string[] = [];
     if (index === target) tags.push("to");
     if (wraps) tags.push("wraps");
-    return {
-      role: index === target ? "to" : undefined,
-      wraps,
-      tags,
-    };
+    return { marked: index === target, wraps, tags };
   };
 
   return (
     <div className="op-picture__body">
-      <Stage
+      <BeforeAfterPair
+        before={before}
+        after={after}
+        opName={props.name}
+        round={props.round}
         happens={props.happens}
-        before={<StateGrid grid="before" values={before} cell={beforeCell} />}
-        after={<StateGrid grid="after" values={after} cell={afterCell} />}
+        annotate={annotate}
       />
       <div className="op-legend">
         <p>
@@ -487,11 +458,13 @@ function MixPicture(props: {
   after: readonly number[];
   column: number;
   happens: string;
+  name: string;
+  round?: number;
 }) {
   const { inverse, before, after, column, happens } = props;
   const start = 4 * column;
-  const inColumn = (index: number): CellSpec =>
-    index >= start && index < start + 4 ? { role: "mark" } : NO_CELL;
+  const annotate = (_side: PairSide, index: number): CellNote =>
+    index >= start && index < start + 4 ? { marked: true } : {};
   const matrix = mixMatrix(inverse);
   const columnBefore = [0, 1, 2, 3].map((i) => before[start + i]);
   const columnAfter = [0, 1, 2, 3].map((i) => after[start + i]);
@@ -534,10 +507,13 @@ function MixPicture(props: {
 
   return (
     <div className="op-picture__body">
-      <Stage
+      <BeforeAfterPair
+        before={before}
+        after={after}
+        opName={props.name}
+        round={props.round}
         happens={happens}
-        before={<StateGrid grid="before" values={before} cell={inColumn} />}
-        after={<StateGrid grid="after" values={after} cell={inColumn} />}
+        annotate={annotate}
       />
       <div className="op-mix">
         <div className="op-mix__matrix">
