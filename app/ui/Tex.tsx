@@ -9,12 +9,14 @@ export const ROLE_TEX_COLOURS = {
   plain: "#000001",
   key: "#000002",
   cipher: "#000003",
+  state: "#000004",
 } as const;
 
 const ROLE_CLASSES: Readonly<Record<string, string>> = {
   "#000001": "role-plain-text",
   "#000002": "role-key-text",
   "#000003": "role-cipher-text",
+  "#000004": "role-state-text",
 };
 
 // Moves each sentinel colour from the inline style into the role class. The KaTeX markup is trusted

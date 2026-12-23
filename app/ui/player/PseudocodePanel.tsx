@@ -12,6 +12,9 @@ export interface PseudocodePanelProps {
   mainId: string;
   // Every line the current step executes, main line included.
   ranIds: readonly string[];
+  // Optional name of an operation, keyed by line id. It is shown beside the line, and the listing
+  // text is unchanged. Without it the panel renders as before.
+  names?: Readonly<Record<string, string>>;
 }
 
 // Text tags shown at the right of a marked line.
@@ -47,6 +50,7 @@ export function PseudocodePanel({
   listing,
   mainId,
   ranIds,
+  names,
 }: PseudocodePanelProps) {
   return (
     <ol className="pseudocode" aria-label="Pseudocode">
@@ -68,6 +72,9 @@ export function PseudocodePanel({
           >
             <span className="pseudocode__no">{position + 1}</span>
             <span className="pseudocode__code">{renderCode(line.code)}</span>
+            {names?.[line.id] !== undefined ? (
+              <span className="pseudocode__name">{names[line.id]}</span>
+            ) : null}
             {isMain ? (
               <span className="pseudocode__tag">{MAIN_TAG}</span>
             ) : null}
