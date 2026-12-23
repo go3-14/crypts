@@ -1,13 +1,12 @@
-// The AES page, part 1: the Overview, the input panel, and the cipher player with its header,
-// explanation, keyboard map and round strip. The What it leaks and How it breaks sections keep their
-// headings here, and their content is added by plans 24 to 27.
-import { Fragment, useId, useMemo, useState, type ReactNode } from "react";
+// The AES page: the Overview, the input panel, the cipher player (round strip, Show each byte, operations,
+// picture, transport and the dependency card), the key schedule and the flip one bit panel. The What it
+// leaks and How it breaks sections keep their headings here, and their content is added by plans 27.
+import { Fragment, useCallback, useId, useMemo, useState, type ReactNode } from "react";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { NR_BY_KEY_SIZE } from "../../engine/aes";
 import { findEntry } from "../../catalogue/catalogue";
 import { Player, type StepExplanation } from "../../ui/player/Player";
-import { usePlayer } from "../../ui/player/PlayerProvider";
 import { SectionNav, type SectionItem } from "../../ui/algorithm/SectionNav";
 import { StatusBadge } from "../../ui/StatusBadge";
 import { Tex } from "../../ui/Tex";
@@ -16,12 +15,7 @@ import { AES_DEFAULT_EXAMPLE } from "./examples";
 import { AES_DECRYPT_LISTING, AES_ENCRYPT_LISTING } from "./listing";
 import { AES_KEY_ROWS } from "./keyRows";
 import { AES_MANIFEST } from "./manifest";
-import {
-  baseOperationId,
-  hexByte,
-  operationNameFor,
-  type AesDirection,
-} from "./copy";
+import { baseOperationId, hexByte, type AesDirection } from "./copy";
 import { workedFormulaFor, type FormulaValues } from "./formula";
 import {
   counterFor,
@@ -36,8 +30,7 @@ import {
   buildAesEncryptTrace,
   type AesGranularity,
 } from "./trace";
-import { RoundStrip } from "./ui/RoundStrip";
-import { StateGrid, type StateGridCell } from "../../ui/views/StateGrid";
+import { AFTER_PANE, BEFORE_PANE } from "./links";
 import { AesInputPanel, type AesSourceLine } from "./ui/AesInputPanel";
 import {
   checkPlaintext,
@@ -48,7 +41,12 @@ import {
   type AesMode,
   type LastValidKey,
 } from "./ui/aesInputState";
+import { Avalanche } from "./ui/Avalanche";
+import { ByteSelectionProvider } from "./ui/byteSelection";
+import { CipherVisuals, unitOf, type GranularityResume } from "./ui/CipherVisuals";
+import { DependencyCard } from "./ui/DependencyCard";
 import { FiniteFieldNote } from "./ui/FiniteFieldNote";
+import { KeySchedule, type KeyJumpRequest } from "./ui/KeySchedule";
 import { RoundStructureNote } from "./ui/RoundStructureNote";
 import "./ui/aes.css";
 import "./ui/page.css";
@@ -68,9 +66,6 @@ const MATCH_CLAIM = " Matches the published result.";
 const NO_TAPES: readonly string[] = [];
 const OUTPUT_PANE_ID = "after";
 const ASOF = findEntry("aes")?.asOf ?? "";
-
-// The round strip names its rounds by segment, which the AES trace names r0 to rNr.
-const segmentIdOf = (round: number): string => `r${round}`;
 
 // Parses an even-length hex string of the published example. Anything else is a programming error.
 function hexToBytes(hex: string): Uint8Array {
@@ -105,7 +100,7 @@ const INITIAL_SESSION: Session = {
   },
 };
 
-// The trace of one session. Encrypt and decrypt build the same kind of trace (D-06).
+// The trace of one session at one granularity. Encrypt and decrypt build the same kind of trace (D-06).
 function traceOf(
   mode: AesMode,
   key: Uint8Array,
@@ -118,29 +113,18 @@ function traceOf(
     : buildAesEncryptTrace(input);
 }
 
-// The bytes of one grid pane of a step, read as numbers. A step that has no such grid is a bug.
-function gridNumbers(step: Step, paneId: string): number[] {
+// The numbers of one grid pane of a step. A pending cell stays null. A missing pane gives no values.
+function numbersOf(step: Step, paneId: string): (number | null)[] {
   const pane = step.panes.find((candidate) => candidate.id === paneId);
   if (pane === undefined || pane.kind !== "grid") {
-    throw new Error(`step ${step.id} has no grid pane ${paneId}`);
+    return [];
   }
-  return pane.cells.map((cell) => {
-    if (typeof cell !== "number") {
-      throw new Error(`grid pane ${paneId} has a pending cell`);
-    }
-    return cell;
-  });
-}
-
-// The byte or column a step writes, from its id: /b{k} names a byte and /c{j} a column.
-function unitOf(id: string): number | null {
-  const match = /\/[bc](\d+)$/.exec(id);
-  return match?.[1] === undefined ? null : Number(match[1]);
+  return pane.cells.map((cell) => (typeof cell === "number" ? cell : null));
 }
 
 // The worked formula of a step, from the engine's own values. The byte is byte 0 at operation level,
 // and the byte or column of the step in byte mode. A line is shown only when the engine agrees with the
-// step's output (formula.ts). The start has no formula.
+// step's output (formula.ts). The start has no formula, and a step with a pending byte it needs has none.
 function formulaOf(step: Step, direction: AesDirection): Step["formula"] {
   const id = step.line.id;
   const base = baseOperationId(id);
@@ -150,16 +134,28 @@ function formulaOf(step: Step, direction: AesDirection): Step["formula"] {
   const isMix = base === "mix" || base === "inv-mix";
   const isArk = base === "ark" || base === "ark0";
   const unit = unitOf(step.id) ?? 0;
-  const before = gridNumbers(step, "before");
-  const after = gridNumbers(step, "after");
+  const before = numbersOf(step, BEFORE_PANE);
+  const after = numbersOf(step, AFTER_PANE);
   const target = isMix ? unit * 4 : unit;
   const round = roundOfId(step.id) ?? 0;
-  const keyCells = isArk ? gridNumbers(step, "key") : [];
+  const keyCells = isArk ? numbersOf(step, "key") : [];
+  const input = before[target];
+  const output = after[target];
+  const key = isArk ? (keyCells[16 * round + target] ?? null) : null;
+  const column = isMix ? before.slice(target, target + 4) : null;
+  const complete =
+    typeof input === "number" &&
+    typeof output === "number" &&
+    (!isArk || typeof key === "number") &&
+    (column === null || column.every((cell) => typeof cell === "number"));
+  if (!complete) {
+    return undefined;
+  }
   const values: FormulaValues = {
-    input: before[target] ?? 0,
-    key: isArk ? (keyCells[16 * round + target] ?? null) : null,
-    output: after[target] ?? 0,
-    ...(isMix ? { column: before.slice(target, target + 4) } : {}),
+    input,
+    key,
+    output,
+    ...(column === null ? {} : { column: column as number[] }),
   };
   const result = workedFormulaFor(id, values, direction);
   if (result === null) {
@@ -170,99 +166,45 @@ function formulaOf(step: Step, direction: AesDirection): Step["formula"] {
     : { general: result.general, worked: result.worked };
 }
 
-// The cells of one side of a step's state, read from its grid pane. The After grid marks the bytes this
-// step changed. The Before grid marks none, so the change is shown once (plan 26).
-function gridCells(step: Step, side: "before" | "after"): StateGridCell[] {
-  const before = gridNumbers(step, "before");
-  const after = gridNumbers(step, "after");
-  const shown = side === "before" ? before : after;
-  return shown.map((value, index) => ({
-    value,
-    changed: side === "after" && before[index] !== after[index],
-    filler: false,
-  }));
-}
-
-// The grid name for one side of the step, as the UI spec gives it: State after SubBytes, round 1, 4 by 4.
-function gridLabel(
-  side: "before" | "after",
-  name: string,
-  round: number,
-): string {
-  return `State ${side} ${name}, round ${round}, 4 by 4. Column 0 is the first four bytes.`;
-}
-
-// The round a step belongs to. The start belongs to round 0 in encrypt and to round Nr in decrypt.
-function roundOfStep(step: Step, direction: AesDirection, nr: number): number {
-  if (step.id.endsWith("/start")) {
-    return direction === "encrypt" ? 0 : nr;
-  }
-  return roundOfId(step.id) ?? 0;
-}
-
-interface StepViewsProps {
-  trace: Trace;
-  step: Step;
-  index: number;
-  direction: AesDirection;
-  rounds: number;
-}
-
-// The round strip above the transport, and the before and after states of the step. The strip reads the
-// player store for its jump, so it sits inside the player's provider.
-function AesStepViews({
-  trace,
-  step,
-  index,
-  direction,
-  rounds,
-}: StepViewsProps) {
-  const dispatch = usePlayer((state) => state.dispatch);
-  const name = operationNameFor(direction, step.line.id);
-  const round = roundOfStep(step, direction, rounds);
-  return (
-    <>
-      <RoundStrip
-        trace={trace}
-        currentIndex={index}
-        rounds={rounds}
-        direction={direction}
-        segmentIdOf={segmentIdOf}
-        currentOperation={name}
-        onJump={(target) => dispatch({ type: "jump", index: target })}
-        label="Round"
-      />
-      <figure className="aes-state">
-        <figcaption className="aes-state__caption">Before {name}</figcaption>
-        <StateGrid
-          label={gridLabel("before", name, round)}
-          cells={gridCells(step, "before")}
-        />
-      </figure>
-      <figure className="aes-state">
-        <figcaption className="aes-state__caption">After {name}</figcaption>
-        <StateGrid
-          label={gridLabel("after", name, round)}
-          cells={gridCells(step, "after")}
-        />
-      </figure>
-    </>
-  );
+// Writes the power of two in a sentence as a superscript, so 2^64 reads as 2 to the 64 (the manifest
+// keeps plain text, and this only changes how the page shows it).
+function withPowers(text: string): ReactNode {
+  return text.split(/(2\^\d+)/).map((part, index) => {
+    const match = /^2\^(\d+)$/.exec(part);
+    if (match?.[1] === undefined) {
+      return <Fragment key={index}>{part}</Fragment>;
+    }
+    return (
+      <Fragment key={index}>
+        2<sup>{match[1]}</sup>
+      </Fragment>
+    );
+  });
 }
 
 // The AES page. The trace is derived from the session with useMemo, and the page keeps no copy of it.
 export default function AesPage() {
   const idBase = useId();
   const [session, setSession] = useState<Session>(INITIAL_SESSION);
-  // Each byte of a step is shown only after the byte toggle of plan 25. Operations are shown here.
-  const [granularity] = useState<AesGranularity>("operation");
+  // Show each byte (plan 25): one step per operation, or one per byte or column. Both traces are built
+  // from the session, so the toggle can show both lengths and the player moves to the counterpart step.
+  const [granularity, setGranularity] = useState<AesGranularity>("operation");
+  // Set by the toggle, and cleared once the new player has moved to the counterpart step.
+  const [resume, setResume] = useState<GranularityResume | null>(null);
+  // The AddRoundKey link asks the key schedule for a round. The nonce makes each click a new request.
+  const [keyJump, setKeyJump] = useState<KeyJumpRequest | null>(null);
   const { mode, block, key } = session;
   const direction: AesDirection = mode;
   const nr = NR_BY_KEY_SIZE[key.keySize];
-  const trace = useMemo(
-    () => traceOf(mode, key.keyBytes, block, granularity),
-    [mode, key, block, granularity],
+  const operationTrace = useMemo(
+    () => traceOf(mode, key.keyBytes, block, "operation"),
+    [mode, key, block],
   );
+  const byteTrace = useMemo(
+    () => traceOf(mode, key.keyBytes, block, "byte"),
+    [mode, key, block],
+  );
+  const trace = granularity === "byte" ? byteTrace : operationTrace;
 
   // A typed value updates the input. The block changes only when the plaintext checks, and the key
   // changes only when it is valid, so a failed check keeps the last valid value.
@@ -287,7 +229,7 @@ export default function AesPage() {
     if (next === mode) {
       return;
     }
-    const output = outputOf(trace);
+    const output = outputOf(operationTrace);
     setSession((previous) => {
       if (output === null) {
         return { ...previous, mode: next };
@@ -313,8 +255,25 @@ export default function AesPage() {
   // follows from choosing one, so the page has nothing to do here.
   const onExampleChange = () => undefined;
 
+  // The toggle changes the trace and remounts the player. The step it was on is kept for the new player
+  // to move to (plan 25: place-keeping).
+  const onGranularityChange = useCallback(
+    (next: AesGranularity, fromStepId: string) => {
+      setGranularity(next);
+      setResume({ stepId: fromStepId });
+    },
+    [],
+  );
+  const onResumed = useCallback(() => setResume(null), []);
+  const onOpenKeySchedule = useCallback((round: number) => {
+    setKeyJump((previous) => ({
+      round,
+      nonce: (previous?.nonce ?? 0) + 1,
+    }));
+  }, []);
+
   const example = exampleById(session.input.exampleId);
-  const output = outputOf(trace);
+  const output = outputOf(operationTrace);
   const sourceLine: AesSourceLine | null =
     example === undefined
       ? null
@@ -364,16 +323,34 @@ export default function AesPage() {
 
   const listing =
     mode === "decrypt" ? AES_DECRYPT_LISTING : AES_ENCRYPT_LISTING;
-  const names = namesFor(direction, listing);
+  // A name is shown only where the pseudocode line does not already say it (the SubBytes line names
+  // SubBytes, so the label would repeat the line and wrap). The AddRoundKey and Start lines get one.
+  const names = Object.fromEntries(
+    Object.entries(namesFor(direction, listing)).filter(
+      ([id, name]) =>
+        !(listing.find((line) => line.id === id)?.code ?? "").includes(name),
+    ),
+  );
 
   const renderViews = (step: Step, index: number): ReactNode => (
-    <AesStepViews
+    <CipherVisuals
       trace={trace}
       step={step}
       index={index}
       direction={direction}
-      rounds={nr}
+      nr={nr}
+      granularity={granularity}
+      operationSteps={operationTrace.length}
+      byteSteps={byteTrace.length}
+      onGranularityChange={onGranularityChange}
+      resume={resume}
+      onResumed={onResumed}
+      onOpenKeySchedule={onOpenKeySchedule}
     />
+  );
+
+  const renderBelowTransport = (_step: Step, index: number): ReactNode => (
+    <DependencyCard trace={trace} index={index} />
   );
 
   return (
@@ -417,7 +394,7 @@ export default function AesPage() {
             />
           </dd>
           <dt>Quantum marker</dt>
-          <dd>{AES_MANIFEST.facts.quantum}</dd>
+          <dd>{withPowers(AES_MANIFEST.facts.quantum)}</dd>
         </dl>
         <div className="aes-notes">
           <RoundStructureNote nr={nr} />
@@ -458,20 +435,35 @@ export default function AesPage() {
           onExampleChange={onExampleChange}
           sourceLine={sourceLine}
         />
-        <Player
-          key={`${mode}-${key.keySize}`}
-          trace={trace}
-          listing={listing}
-          names={names}
-          modeLabel={mode === "decrypt" ? "Decrypt" : "Encrypt"}
-          keyLength={null}
-          tapePaneIds={NO_TAPES}
-          outputPaneId={OUTPUT_PANE_ID}
-          header={header}
-          explain={explain}
-          keyRows={AES_KEY_ROWS}
-          workedFormula={(step) => formulaOf(step, direction)}
-          renderViews={renderViews}
+        <ByteSelectionProvider>
+          <Player
+            key={`${mode}-${key.keySize}-${granularity}`}
+            trace={trace}
+            listing={listing}
+            names={names}
+            modeLabel={mode === "decrypt" ? "Decrypt" : "Encrypt"}
+            keyLength={null}
+            tapePaneIds={NO_TAPES}
+            outputPaneId={OUTPUT_PANE_ID}
+            header={header}
+            explain={explain}
+            keyRows={AES_KEY_ROWS}
+            workedFormula={(step) => formulaOf(step, direction)}
+            renderViews={renderViews}
+            renderBelowTransport={renderBelowTransport}
+          />
+        </ByteSelectionProvider>
+        <h3 className="heading">Key schedule</h3>
+        <KeySchedule
+          keyBytes={key.keyBytes}
+          keySize={key.keySize}
+          direction={direction}
+          jumpRequest={keyJump}
+        />
+        <Avalanche
+          cipherKey={key.keyBytes}
+          block={block}
+          keySize={key.keySize}
         />
       </section>
 

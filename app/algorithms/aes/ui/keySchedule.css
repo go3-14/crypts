@@ -207,8 +207,26 @@
   max-width: 100%;
 }
 
+/* The same toggle style as the other disclosure buttons (aes-note__trigger): 40px high, 44px on phone. */
 .key-earlier__trigger {
   align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--ctrl);
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+@media (max-width: 639px) {
+  .key-earlier__trigger {
+    min-height: 44px;
+  }
 }
 
 .key-earlier__panel {

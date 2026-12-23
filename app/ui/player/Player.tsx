@@ -92,6 +92,9 @@ export interface PlayerProps {
     index: number,
     letterStep: Step | null,
   ) => ReactNode;
+  // Content under the transport in the visual column, for example a card that must not move what the
+  // learner points at. Absent, nothing is rendered there.
+  renderBelowTransport?: (step: Step, index: number) => ReactNode;
   // The header: the first text, and the second text, which null hides. The default reads
   // "{modeLabel}, step {index} of {lastIndex}" and "Line {n} of {count}".
   header?: (
@@ -120,6 +123,7 @@ function PlayerBody({
   modeLabel,
   keyLength,
   renderViews,
+  renderBelowTransport,
   workedFormula = (step: Step) => step.formula,
   header,
   explain,
@@ -194,6 +198,9 @@ function PlayerBody({
         ) : null}
         {renderViews(step, index, letterStep)}
         <Transport onOpenKeys={onOpenKeys} />
+        {renderBelowTransport !== undefined
+          ? renderBelowTransport(step, index)
+          : null}
       </div>
       <div className="player-panel">
         {listing.length > 0 ? (

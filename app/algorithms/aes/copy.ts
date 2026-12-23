@@ -337,7 +337,7 @@ export function keyScheduleExplainFor(
 ): Sentences {
   if (index === null) {
     return {
-      happens: `The cipher key is the first ${nk} words, w0 to w${nk - 1}, in the key role.`,
+      happens: `Your cipher key is the first ${nk} words, w0 to w${nk - 1}. It is copied without change.`,
       purpose: `AES needs a separate 16-byte key for the start and for every round. The key schedule stretches your ${4 * nk}-byte key into ${nr + 1} round keys.`,
     };
   }

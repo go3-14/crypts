@@ -1,0 +1,79 @@
+/* The visual column of the AES cipher player (CipherVisuals, the Start picture and the transport). Existing
+   tokens only. Scoped to .aes-page, so the shared player on other pages keeps its layout. */
+
+.cipher-visuals__toggle {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* The notice reserves its line even when it is empty, so the picture below does not move when it appears. */
+.cipher-visuals__notice {
+  min-height: 1.5em;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+/* The transport stays at the bottom of the viewport while the player is in view, so a learner can press
+   Next without scrolling to it (a tall picture would otherwise push it below the fold). The card follows it
+   in the column and scrolls beneath it. */
+.aes-page .player-visual > .transport {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 8px 0;
+  border-top: 1px solid var(--hair);
+  background: var(--bg);
+}
+
+/* The pinned word is in the card, and the dashed outline stays on the cell. The in-cell word would clip in
+   a 48px cell at 320px (02-18 deviation 3). */
+.aes-page .state-grid__tag--pinned {
+  display: none;
+}
+
+/* A byte of the Start input list that the learner's byte came from (the same dashed outline as the grids). */
+.aes-page .op-cell--could {
+  outline: 2px dashed var(--ink);
+  outline-offset: -4px;
+}
+
+/* The input list stays at the 48px grid size from 640px, so it never stretches across the picture. */
+@media (min-width: 640px) {
+  .aes-page .op-input {
+    grid-template-columns: repeat(4, 48px);
+    justify-content: start;
+  }
+
+  .aes-page .op-input .op-cell {
+    min-height: 48px;
+    width: 48px;
+  }
+}
+
+/* From 1024px the Start picture puts the input list beside the After grid, both at the 48px grid size. */
+@media (min-width: 1024px) {
+  .aes-page .op-stage {
+    grid-template-columns: max-content max-content;
+    grid-template-areas:
+      "before after"
+      "happens happens";
+    justify-content: start;
+    align-items: start;
+  }
+
+  .aes-page .op-stage > .op-stage__panel {
+    grid-area: before;
+  }
+
+  .aes-page .op-stage > .op-stage__happens {
+    grid-area: happens;
+  }
+
+  .aes-page .op-stage > .ba-pair__side--after {
+    grid-area: after;
+  }
+}
