@@ -290,6 +290,37 @@ describe("square attack: the run on the 4-round cut", () => {
     expect(queries).toHaveLength(CHOSEN_PLAINTEXTS);
   });
 
+  it("records the start, both sets and the check block as stages, with counts that only fall", () => {
+    const key = fromHex(APPENDIX_B_KEY);
+    const { oracle } = recording(referenceOracle(key));
+    const run = drive(squareAttack({ oracle, seed: 3 }));
+    const stages = run.result.stages;
+    expect(stages.map((stage) => stage.id)).toEqual([
+      "start",
+      "set-1",
+      "set-2",
+      "check",
+    ]);
+    expect(stages.map((stage) => stage.plaintexts)).toEqual([
+      0,
+      SET_SIZE,
+      2 * SET_SIZE,
+      CHOSEN_PLAINTEXTS,
+    ]);
+    for (const stage of stages) {
+      expect(stage.candidates).toHaveLength(16);
+    }
+    expect(stages[0]?.candidates).toEqual(new Array<number>(16).fill(SET_SIZE));
+    const setOne = stages[1]?.candidates ?? [];
+    const setTwo = stages[2]?.candidates ?? [];
+    const check = stages[3]?.candidates ?? [];
+    for (let byte = 0; byte < 16; byte++) {
+      expect(setTwo[byte]).toBeLessThanOrEqual(setOne[byte] ?? -1);
+      expect(setTwo[byte]).toBeGreaterThanOrEqual(1);
+    }
+    expect(check).toEqual(setTwo);
+  });
+
   it("queries two sets of 256 plaintexts that differ only in byte 0, then one check block", () => {
     const key = fromHex(APPENDIX_B_KEY);
     const { oracle, queries } = recording(referenceOracle(key));
@@ -386,6 +417,11 @@ describe("square attack: the run on the 4-round cut", () => {
       }),
     );
     expect(run.result.error).toContain("4096");
+    expect(run.result.stages.map((stage) => stage.id)).toEqual([
+      "start",
+      "set-1",
+      "set-2",
+    ]);
     expect(run.result.roundKey4).toBe("");
     expect(run.result.cipherKey).toBe("");
     expect(run.result.chosenPlaintexts).toBe(2 * SET_SIZE);
