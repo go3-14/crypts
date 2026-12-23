@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   CHI_SQUARED_DF,
   UNIFORM_PERCENT,
+  advanceLeakSample,
   chiSquared,
+  finishLeakSample,
   leakSample,
+  startLeakSample,
 } from "../../../app/algorithms/aes/analysis/leak";
 
 // The FIPS 197 Appendix B key. It is only the key of the sample under test. The expected counts
@@ -117,5 +120,46 @@ describe("chiSquared", () => {
 describe("UNIFORM_PERCENT", () => {
   it("is 100 divided by 256, rounded to two decimals", () => {
     expect(UNIFORM_PERCENT).toBe(0.39);
+  });
+});
+
+describe("sliced leakSample", () => {
+  // The slices run the same per-block code as leakSample, so the finished sample must be identical
+  // for every slice size. 1000 and 4095 do not divide 4096, so the last slice is short.
+  it.each([1, 3, 256, 1000, 4095, 4096])(
+    "a sample built in slices of %i blocks equals the whole sample",
+    (slice) => {
+      const whole = leakSample(APPENDIX_B_KEY, SAMPLE_BLOCKS);
+      const accumulator = startLeakSample(APPENDIX_B_KEY, SAMPLE_BLOCKS);
+      let done = false;
+      while (!done) {
+        done = advanceLeakSample(accumulator, slice);
+      }
+      expect(finishLeakSample(accumulator)).toEqual(whole);
+    },
+  );
+
+  it("a 256-block slice does 16 separate steps for the 4096-block sample", () => {
+    const accumulator = startLeakSample(APPENDIX_B_KEY, SAMPLE_BLOCKS);
+    let steps = 0;
+    while (!advanceLeakSample(accumulator, 256)) {
+      steps++;
+    }
+    steps++;
+    expect(steps).toBe(16);
+  });
+
+  it("the sample cannot be finished before every block is encrypted", () => {
+    const accumulator = startLeakSample(APPENDIX_B_KEY, SAMPLE_BLOCKS);
+    advanceLeakSample(accumulator, 256);
+    expect(() => finishLeakSample(accumulator)).toThrow(RangeError);
+  });
+
+  it("a block count of zero is an empty sample that finishes at once", () => {
+    const accumulator = startLeakSample(APPENDIX_B_KEY, 0);
+    expect(advanceLeakSample(accumulator, 256)).toBe(true);
+    expect(finishLeakSample(accumulator)).toEqual(
+      leakSample(APPENDIX_B_KEY, 0),
+    );
   });
 });
