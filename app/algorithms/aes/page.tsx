@@ -56,8 +56,8 @@ import {
 import type { SharePayloadV1 } from "../../share/codec";
 import {
   BadLinkBanner,
-  type BadLinkKind,
-  type WrongCipherTarget,
+  bannerOf,
+  type BannerState,
 } from "../../share/BadLinkBanner";
 import { CopyLink } from "../../share/CopyLink";
 import { PlayerStepBridge } from "../../share/PlayerStepBridge";
@@ -65,9 +65,11 @@ import { readLink, sectionInHash } from "../../share/readLink";
 import { resolveStep } from "../../share/resolveStep";
 import {
   SHARE_PARAM,
+  readShareParam,
   useFragmentState,
   writeFragmentParams,
 } from "../../share/useFragmentState";
+import { useAddressLink } from "../../share/useAddressLink";
 import {
   applyAesPayload,
   buildAesPayload,
@@ -191,11 +193,6 @@ function fieldsFromShare(
 }
 
 // The banner state the page shows above How it works.
-interface Banner {
-  kind: BadLinkKind;
-  target?: WrongCipherTarget;
-}
-
 // The trace of one session at one granularity. Encrypt and decrypt build the same kind of trace (D-06).
 function traceOf(
   mode: AesMode,
@@ -297,8 +294,8 @@ export default function AesPage() {
   // The AddRoundKey link asks the key schedule for a round. The nonce makes each click a new request.
   const [keyJump, setKeyJump] = useState<KeyJumpRequest | null>(null);
   // Share link (SITE-04). The fragment is read after mount; a restored link replaces the session once.
-  const { ready, value, invalid, setValue: setFragment } = useFragmentState();
-  const [banner, setBanner] = useState<Banner | null>(null);
+  const { ready, setValue: setFragment } = useFragmentState();
+  const [banner, setBanner] = useState<BannerState | null>(null);
   // Bumped on each restore, so the player mounts on the restored trace.
   const [playerNonce, setPlayerNonce] = useState(0);
   // The step a restored link moves the player to, until the player has moved.
@@ -310,7 +307,6 @@ export default function AesPage() {
   // The step a restored link names, and whether the address still carries that link.
   const linkStepRef = useRef<string | null>(null);
   const linkInAddressRef = useRef(false);
-  const restoredRef = useRef(false);
   const { mode, block, key } = session;
   const direction: AesDirection = mode;
   const nr = NR_BY_KEY_SIZE[key.keySize];
@@ -331,54 +327,41 @@ export default function AesPage() {
   );
   const trace = granularity === "byte" ? byteTrace : operationTrace;
 
-  // The learner has changed what the page shows. A link in the address no longer describes it, so the
-  // address drops s1 and a reload shows the page as it is now, not the old link.
-  const dropLink = useCallback(() => {
-    if (!linkInAddressRef.current) return;
-    linkInAddressRef.current = false;
-    linkStepRef.current = null;
-    setFragment(null);
-  }, [setFragment]);
-
-  // The player reports each step. A step other than the one a link named is a change the learner made.
-  const onStep = useCallback(
-    (stepId: string) => {
-      stepRef.current = stepId;
-      if (linkStepRef.current !== null && stepId !== linkStepRef.current) {
-        dropLink();
-      }
-    },
-    [dropLink],
-  );
-  const onJumped = useCallback(() => setJumpTo(null), []);
-
-  // Opens a link once, after mount. A payload that does not check keeps the example and says why.
-  // The page's state is set in one place, so the restored input, step and granularity agree.
-  useEffect(() => {
-    if (!ready || restoredRef.current) return;
-    restoredRef.current = true;
-    const read = readLink({ value, invalid });
+  // Opens the link in the address, or reads a plain section id. A link that does not check keeps the
+  // example and says why. A link that arrives after the page has loaded replaces the learner's edits,
+  // as opening it in a new tab would. A section named by the link is scrolled to, unless a banner is
+  // shown, in which case the banner is scrolled to first.
+  const resetToExample = () => {
+    setSession(INITIAL_SESSION);
+    setGranularity("operation");
+    setResume(null);
+    setJumpTo(null);
+    setPlayerNonce((previous) => previous + 1);
+  };
+  const applyAddress = (fromNavigation: boolean) => {
+    const read = readLink(readShareParam(window.location.hash));
     linkInAddressRef.current = read.kind !== "none";
     const addressSection = sectionInHash(window.location.hash, SECTION_IDS);
     if (read.kind === "none") {
+      linkStepRef.current = null;
       const target = scrollTargetOf(addressSection);
       if (target !== null) setScrollTo(target);
       return;
     }
+    linkStepRef.current = null;
     if (read.kind === "bad") {
-      setBanner({ kind: read.reason });
+      if (fromNavigation) resetToExample();
+      setBanner(bannerOf(read.reason));
       return;
     }
     const applied: AesApplyResult = applyAesPayload(read.payload);
     if (!applied.ok) {
+      if (fromNavigation) resetToExample();
       if (applied.reason === "wrong-cipher") {
         const href = `${VIGENERE_ROUTE}#${writeFragmentParams(new Map([[SHARE_PARAM, read.fragment]]))}`;
-        setBanner({
-          kind: "wrong-cipher",
-          target: { page: VIGENERE_PAGE_NAME, href },
-        });
+        setBanner(bannerOf("wrong-cipher", { page: VIGENERE_PAGE_NAME, href }));
       } else {
-        setBanner({ kind: "cannot-read" });
+        setBanner(bannerOf("cannot-read"));
       }
       return;
     }
@@ -400,10 +383,39 @@ export default function AesPage() {
     setJumpTo(lookup.index);
     stepRef.current = lookup.id;
     linkStepRef.current = lookup.id;
-    setBanner(lookup.exact ? null : { kind: "step-not-found" });
-    const target = scrollTargetOf(state.sectionId, addressSection);
-    if (target !== null) setScrollTo(target);
-  }, [ready, value, invalid]);
+    if (lookup.exact) {
+      setBanner(null);
+      const target = scrollTargetOf(state.sectionId, addressSection);
+      if (target !== null) setScrollTo(target);
+    } else {
+      setBanner(bannerOf("step-not-found"));
+    }
+  };
+  // Reads the address on load, on hashchange, and on router navigation. The page's own dropLink writes
+  // are excluded through noteOwnWrite, so dropping s1 never restores anything.
+  const { noteOwnWrite } = useAddressLink(ready, applyAddress);
+
+  // The learner has changed what the page shows. A link in the address no longer describes it, so the
+  // address drops s1 and a reload shows the page as it is now, not the old link.
+  const dropLink = useCallback(() => {
+    if (!linkInAddressRef.current) return;
+    linkInAddressRef.current = false;
+    linkStepRef.current = null;
+    setFragment(null);
+    noteOwnWrite();
+  }, [setFragment, noteOwnWrite]);
+
+  // The player reports each step. A step other than the one a link named is a change the learner made.
+  const onStep = useCallback(
+    (stepId: string) => {
+      stepRef.current = stepId;
+      if (linkStepRef.current !== null && stepId !== linkStepRef.current) {
+        dropLink();
+      }
+    },
+    [dropLink],
+  );
+  const onJumped = useCallback(() => setJumpTo(null), []);
 
   // Scrolls to a section a link named, in code, once. The section buttons never write the address.
   useEffect(() => {
@@ -654,7 +666,11 @@ export default function AesPage() {
           How it works
         </h2>
         {banner === null ? null : (
-          <BadLinkBanner kind={banner.kind} target={banner.target} />
+          <BadLinkBanner
+            key={banner.serial}
+            kind={banner.kind}
+            target={banner.target}
+          />
         )}
         <ToggleGroup
           aria-label="Mode"
