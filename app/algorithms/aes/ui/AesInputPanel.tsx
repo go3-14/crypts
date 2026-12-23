@@ -20,6 +20,7 @@ import {
   checkPlaintext,
   differsFromExample,
   displayBytes,
+  exampleById,
   resolveFieldState,
   stateForExample,
   type AesFieldState,
@@ -81,6 +82,10 @@ const EXAMPLE_OPTIONS = AES_EXAMPLES.map((example) => ({
   value: example.id,
   label: example.label,
 }));
+
+// Shown in the Example select while the input is not one of the examples. Without it the select has
+// no item to show, and it would go blank.
+const CUSTOM_OPTION = { value: "custom", label: "Custom input" };
 
 type PendingReplace = { example: AesExample };
 
@@ -404,6 +409,17 @@ export function AesInputPanel({
     }
   };
 
+  // The example the input is compared with. Once the input differs from it, the select shows Custom
+  // input, and the source line is hidden, because the published result no longer applies.
+  const example = exampleById(state.exampleId);
+  const differs =
+    example === undefined || differsFromExample(state, example, mode);
+  const exampleOptions = differs
+    ? [CUSTOM_OPTION, ...EXAMPLE_OPTIONS]
+    : EXAMPLE_OPTIONS;
+  const exampleValue = differs ? CUSTOM_OPTION.value : state.exampleId;
+  const showSource = sourceLine !== null && plain.ok && key.ok && !differs;
+
   const plainCount = plaintextCountLine(plain);
   const keyCount = keyCountLine(state);
 
@@ -430,11 +446,11 @@ export function AesInputPanel({
           <PickerSelect
             name="Example"
             visibleLabel="Example"
-            value={state.exampleId}
-            options={EXAMPLE_OPTIONS}
+            value={exampleValue}
+            options={exampleOptions}
             onValueChange={(id) => {
-              const example = AES_EXAMPLES.find((item) => item.id === id);
-              if (example) requestExample(example);
+              const chosen = AES_EXAMPLES.find((item) => item.id === id);
+              if (chosen) requestExample(chosen);
             }}
           />
           <button
@@ -471,7 +487,7 @@ export function AesInputPanel({
           </div>
           <textarea
             id="aes-plaintext"
-            className="mono text-field"
+            className={`mono text-field${plain.ok ? "" : " text-field--invalid"}`}
             rows={2}
             spellCheck={false}
             aria-invalid={!plain.ok}
@@ -486,7 +502,7 @@ export function AesInputPanel({
               {plainCount}
             </p>
           ) : null}
-          {sourceLine !== null ? (
+          {showSource && sourceLine !== null ? (
             <p className="label-muted input-source" data-testid="aes-source">
               {sourceLine.text}
               {sourceLine.matches ? " Matches the published result." : ""}
@@ -522,11 +538,10 @@ export function AesInputPanel({
               }}
             />
           </div>
-          <input
+          <textarea
             id="aes-key"
-            type="text"
             className={`mono key-field${key.ok ? "" : " key-field--invalid"}`}
-            autoComplete="off"
+            rows={2}
             spellCheck={false}
             aria-invalid={!key.ok}
             aria-describedby={keyMessage ? "aes-key-message" : undefined}

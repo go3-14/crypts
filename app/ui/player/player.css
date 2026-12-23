@@ -344,9 +344,9 @@
 .pseudocode__line {
   position: relative;
   display: flex;
-  min-width: max-content;
+  min-width: 0;
   padding: 0 16px 0 16px;
-  white-space: pre;
+  white-space: normal;
 }
 
 .pseudocode__line::before {
@@ -383,9 +383,33 @@
   line-height: 1.5;
 }
 
+/* A long line wraps inside the panel, and a wrapped line hangs at the indent of its listing line. */
 .pseudocode__code {
   flex: 1 1 auto;
-  white-space: pre;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pseudocode__code[data-indent="2"] {
+  padding-left: 2ch;
+  text-indent: -2ch;
+}
+
+.pseudocode__code[data-indent="4"] {
+  padding-left: 4ch;
+  text-indent: -4ch;
+}
+
+.pseudocode__name {
+  flex: none;
+  margin-left: 16px;
+  padding-top: 2px;
+  font-family: "Inter Variable", Inter, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--text-2);
 }
 
 .pseudocode__tag {
@@ -421,4 +445,18 @@
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
+}
+
+/* On phone the operation name sits on its own line under the code, so the code keeps the width it
+   needs to wrap well. It lines up with the code, after the line number. */
+@media (max-width: 639px) {
+  .pseudocode__line {
+    flex-wrap: wrap;
+  }
+
+  .pseudocode__name {
+    flex-basis: 100%;
+    margin-left: 0;
+    padding: 0 0 0 32px;
+  }
 }

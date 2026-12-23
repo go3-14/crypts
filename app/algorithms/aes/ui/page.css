@@ -1,0 +1,98 @@
+/* Layout of the AES page: the sections, the Overview facts and the mode toggle. Colours and type come
+   from the tokens in app/ui/tokens.css. Every flex and grid child can shrink, so nothing here makes the
+   page scroll sideways at 320, 375, 768, 1024 or 1280 px. */
+
+.aes-page {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.aes-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  max-width: 100%;
+  scroll-margin-top: 0;
+}
+
+.aes-section__summary {
+  margin: 0;
+  max-width: 68ch;
+}
+
+.aes-facts {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  gap: 12px 24px;
+  margin: 0;
+  min-width: 0;
+}
+
+.aes-facts dt {
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.aes-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The two formulas each take a full line of the value column, and a wide one scrolls inside it. */
+.aes-facts__formula {
+  overflow-x: auto;
+}
+
+@media (max-width: 639px) {
+  .aes-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .aes-facts dt {
+    margin-top: 8px;
+  }
+}
+
+.aes-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.aes-mode {
+  max-width: 100%;
+}
+
+/* The two state grids, each under a visible Before or After caption. */
+.aes-state {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.aes-state__caption {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+/* The round-level sentences on the last round's AddRoundKey, which explain the missing MixColumns. */
+.aes-round-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hair);
+}
+
+.aes-round-pair p {
+  margin: 0;
+}

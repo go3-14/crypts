@@ -103,6 +103,8 @@ export interface PlayerProps {
   keyRows?: readonly (readonly [string, string])[];
   // The explanation for a step. The default shows the step's note and no purpose.
   explain?: (step: Step) => StepExplanation;
+  // The operation name beside each listing line, keyed by line id. Absent, the pseudocode shows no names.
+  names?: Readonly<Record<string, string>>;
 }
 
 interface PlayerBodyProps extends PlayerProps {
@@ -121,6 +123,7 @@ function PlayerBody({
   workedFormula = (step: Step) => step.formula,
   header,
   explain,
+  names,
   letterSteps,
   stepForCell,
   onOpenKeys,
@@ -198,6 +201,7 @@ function PlayerBody({
             listing={listing}
             mainId={step.line.id}
             ranIds={step.ran}
+            names={names}
           />
         ) : null}
         <WorkedStep formula={workedFormula(step)} />

@@ -95,3 +95,21 @@
   color: var(--state-text);
   overflow-wrap: anywhere;
 }
+
+/* An invalid plaintext or ciphertext field has the same 2px danger border as the key field, so
+   the error is not shown by its message alone. */
+.aes-input .text-field--invalid {
+  border: 2px solid var(--danger);
+  padding: 7px 11px;
+}
+
+/* The key wraps onto as many lines as it needs, so no key is cut off at any key size or format. The
+   field grows with its text where the browser supports field-sizing, and otherwise shows two lines and
+   scrolls. Long runs with no space, such as Base64, break anywhere. */
+.aes-input .key-field {
+  field-sizing: content;
+  min-height: 44px;
+  resize: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
