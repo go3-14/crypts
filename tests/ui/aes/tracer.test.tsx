@@ -57,3 +57,19 @@ test("the last step's after grid shows the Appendix B ciphertext, starting with 
   const last = gridNamed("After AddRoundKey");
   expect(cellNamed(last, "Row 0, column 0, value 39")?.textContent).toBe("39");
 });
+
+test("AES page renders no empty focusable group", async () => {
+  await render(<AesPage />);
+  await expect
+    .element(page.getByRole("heading", { name: "AES", level: 1 }))
+    .toBeVisible();
+  const emptyFocusable = Array.from(
+    document.querySelectorAll<HTMLElement>('[tabindex="0"]'),
+  ).filter(
+    (element) =>
+      element.children.length === 0 &&
+      (element.textContent ?? "").trim() === "",
+  );
+  expect(emptyFocusable).toHaveLength(0);
+  expect(document.querySelector(".tape-window")).toBeNull();
+});
