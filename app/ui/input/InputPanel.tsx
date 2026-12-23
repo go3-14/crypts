@@ -1,30 +1,47 @@
-import { useEffect, useState } from "react";
-import { Dialog } from "@base-ui/react/dialog";
+import { useEffect, useState, type ReactNode } from "react";
 import { Select } from "@base-ui/react/select";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
-import type { Example, ExampleSource } from "../examples";
-import { keyErrorMessage, textLimitMessage } from "../inputRules";
-import { ANALYSIS_CHAR_LIMIT, PLAYER_CHAR_LIMIT } from "../../../engine/limits";
-import { lettersOf, type KeyCheck } from "../../../engine/vigenere";
-import { Icon } from "../../../ui/Icon";
+import { ANALYSIS_CHAR_LIMIT, PLAYER_CHAR_LIMIT } from "../../engine/limits";
+import { Icon } from "../Icon";
+import { ReplaceDialog } from "./ReplaceDialog";
 import "./input.css";
 
-export type Mode = "encrypt" | "decrypt";
+export type InputMode = "encrypt" | "decrypt";
+
+// An example as the shell needs it: a stable id and the label shown in the selector.
+export type ExampleOption = {
+  id: string;
+  label: string;
+};
+
+// Wording of the confirmation shown before an example replaces the input. It does not name an algorithm.
+const REPLACE_COPY = {
+  title: "Replace input",
+  body: "Replace your text and key with the example? Your current input will be lost.",
+  confirmLabel: "Replace input",
+  cancelLabel: "Keep my input",
+};
 
 export type InputPanelProps = {
-  mode: Mode;
-  onModeChange: (mode: Mode) => void;
+  mode: InputMode;
+  onModeChange: (mode: InputMode) => void;
   text: string;
   onTextChange: (text: string) => void;
   keyRaw: string;
   onKeyChange: (keyRaw: string) => void;
-  keyCheck: KeyCheck;
-  lastValidKey: string;
-  examples: readonly Example[];
+  // The key error to show under the key field, or null when the key is valid.
+  keyMessage: string | null;
+  // The number of key letters to quote in the helper line.
+  keyLetterCount: number;
+  // The number of letters the analysis reads from the text.
+  analysedLetters: number;
+  // The text-length message, or null when the text is within the player limit.
+  limitMessage: string | null;
+  examples: readonly ExampleOption[];
   selectedExampleId: string;
-  // The source of the selected example when it quotes a public text, shown under the text field.
-  exampleSource: ExampleSource | null;
+  // The source line of the selected example, shown under the text field. Null hides it.
+  exampleSourceNote: ReactNode | null;
   onSelectExample: (id: string) => void;
   differsFromExample: boolean;
   onConfirmReset: () => void;
@@ -62,11 +79,13 @@ export function InputPanel({
   onTextChange,
   keyRaw,
   onKeyChange,
-  keyCheck,
-  lastValidKey,
+  keyMessage,
+  keyLetterCount,
+  analysedLetters,
+  limitMessage,
   examples,
   selectedExampleId,
-  exampleSource,
+  exampleSourceNote,
   onSelectExample,
   differsFromExample,
   onConfirmReset,
@@ -74,10 +93,6 @@ export function InputPanel({
   setResetOpen,
   acceptedUnverified,
 }: InputPanelProps) {
-  const keyMessage = keyCheck.ok
-    ? null
-    : keyErrorMessage(keyCheck.error, lastValidKey);
-
   // The visible message is immediate. The polite live region is updated only
   // after 300ms without a change, so a screen reader does not announce each keystroke.
   const [announced, setAnnounced] = useState("");
@@ -86,15 +101,7 @@ export function InputPanel({
     return () => window.clearTimeout(timer);
   }, [keyMessage]);
 
-  const characters = Array.from(text);
-  const characterCount = characters.length;
-  const analysedLetters = lettersOf(
-    characters.slice(0, ANALYSIS_CHAR_LIMIT).join(""),
-  ).length;
-  const limitMessage = textLimitMessage(characterCount);
-  const keyLetterCount = keyCheck.ok
-    ? keyCheck.key.length
-    : lastValidKey.length;
+  const characterCount = Array.from(text).length;
 
   const textIsEncrypt = mode === "encrypt";
   const keyDescribedBy = ["key-helper", keyMessage ? "key-message" : null]
@@ -225,19 +232,12 @@ export function InputPanel({
               {limitMessage}
             </p>
           ) : null}
-          {exampleSource !== null ? (
+          {exampleSourceNote !== null ? (
             <p
               className="label-muted input-source"
               data-testid="example-source"
             >
-              Source: {exampleSource.title} by {exampleSource.author},{" "}
-              {exampleSource.publisher}. {exampleSource.note}.{" "}
-              {exampleSource.licence}. Retrieved {exampleSource.retrieved}.{" "}
-              {exampleSource.url !== null ? (
-                <a href={exampleSource.url} rel="noreferrer">
-                  Read the source
-                </a>
-              ) : null}
+              {exampleSourceNote}
             </p>
           ) : null}
           {text === "" ? (
@@ -298,33 +298,18 @@ export function InputPanel({
         </div>
       </div>
 
-      <Dialog.Root open={resetOpen} onOpenChange={(open) => setResetOpen(open)}>
-        <Dialog.Portal>
-          <Dialog.Backdrop className="dialog-backdrop" />
-          <Dialog.Popup className="dialog-popup">
-            <Dialog.Title className="heading">Replace input</Dialog.Title>
-            <Dialog.Description className="dialog-body">
-              Replace your text and key with the example? Your current input
-              will be lost.
-            </Dialog.Description>
-            <div className="dialog-actions">
-              <Dialog.Close className="control-button">
-                Keep my input
-              </Dialog.Close>
-              <button
-                type="button"
-                className="control-button control-button--danger"
-                onClick={() => {
-                  onConfirmReset();
-                  setResetOpen(false);
-                }}
-              >
-                Replace input
-              </button>
-            </div>
-          </Dialog.Popup>
-        </Dialog.Portal>
-      </Dialog.Root>
+      <ReplaceDialog
+        open={resetOpen}
+        title={REPLACE_COPY.title}
+        body={REPLACE_COPY.body}
+        confirmLabel={REPLACE_COPY.confirmLabel}
+        cancelLabel={REPLACE_COPY.cancelLabel}
+        onConfirm={() => {
+          onConfirmReset();
+          setResetOpen(false);
+        }}
+        onCancel={() => setResetOpen(false)}
+      />
     </section>
   );
 }

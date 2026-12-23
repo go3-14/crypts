@@ -41,20 +41,29 @@ import {
   EXAMPLES,
   SHORT_EXAMPLE,
   type Example,
+  type ExampleSource,
 } from "./examples";
 import { VIGENERE_ATTACK_MAP, VIGENERE_RELIABILITY_LIMITS } from "./attack-map";
 import { bruteTimeCopy, formatKeyCount } from "./bruteTime";
-import { textLimitMessage } from "./inputRules";
+import { keyErrorMessage, textLimitMessage } from "./inputRules";
 import { VIGENERE_MANIFEST } from "./manifest";
 import { readLetter, TabulaRecta } from "./views/TabulaRecta";
 import { ShiftView } from "./views/ShiftView";
 import { LeakSection } from "./leak/LeakSection";
 import { Player } from "../../ui/player/Player";
-import { InputPanel, type Mode } from "./ui/InputPanel";
+import {
+  InputPanel,
+  type ExampleOption,
+  type InputMode,
+} from "../../ui/input/InputPanel";
 import { SectionNav, type SectionItem } from "../../ui/algorithm/SectionNav";
 import { AttackMap } from "../../ui/attacks/AttackMap";
 import { AttackRunner, type AttackMode } from "../../ui/attacks/AttackRunner";
-import { RankedTable, type RankedCandidate } from "./ui/RankedTable";
+import {
+  RankedTable,
+  type RankedCandidate,
+  type RankedTableCopy,
+} from "../../ui/attacks/RankedTable";
 import { ReliabilityHint } from "./ui/ReliabilityHint";
 import { KnownPlaintextView } from "./ui/KnownPlaintextView";
 import { StatusBadge } from "../../ui/StatusBadge";
@@ -97,6 +106,35 @@ const ATTACK_KEYS = {
   knownPlaintext: "known-plaintext",
   bruteForce: "brute-force",
 } as const;
+
+// The example selector needs only an id and a label for each example.
+const EXAMPLE_OPTIONS: readonly ExampleOption[] = EXAMPLES.map((item) => ({
+  id: item.id,
+  label: item.label,
+}));
+
+// The source line under the text field, for an example that quotes a public text.
+function exampleSourceLine(source: ExampleSource) {
+  return (
+    <>
+      Source: {source.title} by {source.author}, {source.publisher}.{" "}
+      {source.note}. {source.licence}. Retrieved {source.retrieved}.{" "}
+      {source.url !== null ? (
+        <a href={source.url} rel="noreferrer">
+          Read the source
+        </a>
+      ) : null}
+    </>
+  );
+}
+
+// The words the ranked table shows on this page. The table itself is shared.
+const RANKED_TABLE_COPY: RankedTableCopy = {
+  keyColumn: "Key candidate",
+  matchedLabel: "Matches the key you used",
+  noMatchText: (closestRank, closestCorrect, keyLength) =>
+    `None of these is the key you used. Closest: rank ${closestRank}, with ${closestCorrect} of ${keyLength} letters correct.`,
+};
 
 const ATTACK_MODES: readonly AttackMode[] = [
   {
@@ -191,7 +229,7 @@ function roleFormula(step: Step): Step["formula"] {
 
 export default function VigenerePage() {
   const idBase = useId();
-  const [mode, setMode] = useState<Mode>("encrypt");
+  const [mode, setMode] = useState<InputMode>("encrypt");
   const [text, setText] = useState(ANALYSIS_EXAMPLE.plaintext);
   const [keyRaw, setKeyRaw] = useState(DEFAULT_KEY);
   const [exampleId, setExampleId] = useState(ANALYSIS_EXAMPLE.id);
@@ -282,7 +320,7 @@ export default function VigenerePage() {
 
   // Switching mode carries the current output across as the new input. Encrypt then decrypt is then
   // a round trip: the ciphertext of the text becomes the text to decrypt.
-  function onModeChange(next: Mode) {
+  function onModeChange(next: InputMode) {
     if (next === mode) {
       return;
     }
@@ -519,6 +557,7 @@ export default function VigenerePage() {
             closestRank={closest?.rank ?? null}
             closestCorrect={closest?.correct ?? null}
             keyLength={effectiveKey.length}
+            copy={RANKED_TABLE_COPY}
             onUseKey={useCandidate}
           />
         </>
@@ -532,6 +571,7 @@ export default function VigenerePage() {
           closestRank={null}
           closestCorrect={null}
           keyLength={effectiveKey.length}
+          copy={RANKED_TABLE_COPY}
           onUseKey={useCandidate}
         />
       );
@@ -549,6 +589,7 @@ export default function VigenerePage() {
             closestRank={null}
             closestCorrect={null}
             keyLength={effectiveKey.length}
+            copy={RANKED_TABLE_COPY}
             onUseKey={useCandidate}
           />
         </>
@@ -676,11 +717,17 @@ export default function VigenerePage() {
         onTextChange={onTextChange}
         keyRaw={keyRaw}
         onKeyChange={onKeyChange}
-        keyCheck={keyCheck}
-        lastValidKey={lastValidKey}
-        examples={EXAMPLES}
+        keyMessage={
+          keyCheck.ok ? null : keyErrorMessage(keyCheck.error, lastValidKey)
+        }
+        keyLetterCount={keyCheck.ok ? keyCheck.key.length : lastValidKey.length}
+        analysedLetters={lettersOf(limitText(text)).length}
+        limitMessage={lengthMessage}
+        examples={EXAMPLE_OPTIONS}
         selectedExampleId={exampleId}
-        exampleSource={example.source.url !== null ? example.source : null}
+        exampleSourceNote={
+          example.source.url !== null ? exampleSourceLine(example.source) : null
+        }
         onSelectExample={requestExample}
         differsFromExample={differsFromExample}
         onConfirmReset={onConfirmReset}

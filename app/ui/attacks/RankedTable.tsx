@@ -1,14 +1,28 @@
 // Ranked candidate keys with their scores, the gap between the first two, and the check against the
 // key the learner used. Only a candidate that matches the key used in encrypt mode takes the
 // recovered role; every other candidate stays in the intermediate role.
-import { RoleMarker } from "../../../ui/attacks/Markers";
-import "../../../ui/attacks/attacks.css";
+import { RoleMarker } from "./Markers";
+import "./attacks.css";
 
 export type RankedCandidate = {
   rank: number;
   key: string;
   score: number;
   preview: string;
+};
+
+// The words the table shows that depend on the algorithm. The caller passes them in.
+export type RankedTableCopy = {
+  // Heading of the key column.
+  keyColumn: string;
+  // Label beside the candidate that matches the key the learner used.
+  matchedLabel: string;
+  // The sentence shown when no candidate matches, given the closest rank, its correct letters and the key length.
+  noMatchText: (
+    closestRank: number,
+    closestCorrect: number,
+    keyLength: number,
+  ) => string;
 };
 
 type Props = {
@@ -20,6 +34,7 @@ type Props = {
   // The length of the key the learner used, for the "of {m} letters" note.
   keyLength: number;
   onUseKey: (key: string) => void;
+  copy: RankedTableCopy;
 };
 
 const SHOWN = 10;
@@ -32,6 +47,7 @@ export function RankedTable({
   closestCorrect,
   keyLength,
   onUseKey,
+  copy,
 }: Props) {
   const rows = candidates.slice(0, SHOWN);
   const first = rows[0];
@@ -47,7 +63,7 @@ export function RankedTable({
         <thead>
           <tr>
             <th scope="col">Rank</th>
-            <th scope="col">Key candidate</th>
+            <th scope="col">{copy.keyColumn}</th>
             <th scope="col">Score</th>
             <th scope="col">Preview</th>
             <th scope="col">
@@ -92,7 +108,7 @@ export function RankedTable({
                     <div>
                       <span className="ranked-table__label ranked-table__label--matched">
                         <RoleMarker kind="star" />
-                        Matches the key you used
+                        {copy.matchedLabel}
                       </span>
                     </div>
                   )}
@@ -126,10 +142,7 @@ export function RankedTable({
         {matchedRank === null &&
           closestRank !== null &&
           closestCorrect !== null && (
-            <p>
-              None of these is the key you used. Closest: rank {closestRank},
-              with {closestCorrect} of {keyLength} letters correct.
-            </p>
+            <p>{copy.noMatchText(closestRank, closestCorrect, keyLength)}</p>
           )}
         <p>
           Average log-probability of each letter pair in the decrypted text.
