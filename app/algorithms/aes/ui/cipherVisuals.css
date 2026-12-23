@@ -104,7 +104,7 @@
 /* The arrow from the input list to the state it becomes. Down on phone, across on desktop. */
 .aes-page .op-stage__arrow {
   margin: 0;
-  font-size: 24px;
+  font-size: 20px;
   line-height: 1;
   color: var(--text-2);
   text-align: center;

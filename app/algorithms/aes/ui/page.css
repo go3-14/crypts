@@ -34,7 +34,7 @@
 
 .aes-facts dt {
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .aes-facts dd {
@@ -79,7 +79,7 @@
 
 .aes-state__caption {
   margin: 0 0 8px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-2);
 }
 
