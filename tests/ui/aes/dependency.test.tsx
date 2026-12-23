@@ -188,11 +188,44 @@ test("the card never says affects or changes, in any state", async () => {
   expect(cardText()).not.toMatch(/\baffects\b|\bchanges\b/);
 });
 
-test("the card is a polite region, and the picture's After grid does not move on hover", async () => {
+// I-6: the card announces a keyboard focus and a pin, and never a pointer hover.
+test("the card announces a keyboard focus or a pin, and a hover is silent", async () => {
   await page.viewport(1280, 900);
   await render(<SelectionHarness trace={TRACE} index={MIX_STEP} />);
-  const region = document.querySelector(".dependency__line");
-  expect(region?.getAttribute("aria-live")).toBe("polite");
+  const region = () => document.querySelector(".dependency__line");
+  expect(region()?.getAttribute("aria-live")).toBe("off");
+
+  // A pointer hover changes the line but is not announced.
+  hover(afterCell(9));
+  await nextFrames();
+  expect(cardText()).toContain("came from bytes 8, 9, 10 and 11 before it");
+  expect(region()?.getAttribute("aria-live")).toBe("off");
+  leave(afterCell(9));
+  await nextFrames();
+  expect(region()?.getAttribute("aria-live")).toBe("off");
+
+  // The keyboard focus is announced.
+  afterCell(9).focus();
+  await nextFrames();
+  expect(region()?.getAttribute("aria-live")).toBe("polite");
+  expect(cardText()).toContain("came from bytes 8, 9, 10 and 11 before it");
+
+  // A hover over another byte while the focus is there is silent again, and a pin is announced.
+  hover(afterCell(5));
+  await nextFrames();
+  expect(region()?.getAttribute("aria-live")).toBe("off");
+  leave(afterCell(5));
+  afterCell(9).click();
+  await nextFrames();
+  expect(region()?.getAttribute("aria-live")).toBe("polite");
+  expect(cardText()).toContain(
+    "Select the byte again, or press Escape, to clear it.",
+  );
+});
+
+test("the picture's After grid does not move on hover", async () => {
+  await page.viewport(1280, 900);
+  await render(<SelectionHarness trace={TRACE} index={MIX_STEP} />);
   const grid = document.querySelector(".ba-pair__side--after .state-grid");
   const before = grid?.getBoundingClientRect();
   hover(afterCell(9));

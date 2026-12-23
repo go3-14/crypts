@@ -422,7 +422,7 @@ In byte mode, the after grid shows bytes already produced with their new values 
 - **Structure note (Body, muted, once under the card):** "This shows which bytes the operation reads. It does not measure how much a change to them would change this byte." Measured change is the avalanche view's job (D-11).
 - **Quiet line (card closed):** "Hover, focus or tap a byte to see where it came from." The card and the trace back control stay closed until the first hover, focus or tap. States: (1) closed, with only the quiet line; (2) open while a cell is hovered or focused, and closed again when the pointer leaves and no cell has focus; (3) pinned after a tap, click, Enter or Space, which stays open when the pointer leaves and shows the trace back options; (4) a second tap or Escape clears the pin and returns to state 2 if the cell is still hovered or focused, otherwise to state 1.
 - **Pinned card:** the card shows the word "pinned" and "Escape clears it".
-- **Live region:** the card is a polite region, updated on focus, hover, pin and clear. Not updated during playback.
+- **Live region:** the card's line is a polite region only for a keyboard focus and for a pin (and for the clear of a pin, by its change). A pointer hover changes the line but is never announced, and neither is the quiet line that follows a hover (review I-6). Not updated during playback.
 - **Animation:** the source background changes over 200ms. Reduced motion: instant.
 
 ### Grid keyboard behaviour (D-25, PLAY-04)

@@ -57,7 +57,7 @@ export function DependencyStatus({
   const selection = useByteSelection();
   const playing = usePlayer((state) => state.playing);
   const current = clampToTrace(index, trace.length);
-  const { active, pinned, option } = selection;
+  const { active, pinned, option, source } = selection;
 
   const highlight = useMemo(
     () => highlightOf(trace, current, active, pinned, option),
@@ -77,7 +77,11 @@ export function DependencyStatus({
     <div className="dependency">
       <p
         className="dependency__line"
-        aria-live={playing ? "off" : "polite"}
+        // A pin or a keyboard focus is announced. A hover is not, and nor is the quiet line that follows
+        // a hover (review I-6). Playback is never announced.
+        aria-live={
+          playing || (source !== "pin" && source !== "focus") ? "off" : "polite"
+        }
         aria-atomic="true"
       >
         {line}
