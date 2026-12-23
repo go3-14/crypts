@@ -325,6 +325,32 @@ describe("How it breaks for AES: the run with a scripted worker", () => {
     expect(bodyText()).not.toContain("Cancel attack");
   });
 
+  test("a run cancelled at exactly 256 plaintexts says it was after set 1, not during it (W-6)", async () => {
+    useScriptedWorker((jobId) => [
+      {
+        type: "progress",
+        jobId,
+        done: 256,
+        total: 545,
+        label: "Encrypting set 1 of 2: 256 of 256 plaintexts",
+        snapshot: {
+          candidates: new Array<number>(16).fill(256),
+          plaintexts: 256,
+        },
+      },
+    ]);
+    await render(<Attacks />);
+    await page.getByRole("button", { name: "Run attack" }).click();
+    await expect
+      .element(page.getByRole("button", { name: "Cancel attack" }))
+      .toBeVisible();
+    await page.getByRole("button", { name: "Cancel attack" }).click();
+    await expect
+      .poll(() => bodyText())
+      .toContain("Cancelled after set 1 of 2. No key recovered yet.");
+    expect(bodyText()).not.toContain("Cancelled during set 1 of 2");
+  });
+
   test("a finished run with a different cipher key says not matched, and shows the key as a candidate", async () => {
     useScriptedWorker((jobId) => [
       { type: "done", jobId, result: scriptedResult({ cipherKey: OTHER_KEY }) },

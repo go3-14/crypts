@@ -30,6 +30,7 @@ import {
 } from "./workedGuesses";
 import { SideChannel } from "./SideChannel";
 import { SumsView } from "./SumsView";
+import { cancelledSentence } from "./attackCopy";
 import "../../../ui/attacks/attacks.css";
 import "./attacks.css";
 
@@ -117,20 +118,8 @@ function isSquareResult(value: unknown): value is SquareResult {
   );
 }
 
-// The set the run was in when it had sent this many plaintexts.
-function setOf(plaintexts: number): number {
-  return plaintexts <= FULL_SET ? 1 : 2;
-}
-
 function hexByte(value: number): string {
   return value.toString(16).padStart(2, "0");
-}
-
-function cancelledLine(snapshot: SquareSnapshot | null): string {
-  if (snapshot === null || snapshot.plaintexts === 0) {
-    return "Cancelled before any set finished. No key recovered yet.";
-  }
-  return `Cancelled during set ${setOf(snapshot.plaintexts)} of 2. No key recovered yet.`;
 }
 
 function remaining(counts: readonly number[]): number {
@@ -417,7 +406,9 @@ export function AesAttacks({
           : null;
       return (
         <>
-          <p className="attack-runner__status">{cancelledLine(snapshot)}</p>
+          <p className="attack-runner__status">
+            {cancelledSentence(snapshot?.plaintexts ?? null)}
+          </p>
           {snapshot !== null && (
             <CandidateGrid
               label="Values still possible for each byte of round key 4, last progress"

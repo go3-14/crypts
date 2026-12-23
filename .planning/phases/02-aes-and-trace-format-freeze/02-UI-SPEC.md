@@ -819,7 +819,11 @@ Tone: short, direct, technically precise. Audience knows CS basics. No hype, no 
 | Attack done, matched | Recovered the cipher key. It matches the key you used. |
 | Attack done, not matched | Not matched to the key you used. The key is shown as a candidate only. |
 | Reliability: key length not in the table | Key length {asked} is not in the measured table, so the next longer measured length, {m}, is used. Used with the Vigenère reliability note (D-24). Key lengths 9 and 11 map to 10 and 12. |
-| Attack partial | Partial. Cancelled during set {s} of 2. No key recovered yet. |
+| Attack partial, cancelled before any set | Cancelled before any set finished. No key recovered yet. |
+| Attack partial, cancelled in set 1 (under 256 plaintexts) | Cancelled during set 1 of 2. No key recovered yet. |
+| Attack partial, cancelled after set 1 (exactly 256 plaintexts) | Cancelled after set 1 of 2. No key recovered yet. |
+| Attack partial, cancelled in set 2 (257 to 511 plaintexts) | Cancelled during set 2 of 2. No key recovered yet. |
+| Attack partial, cancelled after set 2 (512 plaintexts) | Cancelled after set 2 of 2. No key recovered yet. |
 | Attack failed | The attack stopped: {reason}. Your input is unchanged. Run it again. |
 | Attack disabled, key invalid | Fix the key to run the attack. |
 | Attack disabled, key size | This demo needs an AES-128 key. Choose AES-128 to run it. |
