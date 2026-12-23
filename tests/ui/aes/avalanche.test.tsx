@@ -474,7 +474,7 @@ test("a pending scrub timer is cleared when the panel unmounts", async () => {
     const pending = watched.filter((timer) => !cleared().includes(timer.id));
     expect(pending).toHaveLength(1);
 
-    screen.unmount();
+    await screen.unmount();
     // Unmount must clear every timer that is still pending.
     for (const timer of pending) {
       expect(cleared()).toContain(timer.id);

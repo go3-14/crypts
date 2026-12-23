@@ -208,7 +208,7 @@ describe("WhatItLeaks", () => {
         .pop();
       const pendingId = timers.mock.results[pendingIndex ?? -1]?.value;
       const scheduled = zeroDelayTasks(timers);
-      screen.unmount();
+      await screen.unmount();
       expect(clears.mock.calls.map((call) => call[0])).toContain(pendingId);
       await new Promise<void>((resolve) => nativeSetTimeout(resolve, 100));
       expect(zeroDelayTasks(timers)).toBe(scheduled);
