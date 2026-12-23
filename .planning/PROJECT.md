@@ -82,7 +82,7 @@ For every algorithm, a learner can see the link between how it works, what it le
 
 **Audience.** Knows CS basics. Still needs explained: finite fields, modular inverses, index of coincidence, elliptic curve groups, and security notions such as chosen-plaintext attacks.
 
-**Alternatives.** CrypTool (CrypTool-Online, CrypTool 2 and the browser edition of CrypTool 1), dCode and CyberChef already offer breadth, and CrypTool also has step-by-step visuals. The intended difference is easier step-by-step visuals and the tight link between mechanism, leak and break. This is a goal to test with learners, not a proven advantage. Matching every CrypTool feature is not a goal.
+**Alternatives.** CrypTool (CrypTool-Online, CrypTool 2 and the browser edition of CrypTool 1), dCode and CyberChef already offer breadth, and CrypTool also has step-by-step visuals. The intended difference is easier step-by-step visuals and the tight link between mechanism, leak and break. Matching every CrypTool feature is not a goal.
 
 **Different algorithms need different visuals.** Frequency graphs are decisive against Caesar and useless against AES, whose output looks uniform. Each algorithm gets the visual that matches its own weakness.
 
@@ -130,7 +130,6 @@ For every algorithm, a learner can see the link between how it works, what it le
 | Neutral Material 3 with fixed colour roles | Pure Material You surfaces and colours compete with dense data | Pending |
 | Static site with no backend | Private, cheap to host, and sufficient | Pending |
 | Learning first, not a CrypTool clone | Easy step-by-step visuals are the point; copying every tool would dilute them | Pending |
-| Test with learners before building AES | Every later page copies the Vigenère design, so confusion there is cheapest to fix now | Pending |
 | Desktop first | AES grids and digram heatmaps are poor on phones | Pending |
 
 ## Evolution

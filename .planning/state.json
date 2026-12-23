@@ -9,11 +9,6 @@
       "status": "complete"
     },
     {
-      "number": "1.1",
-      "name": "Learner Test and Step-by-Step Clarity",
-      "status": "pending"
-    },
-    {
       "number": "2",
       "name": "AES and Trace Format Freeze",
       "status": "pending"
@@ -66,8 +61,8 @@
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step (plan phase 1.1)",
-    "reason": "Phase 1.1 — needs a plan"
+    "label": "Advance to the next step (plan phase 2)",
+    "reason": "Phase 2 of 11 — needs a plan"
   },
-  "updated_at": "2026-12-23T09:11:57.817Z"
+  "updated_at": "2026-12-23T09:16:56.113Z"
 }

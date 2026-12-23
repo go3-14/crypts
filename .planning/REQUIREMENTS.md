@@ -36,7 +36,6 @@ Topic pages (block cipher structure, hash constructions, primality testing, RSA 
 - [ ] **PLAY-04**: User can hover or focus an output unit and see which inputs affected it
 - [ ] **PLAY-05**: User can jump by round or block, and long traces (such as SHA-256 and RC4) stay responsive
 - [ ] **PLAY-06**: User can flip one input bit and compare how the change spreads by round (avalanche view)
-- [ ] **PLAY-07**: User with CS basics can follow a cipher step by step without help, and can then explain what each step did
 
 ### Attack Map and Demos (ATTK)
 
@@ -204,7 +203,6 @@ Each v1 requirement maps to exactly one phase in ROADMAP.md.
 | PLAY-04 | Phase 2 | Pending |
 | PLAY-05 | Phase 2 | Pending |
 | PLAY-06 | Phase 2 | Pending |
-| PLAY-07 | Phase 1.1 | Pending |
 | ATTK-01 | Phase 1 | Complete |
 | ATTK-02 | Phase 1 | Complete |
 | ATTK-03 | Phase 2 | Pending |
@@ -280,8 +278,8 @@ Each v1 requirement maps to exactly one phase in ROADMAP.md.
 | QUAL-04 | Phase 11 | Pending |
 
 **Coverage:**
-- v1 requirements: 88 total
-- Mapped to phases: 88
+- v1 requirements: 87 total
+- Mapped to phases: 87
 - Unmapped: 0
 
 QUAL-01 to QUAL-04 apply to every page from Phase 1. They are mapped to Phase 11 because that is the first point where they can be verified across the whole site.

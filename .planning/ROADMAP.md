@@ -5,13 +5,13 @@
 The first two phases build one complete page each, Vigenère and then AES. They are very different, so together they test the page template, step player and attack tools. The shared trace format is frozen at the end of Phase 2, after trials with SHA-256, ECC, RC4 and a streaming attack. The other algorithm families then follow as complete, usable pages. The last phase adds practice and navigation features and checks quality across the whole site. Every phase ends with a site that can be deployed, with unfinished algorithms shown as planned.
 
 **Order and parallel work:**
-- Phase 1, then Phase 1.1, then Phase 2, must finish first.
+- Phase 1, then Phase 2, must finish first.
 - Phases 3, 5, 6, 8 and 9 depend only on Phase 2, so they can run in parallel.
 - Phase 4 follows 3, Phase 7 follows 5, and Phase 10 follows both 8 and 9. These three can also run in parallel.
 - Phase 11 comes last.
 - Working in numeric order also satisfies every dependency.
 
-**Why 11 main phases:** modes need AES and the two-time pad tool from the stream phase. RSA padding and signatures need both hashes and public-key maths. The final checks need every page to exist.
+**Why 11 phases:** modes need AES and the two-time pad tool from the stream phase. RSA padding and signatures need both hashes and public-key maths. The final checks need every page to exist.
 
 ## Rules for Every Phase
 
@@ -29,7 +29,6 @@ The first two phases build one complete page each, Vigenère and then AES. They 
 - Decimal phases (2.1, 2.2): urgent insertions (marked with INSERTED)
 
 - [x] **Phase 1: Live Site and First Cipher** - Public site with a complete Vigenère page, from mechanism to break (completed 2026-12-23)
-- [ ] **Phase 1.1: Learner Test and Step-by-Step Clarity** (INSERTED) - Vigenère steps that learners can follow and explain without help
 - [ ] **Phase 2: AES and Trace Format Freeze** - Complete AES page, shareable links, and a trace format proven on unlike algorithms
 - [ ] **Phase 3: Monoalphabetic Ciphers and Analysis Lab** - Caesar, Atbash, affine, substitution, the text analysis lab and the attack index
 - [ ] **Phase 4: Remaining Classical Ciphers** - Autokey, Enigma, Playfair, Hill, rail fence, columnar and cipher identification
@@ -84,25 +83,10 @@ Plans:
 **UI hint**: yes
 **Notes**: Verify the toolchain in the first scaffold (TypeScript 7 with Oxlint and React Router, colour token script, content security policy on the built site). The trace format stays provisional here.
 
-### Phase 1.1: Learner Test and Step-by-Step Clarity (INSERTED)
-
-**Goal:** As a learner, I want to follow Vigenère step by step without help, so that I can explain in my own words why a repeating key fails.
-**Mode:** mvp
-**Depends on**: Phase 1
-**Requirements**: PLAY-07
-**Success Criteria** (what must be TRUE):
-  1. About five people with CS basics have tried to learn Vigenère, some with this page and some with CrypTool-Online, and each has explained without looking why a repeating key fails.
-  2. Where they got stuck or explained it wrongly is written down, without names or personal details.
-  3. The step player and page wording are changed to fix the confusion that was found, and at least one new person can follow the changed page without help.
-  4. The layout and wording rules that later pages must copy are written down before AES starts.
-**Plans**: TBD
-**UI hint**: yes
-**Notes**: The project owner has to find the people and run the sessions. Five people can show where the page confuses, but cannot prove it is better than CrypTool.
-
 ### Phase 2: AES and Trace Format Freeze
 **Goal:** As a learner, I want to follow AES round by round and attack a reduced version, so that I can explain what each operation contributes.
 **Mode:** mvp
-**Depends on**: Phase 1.1
+**Depends on**: Phase 1
 **Requirements**: BLCK-05, PAGE-05, PLAY-04, PLAY-05, PLAY-06, ATTK-03, SITE-04
 **Success Criteria** (what must be TRUE):
   1. User can step through AES encryption, decryption and the key schedule, entering and viewing data as text, hex, binary or Base64, with results that match the published test vectors.
@@ -251,12 +235,11 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Numeric order (1, 1.1, 2 and so on), with the parallel options listed in the Overview.
+Numeric order, with the parallel options listed in the Overview.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Live Site and First Cipher | 12/12 | Complete    | 2026-12-23 |
-| 1.1. Learner Test and Step-by-Step Clarity | 0/TBD | Not started | - |
 | 2. AES and Trace Format Freeze | 0/TBD | Not started | - |
 | 3. Monoalphabetic Ciphers and Analysis Lab | 0/TBD | Not started | - |
 | 4. Remaining Classical Ciphers | 0/TBD | Not started | - |
