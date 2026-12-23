@@ -7,10 +7,14 @@
 // the cells it read before the swap. When i equals j the swap writes one cell, so that step has one
 // link for it, and never two links to the same cell (invariant 12). The output step cites the three
 // cells it read, which are the pre-swap cells i, j and (S[i] + S[j]) mod 256.
+//
+// Each keystream step carries one write mark, on the keystream cell it writes. The player follows the first
+// write mark of a step, so the state swaps carry none: their cells are not the output tape's cells (F4).
 import {
   arrayTrace,
   type CellRef,
   type Link,
+  type Mark,
   type Pane,
   type Step,
   type Trace,
@@ -105,13 +109,14 @@ export function buildRc4Trace(key: Uint8Array, length: number): Rc4Built {
     links: Link[],
     note: string,
     filled: number,
+    marks: Mark[] = [],
   ): void => {
     steps.push({
       id,
       line: { listing: RC4_LISTING, id: lineId },
       ran: [lineId],
       panes: panesAt(filled),
-      marks: [],
+      marks,
       links,
       note,
     });
@@ -234,6 +239,8 @@ export function buildRc4Trace(key: Uint8Array, length: number): Rc4Built {
       links,
       `Keystream byte ${n}: i = ${i}, j = ${j}, output S[${t}] = ${output}.`,
       n + 1,
+      // The byte this step writes. The player follows it, so the write mark sits on the output tape only.
+      [{ ref: cell("keystream", n), mark: "write" }],
     );
   }
 

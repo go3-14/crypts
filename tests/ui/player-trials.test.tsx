@@ -58,12 +58,23 @@ function cellsByIndex(label: string): Map<number, HTMLElement> {
   return cells;
 }
 
+// The cell of the tape that the step writes, from the step's first write mark, or null.
+function writtenCell(step: Step, paneId: string): number | null {
+  const mark = step.marks.find((candidate) => candidate.mark === "write");
+  return mark !== undefined &&
+    mark.ref.pane === paneId &&
+    typeof mark.ref.cell === "number"
+    ? mark.ref.cell
+    : null;
+}
+
 // Compares every cell of a tape-shaped pane with the trace at this step. It collects the mismatches
 // and reports them together, so one failing cell does not hide the rest.
 function mismatchesForTape(
   label: string,
   length: number,
   format: Format,
+  current: number | null,
   valueAt: (index: number) => string | number | bigint | undefined,
 ): string[] {
   const cells = cellsByIndex(label);
@@ -85,6 +96,13 @@ function mismatchesForTape(
     if (element.textContent !== expected) {
       problems.push(
         `${label}[${index}]: shows "${element.textContent}", trace says "${expected}"`,
+      );
+    }
+    // The cell the step writes carries the current mark, and no other cell does (F4: the player follows it).
+    const marked = element.classList.contains("tape__cell--current");
+    if (marked !== (index === current)) {
+      problems.push(
+        `${label}[${index}]: current mark is ${marked}, the step writes ${String(current)}`,
       );
     }
     const pending = element.classList.contains("tape__cell--pending");
@@ -148,6 +166,7 @@ function mismatchesForPanes(step: Step): string[] {
           pane.label,
           pane.cells.length,
           pane.format,
+          writtenCell(step, pane.id),
           (index) => tapeValue(pane, index),
         ),
       );
@@ -157,6 +176,7 @@ function mismatchesForPanes(step: Step): string[] {
           pane.label,
           pane.cells.length,
           pane.format,
+          writtenCell(step, pane.id),
           (index) => {
             const value = pane.cells[index];
             return value === null ? undefined : value;
@@ -288,6 +308,24 @@ runTrialPlayerTests(rc4Fixture(3000), "RC4, 3000 bytes");
 runTrialPlayerTests(eccFixture(19), "toy curve, 19G");
 
 describe("the trial traces on the real Player, by mouse and by keys", () => {
+  // F4: the RC4 trace has a write mark on each keystream step, so the player follows the byte the step
+  // writes. The check runs on the long trace, at its last step and one step back.
+  test("RC4 3000 bytes: the keystream byte a step writes is the one marked current, at the end and one step back", async () => {
+    const fixture = rc4Fixture(3000);
+    await render(<TrialPlayer fixture={fixture} />);
+    await clickButton("Go to end");
+    await expectStep(fixture, lastOf(fixture));
+    const marked = () =>
+      document.querySelector<HTMLElement>(
+        '[role="group"][aria-label="keystream bytes"] .tape__cell--current',
+      )?.dataset.cellIndex ?? null;
+    // The last step writes keystream byte 2999 (step 3257 is prga-2999).
+    expect(marked()).toBe("2999");
+    await clickButton("Step back");
+    await expectStep(fixture, lastOf(fixture) - 1);
+    expect(marked()).toBe("2998");
+  });
+
   // The SHA-256 schedule is a words pane with `filled`: the words after `filled` are not produced yet.
   // WordsView reads each word through wordValue, so the schedule shows only the words produced so far
   // (it showed the whole array before the F1 fix). This test checks the schedule at four steps.
