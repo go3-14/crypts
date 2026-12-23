@@ -4,6 +4,7 @@ import { findEntry } from "../catalogue/catalogue";
 import { getPage } from "../algorithms/registry";
 import { AlgorithmBody, AlgorithmHeader } from "../ui/algorithm/AlgorithmPage";
 import { PlannedPage } from "../ui/planned/PlannedPage";
+import { HydrationGate } from "../ui/HydrationGate";
 
 // GitHub Pages answers /ciphers/<slug> with the file <slug>.html (postbuild writes those copies), so the
 // router can receive "<slug>.html". One trailing ".html" is removed before every lookup. Anything else
@@ -65,7 +66,10 @@ export default function CipherRoute() {
       <AlgorithmHeader entry={entry} subtitle={entry.subtitle} />
       <AlgorithmBody>
         <Suspense fallback={<p className="label-muted">Loading this page</p>}>
-          <Page />
+          {/* Inside the Suspense boundary: the lazy page hydrates after the route, so the gate must sit here. */}
+          <HydrationGate>
+            <Page />
+          </HydrationGate>
         </Suspense>
       </AlgorithmBody>
     </>
