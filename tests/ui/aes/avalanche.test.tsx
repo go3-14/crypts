@@ -405,10 +405,16 @@ test("the fill does not transition while the bit field is stepped quickly, and t
   await userEvent.click(increase);
   expect(section.classList.contains("avalanche--scrubbing")).toBe(false);
 
-  // Steps that follow each other within the window switch the transition off.
-  await userEvent.click(increase);
-  await userEvent.click(increase);
-  await userEvent.click(increase);
+  // Steps that follow each other within the window switch the transition off. Each click waits for the
+  // bit field to show the value it produced before the next click, because the stepper computes its next
+  // value from the value it has rendered. The clicks stay well inside the scrub window, so this still
+  // tests scrubbing and not how fast the test runs.
+  for (const expected of ["2", "3", "4"]) {
+    await userEvent.click(increase);
+    await vi.waitFor(() => {
+      expect(bitInput().value).toBe(expected);
+    });
+  }
   await vi.waitFor(() => {
     expect(section.classList.contains("avalanche--scrubbing")).toBe(true);
   });
