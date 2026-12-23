@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   MAX_LINK_FRAGMENT_CHARS,
   encodeShare,
@@ -6,24 +6,15 @@ import {
 } from "./codec";
 import { COPY_LINK_COPY, fillCopy } from "./copyLinkCopy";
 import { SHARE_PARAM, writeFragmentParams } from "./useFragmentState";
+import "./copyLink.css";
 
 // The Copy link confirmation stays for three seconds (UI spec, Copy link).
 const COPIED_STATUS_MS = 3000;
 
-const FIELD_STYLE: CSSProperties = {
-  width: "100%",
-  maxWidth: "100%",
-  boxSizing: "border-box",
-  fontSize: 13,
-  overflowWrap: "anywhere",
-  whiteSpace: "pre-wrap",
-  resize: "vertical",
-};
-
 type LinkPlan =
   | { kind: "none" }
   | { kind: "too-long"; length: number }
-  | { kind: "ready"; link: string; length: number };
+  | { kind: "ready"; link: string; fragment: string; length: number };
 
 // The limit applies to the full link: the page address, "#", then "s1=" and the
 // encodeShare output. The page address comes from the browser, so it is read
@@ -48,7 +39,12 @@ export function planLink(
   if (link.length > MAX_LINK_FRAGMENT_CHARS) {
     return { kind: "too-long", length: link.length };
   }
-  return { kind: "ready", link, length: link.length };
+  return {
+    kind: "ready",
+    link,
+    fragment: encoded.fragment,
+    length: link.length,
+  };
 }
 
 async function writeToClipboard(text: string): Promise<boolean> {
@@ -60,20 +56,28 @@ async function writeToClipboard(text: string): Promise<boolean> {
   }
 }
 
-type CopyStatus = "idle" | "copied" | "refused";
+// The last copy attempt and the link it was for. The attempt only shows while the
+// page still produces that same link, so an old link is never offered after an edit.
+type CopyAttempt = { status: "copied" | "refused"; link: string };
 
+// buildPayload runs on every render, for the length line, and again when the learner
+// presses the button, so the copied link always reflects the page at that moment. It
+// returns null while the input is not valid; blockedReason then says why, beside the
+// disabled button.
 export function CopyLink({
   buildPayload,
   onCopied,
+  blockedReason = COPY_LINK_COPY.blocked,
 }: {
   buildPayload: () => SharePayloadV1 | null;
-  onCopied?: () => void;
+  onCopied?: (fragment: string) => void;
+  blockedReason?: string;
 }) {
   const id = useId();
   const warningId = `${id}-warning`;
   const lengthId = `${id}-length`;
   const [address, setAddress] = useState<string | null>(null);
-  const [status, setStatus] = useState<CopyStatus>("idle");
+  const [attempt, setAttempt] = useState<CopyAttempt | null>(null);
   const resetTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -88,27 +92,36 @@ export function CopyLink({
   const plan = planLink(buildPayload(), address);
   const limit = MAX_LINK_FRAGMENT_CHARS;
 
-  async function handleCopy(link: string) {
-    const copied = await writeToClipboard(link);
+  async function handleCopy() {
+    const fresh = planLink(buildPayload(), address);
+    if (fresh.kind !== "ready") return;
+    const copied = await writeToClipboard(fresh.link);
     window.clearTimeout(resetTimer.current);
     if (!copied) {
-      setStatus("refused");
+      setAttempt({ status: "refused", link: fresh.link });
       return;
     }
-    setStatus("copied");
+    setAttempt({ status: "copied", link: fresh.link });
     resetTimer.current = window.setTimeout(
-      () => setStatus("idle"),
+      () => setAttempt(null),
       COPIED_STATUS_MS,
     );
-    onCopied?.();
+    onCopied?.(fresh.fragment);
   }
 
+  const currentLink = plan.kind === "ready" ? plan.link : null;
+  const shown =
+    attempt !== null && attempt.link === currentLink ? attempt.status : "idle";
+
   const statusText =
-    status === "copied"
+    shown === "copied"
       ? COPY_LINK_COPY.copied
-      : status === "refused"
+      : shown === "refused"
         ? COPY_LINK_COPY.refused
         : "";
+
+  // The refused field holds the link that failed to copy, so the learner can select it.
+  const fieldLink = shown === "refused" ? currentLink : null;
 
   return (
     <div className="copy-link">
@@ -119,7 +132,7 @@ export function CopyLink({
           disabled={plan.kind !== "ready"}
           aria-describedby={`${warningId} ${lengthId}`}
           onClick={() => {
-            if (plan.kind === "ready") void handleCopy(plan.link);
+            void handleCopy();
           }}
         >
           {plan.kind === "too-long"
@@ -135,18 +148,18 @@ export function CopyLink({
           fillCopy(COPY_LINK_COPY.lengthLine, { n: plan.length, limit })}
         {plan.kind === "too-long" &&
           fillCopy(COPY_LINK_COPY.tooLongNote, { n: plan.length, limit })}
+        {plan.kind === "none" && address !== null && blockedReason}
       </p>
       <p className="copy-link__status" aria-live="polite">
         {statusText}
       </p>
-      {status === "refused" && plan.kind === "ready" && (
+      {fieldLink !== null && (
         <textarea
           className="copy-link__field mono"
-          aria-label="Share link"
+          aria-label={COPY_LINK_COPY.fieldLabel}
           readOnly
           rows={3}
-          value={plan.link}
-          style={FIELD_STYLE}
+          value={fieldLink}
           onFocus={(event) => event.currentTarget.select()}
         />
       )}
