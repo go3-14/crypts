@@ -63,13 +63,24 @@ export function stepForCellOf(
   return map;
 }
 
+// The explanation under the pseudocode. `purpose` and `extra` appear only when purpose is not null,
+// so an extra with no purpose is not shown.
+export interface StepExplanation {
+  happens: string;
+  purpose: string | null;
+  extra?: ReactNode;
+}
+
 export interface PlayerProps {
   trace: Trace;
+  // An empty listing hides the pseudocode panel, so no empty focusable group is left behind.
   listing: readonly ListingLine[];
-  modeLabel: "Encrypt" | "Decrypt";
+  // The mode label in the default header. Free text, so each algorithm names its own modes.
+  modeLabel: string;
   // Key length for the key dividers, or null when there is no key.
   keyLength: number | null;
   // The tapes to show, by pane id, in row order. The output tape is the one a click jumps through.
+  // With no tapes, the tape window is not rendered.
   tapePaneIds: readonly string[];
   outputPaneId: string;
   lineSize?: number;
@@ -81,6 +92,17 @@ export interface PlayerProps {
     index: number,
     letterStep: Step | null,
   ) => ReactNode;
+  // The header: the first text, and the second text, which null hides. The default reads
+  // "{modeLabel}, step {index} of {lastIndex}" and "Line {n} of {count}".
+  header?: (
+    step: Step,
+    index: number,
+    lastIndex: number,
+  ) => readonly [string, string | null];
+  // The rows of the keyboard map dialog. The default is the Phase 1 map.
+  keyRows?: readonly (readonly [string, string])[];
+  // The explanation for a step. The default shows the step's note and no purpose.
+  explain?: (step: Step) => StepExplanation;
 }
 
 interface PlayerBodyProps extends PlayerProps {
@@ -97,6 +119,8 @@ function PlayerBody({
   keyLength,
   renderViews,
   workedFormula = (step: Step) => step.formula,
+  header,
+  explain,
   letterSteps,
   stepForCell,
   onOpenKeys,
@@ -137,29 +161,45 @@ function PlayerBody({
     [dispatch, stepForCell],
   );
 
+  const [headerText, lineText] =
+    header !== undefined
+      ? header(step, index, lastIndex)
+      : [
+          `${modeLabel}, step ${index} of ${lastIndex}`,
+          `Line ${lineNumber} of ${listing.length}`,
+        ];
+  const explanation: StepExplanation =
+    explain !== undefined
+      ? explain(step)
+      : { happens: step.note, purpose: null };
+
   return (
     <div className="player-layout">
       <div className="player-visual">
         <p className="player-header label-muted">
-          <span>{`${modeLabel}, step ${index} of ${lastIndex}`}</span>
-          <span>{`Line ${lineNumber} of ${listing.length}`}</span>
+          <span>{headerText}</span>
+          {lineText !== null ? <span>{lineText}</span> : null}
         </p>
-        <TapeWindow
-          panes={tapes}
-          currentCell={currentCell}
-          groupEvery={keyLength}
-          lineSize={lineSize}
-          onCellClick={onCellClick}
-        />
+        {tapes.length > 0 ? (
+          <TapeWindow
+            panes={tapes}
+            currentCell={currentCell}
+            groupEvery={keyLength}
+            lineSize={lineSize}
+            onCellClick={onCellClick}
+          />
+        ) : null}
         {renderViews(step, index, letterStep)}
         <Transport onOpenKeys={onOpenKeys} />
       </div>
       <div className="player-panel">
-        <PseudocodePanel
-          listing={listing}
-          mainId={step.line.id}
-          ranIds={step.ran}
-        />
+        {listing.length > 0 ? (
+          <PseudocodePanel
+            listing={listing}
+            mainId={step.line.id}
+            ranIds={step.ran}
+          />
+        ) : null}
         <WorkedStep formula={workedFormula(step)} />
         <section className="what-happens" aria-labelledby="what-happens-title">
           <h3 id="what-happens-title" className="heading">
@@ -171,9 +211,18 @@ function PlayerBody({
             aria-live={playing ? "off" : "polite"}
             aria-atomic="true"
           >
-            <p className="what-happens__body">{step.note}</p>
+            <p className="what-happens__body">{explanation.happens}</p>
           </div>
         </section>
+        {explanation.purpose !== null ? (
+          <section className="what-happens" aria-labelledby="what-is-for-title">
+            <h3 id="what-is-for-title" className="heading">
+              What it is for
+            </h3>
+            <p className="what-happens__body">{explanation.purpose}</p>
+            {explanation.extra}
+          </section>
+        ) : null}
       </div>
     </div>
   );
@@ -182,7 +231,7 @@ function PlayerBody({
 // The step player: the visual column (header, tape, views, transport) and the panel column
 // (pseudocode, worked step, explanation), with the keyboard map dialog.
 export function Player(props: PlayerProps) {
-  const { trace, lineSize = 16, outputPaneId } = props;
+  const { trace, lineSize = 16, outputPaneId, keyRows = KEY_ROWS } = props;
   const [keysOpen, setKeysOpen] = useState(false);
   const openKeys = useCallback(() => setKeysOpen(true), []);
   const letterSteps = useMemo(() => letterStepsOf(trace), [trace]);
@@ -221,7 +270,7 @@ export function Player(props: PlayerProps) {
                 </tr>
               </thead>
               <tbody>
-                {KEY_ROWS.map(([key, action]) => (
+                {keyRows.map(([key, action]) => (
                   <tr key={key}>
                     <th scope="row">
                       <kbd>{key}</kbd>
