@@ -1,0 +1,349 @@
+/* AES operation pictures, round list, S-box table and notes. Colours come from the tokens in
+   app/ui/tokens.css only. No rule targets the root element. Every wide item (the S-box table, the
+   matrices, the S-box row, KaTeX displays and the pseudocode) scrolls inside its own box, so none of
+   them widens the page at 320 pixels. */
+
+.aes-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Notes and the picture's S-box table: a closed Collapsible with a full-width panel. */
+.aes-note {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.aes-note__trigger {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--ctrl);
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.aes-note__panel {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.aes-note__panel[hidden] {
+  display: none;
+}
+
+/* KaTeX display inside a note or a worked line: scrolls inside its box. */
+.aes-formula {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* S-box table. Its own scroll box takes focus, so a keyboard user can scroll it. */
+.sbox-table__scroll {
+  max-width: 100%;
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+}
+
+.sbox-table {
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.sbox-table__caption {
+  margin: 0 0 8px;
+  font-family: "Inter Variable", Inter, system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+
+.sbox-table th,
+.sbox-table td {
+  min-width: 32px;
+  padding: 4px 6px;
+  text-align: center;
+  border: 1px solid var(--hair);
+  font-weight: 400;
+}
+
+.sbox-table thead th,
+.sbox-table tbody th {
+  color: var(--text-3);
+  background: var(--surface-1);
+}
+
+/* The operation picture block. */
+.op-picture {
+  box-sizing: border-box;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+  background: var(--surface-1);
+}
+
+.op-picture__title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.op-picture__body {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.op-picture__label {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.op-picture__note {
+  font-size: 13px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.op-picture__caption {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.op-picture__cell {
+  display: inline-block;
+  min-width: 36px;
+  padding: 4px 6px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.4;
+  border: 1px solid var(--hair);
+  background: var(--bg);
+  color: var(--state-cell-text);
+}
+
+/* Byte mode: the destination gets brackets and a solid outline, the source a dashed outline.
+   Brackets and outline style are the cue, so colour is not the only one. */
+.op-picture__cell--dest {
+  border: 2px solid var(--text);
+  font-weight: 600;
+}
+
+.op-picture__cell--dest::before {
+  content: "[";
+}
+
+.op-picture__cell--dest::after {
+  content: "]";
+}
+
+.op-picture__cell--source {
+  border: 2px dashed var(--text);
+}
+
+/* Start picture: the byte numbers in a 4 by 4 frame, row by row. */
+.op-picture__index {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 240px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.op-picture__index-cell {
+  padding: 8px 0;
+  text-align: center;
+  font-size: 13px;
+  border: 1px solid var(--hair);
+  background: var(--bg);
+  color: var(--text-2);
+}
+
+/* SubBytes: one S-box row, 16 cells on a wide box, two lines of eight on phone. */
+.op-picture__sbox-row {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+@media (min-width: 640px) {
+  .op-picture__sbox-row {
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+  }
+}
+
+.op-picture__sbox-cell {
+  padding: 4px 0;
+  text-align: center;
+  border: 1px solid var(--hair);
+  background: var(--bg);
+}
+
+.op-picture__sbox-cell--selected {
+  border: 2px solid var(--text);
+  font-weight: 600;
+  background: var(--state-tint);
+}
+
+.op-picture__sbox-cell--selected::before {
+  content: "[";
+}
+
+.op-picture__sbox-cell--selected::after {
+  content: "]";
+}
+
+/* ShiftRows: each row is a line with its name, four bytes and the move. */
+.op-picture__rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.op-picture__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.op-picture__row-name {
+  min-width: 48px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.op-picture__cells {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.op-picture__move {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.op-picture__arrow {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+}
+
+.op-picture__arrow--left {
+  transform: scaleX(-1);
+}
+
+/* MixColumns: matrix, column before, column after, with the operators between them. */
+.op-picture__mix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.op-picture__matrix {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.op-picture__matrix td {
+  padding: 4px 6px;
+  text-align: center;
+  border: 1px solid var(--hair);
+  background: var(--bg);
+}
+
+.op-picture__column {
+  display: inline-grid;
+  gap: 4px;
+}
+
+.op-picture__operator {
+  font-size: 16px;
+  color: var(--text-2);
+}
+
+/* Round operation list: one chip per operation, the current one outlined and bold. */
+.round-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.round-ops__item,
+.round-ops__missing {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 16px;
+  font-size: 16px;
+}
+
+.round-ops__item {
+  border: 1px solid var(--ctrl);
+  background: var(--bg);
+}
+
+.round-ops__item--current {
+  border: 2px solid var(--text);
+  font-weight: 600;
+}
+
+.round-ops__missing {
+  border: 1px dashed var(--ctrl);
+  color: var(--text-3);
+}
+
+/* Pseudocode name beside a line. The listing text is unchanged. */
+.pseudocode__name {
+  flex: none;
+  margin-left: 24px;
+  padding-top: 2px;
+  font-family: "Inter Variable", Inter, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-2);
+}
