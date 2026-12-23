@@ -1,5 +1,12 @@
+import { useState } from "react";
 import { describe, expect, it } from "vitest";
+import { page, type Locator } from "vitest/browser";
+import { render } from "vitest-browser-react";
 import { parseBytes } from "../../../app/engine/format";
+import {
+  AesInputPanel,
+  type AesSourceLine,
+} from "../../../app/algorithms/aes/ui/AesInputPanel";
 import {
   AES_APPENDIX_C_KEYS,
   changeFormat,
@@ -18,6 +25,7 @@ import {
   AES_EXAMPLES,
   APPENDIX_C_PLAINTEXT_HEX,
 } from "../../../app/algorithms/aes/examples";
+import type { AesExample } from "../../../app/algorithms/aes/examples";
 
 // Expected values come from FIPS 197 (2001), Appendix B and Appendix C, through the example list.
 // None of them is computed by the code under test.
@@ -27,6 +35,9 @@ function fromHex(hex: string): Uint8Array {
   if (!parsed.ok) throw new Error(`bad hex ${hex}`);
   return parsed.bytes;
 }
+
+const AES_DEFAULT_KEY_BYTES = fromHex(AES_DEFAULT_EXAMPLE.keyHex);
+const APPENDIX_C_BLOCK_BYTES = fromHex(APPENDIX_C_PLAINTEXT_HEX);
 
 function hexOf(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -308,5 +319,247 @@ describe("example identity", () => {
     expect(differsFromExample(switched, AES_DEFAULT_EXAMPLE)).toBe(false);
     const edited = { ...B_STATE, plaintextText: "00".repeat(16) };
     expect(differsFromExample(edited, AES_DEFAULT_EXAMPLE)).toBe(true);
+  });
+});
+
+// Waits until the element's text contains the given copy. The copy can end with a sentence the test
+// does not need to repeat, such as the "Showing results" line.
+async function expectText(locator: Locator, text: string) {
+  await expect.poll(() => locator.element().textContent ?? "").toContain(text);
+}
+
+// Component tests. The panel is controlled, so a small harness keeps the state the way the page does.
+function Harness({
+  initial,
+  sourceLine = null,
+  onExample = () => {},
+}: {
+  initial?: AesFieldState;
+  sourceLine?: AesSourceLine | null;
+  onExample?: (example: AesExample) => void;
+}) {
+  const [state, setState] = useState<AesFieldState>(
+    initial ??
+      stateForExample(AES_DEFAULT_EXAMPLE, {
+        plaintextFormat: "hex",
+        keyFormat: "hex",
+      }),
+  );
+  return (
+    <AesInputPanel
+      state={state}
+      onChange={setState}
+      onExampleChange={onExample}
+      sourceLine={sourceLine}
+    />
+  );
+}
+
+// Groups hex bytes in pairs, the way the panel shows a hex field.
+function spacedHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(" ");
+}
+
+function plaintextBox() {
+  return page.getByRole("textbox", { name: "Plaintext", exact: true });
+}
+
+function keyBox() {
+  return page.getByRole("textbox", { name: "Key", exact: true });
+}
+
+describe("AES input panel", () => {
+  it("an empty plaintext is valid and shows that all 16 bytes are filler", async () => {
+    await render(<Harness />);
+    await plaintextBox().fill("");
+    await expectText(
+      page.getByTestId("plaintext-count"),
+      "Empty input. All 16 bytes are filler.",
+    );
+    expect(page.getByTestId("plaintext-message").query()).toBeNull();
+  });
+
+  it("an odd number of hex digits shows the odd-digit copy with the digit count", async () => {
+    await render(<Harness />);
+    await plaintextBox().fill("abc");
+    await expectText(
+      page.getByTestId("plaintext-message"),
+      "Hex needs two digits for each byte. This has 3 digits. Add or remove one digit.",
+    );
+  });
+
+  it("a 17-byte plaintext shows the too-long copy with the ECB mode note and no filler", async () => {
+    await render(<Harness />);
+    await plaintextBox().fill("00 ".repeat(17).trim());
+    await expectText(
+      page.getByTestId("plaintext-message"),
+      "This is 17 bytes. One block holds 16. Remove 1 byte.",
+    );
+    await expectText(page.getByTestId("plaintext-message"), "ECB mode");
+    await expectText(
+      page.getByTestId("plaintext-count"),
+      "17 bytes typed. One block holds 16 bytes.",
+    );
+    expect(document.body.textContent?.includes("filler")).toBe(false);
+  });
+
+  it("a binary switch shows all 128 digits of a 16-byte block, grouped by byte", async () => {
+    await render(<Harness />);
+    await page.getByRole("combobox", { name: "Plaintext format" }).click();
+    await page.getByRole("option", { name: "Binary", exact: true }).click();
+    const text = (plaintextBox().element() as HTMLTextAreaElement).value;
+    expect(text.replace(/ /g, "")).toHaveLength(128);
+    expect(text.split(" ")).toHaveLength(16);
+    expect(text.split(" ")[0]).toBe("00110010");
+  });
+
+  it("switching the plaintext from Hex to Text keeps the same bytes", async () => {
+    await render(<Harness />);
+    await plaintextBox().fill("41 42 43");
+    await page.getByRole("combobox", { name: "Plaintext format" }).click();
+    await page
+      .getByRole("option", { name: "Text (UTF-8)", exact: true })
+      .click();
+    expect((plaintextBox().element() as HTMLTextAreaElement).value).toBe("ABC");
+    await expectText(
+      page.getByTestId("plaintext-count"),
+      "3 of 16 bytes typed. 13 filler bytes",
+    );
+  });
+
+  it("a Text switch that cannot show the example block keeps Hex and says the bytes were not changed", async () => {
+    await render(<Harness />);
+    await page.getByRole("combobox", { name: "Plaintext format" }).click();
+    await page
+      .getByRole("option", { name: "Text (UTF-8)", exact: true })
+      .click();
+    await expectText(
+      page.getByTestId("plaintext-message"),
+      "These bytes are not valid UTF-8, so Text cannot show them. The field stays in Hex. The bytes were not changed.",
+    );
+    expect((plaintextBox().element() as HTMLTextAreaElement).value).toBe(
+      AES_DEFAULT_EXAMPLE.plaintextHex.replace(/(..)/g, "$1 ").trim(),
+    );
+  });
+
+  it("a 15-byte key for AES-128 shows the wrong-length copy with 16 bytes and the count 15", async () => {
+    await render(<Harness />);
+    await keyBox().fill("00 ".repeat(15).trim());
+    await expectText(
+      page.getByTestId("key-message"),
+      "The AES-128 key needs 16 bytes. This key has 15 bytes. Keys are not padded. Add 1 byte.",
+    );
+  });
+
+  it("a wrong-length key shows the banner and keeps the last valid pair", async () => {
+    await render(<Harness />);
+    await keyBox().fill("00 ".repeat(15).trim());
+    await expectText(
+      page.getByTestId("key-banner"),
+      "Showing results for AES-128 with the last valid key:",
+    );
+    await expectText(
+      page.getByTestId("key-banner"),
+      spacedHex(AES_DEFAULT_KEY_BYTES),
+    );
+  });
+
+  it("switching the key size with the example key changes the key to the 24-byte Appendix C key", async () => {
+    await render(<Harness />);
+    await page.getByRole("combobox", { name: "Key size" }).click();
+    await page
+      .getByRole("option", { name: "AES-192, 12 rounds", exact: true })
+      .click();
+    expect((keyBox().element() as HTMLInputElement).value).toBe(
+      spacedHex(AES_APPENDIX_C_KEYS[192]),
+    );
+    await expectText(
+      page.getByTestId("size-announcement"),
+      "Loaded the FIPS 197 Appendix C.2 key for AES-192. The block is the Appendix C.2 block.",
+    );
+  });
+
+  it("with a typed block, the size switch announces that the block is unchanged", async () => {
+    await render(<Harness />);
+    await plaintextBox().fill("22 ".repeat(16).trim());
+    await page.getByRole("combobox", { name: "Key size" }).click();
+    await page
+      .getByRole("option", { name: "AES-192, 12 rounds", exact: true })
+      .click();
+    await expectText(
+      page.getByTestId("size-announcement"),
+      "Loaded the FIPS 197 Appendix C.2 key for AES-192. Your block is unchanged.",
+    );
+    expect((plaintextBox().element() as HTMLTextAreaElement).value).toBe(
+      "22 ".repeat(16).trim(),
+    );
+  });
+
+  it("choosing the Appendix C.1 example sets both fields after Replace input", async () => {
+    const loaded: string[] = [];
+    await render(<Harness onExample={(example) => loaded.push(example.id)} />);
+    await page.getByRole("combobox", { name: "Example" }).click();
+    await page
+      .getByRole("option", {
+        name: "FIPS 197 (2001) Appendix C.1, AES-128",
+        exact: true,
+      })
+      .click();
+    await expect
+      .element(page.getByRole("heading", { name: "Replace input" }))
+      .toBeVisible();
+    await page.getByRole("button", { name: "Replace input" }).click();
+    await expect
+      .element(page.getByRole("textbox", { name: "Plaintext", exact: true }))
+      .toHaveValue(spacedHex(APPENDIX_C_BLOCK_BYTES));
+    expect((keyBox().element() as HTMLInputElement).value).toBe(
+      spacedHex(AES_APPENDIX_C_KEYS[128]),
+    );
+    expect(loaded).toEqual(["appendix-c1"]);
+  });
+
+  it("Reset to example asks first when the input differs, and does nothing extra when it does not", async () => {
+    await render(<Harness />);
+    await page.getByRole("button", { name: "Reset to example" }).click();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+
+    await plaintextBox().fill("00 ".repeat(16).trim());
+    await page.getByRole("button", { name: "Reset to example" }).click();
+    await expect
+      .element(page.getByRole("heading", { name: "Replace input" }))
+      .toBeVisible();
+    await page.getByRole("button", { name: "Keep my input" }).click();
+    expect((plaintextBox().element() as HTMLTextAreaElement).value).toBe(
+      "00 ".repeat(16).trim(),
+    );
+  });
+
+  it("the source line shows the published-result phrase only when it matches, and never for typed input", async () => {
+    const view = await render(
+      <Harness
+        sourceLine={{
+          text: "Source: FIPS 197, Appendix B.",
+          matches: true,
+        }}
+      />,
+    );
+    await expectText(
+      page.getByTestId("aes-source"),
+      "Source: FIPS 197, Appendix B. Matches the published result.",
+    );
+    await view.unmount();
+
+    await render(
+      <Harness
+        sourceLine={{ text: "Source: FIPS 197, Appendix B.", matches: false }}
+      />,
+    );
+    await expectText(
+      page.getByTestId("aes-source"),
+      "Source: FIPS 197, Appendix B.",
+    );
+    expect(
+      (page.getByTestId("aes-source").element() as HTMLElement).textContent,
+    ).not.toContain("Matches the published result.");
   });
 });
