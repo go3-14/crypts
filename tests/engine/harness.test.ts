@@ -108,3 +108,49 @@ describe("runAttackJob", () => {
     expect(messages).toEqual([{ type: "done", jobId: 4, result: "instant" }]);
   });
 });
+
+describe("runAttackJob progress cadence (fake clock)", () => {
+  // Every yield does CHUNK_MS of fake work, so the test needs no real time and is deterministic.
+  const CHUNK_MS = 7;
+  const YIELDS = 400;
+
+  function cadenceHooks(clock: { now: number }, posts: number[]): HarnessHooks {
+    return {
+      now: () => clock.now,
+      yieldToEventLoop: () => Promise.resolve(),
+      post: (message) => {
+        if (message.type === "progress") posts.push(clock.now);
+      },
+      isCancelled: () => false,
+    };
+  }
+
+  function* steadyWork(clock: { now: number }): AttackRun<string> {
+    for (let i = 1; i <= YIELDS; i++) {
+      clock.now += CHUNK_MS;
+      yield { done: i, total: YIELDS, label: "step", snapshot: null };
+    }
+    return "finished";
+  }
+
+  it("keeps the gap between progress messages within the interval plus one yield", async () => {
+    const clock = { now: 0 };
+    const posts: number[] = [];
+    await runAttackJob(
+      6,
+      steadyWork(clock),
+      cadenceHooks(clock, posts),
+      DEFAULT_HARNESS_OPTIONS,
+    );
+
+    expect(posts.length).toBeGreaterThan(1);
+    const gaps = posts
+      .slice(1)
+      .map((time, index) => time - (posts[index] ?? 0));
+    const bound = DEFAULT_HARNESS_OPTIONS.progressIntervalMs + CHUNK_MS;
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(bound);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(
+      DEFAULT_HARNESS_OPTIONS.progressIntervalMs,
+    );
+  });
+});

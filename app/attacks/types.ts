@@ -16,7 +16,13 @@ export interface AttackProgress {
   snapshot: unknown;
 }
 
-/** An attack is a generator: it yields progress and returns its final result. */
+/**
+ * An attack is a generator: it yields progress and returns its final result.
+ *
+ * Yield contract: an attack must yield often, with at most a few milliseconds of work between
+ * two yields. The harness cannot split one step of work, and it posts progress only at a yield,
+ * so a longer step makes the gap between progress messages longer by the same amount.
+ */
 export type AttackRun<R> = Generator<AttackProgress, R, void>;
 
 /** Builds a run from parameters that arrived over the worker message channel. */
