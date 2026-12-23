@@ -1,15 +1,21 @@
 import "../../app/ui/tokens.css";
 import "../../app/ui/base.css";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { describe, expect, test } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
+import { RoundStrip } from "../../app/algorithms/aes/ui/RoundStrip";
+import { buildAesEncryptTrace } from "../../app/algorithms/aes/trace";
+import { vigenereLines } from "../../app/algorithms/vigenere/listing";
+import { buildVigenereTrace } from "../../app/algorithms/vigenere/trace";
 import { StateGrid, type StateGridCell } from "../../app/ui/views/StateGrid";
+import { Player } from "../../app/ui/player/Player";
 import {
   PlayerProvider,
   usePlayer,
   usePlayerSelector,
 } from "../../app/ui/player/PlayerProvider";
+import type { Trace } from "../../app/trace/types";
 
 const CELLS: readonly StateGridCell[] = Array.from({ length: 16 }, (_, i) => ({
   value: i * 17,
@@ -180,5 +186,97 @@ describe("usePlayerSelector", () => {
       .toHaveTextContent("index 1");
     expect(renders.index).toBeGreaterThan(initialIndex);
     expect(renders.shallow).toBe(initialShallow);
+  });
+});
+
+// The round strip beside the step player, as the AES page mounts it: the chips jump the player and
+// the current index comes from the store.
+function StripHarness({ trace }: { trace: Trace }) {
+  const index = usePlayer((state) => state.index);
+  const dispatch = usePlayer((state) => state.dispatch);
+  return (
+    <>
+      <RoundStrip
+        trace={trace}
+        currentIndex={index}
+        rounds={10}
+        direction="encrypt"
+        segmentIdOf={(round) => `r${round}`}
+        currentOperation="SubBytes"
+        onJump={(target) => dispatch({ type: "jump", index: target })}
+        label="Round"
+      />
+      <div data-testid="outside" tabIndex={-1}>
+        outside the strip
+      </div>
+    </>
+  );
+}
+
+function chipAt(position: number): HTMLElement {
+  const chip =
+    document.querySelectorAll<HTMLElement>(".round-strip-chip")[position];
+  if (chip === undefined) {
+    throw new Error(`no round chip at position ${position}`);
+  }
+  return chip;
+}
+
+describe("step keys inside the round strip", () => {
+  test("the step keys do not move the index while focus is on a chip", async () => {
+    const trace = buildAesEncryptTrace({
+      key: Uint8Array.from({ length: 16 }, (_, i) => i),
+      block: Uint8Array.from({ length: 16 }, (_, i) => 0x10 + i),
+    });
+    await render(
+      <PlayerProvider lastIndex={trace.length - 1}>
+        <PlayerState />
+        <StripHarness trace={trace} />
+      </PlayerProvider>,
+    );
+    chipAt(0).focus();
+    await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.keyboard("{End}");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(readout()).toBe("index 0 playing false");
+
+    // Control: the same arrow key outside the strip steps the player.
+    document.querySelector<HTMLElement>('[data-testid="outside"]')?.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.poll(readout).toBe("index 1 playing false");
+  });
+});
+
+function VigenereHarness({ text }: { text: string }) {
+  const trace = useMemo(
+    () => buildVigenereTrace({ mode: "encrypt", text, key: "LEMON" }),
+    [text],
+  );
+  return (
+    <Player
+      trace={trace}
+      listing={vigenereLines("encrypt")}
+      modeLabel="Encrypt"
+      keyLength={5}
+      tapePaneIds={["in", "key", "out"]}
+      outputPaneId="out"
+      lineSize={16}
+      renderViews={() => null}
+    />
+  );
+}
+
+describe("step keys on the Vigenere page", () => {
+  test("Shift with the Right arrow moves the player forward one line", async () => {
+    await render(<VigenereHarness text="ATTACKATDAWNATTACKATDAWN" />);
+    const header = () =>
+      document.querySelector(".player-header > span")?.textContent;
+    expect(header()).toBe("Encrypt, step 0 of 24");
+
+    // The tape window is the player's one tab stop, so keys sent to it reach the player.
+    document.querySelector<HTMLElement>(".tape-window")?.focus();
+    await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    await expect.poll(header).toBe("Encrypt, step 16 of 24");
   });
 });
