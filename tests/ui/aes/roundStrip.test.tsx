@@ -397,3 +397,50 @@ describe("widths", () => {
     }
   });
 });
+
+describe("page scroll", () => {
+  test("a strip below the fold does not move the page on mount or when the round changes", async () => {
+    await page.viewport(320, 800);
+    window.scrollTo(0, 0);
+    const trace = encryptTrace(32);
+    const below = (round: number, operation: string) => (
+      <>
+        <div style={{ height: 3000 }} />
+        <RoundStrip
+          {...props({
+            trace,
+            rounds: 14,
+            currentIndex: round === 0 ? 0 : insideRound(trace, round),
+            currentOperation: operation,
+          })}
+        />
+      </>
+    );
+    try {
+      const screen = await render(below(0, "Start"));
+      // The strip starts below the fold, so any page scroll to show it would move scrollY.
+      expect(track().getBoundingClientRect().top).toBeGreaterThan(
+        window.innerHeight,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(window.scrollY).toBe(0);
+
+      await screen.rerender(below(13, "SubBytes"));
+      await expect
+        .poll(() => {
+          const box = track().getBoundingClientRect();
+          const chip = chipAt(13).getBoundingClientRect();
+          return (
+            track().scrollLeft > 0 &&
+            chip.left >= box.left &&
+            chip.right <= box.right
+          );
+        })
+        .toBe(true);
+      expect(window.scrollY).toBe(0);
+    } finally {
+      window.scrollTo(0, 0);
+      await page.viewport(1280, 800);
+    }
+  });
+});

@@ -12,6 +12,9 @@ import "./roundStrip.css";
 // A chip jumps to the first step of its round's segment. The strip knows the trace only through
 // the segment helpers, and it knows the cipher only through segmentIdOf, so it has no AES code.
 
+// The track's horizontal padding, in pixels. The current chip is kept this far inside the track edges.
+const TRACK_EDGE_PX = 4;
+
 export type RoundDirection = "encrypt" | "decrypt";
 
 export interface RoundStripProps {
@@ -87,6 +90,7 @@ export function RoundStrip({
   }
 
   const chips = useRef<(HTMLButtonElement | null)[]>([]);
+  const track = useRef<HTMLOListElement>(null);
   const roving = useRovingGrid({
     rows: 1,
     cols: order.length,
@@ -95,13 +99,24 @@ export function RoundStrip({
       setTab({ anchor: currentCol, col: nextCol }),
   });
 
-  // The current chip stays in view when the strip scrolls. It runs after the commit, never during render.
+  // The current chip stays inside the track when the current round changes. Only the track's own
+  // horizontal scroll moves. scrollIntoView is not used, because it also scrolls the page, so a strip
+  // below the fold would pull the page down on load and at every round change during playback.
+  // The 4px edge matches the track's padding, which keeps the chip's focus ring inside the box too.
   useEffect(() => {
-    if (currentPosition >= 0) {
-      chips.current[currentPosition]?.scrollIntoView({
-        block: "nearest",
-        inline: "nearest",
-      });
+    const box = track.current;
+    const chip =
+      currentPosition >= 0 ? chips.current[currentPosition] : undefined;
+    if (box === null || chip === undefined || chip === null) {
+      return;
+    }
+    const edge = TRACK_EDGE_PX;
+    const boxRect = box.getBoundingClientRect();
+    const chipRect = chip.getBoundingClientRect();
+    if (chipRect.left < boxRect.left + edge) {
+      box.scrollLeft -= boxRect.left + edge - chipRect.left;
+    } else if (chipRect.right > boxRect.right - edge) {
+      box.scrollLeft += chipRect.right - (boxRect.right - edge);
     }
   }, [currentPosition]);
 
@@ -115,7 +130,7 @@ export function RoundStrip({
 
   return (
     <div className="round-strip" data-keys-owner="round-strip">
-      <ol className="round-strip-track" aria-label={label}>
+      <ol ref={track} className="round-strip-track" aria-label={label}>
         {order.map((round, position) => {
           const current = position === currentPosition;
           const cell = roving.cellProps(0, position);
