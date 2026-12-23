@@ -1,0 +1,68 @@
+/* Words view (WordsView). Colours come from the tokens in app/ui/tokens.css only, with no raw hex.
+   Each word is one item: its index, its value in mono 20px, and the "in use" text when it is
+   highlighted. The list wraps, so a narrow column shows one word per row and a wide one shows more.
+   Items never set the page width. */
+
+.words-view {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.words-view__item {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 4px;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+  background: var(--surface-1);
+}
+
+.words-view__index {
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.4;
+  font-variant-ligatures: none;
+}
+
+.words-view__value {
+  color: var(--text);
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 20px;
+  line-height: 1;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+.words-view__item--pending .words-view__value {
+  color: var(--text-3);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* The in-use word is outlined the same way as the current byte in a state grid, and the text
+   "in use" carries the same meaning for a reader who cannot see the outline. */
+.words-view__item--in-use {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.words-view__mark {
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
