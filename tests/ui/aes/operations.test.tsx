@@ -76,25 +76,37 @@ function textOf(selector: string): string {
   return query(selector).textContent ?? "";
 }
 
+// The cells of one part of a picture: the Start input list, or the grid in the before or after panel.
+function partCells(part: "before" | "after" | "input"): HTMLElement[] {
+  return part === "input"
+    ? queryAll(`[data-grid="input"]`)
+    : queryAll(`[data-part="${part}"] [role="gridcell"]`);
+}
+
 // The hex text of the value in each state cell of one grid, in index order, read from the page.
 function gridValues(grid: "before" | "after" | "input"): (string | null)[] {
   const byIndex = new Map<number, string | null>();
-  for (const cell of queryAll(`[data-grid="${grid}"]`)) {
+  for (const cell of partCells(grid)) {
     const index = Number(cell.dataset.index);
     byIndex.set(
       index,
-      cell.querySelector(".op-cell__value")?.textContent ?? null,
+      cell.querySelector(".op-cell__value, .state-grid__value")?.textContent ??
+        null,
     );
   }
   return Array.from({ length: 16 }, (_, index) => byIndex.get(index) ?? null);
 }
 
-// The indices of the cells in one grid that carry a given attribute value.
+// The indices of the cells in one part that match a selector.
 function cellIndices(
   grid: "before" | "after" | "input",
   selector: string,
 ): number[] {
-  return queryAll(`[data-grid="${grid}"]${selector}`)
+  const root =
+    grid === "input"
+      ? `[data-grid="input"]`
+      : `[data-part="${grid}"] [role="gridcell"]`;
+  return queryAll(`${root}${selector}`)
     .map((cell) => Number(cell.dataset.index))
     .sort((a, b) => a - b);
 }
@@ -231,7 +243,7 @@ test("start picture labels", async () => {
 
   // The 4 by 4 state they fill: each cell holds its value and its small index.
   expect(gridValues("after")).toEqual(Array.from(BLOCK, (v) => hexByte(v)));
-  const indexText = queryAll('[data-grid="after"] .op-cell__index').map(
+  const indexText = queryAll('[data-part="after"] .state-grid__index').map(
     (cell) => cell.textContent,
   );
   // The grid is drawn row by row, so the indices read 0, 4, 8, 12 across the first row.
@@ -241,7 +253,7 @@ test("start picture labels", async () => {
     ),
   );
   // Column 0 is the example column, marked in the state and in the input.
-  expect(cellIndices("after", '[data-role="mark"]')).toEqual([0, 1, 2, 3]);
+  expect(cellIndices("after", '[data-marked="true"]')).toEqual([0, 1, 2, 3]);
   expect(cellIndices("input", '[data-role="mark"]')).toEqual([0, 1, 2, 3]);
 });
 
@@ -274,8 +286,12 @@ test("SubBytes picture label", async () => {
     Array.from(step.after, (v) => hexByte(v)),
   );
   // The input byte and the result are marked, with a tag, not colour alone.
-  const inputCell = query('[data-grid="before"][data-index="0"]');
-  const resultCell = query('[data-grid="after"][data-index="0"]');
+  const inputCell = query(
+    '[data-part="before"] [role="gridcell"][data-index="0"]',
+  );
+  const resultCell = query(
+    '[data-part="after"] [role="gridcell"][data-index="0"]',
+  );
   expect(inputCell.textContent).toContain("input");
   expect(resultCell.textContent).toContain("result");
 
@@ -391,12 +407,16 @@ test("ShiftRows labels", async () => {
     "Row 0 stays. Row 1 shifts 1 byte left, row 2 shifts 2 bytes left, row 3 shifts 3 bytes left.",
   );
   // Two 4 by 4 grids with row labels, not four strips.
-  expect(queryAll(".op-grid")).toHaveLength(2);
-  expect(queryAll('[data-state-grid="before"] .op-grid__row')).toHaveLength(4);
+  expect(queryAll(".state-grid")).toHaveLength(2);
   expect(
-    queryAll('[data-state-grid="before"] .op-grid__row .op-grid__label').map(
-      (label) => label.textContent,
+    queryAll(
+      '[data-part="before"] .state-grid__row:not(.state-grid__row--head)',
     ),
+  ).toHaveLength(4);
+  expect(
+    queryAll(
+      '[data-part="before"] .state-grid__row:not(.state-grid__row--head) .state-grid__axis',
+    ).map((label) => label.textContent),
   ).toEqual(["Row 0", "Row 1", "Row 2", "Row 3"]);
   // Both grids hold the engine values at every index.
   expect(gridValues("before")).toEqual(
@@ -406,11 +426,11 @@ test("ShiftRows labels", async () => {
     Array.from(step.after, (v) => hexByte(v)),
   );
   // The wrapping bytes are marked in Before and in After, by the outline and a tag.
-  expect(cellIndices("before", '[data-wrap="true"]')).toEqual(
+  expect(cellIndices("before", '[data-wraps="true"]')).toEqual(
     ENCRYPT_WRAP_FROM,
   );
-  expect(cellIndices("after", '[data-wrap="true"]')).toEqual(ENCRYPT_WRAP_TO);
-  for (const cell of queryAll('[data-wrap="true"]')) {
+  expect(cellIndices("after", '[data-wraps="true"]')).toEqual(ENCRYPT_WRAP_TO);
+  for (const cell of queryAll('[data-wraps="true"]')) {
     expect(cell.textContent).toContain("wraps");
   }
   expect(textOf(".op-legend")).toContain("Dashed outline, tag wraps");
@@ -435,8 +455,10 @@ test("the decrypt ShiftRows picture says right and marks the wrapping bytes", as
   expect(gridValues("after")).toEqual(
     Array.from(step.after, (v) => hexByte(v)),
   );
-  expect(cellIndices("before", '[data-wrap="true"]')).toEqual(ENCRYPT_WRAP_TO);
-  expect(cellIndices("after", '[data-wrap="true"]')).toEqual(ENCRYPT_WRAP_FROM);
+  expect(cellIndices("before", '[data-wraps="true"]')).toEqual(ENCRYPT_WRAP_TO);
+  expect(cellIndices("after", '[data-wraps="true"]')).toEqual(
+    ENCRYPT_WRAP_FROM,
+  );
 });
 
 test("the ShiftRows byte mode outlines the source and the destination of one byte", async () => {
@@ -452,19 +474,25 @@ test("the ShiftRows byte mode outlines the source and the destination of one byt
     />,
   );
   // The source is marked in Before and the target in After, each with a tag.
-  expect(cellIndices("before", '[data-role="from"]')).toEqual([9]);
-  expect(cellIndices("after", '[data-role="to"]')).toEqual([5]);
-  expect(query('[data-grid="before"][data-role="from"]').textContent).toContain(
-    "from",
-  );
-  expect(query('[data-grid="after"][data-role="to"]').textContent).toContain(
-    "to",
-  );
+  expect(cellIndices("before", '[data-marked="true"]')).toEqual([9]);
+  expect(cellIndices("after", '[data-marked="true"]')).toEqual([5]);
   expect(
-    query('[data-grid="before"][data-role="from"] .op-cell__value').textContent,
+    query('[data-part="before"] [role="gridcell"][data-marked="true"]')
+      .textContent,
+  ).toContain("from");
+  expect(
+    query('[data-part="after"] [role="gridcell"][data-marked="true"]')
+      .textContent,
+  ).toContain("to");
+  expect(
+    query(
+      '[data-part="before"] [role="gridcell"][data-marked="true"] .state-grid__value',
+    ).textContent,
   ).toBe(hexByte(step.before[9] ?? -1));
   expect(
-    query('[data-grid="after"][data-role="to"] .op-cell__value').textContent,
+    query(
+      '[data-part="after"] [role="gridcell"][data-marked="true"] .state-grid__value',
+    ).textContent,
   ).toBe(hexByte(step.after[5] ?? -1));
   expect(step.after[5]).toBe(step.before[9]);
   expect(textOf(".op-picture__note")).toBe("Byte 5 takes the value of byte 9.");
@@ -486,10 +514,10 @@ test("MixColumns before and after text", async () => {
   );
   // The Before and After stage panels, and the Before and After labels over the column values.
   expect(query('[data-part="before"] .op-stage__name').textContent).toBe(
-    "Before",
+    "Before MixColumns",
   );
   expect(query('[data-part="after"] .op-stage__name').textContent).toBe(
-    "After",
+    "After MixColumns",
   );
   expect(
     queryAll(".op-mix__column .op-stage__name").map((name) => name.textContent),
@@ -722,11 +750,51 @@ test("the [d4] result fits its cell at 320 px", async () => {
     ).toBeLessThanOrEqual(cell.clientWidth);
     expect(cell.getBoundingClientRect().right).toBeLessThanOrEqual(320.5);
   }
-  for (const cell of queryAll<HTMLElement>(".op-cell")) {
+  for (const cell of queryAll<HTMLElement>(".op-cell, .state-grid__cell")) {
     expect(
       cell.scrollWidth,
       `state cell ${cell.textContent}`,
     ).toBeLessThanOrEqual(cell.clientWidth);
+  }
+  await page.viewport(1280, 900);
+});
+
+test("the wraps tag and the index stay inside their cell, clear of the dashed outline, at 320 px", async () => {
+  await page.viewport(320, 900);
+  const step = stepOf(encryptRun, "shift", 1);
+  await render(
+    <OperationPicture
+      op="shift"
+      direction="encrypt"
+      before={step.before}
+      after={step.after}
+    />,
+  );
+  await nextFrames();
+  expect(queryAll('[data-wraps="true"]').length).toBeGreaterThan(0);
+  // Every text box of a cell (index, value and tags) sits at least 4px inside the cell, which keeps it
+  // clear of the 2px dashed outline drawn 2px inside the cell edge.
+  for (const cell of queryAll<HTMLElement>(".state-grid__cell")) {
+    const box = cell.getBoundingClientRect();
+    const label = cell.getAttribute("aria-label");
+    for (const child of Array.from(cell.children) as HTMLElement[]) {
+      const inner = child.getBoundingClientRect();
+      expect(
+        inner.left,
+        `${child.className} in ${label}`,
+      ).toBeGreaterThanOrEqual(box.left + 4);
+      expect(inner.right, `${child.className} in ${label}`).toBeLessThanOrEqual(
+        box.right - 4,
+      );
+      expect(
+        inner.top,
+        `${child.className} in ${label}`,
+      ).toBeGreaterThanOrEqual(box.top + 4);
+      expect(
+        inner.bottom,
+        `${child.className} in ${label}`,
+      ).toBeLessThanOrEqual(box.bottom - 4);
+    }
   }
   await page.viewport(1280, 900);
 });
@@ -817,7 +885,7 @@ test("nothing widens the page at 320, 375, 768, 1024 and 1280 px", async () => {
     ).toBeLessThanOrEqual(root.clientWidth);
     // Every wide box stays inside the viewport. Its own scroll (overflow auto) takes the excess.
     const boxes = queryAll(
-      ".aes-scroll, .sbox-table__scroll, .aes-formula, .tex, .pseudocode, .op-picture, .op-stage__panel, .op-grid, .op-mix, .aes-note__panel, .round-ops, .sbox-row",
+      ".aes-scroll, .sbox-table__scroll, .aes-formula, .tex, .pseudocode, .op-picture, .op-stage__panel, .state-grid, .op-mix, .aes-note__panel, .round-ops, .sbox-row",
     );
     expect(boxes.length).toBeGreaterThan(0);
     for (const box of boxes) {
@@ -828,7 +896,7 @@ test("nothing widens the page at 320, 375, 768, 1024 and 1280 px", async () => {
       ).toBeLessThanOrEqual(width + 0.5);
     }
     for (const scroller of queryAll(
-      ".sbox-table__scroll, .aes-formula, .pseudocode, .op-grid",
+      ".sbox-table__scroll, .aes-formula, .pseudocode, .state-grid",
     )) {
       const overflowX = getComputedStyle(scroller).overflowX;
       expect(

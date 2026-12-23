@@ -1,7 +1,7 @@
-/* AES operation pictures, round list, S-box table and notes. Colours come from the tokens in
-   app/ui/tokens.css only. No rule targets the root element. Every wide item (the S-box table, the
-   matrices, the S-box row, KaTeX displays and the pseudocode) scrolls inside its own box, so none of
-   them widens the page at 320 pixels. */
+/* AES operation pictures, state grids, AddRoundKey, round list, S-box table and notes. Colours come from
+   the tokens in app/ui/tokens.css only. No rule targets the root element. Every wide item (the S-box
+   table, the matrices, the S-box row, KaTeX displays, the pseudocode and the state grids) scrolls
+   inside its own box, so none of them widens the page at 320 pixels. */
 
 .aes-scroll {
   max-width: 100%;
@@ -128,8 +128,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Stage: Before panel, the happens sentence, then the After panel. Stacked on phone, side by side on a
-   wide box. The reading order is the same in both. */
+/* The Before name over a panel, used by the Start picture and the MixColumns column values. */
 .op-stage {
   display: grid;
   gap: 12px;
@@ -148,6 +147,7 @@
 }
 
 .op-stage__name {
+  margin: 0;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
@@ -162,38 +162,311 @@
   overflow-wrap: anywhere;
 }
 
-@media (min-width: 640px) {
-  .op-stage {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 14rem) minmax(0, 1fr);
-    align-items: center;
-  }
-}
-
-/* State grids: a 4 by 4 grid with row and column labels. Each cell holds the index in small text, the
-   value in mono and any tags. */
-.op-grid {
+/* Byte grids: one 4 by 4 grid with its own cue layer (state-grid.css rules live here, not in player.css).
+   The cell side is a custom property. 48px is the phone size, 56px the wide size (UI spec, Grid fit).
+   A frame is 4 cells, three 4px gaps and 8px padding, so 56px is 252px and 48px is 220px. The axis
+   labels add a 40px column on the left, and a header row above. */
+.state-grid {
+  --state-cell: 56px;
+  --state-cols: repeat(4, var(--state-cell));
+  box-sizing: border-box;
   display: grid;
   gap: 4px;
-  min-width: 0;
+  width: max-content;
   max-width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--bg);
   overflow-x: auto;
 }
 
-.op-grid__head,
-.op-grid__row {
+.state-grid--48 {
+  --state-cell: 48px;
+}
+
+.state-grid--56 {
+  --state-cell: 56px;
+}
+
+.state-grid--axes {
+  --state-cols: 40px repeat(4, var(--state-cell));
+}
+
+.state-grid__row {
   display: grid;
-  grid-template-columns: minmax(48px, auto) repeat(4, minmax(0, 1fr));
+  grid-template-columns: var(--state-cols);
   gap: 4px;
-  align-items: stretch;
+  align-items: center;
 }
 
-.op-grid__label {
-  font-size: 12px;
-  line-height: 1.3;
+.state-grid__axis,
+.state-grid__axis-label {
+  font-size: 13px;
+  line-height: 1;
+  color: var(--text-2);
+  white-space: nowrap;
+  text-align: center;
+}
+
+.state-grid__axis {
+  text-align: left;
+}
+
+/* A cell: index in small text at the top left, the value in mono, and the tags under it. */
+.state-grid__cell {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: var(--state-cell);
+  min-width: var(--state-cell);
+  min-height: var(--state-cell);
+  padding: 3px 3px 4px;
+  border-radius: 4px;
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-variant-ligatures: none;
+  text-align: center;
+  cursor: default;
+  user-select: none;
+  transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.state-grid__index {
+  align-self: flex-start;
+  font-family: "Inter Variable", Inter, system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--text-2);
+}
+
+.state-grid__value {
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.state-grid__tag {
+  font-family: "Inter Variable", Inter, system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.1;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Roles: the tint, text and border style of the UI spec, Data roles in AES. Each has a marker too. */
+.state-grid--plain .state-grid__cell {
+  background: var(--plain-tint);
+  color: var(--plain-cell-text);
+  border: 1px solid var(--plain-graphic);
+}
+
+.state-grid--key .state-grid__cell {
+  background: var(--key-tint);
+  color: var(--key-cell-text);
+  border: 2px dashed var(--key-graphic);
+}
+
+.state-grid--cipher .state-grid__cell {
+  background: var(--cipher-tint);
+  color: var(--cipher-cell-text);
+  border: 3px double var(--cipher-graphic);
+}
+
+.state-grid--state .state-grid__cell {
+  background: var(--state-tint);
+  color: var(--state-cell-text);
+  border: 2px dotted var(--state-graphic);
+}
+
+.state-grid--recovered .state-grid__cell {
+  background: var(--recovered-tint);
+  color: var(--recovered-cell-text);
+  border: 2px solid var(--recovered-graphic);
+}
+
+/* Changed by this step: weight 600 and a 3px ink bar along the bottom edge (UI spec, Cues on grid cells). */
+.state-grid .state-grid__cell--changed {
+  font-weight: 600;
+}
+
+.state-grid .state-grid__cell--changed::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: var(--ink);
+}
+
+/* Current byte (byte mode): 2px solid accent outline inside the cell. */
+.state-grid .state-grid__cell--byte {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Could affect, and pinned: surface-2 background and a 2px dashed ink outline inside the cell. */
+.state-grid .state-grid__cell--could {
+  background: var(--surface-2);
+  outline: 2px dashed var(--ink);
+  outline-offset: -2px;
+}
+
+/* Bold solid outline on the example byte, the source or the target of an operation. */
+.state-grid .state-grid__cell--marked {
+  border: 2px solid var(--ink);
+  font-weight: 700;
+}
+
+/* A byte that wraps round in ShiftRows: a dashed outline, and the tag "wraps" in the cell. */
+.state-grid .state-grid__cell--wraps {
+  outline: 2px dashed var(--text-2);
+  outline-offset: -2px;
+}
+
+/* A filler byte: a hatch in the hair colour, and its 00 in the muted text colour. */
+.state-grid .state-grid__cell--filler {
   color: var(--text-3);
-  align-self: center;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--hair) 0 1px,
+    transparent 1px 6px
+  );
 }
 
+/* Not produced yet: no fill, a middle dot in the muted colour. */
+.state-grid .state-grid__cell--pending {
+  background: transparent;
+  color: var(--text-3);
+}
+
+/* Focus on an interactive grid: the global focus ring, outside the cell. */
+.state-grid--interactive .state-grid__cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The before and after pair: a narrow wrapper is the container, so the layout follows the width the
+   picture has, and not the viewport. Stacked by default. Side by side when the wrapper can hold two
+   frames with their labels and the arrow (572px with 48px cells, 636px with 56px cells). */
+.ba-pair-wrap {
+  container-type: inline-size;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ba-pair {
+  display: grid;
+  gap: 12px 8px;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  align-items: start;
+  min-width: 0;
+}
+
+.ba-pair__side {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ba-pair__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ba-pair__marker {
+  font-size: 13px;
+  line-height: 1;
+  color: var(--state-text);
+}
+
+.ba-pair__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  color: var(--text-2);
+}
+
+.ba-pair__arrow-right {
+  display: none;
+}
+
+/* The sentence spans the pair. Its size does not feed the column sizes, so a long line wraps instead of
+   widening the pair. */
+.ba-pair__happens {
+  contain: inline-size;
+  justify-self: stretch;
+  min-width: 0;
+}
+
+@container (min-width: 572px) {
+  .ba-pair {
+    grid-template-columns: max-content 40px max-content;
+    justify-items: start;
+    justify-content: start;
+  }
+
+  .ba-pair > .ba-pair__side--before {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .ba-pair > .ba-pair__arrow {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .ba-pair > .ba-pair__side--after {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .ba-pair > .ba-pair__happens {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .ba-pair__arrow-down {
+    display: none;
+  }
+
+  .ba-pair__arrow-right {
+    display: inline-flex;
+  }
+}
+
+@container (min-width: 636px) {
+  .ba-pair .state-grid--48 {
+    --state-cell: 56px;
+  }
+}
+
+/* Input bytes in order for the Start picture: four to a line, each with its index. */
+.op-input {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.op-input__item {
+  min-width: 0;
+}
+
+/* One input byte as a cell (Start picture), and a column value in MixColumns. */
 .op-cell {
   box-sizing: border-box;
   display: grid;
@@ -211,50 +484,27 @@
 }
 
 .op-cell__index {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1;
   color: var(--text-3);
 }
 
 .op-cell__value {
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.2;
 }
 
 .op-cell__tag {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.2;
   font-weight: 600;
   color: var(--text-2);
 }
 
-/* Roles are shown by the outline and the tag, not by colour alone. "from" and "input" are the bold
-   solid outline of the source. "to" and "result" are the same bold outline on the target. */
-.op-cell--mark,
-.op-cell--from,
-.op-cell--to {
+/* The column bytes of Start and MixColumns: the bold solid outline marks the example column. */
+.op-cell--mark {
   border: 2px solid var(--text);
   font-weight: 700;
-}
-
-.op-cell--wraps {
-  outline: 2px dashed var(--text-2);
-  outline-offset: -5px;
-}
-
-/* Input bytes in order for the Start picture: four to a line, each with its index. */
-.op-input {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  min-width: 0;
-}
-
-.op-input__item {
-  min-width: 0;
 }
 
 /* Lookup chain for SubBytes: the input byte, its row digit, its column digit and the result. */
@@ -318,7 +568,7 @@
 }
 
 .sbox-row__head {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.3;
   text-align: center;
   color: var(--text-3);
@@ -328,7 +578,7 @@
   box-sizing: border-box;
   min-width: 0;
   padding: 4px 0;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.3;
   text-align: center;
   border: 1px solid var(--hair);
@@ -391,7 +641,7 @@
 
 .op-picture__matrix {
   border-collapse: collapse;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .op-picture__matrix td {
@@ -455,9 +705,190 @@
 .op-mix__sum,
 .op-mix__products {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
   color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* AddRoundKey picture: the operands and the result, with the XOR and equals signs between them.
+   Cells are 48px at every width. The arrangement follows the UI spec (AddRoundKey arrangements):
+   stacked on phone, two rows from 640px, one row from 1280px. */
+.ark {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ark__grids {
+  display: grid;
+  gap: 4px 8px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "before"
+    "xor"
+    "key"
+    "eq"
+    "after";
+  justify-items: start;
+  align-items: center;
+  min-width: 0;
+}
+
+.ark__item {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.ark__item--before {
+  grid-area: before;
+}
+
+.ark__item--key {
+  grid-area: key;
+}
+
+.ark__item--after {
+  grid-area: after;
+}
+
+.ark__caption {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.ark__op {
+  grid-area: xor;
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  min-height: 32px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--text);
+}
+
+.ark__op--equals {
+  grid-area: eq;
+}
+
+@media (min-width: 640px) and (max-width: 1279px) {
+  .ark__grids {
+    grid-template-columns: max-content 32px max-content;
+    grid-template-areas:
+      "before xor key"
+      ". eq after";
+  }
+
+  .ark__op--equals {
+    justify-self: center;
+  }
+}
+
+@media (min-width: 1280px) {
+  .ark__grids {
+    grid-template-columns: max-content 32px max-content 32px max-content;
+    grid-template-areas: "before xor key eq after";
+  }
+}
+
+/* The bit picture under the grids: one row of eight bits for each of the three values. */
+.ark__bits {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Bit cells are large enough for the digit and, for the key row, its 2px dashed border. 18px on
+   phone and 26px from 640px. The rule carries three classes so it beats the BitsView sizes. */
+.ark-bits__row .bits-view .bits-view__cell {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.ark-bits__row {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ark-bits__label {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.ark-bits__value {
+  font-size: 16px;
+  color: var(--text);
+}
+
+/* The round key byte is in the key role: amber tint, and a 2px dashed border on every bit. */
+.ark-bits--key .bits-view__cell.bits-view__cell--unchanged {
+  background: var(--key-tint);
+  color: var(--key-cell-text);
+  border: 2px dashed var(--key-graphic);
+}
+
+@media (min-width: 640px) {
+  .ark-bits__row .bits-view .bits-view__cell {
+    width: 26px;
+    height: 26px;
+    font-size: 16px;
+  }
+
+  .ark-bits__row {
+    grid-template-columns: minmax(0, 200px) max-content;
+    align-items: center;
+  }
+
+  .ark-bits__label {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+}
+
+/* The link that opens the key schedule: a button that looks like a link, so it keeps its own keys. */
+.ark__link {
+  margin: 0;
+  min-width: 0;
+}
+
+.ark__link-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
   overflow-wrap: anywhere;
 }
 

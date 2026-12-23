@@ -1,0 +1,200 @@
+import { BitsView } from "../../../ui/views/BitsView";
+import {
+  ROLE_MARKER,
+  StateGrid,
+  type StateGridCell,
+} from "../../../ui/views/StateGrid";
+import { hexByte } from "../copy";
+import "./aes.css";
+
+export interface AddRoundKeyGridsProps {
+  // The 16 bytes of the state before and after this AddRoundKey, in state order. Null is not yet produced.
+  before: readonly (number | null | undefined)[];
+  after: readonly (number | null | undefined)[];
+  // The 16 bytes of the round key this step XORs in.
+  roundKey: readonly (number | null | undefined)[];
+  // The round of the step. It names the round key and sets the key schedule link.
+  round: number;
+  // The example byte, 0 to 15. It is outlined in all three grids and shown in the bit picture.
+  byteIndex?: number;
+  // Called with the round when the learner opens its key schedule words. The URL is not changed here.
+  onOpenKeySchedule: (round: number) => void;
+}
+
+const SIDE = 4;
+
+// The cells of one 4 by 4 grid. A byte is changed when the other side of the step has a different value.
+function cellsOf(
+  values: readonly (number | null | undefined)[],
+  other: readonly (number | null | undefined)[] | null,
+): StateGridCell[] {
+  return Array.from({ length: SIDE * SIDE }, (_, index) => {
+    const value = values[index] ?? null;
+    const changed =
+      other !== null && value !== null && value !== (other[index] ?? null);
+    return { value, changed, filler: false };
+  });
+}
+
+// The bits of one byte, most significant first. A missing value gives null bits, which show as pending.
+function bitsOf(value: number | null | undefined): (0 | 1 | null)[] {
+  return Array.from({ length: 8 }, (_, bit) => {
+    if (value === null || value === undefined) {
+      return null;
+    }
+    return ((value >> (7 - bit)) & 1) as 0 | 1;
+  });
+}
+
+interface BitRowProps {
+  label: string;
+  tag: string;
+  value: number | null | undefined;
+  // The changed flags of the eight bits, or none for a row with no change to show.
+  changed?: boolean[];
+  keyRole?: boolean;
+}
+
+// One byte as a row of eight bits, with its label and hex value above or beside them.
+function BitRow({ label, tag, value, changed, keyRole = false }: BitRowProps) {
+  const hex = value === null || value === undefined ? "--" : hexByte(value);
+  return (
+    <div className={keyRole ? "ark-bits__row ark-bits--key" : "ark-bits__row"}>
+      <p className="ark-bits__label">
+        <span>{label}</span>
+        <span className="ark-bits__value mono">{`0x${hex}`}</span>
+        <span>{`(${tag})`}</span>
+      </p>
+      <BitsView
+        rows={1}
+        cols={8}
+        cells={bitsOf(value)}
+        changed={changed}
+        label={`${label} ${hex} as bits`}
+        size="large"
+      />
+    </div>
+  );
+}
+
+// The AddRoundKey picture: Before AddRoundKey, the XOR sign, Round key r, the equals sign and After
+// AddRoundKey, then the example byte as bits and the link to the key schedule. The cells are 48px at
+// every width. The arrangement follows the UI spec: one row from 1280px, two rows from 640px, and
+// stacked on phone. Every value on screen comes from the values passed in.
+export function AddRoundKeyGrids({
+  before,
+  after,
+  roundKey,
+  round,
+  byteIndex = 0,
+  onOpenKeySchedule,
+}: AddRoundKeyGridsProps) {
+  // With no values there is no picture to draw, so no grid and no error.
+  if (before.length === 0 || after.length === 0 || roundKey.length === 0) {
+    return null;
+  }
+  const example = byteIndex >= 0 && byteIndex < SIDE * SIDE ? byteIndex : 0;
+  const beforeBytes = Array.from({ length: SIDE * SIDE }, (_, i) => before[i]);
+  const afterBytes = Array.from({ length: SIDE * SIDE }, (_, i) => after[i]);
+  const keyBytes = Array.from({ length: SIDE * SIDE }, (_, i) => roundKey[i]);
+  const exampleBefore = beforeBytes[example];
+  const exampleAfter = afterBytes[example];
+  const exampleKey = keyBytes[example];
+  const keyFirstWord = 4 * round;
+  const linkText = `Round key ${round} is in the key schedule. Open words ${keyFirstWord} to ${keyFirstWord + 3}.`;
+  const bitsBefore = bitsOf(exampleBefore);
+  const resultChanged = bitsOf(exampleAfter).map(
+    (bit, index) => bit !== null && bit !== bitsBefore[index],
+  );
+  const noChange = Array.from({ length: 8 }, () => false);
+
+  return (
+    <section className="ark" aria-label={`AddRoundKey, round ${round}`}>
+      <div className="ark__grids">
+        <figure className="ark__item ark__item--before">
+          <figcaption className="ark__caption">
+            <span aria-hidden="true">{ROLE_MARKER.state} </span>
+            Before AddRoundKey
+          </figcaption>
+          <StateGrid
+            role="state"
+            size={48}
+            label={`State before AddRoundKey, round ${round}, 4 by 4. Column 0 is the first four bytes.`}
+            cells={cellsOf(beforeBytes, afterBytes)}
+            byteOutline={example}
+            showIndex
+          />
+        </figure>
+        <span className="ark__op" role="img" aria-label="XOR">
+          {"\u2295"}
+        </span>
+        <figure className="ark__item ark__item--key">
+          <figcaption className="ark__caption">
+            <span aria-hidden="true">{ROLE_MARKER.key} </span>
+            {`Round key ${round}`}
+          </figcaption>
+          <StateGrid
+            role="key"
+            size={48}
+            label={`Round key ${round}, 4 by 4. Column 0 is the first four bytes.`}
+            cells={cellsOf(keyBytes, null)}
+            byteOutline={example}
+            showIndex
+          />
+        </figure>
+        <span
+          className="ark__op ark__op--equals"
+          role="img"
+          aria-label="equals"
+        >
+          =
+        </span>
+        <figure className="ark__item ark__item--after">
+          <figcaption className="ark__caption">
+            <span aria-hidden="true">{ROLE_MARKER.state} </span>
+            After AddRoundKey
+          </figcaption>
+          <StateGrid
+            role="state"
+            size={48}
+            label={`State after AddRoundKey, round ${round}, 4 by 4. Column 0 is the first four bytes.`}
+            cells={cellsOf(afterBytes, beforeBytes)}
+            byteOutline={example}
+            showIndex
+          />
+        </figure>
+      </div>
+      <div className="ark__bits">
+        <p className="ark__caption">{`Example byte ${example}, ${example + 1} of 16, as bits`}</p>
+        <BitRow
+          label="State byte"
+          tag="intermediate"
+          value={exampleBefore}
+          changed={noChange}
+        />
+        <BitRow
+          label="Round key"
+          tag="key"
+          value={exampleKey}
+          changed={noChange}
+          keyRole
+        />
+        <BitRow
+          label="Result"
+          tag="intermediate"
+          value={exampleAfter}
+          changed={resultChanged}
+        />
+      </div>
+      <p className="ark__link">
+        <button
+          type="button"
+          className="ark__link-button"
+          onClick={() => onOpenKeySchedule(round)}
+        >
+          {linkText}
+        </button>
+      </p>
+    </section>
+  );
+}

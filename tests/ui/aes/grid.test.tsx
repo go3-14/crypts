@@ -1,5 +1,6 @@
 import "../../../app/ui/tokens.css";
 import "../../../app/ui/base.css";
+import "../../../app/algorithms/aes/ui/aes.css";
 import { useState } from "react";
 import { expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -246,7 +247,7 @@ test("PLAY-04: Space and arrow keys inside a grid do not change the player", asy
   expect(readout()).toBe("index 1 playing false");
 });
 
-test("cell names follow D-35: index and position counter, with the changed, filler and pending forms", async () => {
+test("cell names give the byte index, row, column and value, with the changed, filler and pending forms", async () => {
   const cells: StateGridCell[] = CELLS.map((cell) => ({ ...cell }));
   // Flat index 4 is row 0, column 1: a changed byte with value 0x13 (19).
   cells[4] = { value: 0x13, changed: true, filler: false };
@@ -256,15 +257,126 @@ test("cell names follow D-35: index and position counter, with the changed, fill
   cells[15] = { value: null, changed: false, filler: false };
   await render(<StateGrid label="Names" cells={cells} />);
   expect(cellAt(0, 1).getAttribute("aria-label")).toBe(
-    "row 0, 1 of 4, column 1, 2 of 4, byte 4, 5 of 16, value 13, changed in this step",
+    "byte 4, row 0, column 1, value 13, changed in this step",
   );
   expect(cellAt(3, 0).getAttribute("aria-label")).toBe(
-    "row 3, 4 of 4, column 0, 1 of 4, filler byte, value 00",
+    "byte 3, row 3, column 0, filler, value 00",
   );
   expect(cellAt(3, 3).getAttribute("aria-label")).toBe(
-    "row 3, 4 of 4, column 3, 4 of 4, not yet computed",
+    "byte 15, row 3, column 3, not yet computed",
   );
   expect(cellAt(0, 0).getAttribute("aria-label")).toBe(
-    "row 0, 1 of 4, column 0, 1 of 4, byte 0, 1 of 16, value 00",
+    "byte 0, row 0, column 0, value 00",
   );
+});
+
+test("the byte outline, could-affect and pinned cues carry their words in the name", async () => {
+  await render(
+    <StateGrid
+      label="Cues"
+      cells={CELLS}
+      byteOutline={5}
+      couldAffect={[6]}
+      pinned={7}
+    />,
+  );
+  // Index 5 is row 1, column 1: the current byte, with its position counter.
+  expect(cellAt(1, 1).getAttribute("aria-label")).toContain(
+    "current byte, 6 of 16",
+  );
+  expect(cellAt(1, 1).getAttribute("data-byte-outline")).toBe("true");
+  // Index 6 is row 2, column 1: could affect, with the dashed cue class.
+  expect(cellAt(2, 1).getAttribute("aria-label")).toContain("could affect");
+  expect(cellAt(2, 1).classList.contains("state-grid__cell--could")).toBe(true);
+  // Index 7 is row 3, column 1: pinned, which also has the could-affect outline and the word pinned.
+  expect(cellAt(3, 1).getAttribute("aria-label")).toContain("pinned");
+  expect(cellAt(3, 1).classList.contains("state-grid__cell--pinned")).toBe(
+    true,
+  );
+  expect(cellAt(3, 1).classList.contains("state-grid__cell--could")).toBe(true);
+  expect(cellAt(3, 1).textContent).toContain("pinned");
+});
+
+test("changed, marked, wraps, filler and pending cells carry their cue classes", async () => {
+  const cells: StateGridCell[] = CELLS.map((cell) => ({ ...cell }));
+  cells[4] = { value: 0x13, changed: true, filler: false, marked: true };
+  cells[5] = {
+    value: 0x21,
+    changed: false,
+    filler: false,
+    wraps: true,
+    tags: ["wraps"],
+  };
+  cells[3] = { value: 0, changed: false, filler: true };
+  cells[15] = { value: null, changed: false, filler: false };
+  await render(<StateGrid label="Classes" cells={cells} />);
+  expect(cellAt(0, 1).classList.contains("state-grid__cell--changed")).toBe(
+    true,
+  );
+  expect(cellAt(0, 1).classList.contains("state-grid__cell--marked")).toBe(
+    true,
+  );
+  expect(cellAt(1, 1).classList.contains("state-grid__cell--wraps")).toBe(true);
+  expect(cellAt(1, 1).textContent).toContain("wraps");
+  expect(cellAt(3, 0).classList.contains("state-grid__cell--filler")).toBe(
+    true,
+  );
+  expect(cellAt(3, 3).classList.contains("state-grid__cell--pending")).toBe(
+    true,
+  );
+  expect(cellAt(3, 3).textContent).toBe("\u00b7");
+});
+
+test("each data role has its own border style, so no role depends on colour alone", async () => {
+  const expected = [
+    ["plain", "solid"],
+    ["key", "dashed"],
+    ["cipher", "double"],
+    ["state", "dotted"],
+    ["recovered", "solid"],
+  ] as const;
+  for (const [role, style] of expected) {
+    const screen = await render(
+      <StateGrid label={`Role ${role}`} cells={CELLS} role={role} />,
+    );
+    const frame = document.querySelector<HTMLElement>(
+      `[aria-label="Role ${role}"]`,
+    );
+    expect(frame?.classList.contains(`state-grid--${role}`)).toBe(true);
+    const cell = cellAt(0, 0);
+    expect(getComputedStyle(cell).borderTopStyle).toBe(style);
+    await screen.unmount();
+  }
+});
+
+test("a picture grid takes no tab stop and shows its index and axis labels", async () => {
+  await render(
+    <StateGrid
+      label="Picture"
+      cells={CELLS}
+      interactive={false}
+      showIndex
+      axisLabels
+    />,
+  );
+  const frame = document.querySelector<HTMLElement>('[aria-label="Picture"]');
+  expect(frame?.getAttribute("role")).toBe("grid");
+  expect(frame?.getAttribute("aria-readonly")).toBe("true");
+  // No cell carries a tab index, so the picture adds no tab stop.
+  expect(gridCells().every((cell) => !cell.hasAttribute("tabindex"))).toBe(
+    true,
+  );
+  expect(document.querySelectorAll(".state-grid__index")).toHaveLength(16);
+  expect(
+    Array.from(document.querySelectorAll(".state-grid__axis"))
+      .map((label) => label.textContent)
+      .filter((text) => text !== ""),
+  ).toEqual(["Row 0", "Row 1", "Row 2", "Row 3"]);
+  expect(
+    Array.from(document.querySelectorAll(".state-grid__axis-label")).map(
+      (label) => label.textContent,
+    ),
+  ).toEqual(["Col 0", "Col 1", "Col 2", "Col 3"]);
+  // The picture has no pointer cue: its cells keep the default cursor.
+  expect(getComputedStyle(cellAt(0, 0)).cursor).toBe("default");
 });

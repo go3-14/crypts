@@ -5,10 +5,10 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import AesPage from "../../../app/algorithms/aes/page";
 
-// The grid with this accessible label, for example "After Start".
+// The grid whose accessible name starts with this text, for example "State after Start, round 0".
 function gridNamed(label: string): HTMLElement {
   const grid = document.querySelector<HTMLElement>(
-    `[role="grid"][aria-label="${label}"]`,
+    `[role="grid"][aria-label^="${label}"]`,
   );
   if (grid === null) {
     throw new Error(`grid "${label}" is not rendered`);
@@ -16,12 +16,12 @@ function gridNamed(label: string): HTMLElement {
   return grid;
 }
 
-// The cell at a row and column of a grid. Its accessible name starts with its place, and the byte
-// is named by index (D-35): index row + 4 * column, counted as "byte N, N+1 of 16". The value is
-// read from the cell text, so the checks stay on values.
+// The cell at a row and column of a grid. Its accessible name starts with its byte index (D-35: the
+// index is row + 4 * column), then its row, column and value. The value is read from the cell text, so
+// the checks stay on values.
 function cellAt(grid: HTMLElement, row: number, col: number): HTMLElement {
   const index = row + 4 * col;
-  const place = `row ${row}, ${row + 1} of 4, column ${col}, ${col + 1} of 4, byte ${index}, ${index + 1} of 16, value `;
+  const place = `byte ${index}, row ${row}, column ${col}, value `;
   const cell = grid.querySelector<HTMLElement>(
     `[role="gridcell"][aria-label^="${place}"]`,
   );
@@ -52,7 +52,7 @@ test("the AES page shows its heading and the FIPS 197 Appendix B source line", a
 test("the start step shows the Appendix B input block in its state grid", async () => {
   await render(<AesPage />);
   await expect.element(page.getByText("Encrypt, step 0 of 40")).toBeVisible();
-  const start = gridNamed("After Start");
+  const start = gridNamed("State after Start, round 0");
   // Byte 0 of the input block, FIPS 197 Appendix B: 32 43 f6 a8 ... read column by column.
   expect(cellAt(start, 0, 0).textContent).toBe("32");
   expect(cellAt(start, 3, 3).textContent).toBe("34");
@@ -62,7 +62,7 @@ test("the last step's after grid shows the Appendix B ciphertext, starting with 
   await render(<AesPage />);
   await page.getByRole("button", { name: "Go to end" }).click();
   await expect.element(page.getByText("Encrypt, step 40 of 40")).toBeVisible();
-  const last = gridNamed("After AddRoundKey");
+  const last = gridNamed("State after AddRoundKey, round 10");
   expect(cellAt(last, 0, 0).textContent).toBe("39");
 });
 
@@ -70,7 +70,7 @@ test("the after grid names the bytes the step changed, from the before and after
   await render(<AesPage />);
   await page.getByRole("button", { name: "Step forward" }).click();
   await expect.element(page.getByText("Encrypt, step 1 of 40")).toBeVisible();
-  const after = gridNamed("After AddRoundKey");
+  const after = gridNamed("State after AddRoundKey, round 0");
   const changed = after.querySelectorAll(
     '[role="gridcell"][aria-label$="changed in this step"]',
   );
