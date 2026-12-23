@@ -14,8 +14,10 @@ type SumsRound = (typeof ROUNDS)[number];
 export interface SumsViewProps {
   /** The 16-byte AES key. Named keyBytes because React reserves the prop name key. */
   keyBytes: Uint8Array;
-  /** The 16-byte page block whose byte 0 is varied. */
-  block: Uint8Array;
+  /** The 16-byte plaintext whose byte 0 is varied. In Decrypt the page passes the decryption it shows (C-1). */
+  plaintext: Uint8Array;
+  /** The line shown in Decrypt, or null in Encrypt (analysisNote.ts). */
+  analysisNote?: string | null;
 }
 
 const CLASS_WORD: Readonly<Record<ByteClass, string>> = {
@@ -54,11 +56,15 @@ function roundSentence(
   }
 }
 
-export function SumsView({ keyBytes, block }: SumsViewProps) {
+export function SumsView({
+  keyBytes,
+  plaintext,
+  analysisNote = null,
+}: SumsViewProps) {
   const [round, setRound] = useState<SumsRound>(3);
   const result = useMemo(
-    () => sumsForRound(keyBytes, block, round),
-    [keyBytes, block, round],
+    () => sumsForRound(keyBytes, plaintext, round),
+    [keyBytes, plaintext, round],
   );
 
   function handleRoundChange(values: string[]) {
@@ -73,8 +79,11 @@ export function SumsView({ keyBytes, block }: SumsViewProps) {
   return (
     <div className="sums-view">
       <h3 className="sums-view__heading">Why the sums balance</h3>
+      {analysisNote === null ? null : (
+        <p className="aes-analysis-note">{analysisNote}</p>
+      )}
       <p className="sums-view__body">
-        Fix every byte of the input except byte 0. Let byte 0 take all 256
+        Fix every byte of the plaintext except byte 0. Let byte 0 take all 256
         values. For each byte of the state, look at the 256 values it takes, and
         XOR them together to get its sum.
       </p>

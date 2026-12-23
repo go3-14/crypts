@@ -134,7 +134,7 @@ function Attacks({
         keyBytes={keyBytes}
         keyHex={keyHex}
         keySize={keySize}
-        block={block}
+        plaintext={block}
         onKeySizeChange={onKeySizeChange}
       />
     </MemoryRouter>
@@ -241,18 +241,6 @@ describe("How it breaks for AES: the key size and the key", () => {
     expect(onKeySizeChange).toHaveBeenCalledWith(128);
   });
 
-  test("a key that is not 16 bytes disables Run with the key reason", async () => {
-    await render(
-      <Attacks keyBytes={new Uint8Array(8)} keyHex="0011223344556677" />,
-    );
-    await expect
-      .poll(() => bodyText())
-      .toContain("Fix the key to run the attack.");
-    await expect
-      .element(page.getByRole("button", { name: "Run attack" }))
-      .toBeDisabled();
-  });
-
   test("the page key is compared with the recovered key after a real run", async () => {
     // The real worker runs the 4-round cut of this key. The attack gets no key bytes, and the page
     // compares its recovered cipher key with its own key.
@@ -325,6 +313,32 @@ describe("How it breaks for AES: the run with a scripted worker", () => {
     expect(bodyText()).not.toContain("Cancel attack");
   });
 
+  test("a run cancelled at exactly 256 plaintexts says it was after set 1, not during it (W-6)", async () => {
+    useScriptedWorker((jobId) => [
+      {
+        type: "progress",
+        jobId,
+        done: 256,
+        total: 545,
+        label: "Encrypting set 1 of 2: 256 of 256 plaintexts",
+        snapshot: {
+          candidates: new Array<number>(16).fill(256),
+          plaintexts: 256,
+        },
+      },
+    ]);
+    await render(<Attacks />);
+    await page.getByRole("button", { name: "Run attack" }).click();
+    await expect
+      .element(page.getByRole("button", { name: "Cancel attack" }))
+      .toBeVisible();
+    await page.getByRole("button", { name: "Cancel attack" }).click();
+    await expect
+      .poll(() => bodyText())
+      .toContain("Cancelled after set 1 of 2. No key recovered yet.");
+    expect(bodyText()).not.toContain("Cancelled during set 1 of 2");
+  });
+
   test("a finished run with a different cipher key says not matched, and shows the key as a candidate", async () => {
     useScriptedWorker((jobId) => [
       { type: "done", jobId, result: scriptedResult({ cipherKey: OTHER_KEY }) },
@@ -358,7 +372,7 @@ describe("How it breaks for AES: the run with a scripted worker", () => {
     await expect
       .element(
         page.getByText(
-          "No key recovered: no guess survives both sets for some byte of round key 4. Not matched to the key you used. The key is shown as a candidate only.",
+          "No key recovered: no guess survives both sets for some byte of round key 4. No key is shown.",
         ),
       )
       .toBeVisible();
@@ -797,7 +811,7 @@ describe("How it breaks for AES: the worked stage, the time and the block", () =
     await expect
       .poll(() => bodyText())
       .toContain(
-        "Fix every byte of the input except byte 0. Let byte 0 take all 256 values. For each byte of the state, look at the 256 values it takes, and XOR them together to get its sum.",
+        "Fix every byte of the plaintext except byte 0. Let byte 0 take all 256 values. For each byte of the state, look at the 256 values it takes, and XOR them together to get its sum.",
       );
   });
 

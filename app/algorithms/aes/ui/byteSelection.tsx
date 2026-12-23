@@ -28,9 +28,15 @@ export interface AfterGridControl {
   onEscape: () => boolean;
 }
 
+// How the active byte was chosen. The dependency card announces only a pin or a keyboard focus (review I-6),
+// so a pointer hover never makes a screen reader speak.
+export type SelectionSource = "pin" | "hover" | "focus" | null;
+
 export interface ByteSelectionValue {
   // The byte the learner is on: a pin wins, then a hover, then focus. Null when there is none.
   active: number | null;
+  // What the active byte came from, or null when there is none.
+  source: SelectionSource;
   pinned: number | null;
   // The trace back option. It applies only while a byte is pinned.
   option: TraceBackOption;
@@ -52,6 +58,14 @@ export function ByteSelectionProvider({ children }: { children: ReactNode }) {
   const value = useMemo<ByteSelectionValue>(
     () => ({
       active: pinned ?? hovered ?? focused,
+      source:
+        pinned !== null
+          ? "pin"
+          : hovered !== null
+            ? "hover"
+            : focused !== null
+              ? "focus"
+              : null,
       pinned,
       option,
       setOption,

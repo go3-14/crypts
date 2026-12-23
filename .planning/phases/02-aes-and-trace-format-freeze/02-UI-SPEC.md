@@ -230,7 +230,7 @@ The panel uses the Phase 1 panel style (surface-1, 16px radius, 1px hair border)
 ```
 
 Rules for the input panel:
-- **Mode** is the Phase 1 Toggle Group (Encrypt, Decrypt). Decrypt changes the input label to "Ciphertext" with the triangle marker, and changes the operation names (see Cipher player). Changing mode carries the output across as the new input, as on the Vigenère page (WR-08 rule).
+- **Mode** is the Phase 1 Toggle Group (Encrypt, Decrypt). Decrypt changes the input label to "Ciphertext" with the triangle marker, and changes the operation names (see Cipher player). Changing mode carries the output across as the new input, as on the Vigenère page (WR-08 rule), when the typed field checks. When the typed field does not check (W-4), the switch keeps the typed text and its error, and the results keep the last valid block. A visible line under the input says so: "The typed ciphertext does not check. The results show the last valid block, {block}, as ciphertext." (or plaintext, in Encrypt). The block is the one the player shows. It changes only when the typed text checks in the new mode.
 - **Key size** is a Select with three options: "AES-128, 10 rounds", "AES-192, 12 rounds", "AES-256, 14 rounds". Default AES-128.
 - **Example** is a Select (Phase 1 pattern). The options are listed under Example copy in the Copywriting Contract. Selecting an example uses the Phase 1 Replace input dialog when the current input differs.
 - **Format** is a Select on each field, in the field header, right-aligned. Options: "Text (UTF-8)", "Hex", "Binary", "Base64". Changing format re-displays the same bytes and never changes them (D-10). Changing format does not invalidate results, because the bytes are unchanged.
@@ -249,7 +249,7 @@ Rules for the input panel:
 
 #### Filler and keys
 
-- **Plaintext filler (D-08):** a plaintext shorter than 16 bytes is padded at the end with zero bytes to fill the block. The padding is shown in the state as filler cells (hatch, "00"). It is never written into the field text. Empty input is valid: all 16 bytes are filler, and the page says so.
+- **Plaintext filler (D-08):** a plaintext shorter than 16 bytes is padded at the end with zero bytes to fill the block. The padding is shown in the state as filler cells (hatch, "00"). It is never written into the field text. Empty input is valid: all 16 bytes are filler, and the page says so. Filler is marked only where the input block is shown as the input: the Start picture (the input bytes in order and the state the Start step loads) and the Input source of the dependency card. Each filler byte has the hatch and the value in the muted text colour, and its accessible name or text says filler, so meaning does not rest on colour (W-5). From the first operation on, no byte is marked filler. Decrypt reads a ciphertext, which is never padded, so it marks none.
 - **Plaintext too long:** more than 16 bytes is not encrypted. The page shows the reason and keeps the last valid input in use (banner, see Copywriting). No partial block is ever encrypted.
 - **Keys are not padded.** A key must have exactly 16, 24 or 32 bytes for the chosen size. A short key is an error, because filler in a key would silently change the key and hide a typing mistake (Choices C1).
 
@@ -422,7 +422,7 @@ In byte mode, the after grid shows bytes already produced with their new values 
 - **Structure note (Body, muted, once under the card):** "This shows which bytes the operation reads. It does not measure how much a change to them would change this byte." Measured change is the avalanche view's job (D-11).
 - **Quiet line (card closed):** "Hover, focus or tap a byte to see where it came from." The card and the trace back control stay closed until the first hover, focus or tap. States: (1) closed, with only the quiet line; (2) open while a cell is hovered or focused, and closed again when the pointer leaves and no cell has focus; (3) pinned after a tap, click, Enter or Space, which stays open when the pointer leaves and shows the trace back options; (4) a second tap or Escape clears the pin and returns to state 2 if the cell is still hovered or focused, otherwise to state 1.
 - **Pinned card:** the card shows the word "pinned" and "Escape clears it".
-- **Live region:** the card is a polite region, updated on focus, hover, pin and clear. Not updated during playback.
+- **Live region:** the card's line is a polite region only for a keyboard focus and for a pin (and for the clear of a pin, by its change). A pointer hover changes the line but is never announced, and neither is the quiet line that follows a hover (review I-6). Not updated during playback.
 - **Animation:** the source background changes over 200ms. Reduced motion: instant.
 
 ### Grid keyboard behaviour (D-25, PLAY-04)
@@ -434,7 +434,8 @@ The 4x4 grid is one tab stop, using a roving index. It uses `role="grid"` on the
 - **Home** and **End** move to the first and last cell of the row. **Ctrl+Home** and **Ctrl+End** move to the first and last cell of the grid.
 - **Enter** and **Space** pin the trace back for the focused cell, with the option chosen in the trace back control.
 - **Escape** clears the pin. If nothing is pinned, Escape falls through to the player and pauses playback.
-- **Player keys do not fire inside a grid.** Space, Left and Right arrows, Up and Down arrows, Shift+arrows, Home and End are grid keys while focus is in the grid. The transport buttons, the slider and the Keyboard keys button keep their own keys (Phase 1 rule).
+- **Player keys do not fire inside a grid.** Space, Left and Right arrows, Up and Down arrows, Shift+arrows, Home and End are grid keys while focus is in the grid. The transport buttons pass the arrow keys, Home, End, Shift with the arrows, Up and Down to the player (W-3). Space and Enter stay the button's own, so Space on a transport button plays or pauses once. The slider, the speed select, the text fields, the grids and the round strip keep their own keys (Phase 1 rule).
+- **Focus after a picture change (W-3):** when a step removes the element that has focus (the S-box table, a state grid or a bit grid of the old picture), focus moves to the player root, which is a stable element inside the player (tabindex -1). It moves without scrolling the page and with no announcement of its own. Focus never falls to the body while the learner is in the player. This applies to every picture, not only the S-box.
 - **Accessible name of a cell:** "row 1, column 1, byte 1 of 16, value 19, changed in this step" (the parts that apply are included, and the text names the operation). Filler: "row 4, column 4, filler byte, value 00". Pending: "row 1, column 2, not yet computed".
 - **Grid name:** "State after SubBytes, round 1, 4 by 4. Column 0 is the first four bytes."
 - **Focus ring:** outside the cell, 2px accent, offset 2px (global rule). The current-byte outline is inside the cell, so they stay distinct.
@@ -477,7 +478,7 @@ The key schedule is a second player on the How it works section, below the ciphe
 Placed in How it works, below the key schedule (Choices C6). Title (Heading): "Flip one bit and watch it spread".
 
 ```
-Flip [ Input | Key ]   Bit [ 0 ] [-][+]   (0 to 127 for input; 0 to 127, 191 or 255 for keys)
+Flip [ Plaintext | Key ]   Bit [ 0 ] [-][+]   (0 to 127 for the plaintext; 0 to 127, 191 or 255 for keys)
 Round 0 line, computed: "Round 0 changes 1 bit" or "Round 0 changes 0 bits" (see Copy below).
 Changed bits after each round, out of 128. One small grid per round, with its count under it:
 +--------+ +--------+ +--------+ +--------+
@@ -487,15 +488,16 @@ Changed bits after each round, out of 128. One small grid per round, with its co
 Selected round: 2. Enlarged bit grid, 16 by 8. Changed bits are filled, with 1; unchanged bits are outlined, with 0.
 [ enlarged bit grid 16 by 8, round 2 ]
 Table alternative: round, changed bits, of 128 (collapsed on desktop, shown on phone).
-Measured for this input and this flip. Structure (could affect) is a separate view.
+Measured for this plaintext and this flip. Structure (could affect) is a separate view.
 Good diffusion is not proof of security.
 ```
 
-- **Controls:** Toggle group "Flip" with "Input" and "Key". Number Field "Bit" with the range for the chosen target and key size. Default: input bit 0. The two stepper buttons are named "Decrease bit" and "Increase bit".
+- **Controls:** Toggle group "Flip" with "Plaintext" and "Key". Number Field "Bit" with the range for the chosen target and key size. Default: input bit 0. The two stepper buttons are named "Decrease bit" and "Increase bit".
 - **Round grids:** one small grid per round from 0 to Nr, with the count of changed bits out of 128 written under it. Changed bits are filled with the intermediate role (grey), and unchanged bits are outlined, so the state is readable without colour. The selected round has the accent selected-segment outline. The small grids are buttons in one tab stop, and arrows move between them. There are no bars: the grids and their counts show the same numbers (Choice C19).
 - **Enlarged grid:** the selected round, 16 columns by 8 rows, so 128 cells. Each bit is shown as its value, 1 or 0, so the state is readable without colour. Changed bits have the intermediate fill and the text in on-accent colour. The small grids show only fill and outline, and the table alternative gives the count for every round.
 - **Fill transition:** 250ms when the flip or the selected round changes. Reduced motion: instant. No transition while the number field is being stepped quickly (the Phase 1 scrub rule, extended to number fields).
-- **Announcement:** when the flip changes, the polite region says "Flipped input bit 0. 1 of 128 bits changed after round 0."
+- **Announcement:** when the flip changes, the polite region says "Flipped plaintext bit 0. 1 of 128 bits changed after round 0."
+- **Decrypt analysis (C-1, W-1):** the three views below the player (Flip one bit, Why the sums balance and the side-channel block) analyse the encryption of the page plaintext. In Encrypt that is the padded input block. In Decrypt it is the decryption the player shows, so the three views are the same in both modes for the same plaintext. In Decrypt only, each view shows one plain line: "Shown for encrypting the plaintext, not for the decryption above."
 - **Copy:** the round 0 note depends on the flip and is computed from the trace. An input bit, or a key bit from 0 to 127, changes exactly one bit at round 0. A key bit from 128 upward (AES-192 and AES-256) changes no bits at round 0, because round key 0 is only the first 16 key bytes. Test both cases. No averages from the research are quoted in the page copy. The grids show this flip only.
 
 ### What it leaks (D-13)
@@ -542,7 +544,7 @@ Toggle group "View" above the runner, two options: "Run the attack" (default) an
 #### Why the sums balance (three-round view)
 
 - **Heading:** "Why the sums balance".
-- **Body:** "Fix every byte of the input except byte 0. Let byte 0 take all 256 values. For each byte of the state, XOR the 256 results together."
+- **Body:** "Fix every byte of the plaintext except byte 0. Let byte 0 take all 256 values. For each byte of the state, XOR the 256 results together."
 - **Toggle group** "After round 1", "After round 2", "After round 3". The chosen round sets the grid.
 - **Grid:** 4 by 4 state cells showing each byte's XOR sum in hex. Cells with 00 are in the intermediate role.
 - **Count line (Label):** "Bytes that sum to 00: 16 of 16." (computed.)
@@ -657,6 +659,8 @@ Shown from the Keyboard keys button or by pressing `?`. Phase 1 dialog, with AES
 | Left arrow | Step back one operation, or one byte in byte mode |
 | Shift + Right arrow | Next round |
 | Shift + Left arrow | Previous round |
+
+- **Shift + arrows (W-2):** on the AES cipher player and the key schedule player, Shift + Right moves to the start of the next segment (the next round, or the next round key) and Shift + Left to the start of the previous one, as the round strip does. From the start of the last segment Shift + Right stays put, and from the start of the first segment Shift + Left stays put. In byte mode the segments are the same rounds. On the Vigenère page Shift + arrows move one line of 16 characters on desktop, which is one tape line there (checked at 1280 px). That page has no Enter row for tape cells, because tape cells take pointer clicks only and the tape is one tab stop.
 | Home | Go to start (step 0) |
 | End | Go to end (last step) |
 | Up arrow | Faster (next speed preset) |
@@ -790,7 +794,7 @@ Tone: short, direct, technically precise. Audience knows CS basics. No hype, no 
 | Avalanche round 0 note, one bit | Round 0 changes exactly one bit: the flipped bit, because round 0 is only an XOR. |
 | Avalanche round 0 note, no bits | Round 0 changes no bits: this key bit is not part of round key 0. |
 | Avalanche announcement | Flipped {target} bit {n}. {changed} of 128 bits changed after round {r}. |
-| Avalanche caption | Measured for this input and this flip. Structure (could affect) is a separate view. |
+| Avalanche caption | Measured for this plaintext and this flip. Structure (could affect) is a separate view. |
 | Avalanche limit | Good diffusion is not proof of security. |
 | Avalanche, grid and bar | No bars. One small grid per round, and one enlarged grid for the selected round (Choice C19). |
 | What it leaks summary | No statistic here is expected to reveal anything about AES. This is not a proof of security. Real leaks come from misuse and from implementations. |
@@ -802,7 +806,7 @@ Tone: short, direct, technically precise. Audience knows CS basics. No hype, no 
 | Attack map, cause (full AES) | None known |
 | Attack map legend (added) | Simulated means the page runs a model, not a measurement. |
 | Runner view switch | Run the attack, Why the sums balance |
-| Why the sums balance, body | Fix every byte of the input except byte 0. Let byte 0 take all 256 values. For each byte of the state, XOR the 256 results together. |
+| Why the sums balance, body | Fix every byte of the plaintext except byte 0. Let byte 0 take all 256 values. For each byte of the state, XOR the 256 results together. |
 | Why the sums balance, count | Bytes that sum to 00: {n} of 16. |
 | Why the sums balance, caption | The sums after one and two rounds are shown as computed. The balanced-sum property is claimed only after three full rounds. That is the property the attack uses. |
 | Runner heading | Run the attack on the 4-round cut |
@@ -815,9 +819,14 @@ Tone: short, direct, technically precise. Audience knows CS basics. No hype, no 
 | Attack done, matched | Recovered the cipher key. It matches the key you used. |
 | Attack done, not matched | Not matched to the key you used. The key is shown as a candidate only. |
 | Reliability: key length not in the table | Key length {asked} is not in the measured table, so the next longer measured length, {m}, is used. Used with the Vigenère reliability note (D-24). Key lengths 9 and 11 map to 10 and 12. |
-| Attack partial | Partial. Cancelled during set {s} of 2. No key recovered yet. |
+| Attack partial, cancelled before any set | Cancelled before any set finished. No key recovered yet. |
+| Attack partial, cancelled in set 1 (under 256 plaintexts) | Cancelled during set 1 of 2. No key recovered yet. |
+| Attack partial, cancelled after set 1 (exactly 256 plaintexts) | Cancelled after set 1 of 2. No key recovered yet. |
+| Attack partial, cancelled in set 2 (257 to 511 plaintexts) | Cancelled during set 2 of 2. No key recovered yet. |
+| Attack partial, cancelled after set 2 (512 plaintexts) | Cancelled after set 2 of 2. No key recovered yet. |
+| Attack error, no key recovered (W-7) | No key recovered: {reason}. No key is shown. |
 | Attack failed | The attack stopped: {reason}. Your input is unchanged. Run it again. |
-| Attack disabled, key invalid | Fix the key to run the attack. |
+| Attack disabled, key invalid | (removed, review I-4: the page always passes an AES-128 key of 16 bytes, so no key reason can show. The key size reason stays.) |
 | Attack disabled, key size | This demo needs an AES-128 key. Choose AES-128 to run it. |
 | Attack key size button | Switch to AES-128 |
 | Attack cancelled by input change | Input changed, so the attack was cancelled. Run it again on the new input. |

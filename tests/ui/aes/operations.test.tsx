@@ -476,7 +476,6 @@ test("the ShiftRows byte mode outlines the source and the destination of one byt
       before={step.before}
       after={step.after}
       byteIndex={5}
-      mode="byte"
     />,
   );
   // The source is marked in Before and the target in After, each with a tag.

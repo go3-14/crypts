@@ -9,18 +9,20 @@ const LINES = 16;
 export interface SideChannelProps {
   /** The 16-byte AES key. Named keyBytes because React reserves the prop name key. */
   keyBytes: Uint8Array;
-  /** The 16-byte page block. */
-  block: Uint8Array;
+  /** The 16-byte plaintext. In Decrypt the page passes the decryption it shows (C-1). */
+  plaintext: Uint8Array;
+  /** The line shown in Decrypt, or null in Encrypt (analysisNote.ts). */
+  analysisNote?: string | null;
 }
 
 // The cache lines touched by the first round's table lookups, as a set of line numbers 0 to 15.
 export function touchedLines(
   keyBytes: Uint8Array,
-  block: Uint8Array,
+  plaintext: Uint8Array,
 ): Set<number> {
   const lines = new Set<number>();
   for (let byte = 0; byte < 16; byte++) {
-    const index = (block[byte] ?? 0) ^ (keyBytes[byte] ?? 0);
+    const index = (plaintext[byte] ?? 0) ^ (keyBytes[byte] ?? 0);
     lines.add(index >> 4);
   }
   return lines;
@@ -28,8 +30,12 @@ export function touchedLines(
 
 const LINE_NAMES = "0123456789abcdef";
 
-export function SideChannel({ keyBytes, block }: SideChannelProps) {
-  const touched = touchedLines(keyBytes, block);
+export function SideChannel({
+  keyBytes,
+  plaintext,
+  analysisNote = null,
+}: SideChannelProps) {
+  const touched = touchedLines(keyBytes, plaintext);
   const lines = Array.from({ length: LINES }, (_, line) => line);
 
   return (
@@ -40,6 +46,9 @@ export function SideChannel({ keyBytes, block }: SideChannelProps) {
         </h3>
         <span className="side-channel__tag">Simulated</span>
       </div>
+      {analysisNote === null ? null : (
+        <p className="aes-analysis-note">{analysisNote}</p>
+      )}
       <p className="side-channel__body">
         These attacks target how AES is run, such as its timing or its memory
         access, not the algorithm. This block is a simulated model. It does not

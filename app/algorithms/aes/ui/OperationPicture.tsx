@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { invSubByte, shiftSourceIndex, subByte } from "../../../engine/aes";
+import { BLOCK_BYTES } from "../../../engine/format";
 import {
   ROLE_MARKER,
   type CellNote,
@@ -29,8 +30,6 @@ import { columnOf, rowOf } from "./example";
 import { SboxTable } from "./SboxTable";
 import "./aes.css";
 
-export type PictureMode = "operation" | "byte";
-
 export interface OperationPictureProps {
   // The listing id of the step, for example sub, sub-last or inv-shift. A -last suffix is allowed.
   op: string;
@@ -52,11 +51,13 @@ export interface OperationPictureProps {
   byteIndex?: number;
   // The status line and detail for the selected byte. It sits directly under the grids.
   belowGrids?: ReactNode;
-  mode?: PictureMode;
   // The round of the step, named in the grids. Optional.
   round?: number;
   // Accepted so the page can pass the rounds. The picture does not need it.
   nr?: number;
+  // The number of filler bytes at the end of the input block (D-08). Only the Start picture shows them, as
+  // the input bytes and the state they load. From the first operation on the bytes are no longer filler.
+  filler?: number;
 }
 
 // The index when it is a whole number in range, otherwise 0. A picture never throws on a bad index.
@@ -80,7 +81,6 @@ function hexOrBlank(value: number | null | undefined): string {
 export function OperationPicture(props: OperationPictureProps) {
   const base = baseOperationId(props.op);
   const direction = props.direction;
-  const mode = props.mode ?? "operation";
   const byteIndex = indexOr0(props.byteIndex, 16);
   const inverse = base.startsWith("inv-");
   const name = operationNameFor(direction, base);
@@ -104,6 +104,7 @@ export function OperationPicture(props: OperationPictureProps) {
           happens={happens}
           round={props.round}
           byteIndex={byteIndex}
+          filler={props.filler ?? 0}
           belowGrids={props.belowGrids}
         />
       );
@@ -132,7 +133,6 @@ export function OperationPicture(props: OperationPictureProps) {
           before={props.before}
           after={after}
           sel={sel}
-          mode={mode}
           byteIndex={byteIndex}
           happens={happens}
           name={name}
@@ -201,14 +201,18 @@ function InputCell(props: {
   value: number | null | undefined;
   spec: CellSpec;
   could: boolean;
+  filler: boolean;
 }) {
-  const { index, value, spec, could } = props;
+  const { index, value, spec, could, filler } = props;
   const classes = ["op-cell"];
   if (spec.role !== undefined) {
     classes.push(`op-cell--${spec.role}`);
   }
   if (could) {
     classes.push("op-cell--could");
+  }
+  if (filler) {
+    classes.push("op-cell--filler");
   }
   return (
     <span
@@ -220,6 +224,7 @@ function InputCell(props: {
     >
       <span className="op-cell__index">{index}</span>
       <span className="op-cell__value mono">{hexOrBlank(value)}</span>
+      {filler ? <span className="op-cell__filler-word">filler</span> : null}
     </span>
   );
 }
@@ -233,8 +238,12 @@ function StartPicture(props: {
   happens: string;
   round?: number;
   byteIndex: number;
+  filler: number;
   belowGrids?: ReactNode;
 }) {
+  // The filler bytes are the last bytes of the block, so byte index 16 - filler and up are filler.
+  const firstFiller = BLOCK_BYTES - props.filler;
+  const isFiller = (index: number) => index >= firstFiller;
   // The example column is the column of the example byte, so it follows the learner's selection.
   const exampleColumn = columnOf(props.byteIndex);
   const mark = (index: number): CellSpec =>
@@ -244,7 +253,7 @@ function StartPicture(props: {
     (_, index) => ({
       value: props.after[index] ?? null,
       changed: props.sel.changed.includes(index),
-      filler: false,
+      filler: isFiller(index),
       marked: columnOf(index) === exampleColumn,
     }),
   );
@@ -262,6 +271,7 @@ function StartPicture(props: {
                   value={props.before[index]}
                   spec={mark(index)}
                   could={props.sel.couldAffect.includes(index)}
+                  filler={isFiller(index)}
                 />
               </li>
             ))}
@@ -438,7 +448,6 @@ function ShiftPicture(props: {
   sel: PictureSelection;
   before: readonly (number | null | undefined)[];
   after: readonly (number | null | undefined)[];
-  mode: PictureMode;
   byteIndex: number;
   belowGrids?: ReactNode;
   happens: string;

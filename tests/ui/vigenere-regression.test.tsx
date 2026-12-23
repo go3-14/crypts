@@ -126,10 +126,21 @@ test("(c) Keyboard keys opens the key map, which lists the Phase 1 rows", async 
     "Up arrow",
     "Down arrow",
     "Escape",
-    "Enter on a tape cell",
     "?",
   ]);
   expect(map?.textContent).toContain("Next line (16 characters on desktop)");
+});
+
+// W-2: the key map says Shift + arrow moves the next line of 16 characters on desktop, so a desktop
+// tape line must hold 16 characters, and the jump is one line.
+test("(g) on desktop a Vigenere tape line holds the 16 characters that Shift with the arrows moves", async () => {
+  await page.viewport(1280, 900);
+  await renderAt("/ciphers/vigenere");
+  const firstLine = document.querySelector<HTMLElement>(
+    ".tape-window .tape__block .tape__row .tape__cells",
+  );
+  expect(firstLine).not.toBeNull();
+  expect(firstLine?.children.length).toBe(16);
 });
 
 test("(d) Escape closes the key map and returns focus to the Keyboard keys button", async () => {

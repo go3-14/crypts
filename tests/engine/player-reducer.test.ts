@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { actionForKey } from "../../app/player/keymap";
+import { segmentStartsOf } from "../../app/trace/segments";
 import {
   INTERVAL_MS,
   SPEED_PRESETS,
   initialPlayerState,
   reduce,
+  segmentJump,
   type PlayerState,
 } from "../../app/player/reducer";
 
@@ -231,5 +233,56 @@ describe("actionForKey ignores modifier chords (WR-13)", () => {
 
   it("still maps the plain key", () => {
     expect(actionForKey(base)).toEqual({ type: "step", delta: -1 });
+  });
+});
+
+describe("segment jumps (W-2)", () => {
+  const STARTS = [0, 4, 8, 12];
+
+  it("moves forward to the next segment start, and stays at the last segment", () => {
+    expect(segmentJump(0, STARTS, 1)).toBe(4);
+    expect(segmentJump(3, STARTS, 1)).toBe(4);
+    expect(segmentJump(5, STARTS, 1)).toBe(8);
+    expect(segmentJump(12, STARTS, 1)).toBe(12);
+    expect(segmentJump(14, STARTS, 1)).toBe(14);
+  });
+
+  it("moves back to the previous segment start, and stays at the first segment start", () => {
+    // From inside a segment, back goes to the start of the previous segment, not this segment's start.
+    expect(segmentJump(9, STARTS, -1)).toBe(4);
+    expect(segmentJump(8, STARTS, -1)).toBe(4);
+    expect(segmentJump(4, STARTS, -1)).toBe(0);
+    expect(segmentJump(0, STARTS, -1)).toBe(0);
+  });
+
+  it("goes to the start of the current segment when there is no earlier one", () => {
+    expect(segmentJump(3, STARTS, -1)).toBe(0);
+  });
+
+  it("keeps the index when the trace has no segments", () => {
+    expect(segmentJump(5, [], 1)).toBe(5);
+    expect(segmentJump(5, [], -1)).toBe(5);
+  });
+
+  it("lists each segment start once, in order, and keeps a zero-length segment's start", () => {
+    expect(
+      segmentStartsOf([
+        { id: "rk0", title: "", start: 0, length: 1 },
+        { id: "rk1", title: "", start: 0, length: 0 },
+        { id: "rk2", title: "", start: 1, length: 4 },
+        { id: "rk3", title: "", start: 5, length: 4 },
+      ]),
+    ).toEqual([0, 1, 5]);
+  });
+
+  it("reduce moves by segment when segment starts are given, and by lineSize when they are not", () => {
+    const start = initialPlayerState();
+    expect(
+      reduce(start, { type: "line", delta: 1 }, 40, 16, STARTS).index,
+    ).toBe(4);
+    expect(reduce(start, { type: "line", delta: 1 }, 40, 16, null).index).toBe(
+      16,
+    );
+    expect(reduce(start, { type: "line", delta: 1 }, 40, 16).index).toBe(16);
   });
 });

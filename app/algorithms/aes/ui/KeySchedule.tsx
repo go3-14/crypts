@@ -48,6 +48,8 @@ const KEY_SCHEDULE_KEY_ROWS: readonly (readonly [string, string])[] = [
   ["Space", "Play or pause"],
   ["Right arrow", "Next step (one word)"],
   ["Left arrow", "Previous step (one word)"],
+  ["Shift + Right arrow", "Next round key"],
+  ["Shift + Left arrow", "Previous round key"],
   ["Home", "Go to start (step 0)"],
   ["End", "Go to end (last step)"],
   ["Up arrow", "Faster (next speed preset)"],
@@ -551,6 +553,7 @@ export function KeySchedule({
         header={header}
         explain={explain}
         keyRows={KEY_SCHEDULE_KEY_ROWS}
+        shiftBySegment
         renderViews={renderViews}
       />
     </div>

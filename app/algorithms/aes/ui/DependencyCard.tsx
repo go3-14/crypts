@@ -20,6 +20,7 @@ import {
   reachIndex,
   sourceSentence,
 } from "../dependencies";
+import { BLOCK_BYTES } from "../../../engine/format";
 import { AFTER_PANE } from "../links";
 import { highlightOf, useByteSelection } from "./byteSelection";
 
@@ -46,14 +47,17 @@ function plainCells(values: readonly (number | null)[]): StateGridCell[] {
 export function DependencyStatus({
   trace,
   index,
+  filler = 0,
 }: {
   trace: Trace;
   index: number;
+  // The filler bytes at the end of the input block. The Input source grid is that block, so it marks them.
+  filler?: number;
 }) {
   const selection = useByteSelection();
   const playing = usePlayer((state) => state.playing);
   const current = clampToTrace(index, trace.length);
-  const { active, pinned, option } = selection;
+  const { active, pinned, option, source } = selection;
 
   const highlight = useMemo(
     () => highlightOf(trace, current, active, pinned, option),
@@ -73,7 +77,11 @@ export function DependencyStatus({
     <div className="dependency">
       <p
         className="dependency__line"
-        aria-live={playing ? "off" : "polite"}
+        // A pin or a keyboard focus is announced. A hover is not, and nor is the quiet line that follows
+        // a hover (review I-6). Playback is never announced.
+        aria-live={
+          playing || (source !== "pin" && source !== "focus") ? "off" : "polite"
+        }
         aria-atomic="true"
       >
         {line}
@@ -84,6 +92,7 @@ export function DependencyStatus({
           index={current}
           reach={highlight.reach}
           sources={highlight.sources}
+          filler={filler}
         />
       )}
     </div>
@@ -97,11 +106,13 @@ function DependencyDetail({
   index,
   reach,
   sources,
+  filler,
 }: {
   trace: Trace;
   index: number;
   reach: TraceBackOption | "one-step";
   sources: number[];
+  filler: number;
 }) {
   const selection = useByteSelection();
   const { option, pinned } = selection;
@@ -125,9 +136,14 @@ function DependencyDetail({
     return {
       caption: `${ROLE_MARKER.state} Input`,
       label: "Input block, 4 by 4. Column 0 is the first four bytes.",
-      cells: plainCells(paneCells(trace.at(0), AFTER_PANE)),
+      cells: plainCells(paneCells(trace.at(0), AFTER_PANE)).map(
+        (cell, byte) => ({
+          ...cell,
+          filler: byte >= BLOCK_BYTES - filler,
+        }),
+      ),
     };
-  }, [isStart, reach, trace, index, round]);
+  }, [isStart, reach, trace, index, round, filler]);
 
   return (
     <div className="dependency__detail">

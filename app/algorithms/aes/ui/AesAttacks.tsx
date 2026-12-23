@@ -30,6 +30,7 @@ import {
 } from "./workedGuesses";
 import { SideChannel } from "./SideChannel";
 import { SumsView } from "./SumsView";
+import { cancelledSentence, noKeyRecoveredSentence } from "../attackCopy";
 import "../../../ui/attacks/attacks.css";
 import "./attacks.css";
 
@@ -67,7 +68,6 @@ const RUNNER_COPY = {
 
 const RUNNER_NOTE =
   "The attack receives only plaintexts and ciphertexts from the 4-round cut, never the key. The page compares the result with your key afterwards.";
-const DISABLED_KEY = "Fix the key to run the attack.";
 const DISABLED_SIZE =
   "This demo needs an AES-128 key. Choose AES-128 to run it.";
 const INPUT_CHANGED =
@@ -83,8 +83,10 @@ export interface AesAttacksProps {
   keyHex: string;
   /** The key size chosen on the page. The live attack runs for AES-128 only. */
   keySize: AesKeySize;
-  /** The 16-byte page block, which the balanced-sum view varies in byte 0. */
-  block: Uint8Array;
+  /** The 16-byte plaintext of the page, which the balanced-sum view varies in byte 0. In Decrypt it is the decryption shown above (C-1). */
+  plaintext: Uint8Array;
+  /** The line the Decrypt analysis shows, or null in Encrypt. */
+  analysisNote?: string | null;
   /** Called with 128 by the Switch to AES-128 button. The page applies its key size rules. */
   onKeySizeChange: (size: AesKeySize) => void;
 }
@@ -115,20 +117,8 @@ function isSquareResult(value: unknown): value is SquareResult {
   );
 }
 
-// The set the run was in when it had sent this many plaintexts.
-function setOf(plaintexts: number): number {
-  return plaintexts <= FULL_SET ? 1 : 2;
-}
-
 function hexByte(value: number): string {
   return value.toString(16).padStart(2, "0");
-}
-
-function cancelledLine(snapshot: SquareSnapshot | null): string {
-  if (snapshot === null || snapshot.plaintexts === 0) {
-    return "Cancelled before any set finished. No key recovered yet.";
-  }
-  return `Cancelled during set ${setOf(snapshot.plaintexts)} of 2. No key recovered yet.`;
 }
 
 function remaining(counts: readonly number[]): number {
@@ -335,7 +325,8 @@ export function AesAttacks({
   keyBytes,
   keyHex,
   keySize,
-  block,
+  plaintext,
+  analysisNote = null,
   onKeySizeChange,
 }: AesAttacksProps) {
   const [view, setView] = useState<AesView>("run");
@@ -353,9 +344,9 @@ export function AesAttacks({
     preload();
   }, [preload]);
 
-  // The attack makes its own plaintexts and never reads the page block, so only the key and the key
+  // The attack makes its own plaintexts and never reads the page plaintext, so only the key and the key
   // size are the input of a run. A block change or an Encrypt/Decrypt switch leaves a run and its
-  // result as they are. "Why the sums balance" reads the block itself and recalculates.
+  // result as they are. "Why the sums balance" reads the plaintext itself and recalculates.
   const inputKey = `${keyHex.toLowerCase()}|${keySize}`;
   // A result belongs to the input it was run on. For any other input the runner shows idle, even in
   // the render before the effect below clears the hook, so an old key's result never reads as new.
@@ -379,15 +370,11 @@ export function AesAttacks({
     }
   }, [runInput, inputKey, hookStatus, reset, preload]);
 
-  const keyValid = keyBytes.length === 16 && /^[0-9a-fA-F]{32}$/.test(keyHex);
+  // The page passes a key of the key size's length (checkKey), so an AES-128 page key is always 16 bytes.
   const sizeIsAes128 = keySize === 128;
-  const runnable = keyValid && sizeIsAes128;
+  const runnable = sizeIsAes128;
   // The key size is named first: a 192 or 256 bit key is a size the demo does not run, whatever its length.
-  const disabledReason = !sizeIsAes128
-    ? DISABLED_SIZE
-    : !keyValid
-      ? DISABLED_KEY
-      : null;
+  const disabledReason = sizeIsAes128 ? null : DISABLED_SIZE;
   const running = state.status === "running";
   // The time of the finished run on this input, shown in the demo table too. Cleared with the result.
   const measuredMs =
@@ -414,7 +401,9 @@ export function AesAttacks({
           : null;
       return (
         <>
-          <p className="attack-runner__status">{cancelledLine(snapshot)}</p>
+          <p className="attack-runner__status">
+            {cancelledSentence(snapshot?.plaintexts ?? null)}
+          </p>
           {snapshot !== null && (
             <CandidateGrid
               label="Values still possible for each byte of round key 4, last progress"
@@ -456,7 +445,7 @@ export function AesAttacks({
           />
         )}
         {result.error !== undefined ? (
-          <p>{`No key recovered: ${result.error}. ${NOT_MATCHED_COPY}`}</p>
+          <p>{noKeyRecoveredSentence(result.error)}</p>
         ) : (
           <div className="aes-attacks__key">
             <p className="aes-attacks__key-label">Round key 4</p>
@@ -583,13 +572,21 @@ export function AesAttacks({
           {view === "run" ? (
             runner
           ) : (
-            <SumsView keyBytes={keyBytes} block={block} />
+            <SumsView
+              keyBytes={keyBytes}
+              plaintext={plaintext}
+              analysisNote={analysisNote}
+            />
           )}
         </div>
         <DemoBox measuredMs={measuredMs} />
       </div>
 
-      <SideChannel keyBytes={keyBytes} block={block} />
+      <SideChannel
+        keyBytes={keyBytes}
+        plaintext={plaintext}
+        analysisNote={analysisNote}
+      />
     </section>
   );
 }

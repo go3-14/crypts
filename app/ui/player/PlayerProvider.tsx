@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -22,6 +23,8 @@ import "./player.css";
 export interface PlayerStore extends PlayerState {
   lastIndex: number;
   lineSize: number;
+  // The distinct segment starts of the trace, when it has segments (see segmentJump). Null otherwise.
+  segmentStarts: readonly number[] | null;
   // True while the step slider is being dragged; data transitions stay off.
   scrubbing: boolean;
   dispatch: (action: PlayerAction) => void;
@@ -44,10 +47,17 @@ const OWN_KEYS_SELECTOR = [
   "[data-keys-owner]",
 ].join(", ");
 
+// The transport buttons. They are buttons, but the player keys still reach them (W-3): the arrows, Home and
+// End, Shift with the arrows, Up and Down move the player. Space and Enter stay the browser's, so Space
+// on a transport button is one click and the player does not act on it a second time.
+const TRANSPORT_BUTTON_SELECTOR = "[data-transport-button]";
+
 export interface PlayerProviderProps {
   // The highest step index: the number of displayed characters.
   lastIndex: number;
   lineSize?: number;
+  // The segment starts of the trace, or null when it has none. Shift+arrow moves by segment when set.
+  segmentStarts?: readonly number[] | null;
   // Called for the question mark key, which opens the keyboard map.
   onHelp?: () => void;
   children: ReactNode;
@@ -57,6 +67,7 @@ export interface PlayerProviderProps {
 export function PlayerProvider({
   lastIndex,
   lineSize = 16,
+  segmentStarts = null,
   onHelp,
   children,
 }: PlayerProviderProps) {
@@ -65,9 +76,18 @@ export function PlayerProvider({
       ...initialPlayerState(),
       lastIndex,
       lineSize,
+      segmentStarts,
       scrubbing: false,
       dispatch: (action) =>
-        set((state) => reduce(state, action, state.lastIndex, state.lineSize)),
+        set((state) =>
+          reduce(
+            state,
+            action,
+            state.lastIndex,
+            state.lineSize,
+            state.segmentStarts,
+          ),
+        ),
       setScrubbing: (scrubbing) => set({ scrubbing }),
     })),
   );
@@ -79,13 +99,15 @@ export function PlayerProvider({
       return {
         lastIndex,
         lineSize,
+        segmentStarts,
         index: Math.min(state.index, top),
         playing: state.index > top ? false : state.playing,
       };
     });
-  }, [store, lastIndex, lineSize]);
+  }, [store, lastIndex, lineSize, segmentStarts]);
 
   const scrubbing = useStore(store, (state) => state.scrubbing);
+  const index = useStore(store, (state) => state.index);
 
   // The shortcuts apply only when focus is inside the player. The listener sits on the document,
   // not on the player root, because React runs its handlers on the root container, which is above
@@ -93,6 +115,9 @@ export function PlayerProvider({
   // and a grid that consumes Escape stops it there. Only keys the component left alone reach here.
   // A control's own keys are left alone by the target check.
   const rootRef = useRef<HTMLDivElement>(null);
+  // True while focus is inside the player, or has just been inside it. A picture change that removes the
+  // focused element leaves focus on the body, and this flag tells the player to put it back (see below).
+  const focusInside = useRef(false);
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       const root = rootRef.current;
@@ -106,7 +131,12 @@ export function PlayerProvider({
       }
       const owner =
         target instanceof Element ? target.closest(OWN_KEYS_SELECTOR) : null;
-      if (owner !== null) {
+      if (owner !== null && owner.matches(TRANSPORT_BUTTON_SELECTOR)) {
+        // Space is the button's own click, which plays or pauses once.
+        if (event.key === " ") {
+          return;
+        }
+      } else if (owner !== null) {
         // A grid that did not consume Escape (no pin to clear) passes it on, so it can pause playback.
         const escapeFromGrid =
           event.key === "Escape" &&
@@ -140,10 +170,49 @@ export function PlayerProvider({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [store, onHelp]);
 
+  // Where focus is, for the picture-change rule below. A pointer press clears the flag, and a focus that
+  // lands inside the player sets it again, so a click on the page background does not keep it.
+  useEffect(() => {
+    function onFocusIn(event: FocusEvent) {
+      const root = rootRef.current;
+      const target = event.target;
+      focusInside.current =
+        root !== null && target instanceof Node && root.contains(target);
+    }
+    function onPointerDown() {
+      focusInside.current = false;
+    }
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => {
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("pointerdown", onPointerDown, true);
+    };
+  }, []);
+
+  // A step can remove the element that has focus: the S-box table, a state grid or a bit grid of the picture
+  // of the old step. The browser then leaves focus on the body, so the keys stop working and a screen reader
+  // loses its place. Focus goes to the player root instead, which is stable and sits inside the player. It is
+  // moved without scrolling and with no announcement of its own. The layout effect runs after the DOM of the
+  // new step is in place, so the removed element is already gone when it checks.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (root === null || !focusInside.current) {
+      return;
+    }
+    const active = document.activeElement;
+    if (active === null || active === document.body) {
+      root.focus({ preventScroll: true });
+    }
+  }, [index]);
+
   return (
     <PlayerContext.Provider value={store}>
       <div
         ref={rootRef}
+        // The player root is the stable place for focus when the focused element of a picture is removed.
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={-1}
         className={scrubbing ? "player player--scrubbing" : "player"}
       >
         {children}

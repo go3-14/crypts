@@ -14,7 +14,11 @@ import {
 } from "react";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
-import { NR_BY_KEY_SIZE, type AesKeySize } from "../../engine/aes";
+import {
+  NR_BY_KEY_SIZE,
+  decryptStates,
+  type AesKeySize,
+} from "../../engine/aes";
 import { findEntry } from "../../catalogue/catalogue";
 import { Player, type StepExplanation } from "../../ui/player/Player";
 import { SectionNav, type SectionItem } from "../../ui/algorithm/SectionNav";
@@ -25,7 +29,12 @@ import { AES_DEFAULT_EXAMPLE } from "./examples";
 import { AES_DECRYPT_LISTING, AES_ENCRYPT_LISTING } from "./listing";
 import { AES_KEY_ROWS } from "./keyRows";
 import { AES_MANIFEST } from "./manifest";
-import { baseOperationId, hexByte, type AesDirection } from "./copy";
+import {
+  baseOperationId,
+  hexByte,
+  lastValidBlockSentence,
+  type AesDirection,
+} from "./copy";
 import { workedFormulaFor, type FormulaValues } from "./formula";
 import {
   counterFor,
@@ -80,6 +89,7 @@ import {
 } from "./share";
 import { AesAttacks } from "./ui/AesAttacks";
 import { Avalanche } from "./ui/Avalanche";
+import { DECRYPT_ANALYSIS_NOTE } from "./ui/analysisNote";
 import { ByteSelectionProvider } from "./ui/byteSelection";
 import {
   CipherVisuals,
@@ -132,6 +142,9 @@ interface Session {
   mode: AesMode;
   input: AesFieldState;
   block: Uint8Array;
+  // The filler bytes at the end of the block, from the last valid typed plaintext (D-08). Zero for a block that
+  // came from a ciphertext or a decryption, whose bytes are not padding.
+  filler: number;
   key: LastValidKey;
 }
 
@@ -143,6 +156,7 @@ const INITIAL_SESSION: Session = {
     "encrypt",
   ),
   block: hexToBytes(AES_DEFAULT_EXAMPLE.plaintextHex),
+  filler: 0,
   key: {
     keySize: AES_DEFAULT_EXAMPLE.keySize,
     keyBytes: hexToBytes(AES_DEFAULT_EXAMPLE.keyHex),
@@ -307,7 +321,7 @@ export default function AesPage() {
   // The step a restored link names, and whether the address still carries that link.
   const linkStepRef = useRef<string | null>(null);
   const linkInAddressRef = useRef(false);
-  const { mode, block, key } = session;
+  const { mode, block, key, filler } = session;
   const direction: AesDirection = mode;
   const nr = NR_BY_KEY_SIZE[key.keySize];
   // The key as hex, and the key bytes rebuilt from that hex. A key that is typed again with the same value
@@ -326,6 +340,17 @@ export default function AesPage() {
     [mode, key, block],
   );
   const trace = granularity === "byte" ? byteTrace : operationTrace;
+  // The plaintext the views below the player analyse (C-1, W-1). They always work on the encryption of
+  // the plaintext. In Encrypt that is the padded input block. In Decrypt the input is a ciphertext, and
+  // the plaintext is the decryption the player shows, so Decrypt and Encrypt give the same views for the
+  // same plaintext, and switching mode does not change them.
+  const plaintext = useMemo(
+    () =>
+      mode === "encrypt" ? block : decryptStates(key.keyBytes, block).output,
+    [mode, key, block],
+  );
+  // The one short line the views show in Decrypt, so the learner knows they are not for the decryption above.
+  const analysisNote = mode === "decrypt" ? DECRYPT_ANALYSIS_NOTE : null;
 
   // Opens the link in the address, or reads a plain section id. A link that does not check keeps the
   // example and says why. A link that arrives after the page has loaded replaces the learner's edits,
@@ -371,10 +396,16 @@ export default function AesPage() {
       traceOf(state.mode, keyBytes, block, granularity),
       state.stepId,
     );
+    const shared = checkPlaintext(
+      state.inputText,
+      state.inputFormat,
+      state.mode,
+    );
     setSession({
       mode: state.mode,
       input: fieldsFromShare(state, keyBytes),
       block,
+      filler: shared.ok ? shared.filler : 0,
       key: { keySize: state.keySize, keyBytes },
     });
     setGranularity(granularity);
@@ -470,36 +501,56 @@ export default function AesPage() {
         mode: previous.mode,
         input: next,
         block: check.ok ? check.block : previous.block,
+        filler: check.ok ? check.filler : previous.filler,
         key: next.lastValid ?? previous.key,
       };
     });
   };
 
-  // Changing mode carries the output across as the new input (the WR-08 rule), so no value is lost.
+  // Changing mode. A field that checks in the mode the learner leaves carries its output across as the new
+  // input (the WR-08 rule), so the valid value is not lost. A field that does not check is kept as typed,
+  // with its error, and the results keep the last valid block (W-4). The block changes only when the typed
+  // text checks in the new mode, which is then the input the player uses.
   const onModeChange = (next: AesMode) => {
     if (next === mode) {
       return;
     }
     dropLink();
     setBanner(null);
+    const typedNow = checkPlaintext(
+      session.input.plaintextText,
+      session.input.plaintextFormat,
+      mode,
+    );
+    const typedNext = checkPlaintext(
+      session.input.plaintextText,
+      session.input.plaintextFormat,
+      next,
+    );
     const output = outputOf(operationTrace);
     setSession((previous) => {
-      if (output === null) {
-        return { ...previous, mode: next };
+      if (typedNow.ok && output !== null) {
+        const shown = displayBytes(
+          Uint8Array.from(output),
+          previous.input.plaintextFormat,
+        );
+        return {
+          mode: next,
+          input: {
+            ...previous.input,
+            plaintextText: shown.text,
+            plaintextFormat: shown.format,
+          },
+          block: Uint8Array.from(output),
+          filler: 0,
+          key: previous.key,
+        };
       }
-      const shown = displayBytes(
-        Uint8Array.from(output),
-        previous.input.plaintextFormat,
-      );
       return {
+        ...previous,
         mode: next,
-        input: {
-          ...previous.input,
-          plaintextText: shown.text,
-          plaintextFormat: shown.format,
-        },
-        block: Uint8Array.from(output),
-        key: previous.key,
+        block: typedNext.ok ? typedNext.block : previous.block,
+        filler: typedNext.ok ? typedNext.filler : previous.filler,
       };
     });
   };
@@ -530,6 +581,11 @@ export default function AesPage() {
   };
 
   const example = exampleById(session.input.exampleId);
+  const plaintextCheck = checkPlaintext(
+    session.input.plaintextText,
+    session.input.plaintextFormat,
+    mode,
+  );
   const output = outputOf(operationTrace);
   const sourceLine: AesSourceLine | null =
     example === undefined
@@ -610,6 +666,8 @@ export default function AesPage() {
         resume={resume}
         onResumed={onResumed}
         onOpenKeySchedule={onOpenKeySchedule}
+        // Decrypt reads a ciphertext, which is never padded, so it has no filler (the Encrypt input is padded).
+        filler={mode === "encrypt" ? filler : 0}
       />
     </>
   );
@@ -703,11 +761,17 @@ export default function AesPage() {
           onExampleChange={onExampleChange}
           sourceLine={sourceLine}
         />
+        {plaintextCheck.ok ? null : (
+          <p className="aes-stale-note" data-testid="aes-stale-block">
+            {lastValidBlockSentence(direction, displayBytes(block, "hex").text)}
+          </p>
+        )}
         <CopyLink buildPayload={buildShare} pending={!addressHandled} />
         <ByteSelectionProvider>
           <Player
             key={`${mode}-${key.keySize}-${granularity}-${playerNonce}`}
             trace={trace}
+            shiftBySegment
             listing={listing}
             names={names}
             modeLabel={mode === "decrypt" ? "Decrypt" : "Encrypt"}
@@ -738,8 +802,9 @@ export default function AesPage() {
         />
         <Avalanche
           cipherKey={key.keyBytes}
-          block={block}
+          plaintext={plaintext}
           keySize={key.keySize}
+          analysisNote={analysisNote}
         />
       </section>
 
@@ -752,7 +817,8 @@ export default function AesPage() {
           keyBytes={sectionKeyBytes}
           keyHex={keyHex}
           keySize={key.keySize}
-          block={block}
+          plaintext={plaintext}
+          analysisNote={analysisNote}
           onKeySizeChange={onAttackKeySize}
         />
       </section>
