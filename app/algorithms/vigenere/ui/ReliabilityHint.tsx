@@ -34,7 +34,7 @@ function measuredSentence(reliability: Reliability): string {
   const stand =
     reliability.keyLength === reliability.columnM
       ? ""
-      : ` The table has no column for ${reliability.keyLength}, so the nearest measured length, ${reliability.columnM}, is used.`;
+      : ` The table has no column for ${reliability.keyLength}, so the next longer measured length, ${reliability.columnM}, is used.`;
   return `In our tests, texts of ${reliability.rowN} letters with a ${reliability.columnM}-letter key were fully recovered in ${successes} of ${reliability.trials} runs. The key length here is estimated from the text, so this rate only applies if the estimate is right.${stand}`;
 }
 
