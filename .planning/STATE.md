@@ -4,34 +4,33 @@ milestone: v1.5
 current_phase: 2
 current_phase_name: AES and Trace Format Freeze
 status: planning
-stopped_at: Phase 1 complete, ready to plan Phase 2
-last_updated: "2026-12-22T23:05:23.271Z"
+stopped_at: Goals updated, ready to discuss Phase 2
+last_updated: "2026-12-23T09:16:56.097Z"
 last_activity: 2026-12-23
-last_activity_desc: Phase 1 complete, transitioned to Phase 2
-state_head: 7f24b5f598a60822c5cdbcae95704b73cb9c8c7e
+last_activity_desc: Learning-first goal set
+state_head: 9e299fc421c01d5fb5c8fe610624208ec40347fc
 progress:
   total_phases: 11
   completed_phases: 1
   total_plans: 12
   completed_plans: 12
-  percent: 9
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-22)
+See: .planning/PROJECT.md (updated 2026-12-23)
 
 **Core value:** For every algorithm, a learner can see the link between how it works, what it leaks, and how that leak breaks it, and can explain that link afterwards.
-**Current focus:** Phase 1 — Live Site and First Cipher
+**Current focus:** Phase 2 — AES and Trace Format Freeze
 
 ## Current Position
 
 Phase: 2 — AES and Trace Format Freeze
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-23 — Phase 1 complete, transitioned to Phase 2
+Last activity: 2026-12-23 — Learning-first goal set
 
 Progress: [█░░░░░░░░░] 9%
 
@@ -74,7 +73,6 @@ Carried from Phase 1 into Phase 2:
 - The reliability note says "nearest measured length" for key lengths 9 and 11. The code uses the next higher one. Fix the wording.
 - InputPanel, RankedTable and ReliabilityHint now live in app/algorithms/vigenere/ui. Turn them back into shared components, with wording passed in, when AES or Caesar needs them.
 - Check Firefox and Safari, and do a screen reader pass.
-- Before Phase 3, ask a few people with CS basics to try both pages.
 
 ### Blockers/Concerns
 
@@ -94,5 +92,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-22T22:10:12.394Z
-Stopped at: Phase 1 complete, ready to plan Phase 2
+Stopped at: Goals updated, ready to discuss Phase 2
 Resume file: .planning/phases/01-live-site-and-first-cipher/01-UI-SPEC.md

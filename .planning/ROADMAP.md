@@ -96,7 +96,7 @@ Plans:
   5. Throwaway trials of SHA-256, ECC, RC4 and a streaming attack all work with the shared trace format, step player and attack runner, and long traces stay responsive. Only then is the format frozen.
 **Plans**: TBD
 **UI hint**: yes
-**Notes**: No other algorithm family starts before criterion 5 passes. Record the effort per page so the later phases can be re-estimated. Suggested check before moving on: ask a few people with CS basics to use both pages and explain the link between mechanism, leak and break.
+**Notes**: No other algorithm family starts before criterion 5 passes. Record the effort per page so the later phases can be re-estimated.
 
 ### Phase 3: Monoalphabetic Ciphers and Analysis Lab
 **Goal:** As a learner, I want to analyse text and break monoalphabetic ciphers, so that I can explain how letter statistics reveal a key.

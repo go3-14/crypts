@@ -166,6 +166,7 @@ Topic pages (block cipher structure, hash constructions, primality testing, RSA 
 - **PQC-03**: User can explore ML-DSA, SLH-DSA and Lamport signatures
 - **PROT-01**: User can explore Shamir secret sharing
 - **PROT-02**: User can follow a TLS and certificate walkthrough
+- **TOOL-01**: User can open a small workbench, enter their own text, and pass the result of one tool to the next
 
 ## Out of Scope
 
@@ -175,6 +176,7 @@ Topic pages (block cipher structure, hash constructions, primality testing, RSA 
 | Backend or server-side processing | Everything runs in the browser, which keeps input private |
 | Encryption for real use | Implementations expose internal state and are not hardened |
 | Attacks on real systems or arbitrary user-supplied hashes | Demos use only instances the page generates, or classical ciphertext |
+| Every CrypTool feature | Breadth competes with clarity, and CrypTool already runs in the browser |
 | Drag-and-drop pipeline builder | CyberChef and CrypTool already do this well |
 | Every published attack on modern ciphers | The literature is vast; v1 covers the major attack classes |
 | Full phone parity | Dense grids and heatmaps suit larger screens |
@@ -284,4 +286,4 @@ QUAL-01 to QUAL-04 apply to every page from Phase 1. They are mapped to Phase 11
 
 ---
 *Requirements defined: 2026-12-22*
-*Last updated: 2026-12-22 after roadmap creation*
+*Last updated: 2026-12-23 after setting the learning-first goal*

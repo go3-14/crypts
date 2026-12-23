@@ -2,7 +2,7 @@
 
 ## What This Is
 
-A public, web-based tool that visualises the algorithms commonly studied in a cryptography course. For each one it shows how it works step by step, what structure it leaks, and all the major ways it breaks, using live graphs and interactive attacks. It is for people who already know CS basics: technical, but easy to use.
+A public, web-based tool that visualises the algorithms commonly studied in a cryptography course. For each one it shows how it works step by step, what structure it leaks, and all the major ways it breaks, using live graphs and interactive attacks. The step-by-step visuals aim to be as informative as CrypTool's and easier to follow. It is for people who already know CS basics: technical, but easy to use.
 
 ## Core Value
 
@@ -75,13 +75,14 @@ For every algorithm, a learner can see the link between how it works, what it le
 - Real-strength breaks of modern ciphers: demos use reduced rounds, small keys or deliberate misuse, and say so
 - Primers on binary, hex, XOR, modulo, big-O and basic probability: the audience already knows these
 - Full mobile parity: pages must be readable on phones, but dense grids and heatmaps are simplified
+- Every CrypTool feature: breadth competes with clarity, and CrypTool already runs in the browser
 - User-selectable theme colours: they would clash with the fixed colour roles
 
 ## Context
 
 **Audience.** Knows CS basics. Still needs explained: finite fields, modular inverses, index of coincidence, elliptic curve groups, and security notions such as chosen-plaintext attacks.
 
-**Alternatives.** CrypTool-Online, dCode and CyberChef already offer breadth. The intended difference is the tight link between mechanism, leak and break.
+**Alternatives.** CrypTool (CrypTool-Online, CrypTool 2 and the browser edition of CrypTool 1), dCode and CyberChef already offer breadth, and CrypTool also has step-by-step visuals. The intended difference is easier step-by-step visuals and the tight link between mechanism, leak and break. Matching every CrypTool feature is not a goal.
 
 **Different algorithms need different visuals.** Frequency graphs are decisive against Caesar and useless against AES, whose output looks uniform. Each algorithm gets the visual that matches its own weakness.
 
@@ -128,6 +129,7 @@ For every algorithm, a learner can see the link between how it works, what it le
 | Shared trace format and single player | Avoids building a separate player for every algorithm | Pending |
 | Neutral Material 3 with fixed colour roles | Pure Material You surfaces and colours compete with dense data | Pending |
 | Static site with no backend | Private, cheap to host, and sufficient | Pending |
+| Learning first, not a CrypTool clone | Easy step-by-step visuals are the point; copying every tool would dilute them | Pending |
 | Desktop first | AES grids and digram heatmaps are poor on phones | Pending |
 
 ## Evolution
