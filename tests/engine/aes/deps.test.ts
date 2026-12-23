@@ -11,6 +11,7 @@ import {
   type AesGranularity,
 } from "../../../app/algorithms/aes/trace";
 import { AES_ENCRYPT_LISTING } from "../../../app/algorithms/aes/listing";
+import { sourceLeaves } from "../../../app/algorithms/aes/dependencies";
 import {
   arrayTrace,
   traceViolations,
@@ -214,43 +215,6 @@ function dependencyProblems(trace: Trace): string[] {
   return problems;
 }
 
-// The state leaves of a backward walk. A link gives the cells its target was computed from. A cell with
-// no link in a step keeps the value it had in the previous step, so the walk passes through it. A link
-// with an empty from, or the start step, ends the walk. Each leaf is a key naming step, pane and cell.
-function sourcesOf(
-  trace: Trace,
-  index: number,
-  ref: CellRef,
-  memo: Map<string, Set<string>>,
-): Set<string> {
-  const key = `${index}|${ref.pane}|${String(ref.cell)}`;
-  const known = memo.get(key);
-  if (known !== undefined) {
-    return known;
-  }
-  const link = trace
-    .at(index)
-    .links.find(
-      (candidate) =>
-        candidate.to.pane === ref.pane && candidate.to.cell === ref.cell,
-    );
-  let result: Set<string>;
-  if (link !== undefined && link.from.length > 0) {
-    result = new Set<string>();
-    for (const from of link.from) {
-      for (const leaf of sourcesOf(trace, index - 1, from, memo)) {
-        result.add(leaf);
-      }
-    }
-  } else if (link !== undefined || index === 0) {
-    result = new Set([key]);
-  } else {
-    result = sourcesOf(trace, index - 1, ref, memo);
-  }
-  memo.set(key, result);
-  return result;
-}
-
 function stateLeaves(leaves: ReadonlySet<string>): string[] {
   return [...leaves].filter((leaf) => leaf.includes(`|${AFTER}|`));
 }
@@ -323,7 +287,7 @@ describe("the backward walk reaches the input block", () => {
           const memo = new Map<string, Set<string>>();
           for (let index = 1; index < trace.length; index++) {
             for (const link of trace.at(index).links) {
-              const leaves = sourcesOf(trace, index, link.to, memo);
+              const leaves = sourceLeaves(trace, index, link.to, memo);
               expect(leaves.size).toBeGreaterThan(0);
               for (const leaf of leaves) {
                 expect(leaf.startsWith("0|")).toBe(true);
@@ -345,7 +309,7 @@ describe("the backward walk reaches the input block", () => {
     const last = trace.length - 1;
     for (let cell = 0; cell < 16; cell++) {
       const leaves = stateLeaves(
-        sourcesOf(trace, last, { pane: AFTER, cell }, memo),
+        sourceLeaves(trace, last, { pane: AFTER, cell }, memo),
       );
       expect(leaves.length).toBeGreaterThan(0);
       expect(leaves.every((leaf) => leaf.startsWith("0|"))).toBe(true);
@@ -361,7 +325,7 @@ describe("the backward walk reaches the input block", () => {
     const memo = new Map<string, Set<string>>();
     const index = trace.find("enc/r0/ark0/b0");
     const leaves = stateLeaves(
-      sourcesOf(trace, index, { pane: AFTER, cell: 0 }, memo),
+      sourceLeaves(trace, index, { pane: AFTER, cell: 0 }, memo),
     );
     expect(leaves).toEqual(["0|after|0"]);
   });
