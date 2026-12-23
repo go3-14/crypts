@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import catalogue from "../app/catalogue/catalogue.json" with { type: "json" };
+import { encodeShare } from "../app/share/codec";
+import { buildVigenerePayload } from "../app/algorithms/vigenere/share";
 
 // Requests and console output are recorded while the pages load and the inputs are edited.
 // Data and blob URLs are local to the browser and are not network requests.
@@ -104,3 +106,114 @@ test("CSP: the example select, the speed list and the dialogs open without polic
 
   expect(problems).toEqual([]);
 });
+
+// The Vigenere share link (SITE-04). The link is built from the same payload the page would copy.
+const VIGENERE_TEXT = "ATTACK AT DAWN, RETYPED FOR THIS TEST";
+const VIGENERE_KEY = "LEMON";
+
+function vigenereFragment(): string {
+  const built = encodeShare(
+    buildVigenerePayload({
+      mode: "encrypt",
+      stepId: "enc/c3",
+      text: VIGENERE_TEXT,
+      key: VIGENERE_KEY,
+    }),
+  );
+  if (!built.ok)
+    throw new Error(`the test link should encode: ${built.reason}`);
+  return built.fragment;
+}
+
+test("privacy: opening and copying a Vigenere link sends no request that carries the payload or the key", async ({
+  page,
+  baseURL,
+}) => {
+  const base = new URL(baseURL ?? "");
+  const fragment = vigenereFragment();
+  const requestUrls: string[] = [];
+  const consoleTexts: string[] = [];
+  const pageErrors: string[] = [];
+  page.on("request", (request) => requestUrls.push(request.url()));
+  page.on("console", (message) => consoleTexts.push(message.text()));
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page.goto(`ciphers/vigenere#s1=${fragment}`);
+  await expect(page.locator("#text-input")).toHaveValue(VIGENERE_TEXT);
+  await expect(page.locator("#key-input")).toHaveValue(VIGENERE_KEY);
+
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.getByText("Link copied.")).toBeVisible();
+
+  const offOrigin = requestUrls.filter((url) => {
+    if (LOCAL_SCHEMES.some((scheme) => url.startsWith(scheme))) return false;
+    return new URL(url).origin !== base.origin;
+  });
+  expect(offOrigin, "requests to other origins").toEqual([]);
+  const carrying = requestUrls.filter(
+    (url) => url.includes(fragment) || url.includes(VIGENERE_KEY),
+  );
+  expect(carrying, "requests that carry the payload or the key").toEqual([]);
+
+  // Nothing from the payload is stored: no key or value in either storage, and no payload in the title.
+  const stored = await page.evaluate(() => {
+    const values: string[] = [];
+    for (const storage of [
+      globalThis.localStorage,
+      globalThis.sessionStorage,
+    ]) {
+      for (let index = 0; index < storage.length; index++) {
+        const key = storage.key(index) ?? "";
+        values.push(key, storage.getItem(key) ?? "");
+      }
+    }
+    return { values, title: document.title };
+  });
+  const storedCarrying = stored.values.filter(
+    (value) => value.includes(fragment) || value.includes(VIGENERE_KEY),
+  );
+  expect(storedCarrying, "storage entries with the payload or the key").toEqual(
+    [],
+  );
+  expect(stored.title, "page title").not.toContain(VIGENERE_KEY);
+  const leaked = consoleTexts.filter(
+    (text) => text.includes(fragment) || text.includes(VIGENERE_TEXT),
+  );
+  expect(leaked, "console output with the payload").toEqual([]);
+  expect(pageErrors, "uncaught page errors").toEqual([]);
+});
+
+// The share controls must fit the viewport at every width the site is checked at. Nothing may
+// scroll sideways and the Copy link control and its text must stay inside the viewport.
+for (const width of [320, 375, 768, 1024, 1280]) {
+  test(`layout: the Vigenere Copy link fits at ${width} px without sideways scroll`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("ciphers/vigenere");
+    await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
+    const measured = await page.evaluate(() => {
+      const button = [...document.querySelectorAll("button")].find(
+        (candidate) => candidate.textContent?.trim() === "Copy link",
+      );
+      const warning = document.querySelector(".copy-link__warning");
+      const rect = button?.getBoundingClientRect();
+      const warningRect = warning?.getBoundingClientRect();
+      return {
+        scrollsSideways:
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth,
+        buttonInside:
+          rect !== undefined &&
+          rect.left >= 0 &&
+          rect.right <= window.innerWidth,
+        warningInside:
+          warningRect !== undefined &&
+          warningRect.left >= 0 &&
+          warningRect.right <= window.innerWidth,
+      };
+    });
+    expect(measured.scrollsSideways, "sideways scroll").toBe(false);
+    expect(measured.buttonInside, "Copy link inside the viewport").toBe(true);
+    expect(measured.warningInside, "warning inside the viewport").toBe(true);
+  });
+}
