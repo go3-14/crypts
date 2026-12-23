@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { tapeValue } from "../../trace/adapters";
 import type { Role, TapePane } from "../../trace/types";
 import { tapeCellText } from "../../trace/cellText";
@@ -88,7 +88,7 @@ export interface TapeRowProps {
 }
 
 // One row: a label with its marker, then the cells. Used by TapeView and TapeWindow.
-export function TapeRow({
+function TapeRowView({
   pane,
   start,
   end,
@@ -143,3 +143,41 @@ export function TapeRow({
     </div>
   );
 }
+
+// The cell of the current step that lies in this row, or null.
+function currentInRow(props: TapeRowProps): number | null {
+  const cell = props.currentCell;
+  return cell !== null && cell >= props.start && cell < props.end ? cell : null;
+}
+
+// Two rows that draw the same thing are the same. A row draws its cells in [start, end): their values, their
+// group starts and the current cell when it is in the row, plus the bar, the label, the role and the format.
+// Panes are new objects on every step, so this compares values, not identity. A move therefore re-renders
+// only the rows whose cells or marks changed, and not every line of the tape (F2). The click handler is
+// compared by identity, and the player passes a stable one.
+function sameRow(prev: TapeRowProps, next: TapeRowProps): boolean {
+  if (prev.start !== next.start || prev.end !== next.end) return false;
+  if (prev.bar !== next.bar || prev.onCellClick !== next.onCellClick) {
+    return false;
+  }
+  if (
+    prev.pane.id !== next.pane.id ||
+    prev.pane.label !== next.pane.label ||
+    prev.pane.role !== next.pane.role ||
+    prev.pane.format !== next.pane.format
+  ) {
+    return false;
+  }
+  if (currentInRow(prev) !== currentInRow(next)) return false;
+  for (let index = next.start; index < next.end; index++) {
+    if (tapeValue(prev.pane, index) !== tapeValue(next.pane, index)) {
+      return false;
+    }
+    if (prev.groupStarts.has(index) !== next.groupStarts.has(index)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export const TapeRow = memo(TapeRowView, sameRow);
