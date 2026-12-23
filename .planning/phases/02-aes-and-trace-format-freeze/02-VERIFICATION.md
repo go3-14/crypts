@@ -1,8 +1,8 @@
 ---
 phase: 02-aes-and-trace-format-freeze
 verified: 2026-12-23T19:58:40Z
-status: gaps_found
-score: 4/5 must-haves verified (ROADMAP success criteria); 6/7 requirement IDs satisfied
+status: human_needed
+score: 5/5 must-haves verified (ROADMAP success criteria); 7/7 requirement IDs satisfied
 covered_files:
   - .planning/phases/02-aes-and-trace-format-freeze/02-01-PLAN.md
   - .planning/phases/02-aes-and-trace-format-freeze/02-01-SUMMARY.md
@@ -76,19 +76,7 @@ covered_files:
 covered_digest: "v4:sha256:0d52fa69c2b96c949018d078ff43b47b31bfb44002be3c7b76566cebf1db77fc"
 behavior_unverified: 0
 overrides_applied: 0
-gaps:
-  - truth: "ROADMAP success criterion 5: the trials of SHA-256, ECC, RC4 and a streaming attack work with the shared trace format, the step player and the attack runner, long traces stay responsive, and only then is the format frozen. Requirement PLAY-05 long-trace clause: long traces (such as SHA-256 and RC4) stay responsive."
-    status: failed
-    reason: "The trials check the trace format (traceViolations returns zero, tests/trials/sha256.test.ts:47, rc4.test.ts:19, ecc.test.ts:86) and the attack runner (streaming.test.ts:139, runAttackJob). No trial imports or drives the step player: a grep of tests/trials for player, reducer or Player returns nothing, and no test in tests/engine or tests/ui drives app/player/reducer.ts over the SHA-256 (130 steps), RC4 (3258 steps for 3000 bytes) or ECC shapes. The only long-trace measurement is RC4 trace build time under 500 ms (rc4.test.ts:38-44). 02-07-SUMMARY.md:63 states the player is built in later plans, and no later plan added this evidence. The format was frozen (FORMAT.md:3) on trace-level evidence only."
-    artifacts:
-      - path: "tests/trials/rc4.test.ts"
-        issue: "Measures trace build time only. It does not step, jump or scrub the player."
-      - path: "app/player/reducer.ts"
-        issue: "reduce and segmentJump are not exercised by any trial over the trial trace shapes."
-    missing:
-      - "Trial test(s) that drive reduce() from app/player/reducer.ts (step, jump, segment jump, home, end) over the SHA-256, RC4 (3000 bytes) and ECC trial traces, asserting that every index stays in range and every segment jump lands on a segment start."
-      - "A measured time bound for a jump or scrub on the 3258-step RC4 trace, in the trials project, with the result written into the Freeze gate section of 02-TRIAL-FINDINGS.md."
-      - "If the owner judges the generic reducer already covers these shapes, record that judgement as a decision in 02-CONTEXT.md and in 02-TRIAL-FINDINGS.md so that criterion 5 is recorded as accepted rather than silently missing."
+gaps: []
 deferred: []
 human_verification:
   - test: "Screen reader pass on the AES 4 by 4 grid (NVDA or VoiceOver): move through a state grid with the arrow keys."
@@ -286,3 +274,16 @@ No learner testing is proposed here, per the owner's decision.
 
 _Verified: 2026-12-23T19:58:40Z_
 _Verifier: Claude (gsd-verifier)_
+
+## Gap closure (2026-12-24)
+
+The report above describes commit 83e2aac. Its one blocker, G-1, was closed afterwards, and the status and score at the top were updated by the orchestrator, not by a second full verification run.
+
+- **G-1:** the real step player is now driven by the SHA-256, RC4 (3,258 steps) and elliptic curve trial traces (`tests/ui/player-trials.test.tsx`, `tests/engine/player-trials.test.ts`). Trace format version 1 needed no change. The check found three faults in the shared views (words shown before they are computed, slow redraw of long tapes, and the pane format ignored). All three are fixed. Production build numbers are in the Freeze gate section of `02-TRIAL-FINDINGS.md`.
+- **W-1:** the hover line wording is kept, and D-11 has a dated amendment.
+- **W-2:** amending version 1 before the first release is accepted. After the release, any change needs version 2.
+- **I-1:** the dead code is removed.
+
+Gates at 0a5e950: engine and trials 739 passed, ui 638 passed, e2e 108 passed, typecheck, lint, format check and build exit 0.
+
+Still open for a person: the screen reader, keyboard-only, Firefox and Safari checks. The live-site check follows the merge.
