@@ -145,7 +145,7 @@ function clipBox(element: Element): DOMRect {
 function clippedInside(sectionId: string): string[] {
   const section = sectionOf(sectionId);
   const selector =
-    "button, label, select, output, th, td, li, figcaption, h2, h3, h4, p, code, a, text";
+    "button, label, select, output, th, td, li, figcaption, h2, h3, h4, p, code, a, span, text";
   const problems: string[] = [];
   for (const element of Array.from(section.querySelectorAll(selector))) {
     const rect = element.getBoundingClientRect();
@@ -264,9 +264,11 @@ describe("How it breaks: what the page says before anything is run", () => {
   test("the intro, the legend, the simulated model and the limits are visible without opening anything", async () => {
     await render(<PageInRouter />);
     const section = sectionOf("how-it-breaks");
+    // The intro is the shared attack map intro, which Vigenere also shows.
     expect(section.textContent).toContain(
-      "Each attack lists what it needs, what it exploits, the result and its complexity. Cause and feasibility are separate.",
+      "Each attack lists what it needs, what it exploits, the result, and its complexity. Cause and feasibility are separate.",
     );
+    expect(section.querySelectorAll(".attack-map__intro")).toHaveLength(1);
     expect(section.textContent).toContain(
       "Demo legend: Live means the page runs it on the current input.",
     );
