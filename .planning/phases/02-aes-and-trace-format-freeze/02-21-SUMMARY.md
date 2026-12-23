@@ -21,14 +21,16 @@ provides:
   - Shared BadLinkBanner (cannot-read, unknown-version, step-not-found, wrong-cipher)
   - Copy link wiring on both pages with a visible privacy warning and length line
   - Privacy and layout e2e checks for the Vigenere page, and AES e2e checks ready for plan 23
+  - Links opened in an open tab (pasted hash, router navigation, Back and Forward) restore on both pages
+  - Bad-link banners scroll into view below the sticky header and section nav
 affects: [02-23, 02-MOUNT-AUDIT, SITE-04]
 
 actuals:
-  tokens: 45855
+  tokens: 57760
   tasks: 3
-  commits: 7
+  commits: 9
   plan_head_before: 5ce51b51b39df61edff954caec9cea2e924cf57e
-  plan_head_after: 55131b13f3175096327f8b98dca1befd563d58b1
+  plan_head_after: a32e10b82df43ad9c3a77aa9d44d10d24b6d3122
 
 tech-stack:
   added: []
@@ -47,6 +49,9 @@ key-files:
     - app/share/readLink.ts
     - app/share/resolveStep.ts
     - app/share/copyLink.css
+    - app/share/useAddressLink.ts
+    - e2e/share.spec.ts
+    - tests/ui/share/address-link.test.tsx
     - tests/engine/aes/share-state.test.ts
     - tests/engine/share/read-link.test.ts
     - tests/engine/share/vigenere-share.test.ts
@@ -78,6 +83,9 @@ key-decisions:
   - "Copy does not write s1 into the address bar (see Deviations). The clipboard carries the link, and the address does not run ahead of the page state."
   - "Orchestrator decision: the AES route stays unpublished until plan 23 sets available to true. The AES e2e tests are written here, run once under a temporary catalogue flip, then reverted. They are not committed (see the block below for plan 23)."
   - "Orchestrator decision: Copy link uses the control-button class that Reset to example already uses, so the two controls match in size and border."
+  - "Orchestrator decision (review follow-up): every bad-link banner is scrolled into view once when it appears, below the sticky header and section nav. The offset is measured from the stuck position of .site-header and .section-nav (top plus height) plus a 16 px gap, so it holds at 320 and 1280 px. A banner wins over a section the link names. Focus is not moved; the output element announces the banner."
+  - "Orchestrator decision (review follow-up): a link that arrives after the page has loaded is read the same way as on load. Triggers: a hashchange (a pasted hash, Back and Forward), and a router navigation to the same route with a new hash (the router location key changes). The page's own dropLink writes go through noteOwnWrite, so dropping s1 never restores anything. The listener is removed on unmount."
+  - "Orchestrator decision (review follow-up): a bad or refused link that arrives after load resets the page to its example, as opening it in a new tab would. A good link replaces the learner's edits. A plain section hash scrolls to the section and keeps the state."
 
 patterns-established:
   - "Restore effect: runs once after the fragment is ready, reads the link, applies it through the page's own setters, then bumps a player nonce so the Player remounts"
@@ -174,6 +182,8 @@ status: complete
 3. **Task 3: Privacy e2e extension** - `c7cba7b` (test, Vigenere privacy and layout checks)
 - **Follow-up fix:** `1cdbcba` (feat, Too long to share label and secondary button style; share-pages test follows the new label)
 - **Audit update:** `55131b1` (docs, audit rows point at the real tests)
+- **Follow-up fix (review):** `0d72bc2` (fix, links opened in an open tab restore; banner scrolls into view)
+- **Follow-up tests (review):** `a32e10b` (test, address-link UI tests and the Vigenere browser spec)
 
 ## Files Created/Modified
 
@@ -222,6 +232,15 @@ status: complete
 
 See the key-decisions list in the frontmatter. The orchestrator's binding notes are all applied: hex keys, the no-padding refusal, the invalid-input reason, byte mode restore, step fallbacks, section handling, the wrong-cipher router link, Vigenere limits, privacy warning placement, hostile-link coverage, copy-link style classes, the layout and screenshot checks, and the audit rows.
 
+## Follow-up: links opened in an open tab, and the banner in view
+
+Two bugs were found on the built page by the coordinator's browser review and fixed in this follow-up:
+
+1. **The banner was out of sight.** Opening a bad link at 1280 x 800 put the banner about 1,233 px down (Vigenere: 1,635 px). It now scrolls into view once when it appears, below the sticky header and section nav. The offset is measured, not hard-coded. The e2e test asserts, with getBoundingClientRect on the built page at 1280 x 800 and 320 x 640, that the whole banner is below the sticky band and inside the viewport.
+2. **A link pasted into an open tab did nothing.** The restore ran once, so a later hash was never read. The page now reads the address on load, on hashchange, and on router location changes (`app/share/useAddressLink.ts`). Its own writes are excluded, and the listener is removed on unmount. The restore logic is shared by the two pages: each page's apply function resets to the example for a bad link after load and replaces the learner's edits for a good one.
+
+Coverage added: `tests/ui/share/address-link.test.tsx` (18 browser tests: banner placement at both sizes, a second link, a bad link after a good one, a plain section hash, router navigation, Back and Forward, a link that replaces edits, dropping s1 without a restore, listener removal, and the same cases for Vigenere). `e2e/share.spec.ts` (7 browser tests on the built site for Vigenere: banner placement at both sizes, a pasted link, a second and a bad link, Back and Forward, router navigation, and a plain section hash). The AES versions are in the plan 23 block below. They ran once under the temporary catalogue flip: 15 of 15 passed. The flip was reverted and the temporary spec removed.
+
 ## Test Results
 
 Run from the worktree after the last code change.
@@ -230,80 +249,101 @@ Run from the worktree after the last code change.
 |-------|--------|
 | `npx vitest run --project engine` | 36 files, 642 tests passed |
 | `npx vitest run --project trials` | 4 files, 28 tests passed |
-| `npx vitest run --project ui` | 34 files, 541 tests passed |
+| `npx vitest run --project ui` | 35 files, 559 tests passed |
 | `npm run typecheck` | exit 0 |
 | `npm run lint` | exit 0, warnings only (see Open Items) |
 | `npm run format:check` | exit 0 |
 | `npm run build` | exit 0, prerender and postbuild OK |
-| `npx playwright test` (full) | 31 passed |
+| `npx playwright test` (full, catalogue at HEAD) | 38 passed |
+| AES block under the temporary flip (run once, then reverted) | 15 of 15 passed |
 
 ## AES e2e tests for plan 23 (not committed)
 
-These tests were run once against the built site with `available: true` in the AES catalogue entry, which was then reverted. Result: **7 of 7 passed** (privacy, section navigation, and layout at 320, 375, 768, 1024 and 1280 px). One section navigation test was first written without waiting for the restore. The restore then overrode the click's scroll, and the test was fixed to use a key that differs from the example so it waits for the restore. Plan 23 should copy this block into its spec once AES is published.
+These tests were run once against the built site with `available: true` in the AES catalogue entry. The flip was then reverted, and the temporary spec was removed. Result: **15 of 15 passed** (privacy with the Appendix B link, section navigation with a fragment, layout at 320, 375, 768, 1024 and 1280 px, banner placement at 1280 x 800 and 320 x 640, a pasted link, a second and a bad link, Back and Forward, router navigation, a plain section hash, and an edit that drops s1). Plan 23 should copy this block into its spec once AES is published.
 
 ```ts
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { AES_DEFAULT_EXAMPLE } from "../app/algorithms/aes/examples";
 import { buildAesPayload } from "../app/algorithms/aes/share";
 import { encodeShare } from "../app/share/codec";
 import { SHARE_PARAM, writeFragmentParams } from "../app/share/useFragmentState";
 
+// TEMPORARY, for plan 23: run once with the AES catalogue entry flipped, never committed.
 const KEY_HEX = AES_DEFAULT_EXAMPLE.keyHex;
-const built = encodeShare(
-  buildAesPayload({
-    mode: "encrypt",
-    stepId: "enc/start",
-    inputText: AES_DEFAULT_EXAMPLE.plaintextHex,
-    inputFormat: "hex",
-    keySize: 128,
-    keyHex: KEY_HEX,
-    sectionId: null,
-  }),
-);
-if (!built.ok) throw new Error("the Appendix B link should encode");
-const FRAGMENT = built.fragment;
+const BLOCK_HEX = AES_DEFAULT_EXAMPLE.plaintextHex;
+const KEY_256 = "00".repeat(32);
+
+function aesFragment(options: {
+  stepId?: string;
+  keySize?: 128 | 192 | 256;
+  keyHex?: string;
+  sectionId?: string | null;
+}): string {
+  const built = encodeShare(
+    buildAesPayload({
+      mode: "encrypt",
+      stepId: options.stepId ?? "enc/start",
+      inputText: BLOCK_HEX,
+      inputFormat: "hex",
+      keySize: options.keySize ?? 128,
+      keyHex: options.keyHex ?? KEY_HEX,
+      sectionId: options.sectionId ?? null,
+    }),
+  );
+  if (!built.ok) throw new Error(`the link should encode: ${built.reason}`);
+  return built.fragment;
+}
+
+async function pasteLink(page: Page, fragment: string) {
+  await page.evaluate((value) => {
+    window.location.hash = `s1=${value}`;
+  }, fragment);
+}
+
+async function bannerInView(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const banner = document.querySelector(".bad-link-banner");
+    if (!(banner instanceof HTMLElement)) return false;
+    const rect = banner.getBoundingClientRect();
+    const stickyBottom = Math.max(
+      0,
+      ...[...document.querySelectorAll(".site-header, .section-nav")].map(
+        (element) => element.getBoundingClientRect().bottom,
+      ),
+    );
+    return rect.top >= stickyBottom && rect.bottom <= window.innerHeight;
+  });
+}
 
 test("privacy: opening and copying an AES link sends no request with the payload or the key", async ({
   page,
   baseURL,
 }) => {
   const base = new URL(baseURL ?? "");
+  const fragment = aesFragment({});
   const requestUrls: string[] = [];
   page.on("request", (request) => requestUrls.push(request.url()));
-  await page.goto(`ciphers/aes#${writeFragmentParams(new Map([[SHARE_PARAM, FRAGMENT]]))}`);
+  await page.goto(`ciphers/aes#${writeFragmentParams(new Map([[SHARE_PARAM, fragment]]))}`);
   await expect(page.locator("#aes-key")).toHaveValue(/2b 7e 15 16/);
   await page.getByRole("button", { name: "Copy link" }).click();
   await expect(page.getByText("Link copied.")).toBeVisible();
   const offOrigin = requestUrls.filter((url) => new URL(url).origin !== base.origin);
   expect(offOrigin).toEqual([]);
-  const carrying = requestUrls.filter(
-    (url) => url.includes(FRAGMENT) || url.includes(KEY_HEX),
-  );
+  const carrying = requestUrls.filter((url) => url.includes(fragment) || url.includes(KEY_HEX));
   expect(carrying, "requests with the payload or key hex").toEqual([]);
 });
 
 test("section navigation keeps the share state in the address", async ({ page }) => {
   // A key other than the example's, so the test waits for the restore to finish before it clicks.
-  const other = encodeShare(
-    buildAesPayload({
-      mode: "encrypt",
-      stepId: "enc/start",
-      inputText: AES_DEFAULT_EXAMPLE.plaintextHex,
-      inputFormat: "hex",
-      keySize: 256,
-      keyHex: "00".repeat(32),
-      sectionId: "how-it-works",
-    }),
-  );
-  if (!other.ok) throw new Error("the section link should encode");
-  await page.goto(`ciphers/aes#how-it-works&s1=${other.fragment}`);
+  const fragment = aesFragment({ keySize: 256, keyHex: KEY_256, sectionId: "how-it-works" });
+  await page.goto(`ciphers/aes#how-it-works&s1=${fragment}`);
   await expect(page.locator("#aes-key")).toHaveValue(/^00 00 00 00/);
   await page.getByRole("button", { name: "How it breaks" }).click();
   await expect(page.getByRole("button", { name: "How it breaks" })).toHaveAttribute(
     "aria-current",
     "true",
   );
-  expect(new URL(page.url()).hash).toContain(`s1=${other.fragment}`);
+  expect(new URL(page.url()).hash).toContain(`s1=${fragment}`);
 });
 
 for (const width of [320, 375, 768, 1024, 1280]) {
@@ -317,8 +357,7 @@ for (const width of [320, 375, 768, 1024, 1280]) {
       );
       const rect = button?.getBoundingClientRect();
       return {
-        sideways:
-          document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
         inside: rect !== undefined && rect.left >= 0 && rect.right <= window.innerWidth,
       };
     });
@@ -326,6 +365,89 @@ for (const width of [320, 375, 768, 1024, 1280]) {
     expect(measured.inside).toBe(true);
   });
 }
+
+for (const [width, height] of [
+  [1280, 800],
+  [320, 640],
+] as const) {
+  test(`banner: a bad link's banner is in view below the sticky header at ${width} x ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("ciphers/aes#s1=v9.abc");
+    await expect(page.locator(".bad-link-banner")).toBeVisible();
+    await expect.poll(() => bannerInView(page)).toBe(true);
+  });
+}
+
+test("hashchange: a link pasted into the open tab restores its key", async ({ page }) => {
+  await page.goto("ciphers/aes");
+  await expect(page.locator("#aes-key")).toBeVisible();
+  await pasteLink(page, aesFragment({ keySize: 256, keyHex: KEY_256 }));
+  await expect(page.locator("#aes-key")).toHaveValue(/^00 00 00 00/);
+});
+
+test("hashchange: a second and a bad link in the same tab each take effect", async ({ page }) => {
+  await page.goto("ciphers/aes");
+  await expect(page.locator("#aes-key")).toBeVisible();
+  await pasteLink(page, aesFragment({ keySize: 256, keyHex: KEY_256 }));
+  await expect(page.locator("#aes-key")).toHaveValue(/^00 00 00 00/);
+  await pasteLink(page, aesFragment({ stepId: "enc/r1/sub/b5" }));
+  await expect(page.locator("#aes-key")).toHaveValue(/2b 7e 15 16/);
+  await pasteLink(page, "v9.abc");
+  await expect(page.locator(".bad-link-banner")).toBeVisible();
+});
+
+test("back and forward: each link in the tab's history is restored", async ({ page }) => {
+  await page.goto(`ciphers/aes#s1=${aesFragment({ keySize: 256, keyHex: KEY_256 })}`);
+  await expect(page.locator("#aes-key")).toHaveValue(/^00 00 00 00/);
+  await pasteLink(page, aesFragment({ keySize: 192, keyHex: "11".repeat(24) }));
+  await expect(page.locator("#aes-key")).toHaveValue(/^11 11 11 11/);
+  await page.goBack();
+  await expect(page.locator("#aes-key")).toHaveValue(/^00 00 00 00/);
+  await page.goForward();
+  await expect(page.locator("#aes-key")).toHaveValue(/^11 11 11 11/);
+});
+
+test("router navigation: a new link on the same route restores its key", async ({ page }) => {
+  await page.goto("ciphers/aes");
+  await expect(page.locator("#aes-key")).toBeVisible();
+  const fragment = aesFragment({ keySize: 256, keyHex: KEY_256 });
+  // The app's router reacts to popstate with the new URL, as it does for a Link to the same route.
+  await page.evaluate((value) => {
+    history.pushState(null, "", `${location.pathname}#s1=${value}`);
+    dispatchEvent(new PopStateEvent("popstate", { state: null }));
+  }, fragment);
+  await expect(page.locator("#aes-key")).toHaveValue(/^00 00 00 00/);
+});
+
+test("a plain section hash still scrolls to its section and keeps the state", async ({ page }) => {
+  await page.goto(`ciphers/aes#s1=${aesFragment({ keySize: 256, keyHex: KEY_256 })}`);
+  await expect(page.locator("#aes-key")).toHaveValue(/^00 00 00 00/);
+  await page.evaluate(() => {
+    window.location.hash = "how-it-works";
+  });
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const section = document.getElementById("how-it-works");
+        return section === null ? 1e9 : section.getBoundingClientRect().top;
+      }),
+    )
+    .toBeLessThan(200);
+  await expect(page.locator("#aes-key")).toHaveValue(/^00 00 00 00/);
+});
+
+test("an edit drops s1 and a later hash change does not restore the old link", async ({ page }) => {
+  await page.goto(`ciphers/aes#s1=${aesFragment({ keySize: 256, keyHex: KEY_256 })}`);
+  await expect(page.locator("#aes-key")).toHaveValue(/^00 00 00 00/);
+  await page.locator("#aes-plaintext").fill("00112233445566778899aabbccddeeff");
+  await expect.poll(() => page.evaluate(() => window.location.hash)).not.toContain("s1=");
+  const typed = await page.locator("#aes-plaintext").inputValue();
+  await page.waitForTimeout(100);
+  await expect(page.locator("#aes-plaintext")).toHaveValue(typed);
+  await expect(page.locator("#aes-key")).toHaveValue(/^00 00 00 00/);
+});
 ```
 
 Plan 23 note: the AES privacy test above checks requests only. The console, storage and title checks are in the committed Vigenere privacy test, and the share code writes nothing to those (checked by search). Add the same console and storage checks when AES is published.
@@ -354,7 +476,7 @@ Plan 23 note: the AES privacy test above checks requests only. The console, stor
 | vigenere-step-not-found | vigenere-step-not-found-{...} | Banner: a step this version does not have |
 | vigenere-wrong-cipher | vigenere-wrong-cipher-{...} | Banner: for the AES page, with the Open it on the AES page link |
 
-Full-size views were checked for the ready, copied, invalid and refused states on both pages. The banners wrap without clipping at 320 px. Nothing is clipped at 1280 px. The screenshots are outside the repository and are not committed.
+Full-size views were checked for the ready, copied, invalid and refused states on both pages. The banners wrap without clipping at 320 px. Nothing is clipped at 1280 px. The screenshots are outside the repository and are not committed. The review follow-up changed where the banner scrolls and how the address is read, not the markup or CSS of any state, so the captures were not retaken.
 
 ## Known Stubs
 
@@ -367,13 +489,14 @@ None new. Decoding a link is the planned untrusted-input boundary: the 2,000 cha
 ## Open Items
 
 - AES is not published (catalogue `available: false`) until plan 23. The AES tests above are ready and must be run there.
-- Lint warnings `react(set-state-in-effect)` remain in app/share/CopyLink.tsx, app/share/useFragmentState.ts, app/algorithms/aes/page.tsx (2) and app/algorithms/vigenere/page.tsx (2). They are the same category accepted in plan 10. They are warnings, not errors, and are not suppressed. One jsx-a11y aria-role warning in app/algorithms/aes/ui/OperationPicture.tsx was already there and is not part of this plan.
+- Lint warnings `react(set-state-in-effect)` remain in app/share/CopyLink.tsx, app/share/useFragmentState.ts, app/algorithms/aes/page.tsx (1) and app/algorithms/vigenere/page.tsx (1). They are the same category accepted in plan 10. They are warnings, not errors, and are not suppressed. One jsx-a11y aria-role warning in app/algorithms/aes/ui/OperationPicture.tsx was already there and is not part of this plan.
 - The Share link label on the refused field is not in the Copywriting Contract and should be added there.
 - Duration was not recorded for this run.
+- The restore's banner scroll runs once per banner. If the player changes height after the restore (not seen in the tests), the banner could move a few pixels. The e2e assertions would catch that.
 
 ## Self-Check: PASSED
 
 - Created files exist (checked against the commit list above).
-- Commits 1cb8a2b, 6f599f7, a8564ac, fd31923, 1cdbcba, c7cba7b and 55131b1 exist on the branch.
+- Commits 1cb8a2b, 6f599f7, a8564ac, fd31923, 1cdbcba, c7cba7b, 55131b1, 0d72bc2 and a32e10b exist on the branch.
 - codec.ts and the schema are unchanged (`git diff 5ce51b5..HEAD -- app/share/codec.ts` is empty).
 - The catalogue is at its committed state (aes `available: false`).
