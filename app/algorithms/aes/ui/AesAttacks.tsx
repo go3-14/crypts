@@ -22,6 +22,12 @@ import type {
 } from "../attacks/square";
 import { AES_ATTACK_MAP } from "../attack-map";
 import { DemoBox } from "./DemoBox";
+import {
+  chanceLines,
+  recoveredByte,
+  stayingGuess,
+  timeLabel,
+} from "./workedGuesses";
 import { SideChannel } from "./SideChannel";
 import { SumsView } from "./SumsView";
 import "../../../ui/attacks/attacks.css";
@@ -84,12 +90,6 @@ export interface AesAttacksProps {
 }
 
 type AesView = "run" | "sums";
-
-function toHex(bytes: ArrayLike<number>): string {
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
-    "",
-  );
-}
 
 // The worker sends plain data. These checks keep a malformed message from reaching the render.
 function isSquareSnapshot(value: unknown): value is SquareSnapshot {
@@ -205,13 +205,16 @@ function CandidateGrid({
 function WorkedGuesses({
   check,
   byte,
+  recovered,
   onByteChange,
 }: {
   check: SquareByteCheck | undefined;
   byte: number;
+  recovered: number | null;
   onByteChange: (next: number) => void;
 }) {
   const steps = `Take byte ${byte} of the 256 ciphertexts, XOR the guess, undo the S-box, then XOR all 256 results`;
+  const staying = check === undefined ? null : stayingGuess(check, recovered);
   return (
     <div className="aes-attacks__worked">
       <p className="aes-attacks__worked-intro">
@@ -233,11 +236,17 @@ function WorkedGuesses({
           </option>
         ))}
       </select>
-      {check?.stays && (
+      {staying !== null && (
         <p className="aes-attacks__worked-line">
-          {`Guess ${hexByte(check.stays.guess)} stays. ${steps} = ${hexByte(check.stays.sum)}.`}
+          {`Guess ${hexByte(staying)} stays. ${steps} = 00.`}
         </p>
       )}
+      {check !== undefined &&
+        chanceLines(check, staying).map((line) => (
+          <p key={line} className="aes-attacks__worked-line">
+            {line}
+          </p>
+        ))}
       {check?.ruledOut && (
         <p className="aes-attacks__worked-line">
           {`Guess ${hexByte(check.ruledOut.guess)} is ruled out. ${steps} = ${hexByte(check.ruledOut.sum)}, not 00.`}
@@ -254,6 +263,7 @@ function StageStepper({
   onIndexChange,
   checks,
   checkByte,
+  roundKey4,
   onCheckByteChange,
 }: {
   stages: readonly SquareStage[];
@@ -261,6 +271,7 @@ function StageStepper({
   onIndexChange: (next: number) => void;
   checks: readonly SquareByteCheck[];
   checkByte: number;
+  roundKey4: string;
   onCheckByteChange: (next: number) => void;
 }) {
   const stage = stages[index];
@@ -287,6 +298,7 @@ function StageStepper({
         <WorkedGuesses
           check={checks[checkByte]}
           byte={checkByte}
+          recovered={recoveredByte(roundKey4, checkByte)}
           onByteChange={onCheckByteChange}
         />
       )}
@@ -341,13 +353,16 @@ export function AesAttacks({
     preload();
   }, [preload]);
 
-  const inputKey = `${keyHex.toLowerCase()}|${keySize}|${toHex(block)}`;
+  // The attack makes its own plaintexts and never reads the page block, so only the key and the key
+  // size are the input of a run. A block change or an Encrypt/Decrypt switch leaves a run and its
+  // result as they are. "Why the sums balance" reads the block itself and recalculates.
+  const inputKey = `${keyHex.toLowerCase()}|${keySize}`;
   // A result belongs to the input it was run on. For any other input the runner shows idle, even in
   // the render before the effect below clears the hook, so an old key's result never reads as new.
   const state: AttackState = runInput === inputKey ? attack.state : IDLE_ATTACK;
 
-  // Any change of key, key size or block drops a finished or cancelled result, so a result is never
-  // shown for an old input (CR-02). A run in progress is cancelled and says so. The state changes are
+  // Any change of key or key size drops a finished or cancelled result, so a result is never shown for
+  // an old key (CR-02). A run in progress is cancelled and says so. The state changes are
   // made during render, when the input differs from the one last seen; the worker is terminated in an
   // effect, because it is an outside system. The next Run gets a fresh worker from preload.
   const [seenInput, setSeenInput] = useState(inputKey);
@@ -374,6 +389,11 @@ export function AesAttacks({
       ? DISABLED_KEY
       : null;
   const running = state.status === "running";
+  // The time of the finished run on this input, shown in the demo table too. Cleared with the result.
+  const measuredMs =
+    state.status === "done" && isSquareResult(state.result)
+      ? state.result.elapsedMs
+      : null;
 
   function runAttack() {
     setNotice(null);
@@ -423,7 +443,7 @@ export function AesAttacks({
       : [];
     return (
       <div className="aes-attacks__outcome">
-        <p>{`The attack used ${result.chosenPlaintexts} chosen plaintexts.`}</p>
+        <p>{`The attack used ${result.chosenPlaintexts} chosen plaintexts and took ${timeLabel(result.elapsedMs)} in this browser.`}</p>
         {stages.length > 0 && (
           <StageStepper
             stages={stages}
@@ -431,6 +451,7 @@ export function AesAttacks({
             onIndexChange={setStageIndex}
             checks={checks}
             checkByte={checkByte}
+            roundKey4={result.roundKey4}
             onCheckByteChange={setCheckByte}
           />
         )}
@@ -439,15 +460,17 @@ export function AesAttacks({
         ) : (
           <div className="aes-attacks__key">
             <p className="aes-attacks__key-label">Round key 4</p>
-            <code
-              className={
-                matched
-                  ? "role-cell role-cell--recovered"
-                  : "role-cell role-cell--state"
-              }
-            >
-              {result.roundKey4}
-            </code>
+            <p>
+              <code
+                className={
+                  matched
+                    ? "role-cell role-cell--recovered"
+                    : "role-cell role-cell--state"
+                }
+              >
+                {result.roundKey4}
+              </code>
+            </p>
             <p className="aes-attacks__key-label">Cipher key</p>
             <p>
               <code
@@ -563,7 +586,7 @@ export function AesAttacks({
             <SumsView keyBytes={keyBytes} block={block} />
           )}
         </div>
-        <DemoBox />
+        <DemoBox measuredMs={measuredMs} />
       </div>
 
       <SideChannel keyBytes={keyBytes} block={block} />

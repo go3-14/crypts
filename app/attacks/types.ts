@@ -70,6 +70,11 @@ export interface AttackMapRow {
   exploits: string;
   result: string;
   complexity: string;
+  /**
+   * The complexity as parts, when a power needs a real superscript. A string part is text and a
+   * { sup } part is set as a superscript. It must read the same as `complexity`.
+   */
+  complexityParts?: readonly (string | { sup: string })[];
   cause: AttackCause;
   causeNote: string;
   feasibility: Feasibility;

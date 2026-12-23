@@ -352,13 +352,29 @@ describe("How it breaks: a run and the input", () => {
     expect(created[0]?.terminated).toBe(true);
   });
 
-  test("a block change while a run is going cancels it too", async () => {
+  test("a block change does not cancel a run going on the same key: the worker keeps going", async () => {
     await startHeldRun();
     await plaintextBox().fill("00112233445566778899aabbccddeeff");
-    await expect
-      .element(page.getByText(RUN_CANCEL_LINE, { exact: true }))
-      .toBeVisible();
-    expect(created[0]?.terminated).toBe(true);
+    // The attack makes its own plaintexts, so the page block is not part of its input.
+    await expect.element(cancelButton()).toBeVisible();
+    expect(sectionOf("how-it-breaks").textContent).not.toContain(
+      RUN_CANCEL_LINE,
+    );
+    expect(created[0]?.terminated).toBe(false);
+    expect(created).toHaveLength(1);
+  });
+
+  test("an Encrypt to Decrypt switch does not cancel a run either", async () => {
+    await startHeldRun();
+    await page
+      .getByRole("group", { name: "Mode" })
+      .getByRole("button", { name: "Decrypt", exact: true })
+      .click();
+    await expect.element(cancelButton()).toBeVisible();
+    expect(sectionOf("how-it-breaks").textContent).not.toContain(
+      RUN_CANCEL_LINE,
+    );
+    expect(created[0]?.terminated).toBe(false);
   });
 
   test("stepping the cipher player and hovering a byte do not cancel the run", async () => {

@@ -28,6 +28,11 @@ export const AES_ATTACK_MAP: readonly AttackMapRow[] = [
     exploits: "No practical weakness known in the full cipher",
     result: "No key recovered",
     complexity: "2^128 keys for exhaustive search, the size of the key space",
+    complexityParts: [
+      "2",
+      { sup: "128" },
+      " keys for exhaustive search, the size of the key space",
+    ],
     cause: "none-known",
     causeNote: "",
     feasibility: "none-known",

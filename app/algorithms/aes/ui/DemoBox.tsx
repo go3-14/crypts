@@ -1,9 +1,15 @@
 // The demo box beside the attack (D-15): the toy 4-round cut next to full AES. Every value here is a
-// fixed statement from the UI spec. No measured work figure and no literature work figure is typed in
-// (D-31). The demo's own time is measured in the runner and is not repeated here.
+// fixed statement from the UI spec, except the demo's own time, which is the time of the last finished
+// run in this browser. No literature work figure is typed in (D-31).
 import "./attacks.css";
+import { timeLabel } from "./workedGuesses";
 
-export function DemoBox() {
+export function DemoBox({ measuredMs }: { measuredMs: number | null }) {
+  const work =
+    measuredMs === null
+      ? "Measured in this browser, in ms, after each run"
+      : `${timeLabel(measuredMs)} in this browser, for the last run`;
+  const workText = work.charAt(0).toUpperCase() + work.slice(1);
   return (
     <aside className="demo-box" aria-labelledby="demo-box-heading">
       <div className="demo-box__head">
@@ -37,9 +43,7 @@ export function DemoBox() {
           </tr>
           <tr>
             <th scope="row">Work</th>
-            <td data-label="This demo">
-              Measured in this browser, in ms, after each run
-            </td>
+            <td data-label="This demo">{workText}</td>
             <td data-label="Full AES-128">Not applicable</td>
           </tr>
           <tr>
