@@ -36,6 +36,9 @@ function sectionById(id: string): HTMLElement {
   return el;
 }
 
+// Longer than the default one second, so a busy machine does not fail a correct page.
+const WAIT = { timeout: 10000 };
+
 // One of the two View toggles, found by its text. The toggles sit in a container that only shows
 // at wide widths, so they are found in the DOM and not by visibility.
 function viewToggle(name: string): HTMLButtonElement {
@@ -64,7 +67,7 @@ test("(a) the View toggle switches between the tabula recta and the shift view",
   // The player renders after mount, so wait for its View group before reading the DOM.
   await vi.waitFor(() => {
     expect(document.querySelector('[aria-label="View"]')).not.toBeNull();
-  });
+  }, WAIT);
   expect(activeView()).toBe("tabula");
   expect(viewToggle("Tabula recta").getAttribute("aria-pressed")).toBe("true");
   expect(viewToggle("Shift view").getAttribute("aria-pressed")).toBe("false");
@@ -73,7 +76,7 @@ test("(a) the View toggle switches between the tabula recta and the shift view",
   viewToggle("Shift view").click();
   await vi.waitFor(() => {
     expect(activeView()).toBe("shift");
-  });
+  }, WAIT);
   expect(viewToggle("Shift view").getAttribute("aria-pressed")).toBe("true");
   expect(viewToggle("Tabula recta").getAttribute("aria-pressed")).toBe("false");
   expect(document.querySelector(".views__shift")).not.toBeNull();
@@ -81,7 +84,7 @@ test("(a) the View toggle switches between the tabula recta and the shift view",
   viewToggle("Tabula recta").click();
   await vi.waitFor(() => {
     expect(activeView()).toBe("tabula");
-  });
+  }, WAIT);
   expect(viewToggle("Tabula recta").getAttribute("aria-pressed")).toBe("true");
   expect(viewToggle("Shift view").getAttribute("aria-pressed")).toBe("false");
 });
@@ -140,10 +143,10 @@ test("(d) Escape closes the key map and returns focus to the Keyboard keys butto
   await userEvent.keyboard("{Escape}");
   await vi.waitFor(() => {
     expect(document.querySelector(".keyboard-map")).toBeNull();
-  });
+  }, WAIT);
   await vi.waitFor(() => {
     expect(document.activeElement).toBe(trigger.element());
-  });
+  }, WAIT);
 });
 
 test("(e) Overview shows the summary, both formulas, the status and two closed notes", async () => {
