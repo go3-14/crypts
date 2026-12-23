@@ -59,7 +59,7 @@ The user set the direction: step-by-step visuals in an easy format, not a copy o
 - **D-27:** The curve pane starts as a trial-only kind. It joins the frozen format only if the ECC trial passes with it
 - **D-28:** A share link restores the exact input or is not created. If the text does not fit the length cap, the button says so and creates nothing. It never shares part of the text silently. This replaces the 400-letter recommendation in 02-RESEARCH.md
 - **D-29:** Building each trace in full up front is acceptable at the sizes measured. The written contract describes what the code does
-- **D-30:** fflate and valibot need the user's approval before they become direct dependencies. Pin exact versions
+- **D-30:** The user approved adding fflate 0.8.4 and valibot 1.6.0 as direct dependencies on 2026-12-23, for share links. Pin these exact versions. Any other new package or version needs its own approval
 - **D-31:** Work figures for real AES attacks need a cited source, or the number is left out. AES-192 test values must be checked against the NIST document before use
 
 ### Claude's Discretion
