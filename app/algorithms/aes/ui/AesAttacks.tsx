@@ -3,6 +3,7 @@
 // D-44). The attack runs in the worker through useAttack. The page compares the recovered key with its
 // own key afterwards, because the attack never receives the key.
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import type { AesKeySize } from "../../../engine/aes";
@@ -14,6 +15,7 @@ import {
 import { RoleMarker } from "../../../ui/attacks/Markers";
 import { useAttack, type AttackState } from "../../../workers/useAttack";
 import type {
+  SquareByteCheck,
   SquareResult,
   SquareSnapshot,
   SquareStage,
@@ -31,6 +33,11 @@ const BYTES = 16;
 const FULL_SET = 256;
 const TOTAL_GUESSES = BYTES * FULL_SET;
 const MAX_SEED = 2147483647;
+// Byte indexes in the order the state grids read them: down each column, so 0 4 8 12 is the first row.
+const COLUMN_MAJOR: readonly number[] = [
+  0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15,
+];
+const CANDIDATE_CAPTION = "Possible values left for each byte of round key 4";
 
 const STAGE_TITLES: Readonly<Record<SquareStage["id"], string>> = {
   start: "Before any set",
@@ -107,6 +114,10 @@ function setOf(plaintexts: number): number {
   return plaintexts <= FULL_SET ? 1 : 2;
 }
 
+function hexByte(value: number): string {
+  return value.toString(16).padStart(2, "0");
+}
+
 function cancelledLine(snapshot: SquareSnapshot | null): string {
   if (snapshot === null || snapshot.plaintexts === 0) {
     return "Cancelled before any set finished. No key recovered yet.";
@@ -139,12 +150,17 @@ function stageSentence(
       const removed = before - left;
       return `After set 2, another 256 plaintexts with a different fixed part have been sent. A guess must pass both sets. ${removed} more guesses are ruled out in this set, and ${left} of ${TOTAL_GUESSES} are still possible across the 16 bytes.`;
     }
-    case "check":
-      return `The check block is the last plaintext. The ${combinations} combinations left are run through the key schedule and the 4-round cut, and only a combination that reproduces the check block's ciphertext is kept.`;
+    case "check": {
+      const left =
+        combinations === 1
+          ? "The 1 combination left is run"
+          : `The ${combinations} combinations left are run`;
+      return `The check block is the last plaintext. ${left} through the key schedule and the 4-round cut, and only a combination that reproduces the check block's ciphertext is kept.`;
+    }
   }
 }
 
-// Sixteen counts by byte index, read in rows of four: byte 0 to 3, then 4 to 7, and so on.
+// Sixteen counts by byte index, laid out down the columns like the other AES grids.
 function CandidateGrid({
   label,
   counts,
@@ -153,20 +169,75 @@ function CandidateGrid({
   counts: readonly number[];
 }) {
   return (
-    <ol className="candidate-grid" aria-label={label}>
-      {counts.map((count, index) => (
-        <li
-          key={index}
-          className="candidate-grid__cell role-cell role-cell--state"
-          aria-label={`Byte ${index}, ${index + 1} of ${BYTES}: ${count} ${count === 1 ? "value" : "values"} still possible`}
-        >
-          <span className="candidate-grid__index" aria-hidden="true">
-            {index}
-          </span>
-          <span className="candidate-grid__count">{count}</span>
-        </li>
-      ))}
-    </ol>
+    <figure className="candidate-grid-figure">
+      <figcaption className="candidate-grid__caption">
+        {CANDIDATE_CAPTION}
+      </figcaption>
+      <ol className="candidate-grid" aria-label={label}>
+        {COLUMN_MAJOR.map((index) => {
+          const count = counts[index] ?? 0;
+          return (
+            <li
+              key={index}
+              className="candidate-grid__cell role-cell role-cell--state"
+              aria-label={`Byte ${index}, ${index + 1} of ${BYTES}: ${count} ${count === 1 ? "value" : "values"} still possible`}
+            >
+              <span className="candidate-grid__index" aria-hidden="true">
+                {index}
+              </span>
+              <span className="candidate-grid__count">{count}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </figure>
+  );
+}
+
+// The worked test of one guess for one byte, from set 1 of the run (D-44). The page only reads the
+// run's own checks; the attack never receives the key.
+function WorkedGuesses({
+  check,
+  byte,
+  onByteChange,
+}: {
+  check: SquareByteCheck | undefined;
+  byte: number;
+  onByteChange: (next: number) => void;
+}) {
+  const steps = `Take byte ${byte} of the 256 ciphertexts, XOR the guess, undo the S-box, then XOR all 256 results`;
+  return (
+    <div className="aes-attacks__worked">
+      <p className="aes-attacks__worked-intro">
+        One guess is tested against set 1 for one byte of round key 4. A guess
+        stays only if its sum is 00.
+      </p>
+      <label className="aes-attacks__worked-label" htmlFor="worked-byte">
+        Byte to test
+      </label>
+      <select
+        id="worked-byte"
+        className="aes-attacks__worked-select"
+        value={byte}
+        onChange={(event) => onByteChange(Number(event.target.value))}
+      >
+        {Array.from({ length: BYTES }, (_, index) => (
+          <option key={index} value={index}>
+            {`Byte ${index}, ${index + 1} of ${BYTES}`}
+          </option>
+        ))}
+      </select>
+      {check?.stays && (
+        <p className="aes-attacks__worked-line">
+          {`Guess ${hexByte(check.stays.guess)} stays. ${steps} = ${hexByte(check.stays.sum)}.`}
+        </p>
+      )}
+      {check?.ruledOut && (
+        <p className="aes-attacks__worked-line">
+          {`Guess ${hexByte(check.ruledOut.guess)} is ruled out. ${steps} = ${hexByte(check.ruledOut.sum)}, not 00.`}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -175,10 +246,16 @@ function StageStepper({
   stages,
   index,
   onIndexChange,
+  checks,
+  checkByte,
+  onCheckByteChange,
 }: {
   stages: readonly SquareStage[];
   index: number;
   onIndexChange: (next: number) => void;
+  checks: readonly SquareByteCheck[];
+  checkByte: number;
+  onCheckByteChange: (next: number) => void;
 }) {
   const stage = stages[index];
   if (stage === undefined) return null;
@@ -200,6 +277,13 @@ function StageStepper({
       <p className="aes-attacks__stage-text">
         {stageSentence(stage, previous, combinations)}
       </p>
+      {stage.id === "set-1" && checks.length === BYTES && (
+        <WorkedGuesses
+          check={checks[checkByte]}
+          byte={checkByte}
+          onByteChange={onCheckByteChange}
+        />
+      )}
       <CandidateGrid
         label={`Values still possible for each byte of round key 4, ${STAGE_TITLES[stage.id].toLowerCase()}`}
         counts={stage.candidates}
@@ -239,6 +323,7 @@ export function AesAttacks({
   const [view, setView] = useState<AesView>("run");
   const [stageIndex, setStageIndex] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const [checkByte, setCheckByte] = useState(0);
   const attack = useAttack();
   const { state, preload, start, reset } = attack;
 
@@ -311,9 +396,22 @@ export function AesAttacks({
       result.cipherKey !== "" &&
       result.cipherKey.toLowerCase() === keyHex.toLowerCase();
     const stages = result.stages;
+    const checks = Array.isArray(result.setOneChecks)
+      ? result.setOneChecks
+      : [];
     return (
       <div className="aes-attacks__outcome">
         <p>{`The attack used ${result.chosenPlaintexts} chosen plaintexts.`}</p>
+        {stages.length > 0 && (
+          <StageStepper
+            stages={stages}
+            index={Math.min(stageIndex, stages.length - 1)}
+            onIndexChange={setStageIndex}
+            checks={checks}
+            checkByte={checkByte}
+            onCheckByteChange={setCheckByte}
+          />
+        )}
         {result.error !== undefined ? (
           <p>{`No key recovered: ${result.error}. ${NOT_MATCHED_COPY}`}</p>
         ) : (
@@ -343,13 +441,6 @@ export function AesAttacks({
             </p>
             <p>{matched ? MATCHED_COPY : NOT_MATCHED_COPY}</p>
           </div>
-        )}
-        {stages.length > 0 && (
-          <StageStepper
-            stages={stages}
-            index={Math.min(stageIndex, stages.length - 1)}
-            onIndexChange={setStageIndex}
-          />
         )}
       </div>
     );
@@ -417,6 +508,10 @@ export function AesAttacks({
       <AttackMap rows={AES_ATTACK_MAP} />
       <p className="aes-attacks__legend">
         Simulated means the page runs a model, not a measurement.
+      </p>
+      <p className="aes-attacks__link">
+        Most real AES failures come from how blocks are chained, which the{" "}
+        <Link to="/ciphers/ecb">ECB page</Link> will cover.
       </p>
 
       <div className="aes-attacks__view">

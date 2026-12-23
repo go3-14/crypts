@@ -116,16 +116,32 @@
   gap: 8px;
 }
 
-/* Candidate counts: sixteen cells by byte index, four to a row. */
+/* Candidate counts: sixteen cells by byte index, laid out down the columns. The card is only as wide
+   as its grid. */
+
+.candidate-grid-figure {
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.candidate-grid__caption {
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.4;
+}
 
 .candidate-grid {
   margin: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 88px));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   padding: 8px;
-  max-width: 100%;
+  width: min(100%, 300px);
+  box-sizing: border-box;
   border: 1px solid var(--hair);
   border-radius: 16px;
   background: var(--bg);
@@ -222,10 +238,10 @@
   color: var(--text);
 }
 
-.sums-cell.role-cell--state {
-  border: 2px dotted var(--state-graphic);
-  background: var(--state-tint);
-  color: var(--state-cell-text);
+.sums-cell__class {
+  font-size: 12px;
+  line-height: 1.1;
+  text-align: center;
 }
 
 .sums-cell__index {
@@ -285,6 +301,59 @@
 .side-channel__rule {
   color: var(--text-2);
   font-size: 14px;
+}
+
+.side-channel__conclusion {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  max-width: 68ch;
+}
+
+/* Worked test of one guess for one byte, from set 1. */
+
+.aes-attacks__worked {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  max-width: 68ch;
+}
+
+.aes-attacks__worked-intro,
+.aes-attacks__worked-line {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.aes-attacks__worked-label {
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.aes-attacks__worked-select {
+  min-height: 44px;
+  padding: 0 8px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+}
+
+.aes-attacks__worked-line {
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-variant-ligatures: none;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.aes-attacks__link {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  max-width: 68ch;
 }
 
 .side-channel__lines {

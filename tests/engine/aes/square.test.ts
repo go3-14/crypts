@@ -18,6 +18,7 @@ import type { AttackProgress, AttackRun } from "../../../app/attacks/types";
 import {
   encryptStates,
   expandKey,
+  invSubByte,
   roundKeyBytes,
   subByte,
 } from "../../../app/engine/aes";
@@ -319,6 +320,39 @@ describe("square attack: the run on the 4-round cut", () => {
       expect(setTwo[byte]).toBeGreaterThanOrEqual(1);
     }
     expect(check).toEqual(setTwo);
+  });
+
+  it("reports, for each byte, a guess that stays after set 1 and one it rules out, with sums that recompute", () => {
+    const key = fromHex(APPENDIX_B_KEY);
+    const reference = referenceOracle(key);
+    // Record the first 256 queries: set 1 varies byte 0 over every value from one base block.
+    const asked: Uint8Array[] = [];
+    const oracle = (block: Uint8Array): Uint8Array => {
+      if (asked.length < SET_SIZE) asked.push(block.slice());
+      return reference(block);
+    };
+    const run = drive(squareAttack({ oracle, seed: 5 }));
+    const checks = run.result.setOneChecks;
+    expect(checks).toHaveLength(16);
+    const outputs = asked.map((block) => reference(block));
+    const sumFor = (byte: number, guess: number): number => {
+      let sum = 0;
+      for (let value = 0; value < SET_SIZE; value++) {
+        sum ^= invSubByte((outputs[value]?.[byte] ?? 0) ^ guess);
+      }
+      return sum;
+    };
+    checks.forEach((check, byte) => {
+      expect(check.byte).toBe(byte);
+      expect(check.stays).not.toBeNull();
+      expect(check.ruledOut).not.toBeNull();
+      expect(check.stays?.sum).toBe(0);
+      expect(check.ruledOut?.sum).not.toBe(0);
+      expect(sumFor(byte, check.stays?.guess ?? -1)).toBe(0);
+      expect(sumFor(byte, check.ruledOut?.guess ?? -1)).toBe(
+        check.ruledOut?.sum,
+      );
+    });
   });
 
   it("queries two sets of 256 plaintexts that differ only in byte 0, then one check block", () => {

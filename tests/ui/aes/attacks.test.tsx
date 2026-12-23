@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { AesAttacks } from "../../../app/algorithms/aes/ui/AesAttacks";
 import type {
   SquareResult,
+  SquareByteCheck,
   SquareStage,
 } from "../../../app/algorithms/aes/attacks/square";
 import type { FromWorker, StartMessage } from "../../../app/workers/protocol";
@@ -45,6 +46,16 @@ const SCRIPT_STAGES: SquareStage[] = [
   },
 ];
 
+// One guess per byte for the worked lines. Scripted values, used only to fill the result shape.
+const SCRIPT_CHECKS: SquareByteCheck[] = Array.from(
+  { length: 16 },
+  (_, byte) => ({
+    byte,
+    stays: { guess: byte, sum: 0 },
+    ruledOut: { guess: (byte + 1) % 256, sum: 0x7b },
+  }),
+);
+
 function scriptedResult(overrides: Partial<SquareResult> = {}): SquareResult {
   return {
     roundKey4: "00112233445566778899aabbccddeeff",
@@ -52,6 +63,7 @@ function scriptedResult(overrides: Partial<SquareResult> = {}): SquareResult {
     chosenPlaintexts: 513,
     matched: false,
     stages: SCRIPT_STAGES,
+    setOneChecks: SCRIPT_CHECKS,
     ...overrides,
   };
 }
@@ -514,4 +526,175 @@ describe("How it breaks for AES: layout", () => {
       expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
     });
   }
+});
+
+// The class word of each byte in the sums grid, in the order the grid shows them.
+function sumClasses(): string[] {
+  return Array.from(
+    document.querySelectorAll<HTMLElement>(".sums-cell__class"),
+    (cell) => cell.textContent ?? "",
+  );
+}
+
+// The byte indexes in the order a candidate grid shows them.
+function gridOrder(): string[] {
+  return Array.from(
+    document.querySelectorAll<HTMLElement>(".candidate-grid__index"),
+    (cell) => cell.textContent ?? "",
+  );
+}
+
+describe("How it breaks for AES: the sums classes, the worked guess and the story order", () => {
+  test("the sums view offers rounds 1 to 4, and classes the bytes after each round", async () => {
+    await render(<Attacks />);
+    await page.getByRole("button", { name: "Why the sums balance" }).click();
+    await expect
+      .element(page.getByRole("button", { name: "After round 4" }))
+      .toBeVisible();
+    await page.getByRole("button", { name: "After round 1" }).click();
+    await expect
+      .poll(() => sumClasses().filter((c) => c === "all 256").length)
+      .toBe(4);
+    expect(sumClasses().filter((c) => c === "same")).toHaveLength(12);
+    await expect
+      .poll(() => bodyText())
+      .toContain(
+        "After round 1, 4 bytes take every value once and 12 stay the same",
+      );
+    await page.getByRole("button", { name: "After round 2" }).click();
+    await expect
+      .poll(() => sumClasses().filter((c) => c === "all 256").length)
+      .toBe(16);
+    await page.getByRole("button", { name: "After round 3" }).click();
+    await expect
+      .poll(() => sumClasses().filter((c) => c === "mixed").length)
+      .toBe(16);
+    await expect
+      .poll(() => bodyText())
+      .toContain("Bytes that sum to 00: 16 of 16.");
+    await page.getByRole("button", { name: "After round 4" }).click();
+    await expect
+      .poll(() => bodyText())
+      .toContain("the sums are no longer 00 in general");
+    expect(bodyText()).not.toContain("Bytes that sum to 00: 16 of 16.");
+  });
+
+  test("the candidate grid reads down the columns with a caption, like the other AES grids", async () => {
+    useScriptedWorker((jobId) => [
+      { type: "done", jobId, result: scriptedResult() },
+    ]);
+    await render(<Attacks />);
+    await page.getByRole("button", { name: "Run attack" }).click();
+    await expect
+      .poll(() => bodyText())
+      .toContain("Possible values left for each byte of round key 4");
+    expect(gridOrder().slice(0, 8)).toEqual([
+      "0",
+      "4",
+      "8",
+      "12",
+      "1",
+      "5",
+      "9",
+      "13",
+    ]);
+  });
+
+  test("the stage after set 1 tests one guess that stays and one that is ruled out, for a selected byte", async () => {
+    useScriptedWorker((jobId) => [
+      { type: "done", jobId, result: scriptedResult() },
+    ]);
+    await render(<Attacks />);
+    await page.getByRole("button", { name: "Run attack" }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect
+      .poll(() => bodyText())
+      .toContain(
+        "Guess 00 stays. Take byte 0 of the 256 ciphertexts, XOR the guess, undo the S-box, then XOR all 256 results = 00.",
+      );
+    await expect
+      .poll(() => bodyText())
+      .toContain(
+        "Guess 01 is ruled out. Take byte 0 of the 256 ciphertexts, XOR the guess, undo the S-box, then XOR all 256 results = 7b, not 00.",
+      );
+    await page
+      .getByRole("combobox", { name: "Byte to test" })
+      .selectOptions("Byte 3, 4 of 16");
+    await expect
+      .poll(() => bodyText())
+      .toContain("Guess 03 stays. Take byte 3 of the 256 ciphertexts");
+    await expect
+      .poll(() => bodyText())
+      .toContain("Guess 04 is ruled out. Take byte 3 of the 256 ciphertexts");
+  });
+
+  test("the stages sit above the recovered keys, and the run opens at stage 1", async () => {
+    useScriptedWorker((jobId) => [
+      { type: "done", jobId, result: scriptedResult() },
+    ]);
+    await render(<Attacks />);
+    await page.getByRole("button", { name: "Run attack" }).click();
+    await expect
+      .element(
+        page.getByRole("heading", {
+          name: "Stages of the run, 1 of 4: Before any set",
+        }),
+      )
+      .toBeVisible();
+    const stageHeading = document.getElementById("attack-stages-title");
+    const keyLabel = Array.from(
+      document.querySelectorAll<HTMLElement>(".aes-attacks__key-label"),
+    ).find((label) => label.textContent === "Round key 4");
+    expect(stageHeading).not.toBeNull();
+    expect(keyLabel).toBeDefined();
+    expect(
+      (stageHeading as Node).compareDocumentPosition(keyLabel as Node) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  test("a check stage with one combination left says so in the singular", async () => {
+    const oneLeft = SCRIPT_STAGES.map((stage) =>
+      stage.id === "check"
+        ? { ...stage, candidates: new Array<number>(16).fill(1) }
+        : stage,
+    );
+    useScriptedWorker((jobId) => [
+      { type: "done", jobId, result: scriptedResult({ stages: oneLeft }) },
+    ]);
+    await render(<Attacks />);
+    await page.getByRole("button", { name: "Run attack" }).click();
+    for (let step = 0; step < 3; step++) {
+      await page.getByRole("button", { name: "Next" }).click();
+    }
+    await expect
+      .poll(() => bodyText())
+      .toContain("The 1 combination left is run through the key schedule");
+  });
+
+  test("the side channel states what a learner should conclude, and the ECB link is in place", async () => {
+    await render(<Attacks />);
+    await expect
+      .poll(() => bodyText())
+      .toContain(
+        "An attacker who knows the plaintext byte and sees which line one lookup touched learns the first hex digit of that key byte.",
+      );
+    await expect
+      .poll(() => bodyText())
+      .toContain(
+        "Most real AES failures come from how blocks are chained, which the ECB page will cover.",
+      );
+    const link = document.querySelector<HTMLAnchorElement>(
+      'a[href="/ciphers/ecb"]',
+    );
+    expect(link?.textContent).toBe("ECB page");
+  });
+
+  test("the demo box says Not applicable for the full-AES work figure, with no cited-source line", async () => {
+    await render(<Attacks />);
+    await expect.poll(() => bodyText()).toContain("Not applicable");
+    expect(bodyText()).not.toContain(
+      "No work figure is shown without a cited source",
+    );
+  });
 });

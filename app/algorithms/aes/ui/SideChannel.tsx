@@ -74,6 +74,10 @@ export function SideChannel({ keyBytes, block }: SideChannelProps) {
         Line = high nibble of the byte entering the first SubBytes, which is
         plaintext byte XOR key byte. Real table layouts differ.
       </p>
+      <p className="side-channel__conclusion">
+        An attacker who knows the plaintext byte and sees which line one lookup
+        touched learns the first hex digit of that key byte.
+      </p>
     </section>
   );
 }

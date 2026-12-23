@@ -34,7 +34,7 @@ export function DemoBox() {
           <tr>
             <th scope="row">Work</th>
             <td>Measured in this browser, in ms, after each run</td>
-            <td>No work figure is shown without a cited source</td>
+            <td>Not applicable</td>
           </tr>
           <tr>
             <th scope="row">Result</th>
