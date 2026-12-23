@@ -9,6 +9,7 @@ import {
 // zustand 5 exports createStore from the vanilla entry and the React hook useStore from the root.
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { useStore } from "zustand";
+import { useShallow } from "zustand/react/shallow";
 import { actionForKey } from "../../player/keymap";
 import {
   initialPlayerState,
@@ -31,6 +32,7 @@ const PlayerContext = createContext<StoreApi<PlayerStore> | null>(null);
 
 // Controls that keep their own keys. The player shortcuts do not fire from these. Popups (Select,
 // Dialog) render outside the player, so their keys never reach this listener and are not listed.
+// An element marked data-keys-owner (the round strip) keeps its keys the same way.
 const OWN_KEYS_SELECTOR = [
   "button",
   "input",
@@ -39,6 +41,7 @@ const OWN_KEYS_SELECTOR = [
   "a[href]",
   '[role="slider"]',
   '[role="grid"]',
+  "[data-keys-owner]",
 ].join(", ");
 
 export interface PlayerProviderProps {
@@ -84,18 +87,34 @@ export function PlayerProvider({
 
   const scrubbing = useStore(store, (state) => state.scrubbing);
 
-  // The shortcuts listen on the player root, so they apply only when focus is inside the player.
-  // The listener is attached natively; a control's own keys are left alone by the target check.
+  // The shortcuts apply only when focus is inside the player. The listener sits on the document,
+  // not on the player root, because React runs its handlers on the root container, which is above
+  // the player and below the document. A grid or the round strip therefore handles its keys first,
+  // and a grid that consumes Escape stops it there. Only keys the component left alone reach here.
+  // A control's own keys are left alone by the target check.
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const root = rootRef.current;
-    if (root === null) {
-      return;
-    }
     function handleKeyDown(event: KeyboardEvent) {
+      const root = rootRef.current;
       const target = event.target;
-      if (target instanceof Element && target.closest(OWN_KEYS_SELECTOR)) {
+      if (
+        root === null ||
+        !(target instanceof Node) ||
+        !root.contains(target)
+      ) {
         return;
+      }
+      const owner =
+        target instanceof Element ? target.closest(OWN_KEYS_SELECTOR) : null;
+      if (owner !== null) {
+        // A grid that did not consume Escape (no pin to clear) passes it on, so it can pause playback.
+        const escapeFromGrid =
+          event.key === "Escape" &&
+          owner.matches('[role="grid"]') &&
+          !event.defaultPrevented;
+        if (!escapeFromGrid) {
+          return;
+        }
       }
       if (event.key === "?") {
         if (onHelp) {
@@ -117,8 +136,8 @@ export function PlayerProvider({
       event.preventDefault();
       store.getState().dispatch(action);
     }
-    root.addEventListener("keydown", handleKeyDown);
-    return () => root.removeEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, [store, onHelp]);
 
   return (
@@ -140,4 +159,17 @@ export function usePlayer<T>(selector: (state: PlayerStore) => T): T {
     throw new Error("usePlayer must be used inside a PlayerProvider");
   }
   return useStore(store, selector);
+}
+
+// The selector hook for views that read a slice of the player state, such as the round strip or
+// the words view. The component re-renders only when the slice it picks changes. An object slice
+// is compared shallowly, so picking two fields does not re-render on changes to other fields.
+// Throws outside a PlayerProvider.
+export function usePlayerSelector<T>(selector: (state: PlayerStore) => T): T {
+  const shallowSelector = useShallow(selector);
+  const store = useContext(PlayerContext);
+  if (store === null) {
+    throw new Error("usePlayerSelector must be used inside a PlayerProvider");
+  }
+  return useStore(store, shallowSelector);
 }
