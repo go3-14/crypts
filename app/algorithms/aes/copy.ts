@@ -250,8 +250,9 @@ function withoutExtras(pair: Sentences): OperationExplanation {
 // Picture labels.
 export const PICTURE = {
   start: "Byte 0 is row 0, column 0. Bytes run down the columns.",
-  startExample:
-    "Bold outline: column 0 is the example column. Its bytes are 0, 1, 2 and 3 of the input.",
+  // The note names the example column (the column of the example byte, 0 to 3).
+  startExample: (column: number): string =>
+    `Bold outline: column ${column} is the example column. Its bytes are ${4 * column}, ${4 * column + 1}, ${4 * column + 2} and ${4 * column + 3} of the input.`,
   shiftEncrypt:
     "Row 0 stays. Row 1 shifts 1 byte left, row 2 shifts 2 bytes left, row 3 shifts 3 bytes left.",
   shiftDecrypt:
@@ -337,7 +338,7 @@ export function keyScheduleExplainFor(
 ): Sentences {
   if (index === null) {
     return {
-      happens: `The cipher key is the first ${nk} words, w0 to w${nk - 1}, in the key role.`,
+      happens: `Your cipher key is the first ${nk} words, w0 to w${nk - 1}. It is copied without change.`,
       purpose: `AES needs a separate 16-byte key for the start and for every round. The key schedule stretches your ${4 * nk}-byte key into ${nr + 1} round keys.`,
     };
   }

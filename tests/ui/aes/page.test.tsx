@@ -7,9 +7,27 @@ import AesPage from "../../../app/algorithms/aes/page";
 import { ThemeSwitch } from "../../../app/ui/ThemeSwitch";
 
 // The header line and the counter of the cipher player, as two spans.
+// The cipher player is the first player on the page. The key schedule is a second player below it, so
+// every query for the cipher player starts from its header.
 function headerSpans(): string[] {
-  return Array.from(document.querySelectorAll(".player-header span")).map(
-    (span) => (span.textContent ?? "").trim(),
+  const header = document.querySelector(".player-header");
+  return Array.from(header?.querySelectorAll("span") ?? []).map((span) =>
+    (span.textContent ?? "").trim(),
+  );
+}
+
+// The transport button of the cipher player, by its name. The key schedule has its own buttons with the
+// same names, and it comes after the cipher player in the page.
+function cipherButton(name: string, exact = false) {
+  return page.getByRole("button", { name, exact }).first();
+}
+
+// The round strip chips of the cipher player.
+function roundChips(): Element[] {
+  return Array.from(
+    document
+      .querySelector(".round-strip")
+      ?.querySelectorAll(".round-strip-item") ?? [],
   );
 }
 
@@ -77,7 +95,9 @@ test("the Overview shows the formulas in KaTeX, the key and block size facts, an
   expect(overviewText()).toContain("10, 12 or 14 rounds");
   expect(overviewText()).toContain("FIPS 197 (2001), with the 2023 update");
   expect(overviewText()).toContain("No known quantum attack breaks AES.");
-  expect(overviewText()).toContain("about 2^64 steps");
+  // The power is a superscript, so the text reads 264 and the exponent sits in its own element.
+  expect(overviewText()).toContain("about 264 steps");
+  expect(document.querySelector("#overview sup")?.textContent).toBe("64");
   expect(overviewText()).toContain(
     "AES encrypts one 16-byte block at a time with a 128, 192 or 256-bit key.",
   );
@@ -100,13 +120,10 @@ test("the Round structure and Finite field arithmetic notes are closed by defaul
 test("the player header reads Encrypt, start at step 0 and the explanation names the input", async () => {
   await render(<AesPage />);
   expect(headerSpans()).toEqual(["Encrypt, start", "Step 0 of 40"]);
-  await expect
-    .element(
-      page.getByText(
-        "The 16 input bytes are loaded into the state, one column at a time.",
-      ),
-    )
-    .toBeVisible();
+  // What happens is said once, in the picture beside the grids (the cipher player has no side box for it).
+  expect(document.querySelector(".op-stage__happens")?.textContent ?? "").toBe(
+    "The 16 input bytes are loaded into the state, one column at a time.",
+  );
   await expect
     .element(
       page.getByText(
@@ -118,12 +135,12 @@ test("the player header reads Encrypt, start at step 0 and the explanation names
 
 test("the round strip has 11 chips for AES-128, and names the current operation", async () => {
   await render(<AesPage />);
-  expect(document.querySelectorAll(".round-strip-item")).toHaveLength(11);
+  expect(roundChips()).toHaveLength(11);
   const start = document.querySelector('.round-strip [aria-current="true"]');
   expect(start?.getAttribute("aria-label") ?? "").toContain("Start");
 
-  await page.getByRole("button", { name: "Step forward" }).click();
-  await page.getByRole("button", { name: "Step forward" }).click();
+  await cipherButton("Step forward").click();
+  await cipherButton("Step forward").click();
   await expect.poll(headerSpans).toContain("Step 2 of 40");
   expect(headerSpans()).toEqual([
     "Encrypt, round 1 of 10, SubBytes",
@@ -137,15 +154,13 @@ test("the round strip has 11 chips for AES-128, and names the current operation"
 
 test("the cipher player has no tape window", async () => {
   await render(<AesPage />);
-  await expect
-    .element(page.getByRole("button", { name: "Step forward" }))
-    .toBeVisible();
+  await expect.element(cipherButton("Step forward")).toBeVisible();
   expect(document.querySelector(".tape-window")).toBeNull();
 });
 
 test("the keyboard map lists the AES rows", async () => {
   await render(<AesPage />);
-  await page.getByRole("button", { name: "Keyboard keys" }).click();
+  await cipherButton("Keyboard keys").click();
   await expect
     .element(page.getByText("Shift + Right arrow", { exact: true }))
     .toBeVisible();
@@ -156,7 +171,7 @@ test("the keyboard map lists the AES rows", async () => {
 
 test("the Decrypt toggle carries the Appendix B ciphertext into the field and labels it Ciphertext", async () => {
   await render(<AesPage />);
-  await page.getByRole("button", { name: "Decrypt", exact: true }).click();
+  await cipherButton("Decrypt", true).click();
   await expect
     .element(page.getByText("Ciphertext", { exact: true }))
     .toBeVisible();
@@ -175,7 +190,7 @@ test("the key size switch to AES-192 loads the 24-byte Appendix C key and 48 ope
   expect(fieldValue("aes-key").replace(/ /g, "")).toBe(
     "000102030405060708090a0b0c0d0e0f1011121314151617",
   );
-  expect(document.querySelectorAll(".round-strip-item")).toHaveLength(13);
+  expect(roundChips()).toHaveLength(13);
 });
 
 test("the AES-256 example has 56 operation steps and reports that it matches the published result", async () => {
@@ -185,9 +200,9 @@ test("the AES-256 example has 56 operation steps and reports that it matches the
     .getByRole("option", { name: "FIPS 197 (2001) Appendix C.3, AES-256" })
     .click();
   // The input differs from the example, so the Replace input dialog asks first.
-  await page.getByRole("button", { name: "Replace input" }).click();
+  await cipherButton("Replace input").click();
   await expect.poll(headerSpans).toContain("Step 0 of 56");
-  await page.getByRole("button", { name: "Go to end" }).click();
+  await cipherButton("Go to end").click();
   await expect
     .element(page.getByText("Matches the published result.", { exact: false }))
     .toBeVisible();
@@ -226,16 +241,18 @@ function playerNoteCount(): number {
 
 test("the player names each operation beside its pseudocode line", async () => {
   await render(<AesPage />);
-  await page.getByRole("button", { name: "Step forward" }).click();
-  await page.getByRole("button", { name: "Step forward" }).click();
+  await cipherButton("Step forward").click();
+  await cipherButton("Step forward").click();
   await expect
     .poll(() => headerSpans()[0])
     .toBe("Encrypt, round 1 of 10, SubBytes");
   const names = Array.from(
     document.querySelectorAll<HTMLElement>(".pseudocode__name"),
   ).map((name) => name.textContent?.trim());
-  expect(names).toContain("SubBytes");
+  // The SubBytes line already says SubBytes, so its label is not repeated (UI spec, pseudocode names).
+  expect(names).not.toContain("SubBytes");
   expect(names).toContain("Start");
+  expect(names).toContain("AddRoundKey");
   expect(
     document.querySelector('[data-line-id="loop"] .pseudocode__name'),
   ).toBeNull();
@@ -245,19 +262,19 @@ test("the finite field note appears in the explanation only on MixColumns steps"
   await render(<AesPage />);
   expect(playerNoteCount()).toBe(0);
   for (let step = 0; step < 4; step++) {
-    await page.getByRole("button", { name: "Step forward" }).click();
+    await cipherButton("Step forward").click();
   }
   await expect
     .poll(() => headerSpans()[0])
     .toBe("Encrypt, round 1 of 10, MixColumns");
   expect(playerNoteCount()).toBe(1);
-  await page.getByRole("button", { name: "Step forward" }).click();
+  await cipherButton("Step forward").click();
   await expect.poll(() => playerNoteCount()).toBe(0);
 });
 
 test("the last round's step shows the round-level pair that explains the missing MixColumns", async () => {
   await render(<AesPage />);
-  await page.getByRole("button", { name: "Go to end" }).click();
+  await cipherButton("Go to end").click();
   await expect
     .poll(() => document.querySelector(".aes-round-pair")?.textContent ?? "")
     .toContain(
@@ -265,12 +282,19 @@ test("the last round's step shows the round-level pair that explains the missing
     );
 });
 
-test("each state grid has a visible Before and After caption with its operation", async () => {
+test("the start picture names its input and its state, with the arrow between", async () => {
   await render(<AesPage />);
+  // The page draws each state once, in its picture (UI spec: one before and after pair per step).
+  const picture = document.querySelector<HTMLElement>(".op-picture");
+  expect(picture?.querySelector(".op-picture__title")?.textContent).toBe(
+    "Start",
+  );
   const captions = Array.from(
-    document.querySelectorAll<HTMLElement>(".aes-state__caption"),
+    picture?.querySelectorAll<HTMLElement>(".op-stage__name") ?? [],
   ).map((caption) => caption.textContent?.trim());
-  expect(captions).toEqual(["Before Start", "After Start"]);
+  expect(captions).toEqual(["Input bytes, in order", "State after Start"]);
+  expect(picture?.querySelector(".op-stage__arrow")).not.toBeNull();
+  expect(document.querySelectorAll(".aes-state")).toHaveLength(0);
 });
 
 test("the header stays one row at 320 px, with its options at 44 px or more", async () => {

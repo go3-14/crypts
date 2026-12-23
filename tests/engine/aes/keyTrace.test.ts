@@ -232,7 +232,7 @@ describe("key schedule copy", () => {
   it("names the start step with Nk and Nr filled in", () => {
     const start = keyScheduleExplainFor(null, 4, 10);
     expect(start.happens).toBe(
-      "The cipher key is the first 4 words, w0 to w3, in the key role.",
+      "Your cipher key is the first 4 words, w0 to w3. It is copied without change.",
     );
     expect(start.purpose).toBe(
       "AES needs a separate 16-byte key for the start and for every round. The key schedule stretches your 16-byte key into 11 round keys.",

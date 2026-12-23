@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { invSubByte, shiftSourceIndex, subByte } from "../../../engine/aes";
-import { Icon } from "../../../ui/Icon";
 import {
   ROLE_MARKER,
-  StateGrid,
   type CellNote,
   type StateGridCell,
 } from "../../../ui/views/StateGrid";
@@ -20,7 +18,14 @@ import {
   type AesDirection,
 } from "../copy";
 import { mixMatrix, mixRowTerms } from "../formula";
-import { BeforeAfterPair, type PairSide } from "./BeforeAfterPair";
+import {
+  AfterGrid,
+  BeforeAfterPair,
+  type PairSide,
+  type PictureSelection,
+} from "./BeforeAfterPair";
+import type { AfterGridControl } from "./byteSelection";
+import { columnOf, rowOf } from "./example";
 import { SboxTable } from "./SboxTable";
 import "./aes.css";
 
@@ -31,13 +36,22 @@ export interface OperationPictureProps {
   op: string;
   direction: AesDirection;
   // The 16 bytes before the operation, and after it. Empty arrays show the picture with no values.
-  before: readonly number[];
-  after: readonly number[];
-  // The byte the step is on, 0 to 15. It is the example byte in operation mode and the step's byte in
-  // byte mode.
+  before: readonly (number | null | undefined)[];
+  after: readonly (number | null | undefined)[];
+  // The After bytes not produced yet (byte mode, from pendingCells). They show a middle dot.
+  pending?: readonly number[];
+  // The bytes this step writes. The After grid marks them as changed (the step's write marks).
+  changed?: readonly number[];
+  // The Before bytes the learner's byte came from, one step back, and the pinned After byte.
+  couldAffect?: readonly number[];
+  pinned?: number | null;
+  // The After grid's pointer, focus and key control. Absent, the After grid is read-only.
+  afterControl?: AfterGridControl;
+  // The example byte, 0 to 15. It is the learner's selected byte when there is one, otherwise the step's
+  // byte in byte mode, or byte 0. The picture explains this byte, and MixColumns explains its column and row.
   byteIndex?: number;
-  // The column the step is on, 0 to 3. Used by MixColumns and InvMixColumns.
-  column?: number;
+  // The status line and detail for the selected byte. It sits directly under the grids.
+  belowGrids?: ReactNode;
   mode?: PictureMode;
   // The round of the step, named in the grids. Optional.
   round?: number;
@@ -56,8 +70,8 @@ function indexOr0(value: number | undefined, limit: number): number {
 }
 
 // A byte as hex, or an empty string when the state holds no value at that index.
-function hexOrBlank(value: number | undefined): string {
-  return value === undefined ? "" : hexByte(value);
+function hexOrBlank(value: number | null | undefined): string {
+  return typeof value === "number" ? hexByte(value) : "";
 }
 
 // The picture for one operation. Every picture reads in the same order: the Before state, what
@@ -68,10 +82,16 @@ export function OperationPicture(props: OperationPictureProps) {
   const direction = props.direction;
   const mode = props.mode ?? "operation";
   const byteIndex = indexOr0(props.byteIndex, 16);
-  const column = indexOr0(props.column, 4);
   const inverse = base.startsWith("inv-");
   const name = operationNameFor(direction, base);
   const happens = happensFor(direction, base);
+  const after = withPending(props.after, props.pending ?? []);
+  const sel: PictureSelection = {
+    couldAffect: props.couldAffect ?? [],
+    pinned: props.pinned ?? null,
+    changed: props.changed ?? [],
+    afterControl: props.afterControl,
+  };
 
   let body: ReactNode;
   switch (base) {
@@ -79,9 +99,12 @@ export function OperationPicture(props: OperationPictureProps) {
       body = (
         <StartPicture
           before={props.before}
-          after={props.after}
+          after={after}
+          sel={sel}
           happens={happens}
           round={props.round}
+          byteIndex={byteIndex}
+          belowGrids={props.belowGrids}
         />
       );
       break;
@@ -91,11 +114,13 @@ export function OperationPicture(props: OperationPictureProps) {
         <SubPicture
           inverse={inverse}
           before={props.before}
-          after={props.after}
+          after={after}
+          sel={sel}
           byteIndex={byteIndex}
           happens={happens}
           name={name}
           round={props.round}
+          belowGrids={props.belowGrids}
         />
       );
       break;
@@ -105,12 +130,14 @@ export function OperationPicture(props: OperationPictureProps) {
         <ShiftPicture
           inverse={inverse}
           before={props.before}
-          after={props.after}
+          after={after}
+          sel={sel}
           mode={mode}
           byteIndex={byteIndex}
           happens={happens}
           name={name}
           round={props.round}
+          belowGrids={props.belowGrids}
         />
       );
       break;
@@ -120,11 +147,13 @@ export function OperationPicture(props: OperationPictureProps) {
         <MixPicture
           inverse={inverse}
           before={props.before}
-          after={props.after}
-          column={column}
+          after={after}
+          sel={sel}
+          byteIndex={byteIndex}
           happens={happens}
           name={name}
           round={props.round}
+          belowGrids={props.belowGrids}
         />
       );
       break;
@@ -138,6 +167,14 @@ export function OperationPicture(props: OperationPictureProps) {
       {body}
     </section>
   );
+}
+
+// The After bytes with the pending ones blanked, so a pending byte shows a middle dot in every picture.
+function withPending(
+  values: readonly (number | null | undefined)[],
+  pending: readonly number[],
+): (number | null | undefined)[] {
+  return values.map((value, index) => (pending.includes(index) ? null : value));
 }
 
 // What happens in the operation, in one sentence. The shift sentence names the amounts. Start uses the
@@ -161,13 +198,17 @@ const NO_CELL: CellSpec = {};
 // One input byte of the Start picture: the index in small text and the value in mono.
 function InputCell(props: {
   index: number;
-  value: number | undefined;
+  value: number | null | undefined;
   spec: CellSpec;
+  could: boolean;
 }) {
-  const { index, value, spec } = props;
+  const { index, value, spec, could } = props;
   const classes = ["op-cell"];
   if (spec.role !== undefined) {
     classes.push(`op-cell--${spec.role}`);
+  }
+  if (could) {
+    classes.push("op-cell--could");
   }
   return (
     <span
@@ -175,6 +216,7 @@ function InputCell(props: {
       data-grid="input"
       data-index={index}
       data-role={spec.role ?? ""}
+      data-could-affect={could ? "true" : "false"}
     >
       <span className="op-cell__index">{index}</span>
       <span className="op-cell__value mono">{hexOrBlank(value)}</span>
@@ -185,20 +227,25 @@ function InputCell(props: {
 // Start: the 16 input bytes in order, with column 0 marked, then the state they fill. The input is a
 // list in order, not a grid, so this picture keeps its own stage.
 function StartPicture(props: {
-  before: readonly number[];
-  after: readonly number[];
+  sel: PictureSelection;
+  before: readonly (number | null | undefined)[];
+  after: readonly (number | null | undefined)[];
   happens: string;
   round?: number;
+  byteIndex: number;
+  belowGrids?: ReactNode;
 }) {
+  // The example column is the column of the example byte, so it follows the learner's selection.
+  const exampleColumn = columnOf(props.byteIndex);
   const mark = (index: number): CellSpec =>
-    index < 4 ? { role: "mark" } : NO_CELL;
+    columnOf(index) === exampleColumn ? { role: "mark" } : NO_CELL;
   const afterCells: StateGridCell[] = Array.from(
     { length: 16 },
     (_, index) => ({
       value: props.after[index] ?? null,
-      changed: false,
+      changed: props.sel.changed.includes(index),
       filler: false,
-      marked: index < 4,
+      marked: columnOf(index) === exampleColumn,
     }),
   );
   const roundText = props.round === undefined ? "" : `, round ${props.round}`;
@@ -206,7 +253,7 @@ function StartPicture(props: {
     <div className="op-picture__body">
       <div className="op-stage">
         <div className="op-stage__panel" data-part="before">
-          <p className="op-stage__name">Before</p>
+          <p className="op-stage__name">Input bytes, in order</p>
           <ol className="op-input" aria-label="Input bytes in order">
             {Array.from({ length: 16 }, (_, index) => (
               <li key={index} className="op-input__item">
@@ -214,12 +261,16 @@ function StartPicture(props: {
                   index={index}
                   value={props.before[index]}
                   spec={mark(index)}
+                  could={props.sel.couldAffect.includes(index)}
                 />
               </li>
             ))}
           </ol>
           <p className="op-picture__note">{PICTURE.start}</p>
         </div>
+        <p className="op-stage__arrow" aria-hidden="true">
+          {"\u2192"}
+        </p>
         <p className="op-stage__happens">{props.happens}</p>
         <section
           className="ba-pair__side ba-pair__side--after"
@@ -229,20 +280,22 @@ function StartPicture(props: {
             <span className="ba-pair__marker" aria-hidden="true">
               {ROLE_MARKER.state}
             </span>
-            <p className="op-stage__name">After</p>
+            <p className="op-stage__name">State after Start</p>
           </div>
-          <StateGrid
+          <AfterGrid
             label={`State after Start${roundText}, 4 by 4. Column 0 is the first four bytes.`}
             cells={afterCells}
             role="state"
-            size={48}
-            showIndex
-            axisLabels
-            interactive={false}
+            byteOutline={null}
+            pinned={props.sel.pinned}
+            control={props.sel.afterControl}
           />
-          <p className="op-picture__note">{PICTURE.startExample}</p>
+          <p className="op-picture__note">
+            {PICTURE.startExample(exampleColumn)}
+          </p>
         </section>
       </div>
+      {props.belowGrids}
     </div>
   );
 }
@@ -253,9 +306,11 @@ function StartPicture(props: {
 // The full table sits in a closed Collapsible, with the same row and column marked.
 function SubPicture(props: {
   inverse: boolean;
-  before: readonly number[];
-  after: readonly number[];
+  sel: PictureSelection;
+  before: readonly (number | null | undefined)[];
+  after: readonly (number | null | undefined)[];
   byteIndex: number;
+  belowGrids?: ReactNode;
   happens: string;
   name: string;
   round?: number;
@@ -264,9 +319,9 @@ function SubPicture(props: {
   const input = before[byteIndex];
   const output = after[byteIndex];
   const lookup = inverse ? invSubByte : subByte;
-  const hasExample = input !== undefined && output !== undefined;
-  const high = input === undefined ? 0 : input >>> 4;
-  const low = input === undefined ? 0 : input & 0x0f;
+  const hasExample = typeof input === "number" && typeof output === "number";
+  const high = typeof input === "number" ? input >>> 4 : 0;
+  const low = typeof input === "number" ? input & 0x0f : 0;
   const annotate = (side: PairSide, index: number): CellNote => {
     if (index !== byteIndex) {
       return {};
@@ -285,6 +340,11 @@ function SubPicture(props: {
         round={props.round}
         happens={props.happens}
         annotate={annotate}
+        couldAffect={props.sel.couldAffect}
+        pinned={props.sel.pinned}
+        changed={props.sel.changed}
+        afterControl={props.sel.afterControl}
+        statusBelow={props.belowGrids}
       />
       {hasExample ? (
         <div className="op-lookup">
@@ -333,70 +393,62 @@ function SboxRow(props: {
   const { inverse, high, low, lookup } = props;
   const digits = "0123456789abcdef";
   const label = inverse ? "Inverse S-box row" : "S-box row";
+  // One box per column, with its head over its cell. Phone wraps the 16 boxes into two lines of eight, and
+  // from 640px they are one line of sixteen, because the row is one row.
   return (
     <div className="sbox-row" aria-label={`${label} ${digits[high]}`}>
       <p className="sbox-row__label mono">
         {label} {digits[high]}
       </p>
-      {[0, 8].map((start) => (
-        <div key={start} className="sbox-row__group">
-          <ol className="sbox-row__heads mono" aria-hidden="true">
-            {Array.from({ length: 8 }, (_, offset) => {
-              const column = start + offset;
-              return (
-                <li
-                  key={column}
-                  className={
-                    column === low
-                      ? "sbox-row__head sbox-row__head--mark"
-                      : "sbox-row__head"
-                  }
-                >
-                  {digits[column]}
-                </li>
-              );
-            })}
-          </ol>
-          <ol className="sbox-row__cells mono">
-            {Array.from({ length: 8 }, (_, offset) => {
-              const column = start + offset;
-              return (
-                <li
-                  key={column}
-                  className={
-                    column === low
-                      ? "sbox-row__cell sbox-row__cell--mark"
-                      : "sbox-row__cell"
-                  }
-                  data-column={column}
-                >
-                  {hexByte(lookup(16 * high + column))}
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      ))}
+      <ol className="sbox-row__strip mono">
+        {Array.from({ length: 16 }, (_, column) => (
+          <li key={column} className="sbox-row__column">
+            <span
+              aria-hidden="true"
+              className={
+                column === low
+                  ? "sbox-row__head sbox-row__head--mark"
+                  : "sbox-row__head"
+              }
+            >
+              {digits[column]}
+            </span>
+            <span
+              className={
+                column === low
+                  ? "sbox-row__cell sbox-row__cell--mark"
+                  : "sbox-row__cell"
+              }
+              data-column={column}
+            >
+              {hexByte(lookup(16 * high + column))}
+            </span>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
 
 // ShiftRows and InvShiftRows. A byte wraps round when it moves past the edge of its row: left past
 // column 0 in encrypt, right past column 3 in decrypt. Wrapping bytes are marked in both grids with a
-// dashed outline and the tag "wraps". In byte mode the source is marked in Before and the target in After.
+// dashed outline and the tag "wraps". The source is marked from in Before and the target to in After, in both modes.
 function ShiftPicture(props: {
   inverse: boolean;
-  before: readonly number[];
-  after: readonly number[];
+  sel: PictureSelection;
+  before: readonly (number | null | undefined)[];
+  after: readonly (number | null | undefined)[];
   mode: PictureMode;
   byteIndex: number;
+  belowGrids?: ReactNode;
   happens: string;
   name: string;
   round?: number;
 }) {
-  const { inverse, before, after, mode, byteIndex } = props;
-  const target = mode === "byte" ? byteIndex : null;
-  const source = target === null ? null : shiftSourceIndex(target, inverse);
+  const { inverse, before, after, byteIndex } = props;
+  // The example byte is the target in both modes: its source and its result are marked from and to.
+  const target = byteIndex;
+  const source = shiftSourceIndex(target, inverse);
 
   const wrapsFrom = (index: number): boolean => {
     const row = index & 3;
@@ -427,6 +479,11 @@ function ShiftPicture(props: {
         round={props.round}
         happens={props.happens}
         annotate={annotate}
+        couldAffect={props.sel.couldAffect}
+        pinned={props.sel.pinned}
+        changed={props.sel.changed}
+        afterControl={props.sel.afterControl}
+        statusBelow={props.belowGrids}
       />
       <div className="op-legend">
         <p>
@@ -454,14 +511,19 @@ function ShiftPicture(props: {
 // Collapsible, and each shows its four products and the XOR of them.
 function MixPicture(props: {
   inverse: boolean;
-  before: readonly number[];
-  after: readonly number[];
-  column: number;
+  sel: PictureSelection;
+  before: readonly (number | null | undefined)[];
+  after: readonly (number | null | undefined)[];
+  byteIndex: number;
+  belowGrids?: ReactNode;
   happens: string;
   name: string;
   round?: number;
 }) {
-  const { inverse, before, after, column, happens } = props;
+  const { inverse, before, after, happens } = props;
+  // The example byte names the column that is multiplied and the row whose sum is open.
+  const column = columnOf(props.byteIndex);
+  const exampleRow = rowOf(props.byteIndex);
   const start = 4 * column;
   const annotate = (_side: PairSide, index: number): CellNote =>
     index >= start && index < start + 4 ? { marked: true } : {};
@@ -469,8 +531,8 @@ function MixPicture(props: {
   const columnBefore = [0, 1, 2, 3].map((i) => before[start + i]);
   const columnAfter = [0, 1, 2, 3].map((i) => after[start + i]);
   const complete = (
-    values: readonly (number | undefined)[],
-  ): values is number[] => values.every((value) => value !== undefined);
+    values: readonly (number | null | undefined)[],
+  ): values is number[] => values.every((value) => typeof value === "number");
   const beforeBytes = complete(columnBefore) ? columnBefore : null;
   const afterBytes = complete(columnAfter) ? columnAfter : null;
   const haveColumn = beforeBytes !== null;
@@ -478,7 +540,7 @@ function MixPicture(props: {
     beforeBytes !== null && afterBytes !== null
       ? mixColumnLine(column, beforeBytes, afterBytes)
       : null;
-  const rows = [0, 1, 2, 3];
+  const otherRows = [0, 1, 2, 3].filter((row) => row !== exampleRow);
   const sum = (row: number): { parts: string; products: string } | null => {
     if (beforeBytes === null) return null;
     const { terms, result } = mixRowTerms(inverse, beforeBytes, row);
@@ -514,7 +576,13 @@ function MixPicture(props: {
         round={props.round}
         happens={happens}
         annotate={annotate}
+        couldAffect={props.sel.couldAffect}
+        pinned={props.sel.pinned}
+        changed={props.sel.changed}
+        afterControl={props.sel.afterControl}
+        statusBelow={props.belowGrids}
       />
+      {/* One equation: the matrix times the column before is the column after. Stacked on phone. */}
       <div className="op-mix">
         <div className="op-mix__matrix">
           <p className="op-picture__label">
@@ -540,32 +608,35 @@ function MixPicture(props: {
           </div>
         </div>
         {haveColumn ? (
-          <div className="op-mix__values">
-            <div className="op-mix__column">
-              <p className="op-stage__name">Before</p>
-              <ColumnCells values={columnBefore} />
-            </div>
-            <span className="op-mix__arrow" aria-hidden="true">
-              <Icon name="arrow_forward" />
+          <>
+            <span className="op-mix__times" aria-hidden="true">
+              {"\u00d7"}
             </span>
             <div className="op-mix__column">
-              <p className="op-stage__name">After</p>
-              <ColumnCells values={columnAfter} />
+              <p className="op-stage__name">Column before</p>
+              <ColumnCells values={columnBefore} first={start} />
             </div>
-          </div>
+            <span className="op-mix__times" aria-hidden="true">
+              =
+            </span>
+            <div className="op-mix__column">
+              <p className="op-stage__name">Column after</p>
+              <ColumnCells values={columnAfter} first={start} />
+            </div>
+          </>
         ) : null}
       </div>
       {line !== null ? <p className="op-picture__note">{line}</p> : null}
       {haveColumn ? (
         <div className="op-mix__sums">
           <p className="op-picture__label">How each output byte is made</p>
-          {renderRow(0)}
+          {renderRow(exampleRow)}
           <Collapsible.Root className="aes-note">
             <Collapsible.Trigger className="aes-note__trigger">
-              Show rows 1 to 3
+              {`Show the other three rows`}
             </Collapsible.Trigger>
             <Collapsible.Panel className="aes-note__panel">
-              {rows.slice(1).map((row) => renderRow(row))}
+              {otherRows.map((row) => renderRow(row))}
             </Collapsible.Panel>
           </Collapsible.Root>
         </div>
@@ -575,12 +646,16 @@ function MixPicture(props: {
 }
 
 // One column of four bytes, top to bottom, with each byte's index in small text.
-function ColumnCells(props: { values: readonly (number | undefined)[] }) {
+function ColumnCells(props: {
+  values: readonly (number | null | undefined)[];
+  // The state index of the column's first byte, so each cell shows its byte number in the grids above.
+  first: number;
+}) {
   return (
     <span className="op-mix__cells">
       {props.values.map((value, row) => (
         <span key={row} className="op-cell op-cell--mark op-mix__cell">
-          <span className="op-cell__index">{row}</span>
+          <span className="op-cell__index">{props.first + row}</span>
           <span className="op-cell__value mono">{hexOrBlank(value)}</span>
         </span>
       ))}

@@ -31,24 +31,24 @@
   color: var(--text-2);
 }
 
+/* The status sits directly under the picture's grids. Its line always has room for two lines, so a
+   longer sentence or the detail never moves the grids above it. */
 .dependency {
   display: grid;
-  gap: 16px;
+  gap: 8px;
   min-width: 0;
-  grid-template-columns: minmax(0, 1fr);
+  margin-top: 8px;
 }
 
-/* From 640px the grid sits in its own column, and the card beside it. The grid keeps its place when the
-   card grows, so the byte under the pointer does not move. */
-@media (min-width: 640px) {
-  .dependency {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: start;
-    gap: 20px;
-  }
+.dependency__line {
+  min-height: calc(2 * 1.5em);
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
 }
 
-.dependency__after,
 .dependency__source {
   display: grid;
   gap: 6px;
@@ -74,13 +74,8 @@
   }
 }
 
-/* Hover shows which byte the card describes, with a solid inset line that the dashed could-affect outline
-   does not use. */
-.dependency__after .state-grid__cell:hover {
-  box-shadow: inset 0 0 0 1px var(--ink);
-}
-
-.dependency__card {
+/* The detail shows only while a byte is pinned. It is a text block with its source grid under it. */
+.dependency__detail {
   display: grid;
   gap: 8px;
   min-width: 0;
@@ -92,9 +87,9 @@
   overflow-wrap: anywhere;
 }
 
-.dependency__card p {
+.dependency__detail p {
   margin: 0;
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--text);
 }
@@ -121,15 +116,17 @@
   color: var(--text);
 }
 
+/* Three choices on one row at 320px. Each is 44px high, and the row wraps only if the labels cannot fit. */
 .dependency__control {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
 }
 
 .dependency__choice {
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 1px solid var(--hair);
   border-radius: 12px;
   background: var(--surface-1);
@@ -142,10 +139,4 @@
 .dependency__choice[data-pressed] {
   border-color: var(--ink);
   background: var(--surface-2);
-}
-
-/* The card carries the word pinned (UI spec, Cues on grid cells). The pinned cell keeps its dashed outline,
-   and the in-cell tag is hidden, so a 48px cell does not clip the word. The card has the word and the aria name has it. */
-.dependency .state-grid__tag {
-  display: none;
 }

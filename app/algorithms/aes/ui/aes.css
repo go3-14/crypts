@@ -336,14 +336,17 @@
   outline-offset: -2px;
 }
 
-/* Bold solid outline on the example byte, the source or the target of an operation. */
+/* Bold solid outline on the example byte, the source or the target of an operation. It drops any dashed
+   outline from could affect or wraps, so the mark is always the solid one. */
 .state-grid .state-grid__cell--marked {
   border: 2px solid var(--ink);
+  outline: none;
   font-weight: 700;
 }
 
-/* A byte that wraps round in ShiftRows: a dashed outline, and the tag "wraps" in the cell. */
-.state-grid .state-grid__cell--wraps {
+/* A byte that wraps round in ShiftRows: a dashed outline, and the tag "wraps" in the cell. The source and
+   the target keep their solid outline even when they wrap, so the learner can tell which byte is which. */
+.state-grid .state-grid__cell--wraps:not(.state-grid__cell--marked) {
   outline: 2px dashed var(--text-2);
   outline-offset: -2px;
 }
@@ -425,6 +428,11 @@
 .ba-pair__happens {
   contain: inline-size;
   justify-self: stretch;
+  min-width: 0;
+  margin: 12px 0 0;
+}
+
+.ba-pair__status {
   min-width: 0;
 }
 
@@ -542,6 +550,8 @@
 
 .op-chip {
   display: inline-flex;
+  width: max-content;
+  max-width: 100%;
   align-items: center;
   gap: 4px;
   min-height: 32px;
@@ -555,7 +565,7 @@
   overflow-wrap: anywhere;
 }
 
-/* One S-box row with its column headers 0 to f. Two lines of eight, so each cell fits a phone box. */
+/* One S-box row with its column headers 0 to f. */
 .sbox-row {
   display: grid;
   gap: 6px;
@@ -569,21 +579,28 @@
   color: var(--text-2);
 }
 
-.sbox-row__group {
+/* The 16 columns: two lines of eight on phone, one line of sixteen from 640px. */
+.sbox-row__strip {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.sbox-row__column {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
 
-.sbox-row__heads,
-.sbox-row__cells {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  min-width: 0;
+@media (min-width: 640px) {
+  .sbox-row__strip {
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+    gap: 2px;
+  }
 }
 
 .sbox-row__head {
@@ -734,6 +751,7 @@
    Cells are 48px at every width. The arrangement follows the UI spec (AddRoundKey arrangements):
    stacked on phone, two rows from 640px, one row from 1280px. */
 .ark {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
@@ -800,9 +818,13 @@
   grid-area: eq;
 }
 
-@media (min-width: 640px) and (max-width: 1279px) {
+/* The grids take their cell size from the width the picture gives them, not the window. Below 480px they
+   stack with the normal 56px cell. From 480px two sit on a row and the third goes under them. From 642px
+   all three share a row with 40px cells, so no grid is clipped. Each step down happens before a cell
+   would be cut. */
+@container (min-width: 480px) {
   .ark__grids {
-    grid-template-columns: max-content 32px max-content;
+    grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr);
     grid-template-areas:
       "before xor key"
       ". eq after";
@@ -811,12 +833,34 @@
   .ark__op--equals {
     justify-self: center;
   }
+
+  .ark .state-grid {
+    --state-cell: 48px;
+  }
 }
 
-@media (min-width: 1280px) {
+@container (min-width: 544px) {
+  .ark .state-grid {
+    --state-cell: 56px;
+  }
+}
+
+@container (min-width: 642px) {
   .ark__grids {
-    grid-template-columns: max-content 32px max-content 32px max-content;
+    grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(
+        0,
+        1fr
+      );
     grid-template-areas: "before xor key eq after";
+    column-gap: 6px;
+  }
+
+  .ark__op {
+    width: 24px;
+  }
+
+  .ark .state-grid {
+    --state-cell: 40px;
   }
 }
 
@@ -975,14 +1019,39 @@
   color: var(--text-3);
 }
 
-/* Pseudocode name beside a line. The listing text is unchanged. */
+/* The operation name. Phone: under its code, lined up with the code. From 640px: to the right of its code
+   line, in the third column, so it never sits over the "current" tag. The tag sits under the code, aligned
+   with it, on every width. */
 .pseudocode__name {
-  flex: none;
-  margin-left: 24px;
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  margin: 0;
   padding-top: 2px;
   font-family: "Inter Variable", Inter, system-ui, sans-serif;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
   color: var(--text-2);
+}
+
+.pseudocode__tag {
+  grid-column: 2;
+  grid-row: auto;
+  justify-self: start;
+  margin: 0;
+  padding-top: 2px;
+}
+
+@media (min-width: 640px) {
+  .pseudocode__line {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+  }
+
+  .pseudocode__name {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: start;
+    margin-left: 16px;
+  }
 }

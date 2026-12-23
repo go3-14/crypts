@@ -4,7 +4,10 @@ import { expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { AddRoundKeyGrids } from "../../../app/algorithms/aes/ui/AddRoundKeyGrids";
-import { BeforeAfterPair } from "../../../app/algorithms/aes/ui/BeforeAfterPair";
+import {
+  BeforeAfterPair,
+  NO_SELECTION,
+} from "../../../app/algorithms/aes/ui/BeforeAfterPair";
 
 // FIPS 197 Appendix B, round 0: the first state byte 0x32 XOR the first round key byte 0x2b gives 0x19.
 // The other bytes are fixed values, so every check reads from these arrays.
@@ -16,6 +19,12 @@ const ROUND_KEY: number[] = Array.from({ length: 16 }, (_, index) =>
 );
 const AFTER: (number | null)[] = BEFORE.map((value, index) =>
   value === null ? null : value ^ (ROUND_KEY[index] ?? 0),
+);
+
+// The cells this step changes. The page passes the step's write marks, and the fixtures write every byte
+// whose value differs.
+const CHANGED: number[] = BEFORE.flatMap((value, index) =>
+  AFTER[index] !== value ? [index] : [],
 );
 
 function queryOne<T extends Element = HTMLElement>(selector: string): T {
@@ -45,6 +54,7 @@ test("the three grids are labelled and the XOR and equals signs sit between them
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
+      selection={{ ...NO_SELECTION, changed: CHANGED }}
       round={1}
       onOpenKeySchedule={() => {}}
     />,
@@ -79,7 +89,15 @@ test("the three grids are labelled and the XOR and equals signs sit between them
   );
 });
 
-test("the cells are 48px at every width", async () => {
+// The cell size follows the width the picture gives the grids (a container query), never the window, so
+// no grid is clipped: 48px stacked, 56px in two rows when the picture is wide enough, 40px in one row of three.
+test("the cells follow the picture's width: 48px, 56px, then 40px in one row of three", async () => {
+  const expected: Record<number, number> = {
+    320: 48,
+    640: 56,
+    1024: 40,
+    1280: 40,
+  };
   for (const width of [320, 640, 1024, 1280]) {
     await page.viewport(width, 900);
     const screen = await render(
@@ -89,6 +107,7 @@ test("the cells are 48px at every width", async () => {
           before={BEFORE}
           after={AFTER}
           roundKey={ROUND_KEY}
+          selection={{ ...NO_SELECTION, changed: CHANGED }}
           round={1}
           onOpenKeySchedule={() => {}}
         />
@@ -100,14 +119,14 @@ test("the cells are 48px at every width", async () => {
       expect(
         cell.getBoundingClientRect().width,
         `cell at ${width}px`,
-      ).toBeCloseTo(48, 0);
+      ).toBeCloseTo(expected[width] ?? 0, 0);
     }
     await screen.unmount();
   }
   await page.viewport(1280, 900);
 });
 
-test("one row at 1280px, two rows at 900px, and one column at 375px", async () => {
+test("one row at 1280px, two rows at 600px, and one column at 375px", async () => {
   await page.viewport(1280, 900);
   const first = await render(
     <AddRoundKeyGrids
@@ -115,6 +134,7 @@ test("one row at 1280px, two rows at 900px, and one column at 375px", async () =
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
+      selection={{ ...NO_SELECTION, changed: CHANGED }}
       round={1}
       onOpenKeySchedule={() => {}}
     />,
@@ -124,22 +144,27 @@ test("one row at 1280px, two rows at 900px, and one column at 375px", async () =
     topOf(".ark__item--key"),
     topOf(".ark__item--after"),
   ];
-  expect(Math.max(...wide) - Math.min(...wide)).toBeLessThan(1);
+  // The three items share one row; they are centred on it, so their tops differ by their heights only.
+  expect(Math.max(...wide) - Math.min(...wide)).toBeLessThan(8);
   await first.unmount();
 
-  await page.viewport(900, 900);
+  // Between 544px and 641px the picture gives two rows: Before, XOR and the round key, then the equals and After.
+  await page.viewport(600, 900);
   const middle = await render(
     <AddRoundKeyGrids
       direction="encrypt"
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
+      selection={{ ...NO_SELECTION, changed: CHANGED }}
       round={1}
       onOpenKeySchedule={() => {}}
     />,
   );
   // Before, XOR and the round key share the first row. The equals sign and After are on the second.
-  expect(topOf(".ark__item--key")).toBeCloseTo(topOf(".ark__item--before"), 0);
+  expect(
+    Math.abs(topOf(".ark__item--key") - topOf(".ark__item--before")),
+  ).toBeLessThan(8);
   expect(topOf(".ark__op--equals")).toBeGreaterThan(
     topOf(".ark__op:not(.ark__op--equals)"),
   );
@@ -155,6 +180,7 @@ test("one row at 1280px, two rows at 900px, and one column at 375px", async () =
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
+      selection={{ ...NO_SELECTION, changed: CHANGED }}
       round={1}
       onOpenKeySchedule={() => {}}
     />,
@@ -179,6 +205,7 @@ test("the bit picture shows eight bits for the state byte, the round key byte an
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
+      selection={{ ...NO_SELECTION, changed: CHANGED }}
       round={1}
       onOpenKeySchedule={() => {}}
     />,
@@ -238,6 +265,7 @@ test("the example byte is outlined in all three grids", async () => {
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
+      selection={{ ...NO_SELECTION, changed: CHANGED }}
       round={1}
       byteIndex={5}
       onOpenKeySchedule={() => {}}
@@ -259,6 +287,7 @@ test("the round key link calls onOpenKeySchedule with the round and does not cha
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
+      selection={{ ...NO_SELECTION, changed: CHANGED }}
       round={2}
       onOpenKeySchedule={onOpen}
     />,
@@ -281,6 +310,7 @@ test("round 0 link reads Open words 0 to 3", async () => {
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
+      selection={{ ...NO_SELECTION, changed: CHANGED }}
       round={0}
       onOpenKeySchedule={() => {}}
     />,
@@ -298,6 +328,7 @@ test("a null value renders the pending cell, and an empty value array renders no
       before={pending}
       after={AFTER}
       roundKey={ROUND_KEY}
+      selection={{ ...NO_SELECTION, changed: CHANGED }}
       round={1}
       onOpenKeySchedule={() => {}}
     />,
@@ -312,6 +343,7 @@ test("a null value renders the pending cell, and an empty value array renders no
       before={[]}
       after={AFTER}
       roundKey={ROUND_KEY}
+      selection={{ ...NO_SELECTION, changed: CHANGED }}
       round={1}
       onOpenKeySchedule={() => {}}
     />,
@@ -383,6 +415,7 @@ test("nothing widens the page at 320, 375, 768, 1024 and 1280 px", async () => {
           before={BEFORE}
           after={AFTER}
           roundKey={ROUND_KEY}
+          selection={{ ...NO_SELECTION, changed: CHANGED }}
           round={1}
           onOpenKeySchedule={() => {}}
         />
@@ -407,6 +440,7 @@ test("the picture has the AddRoundKey panel and heading, and the step's sentence
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
+      selection={{ ...NO_SELECTION, changed: CHANGED }}
       round={1}
       onOpenKeySchedule={() => {}}
     />,
@@ -430,6 +464,7 @@ test("decrypt uses the decrypt sentence, and encrypt round 0 uses the cipher key
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
+      selection={{ ...NO_SELECTION, changed: CHANGED }}
       round={1}
       onOpenKeySchedule={() => {}}
     />,
@@ -444,6 +479,7 @@ test("decrypt uses the decrypt sentence, and encrypt round 0 uses the cipher key
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
+      selection={{ ...NO_SELECTION, changed: CHANGED }}
       round={0}
       onOpenKeySchedule={() => {}}
     />,
@@ -460,6 +496,7 @@ test("only the After grid marks what the step changed, in the AddRoundKey pictur
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
+      selection={{ ...NO_SELECTION, changed: CHANGED }}
       round={1}
       onOpenKeySchedule={() => {}}
     />,
@@ -492,6 +529,7 @@ test("the before grid of the pair never shows a change, and the after grid does"
       after={AFTER}
       opName="AddRoundKey"
       round={1}
+      changed={CHANGED}
     />,
   );
   expect(
@@ -517,6 +555,7 @@ test("the XOR sentence and the flipped note sit above the bits, and the bit rows
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
+      selection={{ ...NO_SELECTION, changed: CHANGED }}
       round={1}
       onOpenKeySchedule={() => {}}
     />,
@@ -565,6 +604,7 @@ test("at 320 and 375 px every card of the picture fits the panel's content box",
           before={BEFORE}
           after={AFTER}
           roundKey={ROUND_KEY}
+          selection={{ ...NO_SELECTION, changed: CHANGED }}
           round={1}
           onOpenKeySchedule={() => {}}
         />

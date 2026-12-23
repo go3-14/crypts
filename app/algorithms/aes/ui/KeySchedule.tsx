@@ -386,7 +386,7 @@ function KeyWords({
           open={earlierOpen}
           onOpenChange={onEarlierOpenChange}
         >
-          <Collapsible.Trigger className="control-button key-earlier__trigger">
+          <Collapsible.Trigger className="key-earlier__trigger">
             {earlierLabel(lastEarlier, earlierOpen)}
           </Collapsible.Trigger>
           <Collapsible.Panel className="key-earlier__panel">
