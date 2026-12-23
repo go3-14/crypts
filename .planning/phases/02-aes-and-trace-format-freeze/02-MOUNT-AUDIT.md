@@ -105,6 +105,7 @@ Every visible element of the UI contract (02-UI-SPEC.md) on the AES page and the
 | AES-87 | Transport, keyboard keys button | load | not text (icon button, accessible name Keyboard keys) | Phase 1 (Transport), 02-01 (props) | 02-20 | tests/ui/aes/page.test.tsx :: Keyboard keys button opens the map |
 | AES-88 | Keyboard map title | after Keyboard keys is pressed | Keyboard keys | Phase 1 (dialog), 02-01 (keyRows prop) | 02-20 (AES_KEY_ROWS) | tests/ui/aes/page.test.tsx :: dialog titled Keyboard keys with AES rows |
 | AES-89 | Keyboard map row, next round | after Keyboard keys is pressed | Next round | 02-20 (AES_KEY_ROWS) | 02-20 | tests/ui/aes/page.test.tsx :: AES rows include Next round |
+| AES-89a | Shift + Right on a round, jumps to the next round | after a Shift + Right press with focus in the player | Step header of the next round start | 02-20 (segment jump, review W-2) | review W-2 | tests/ui/player-keys.test.tsx :: Shift with the arrows on a segmented trace (W-2) |
 | AES-90 | Counter after the last step | after End | Step 40 of 40 | 02-20 (counterFor) | 02-23 (e2e) | e2e/aes.spec.ts :: Test two, counter at the last step |
 | AES-91 | Header after the last step | after End | Encrypt, round 10 of 10, AddRoundKey | 02-20 (headerFor) | 02-23 (e2e) | e2e/aes.spec.ts :: Test two, header at the last step |
 | AES-92 | Key schedule heading | load | Key schedule | 02-24 (KeySchedule), 02-25 (mount) | 02-25 | tests/ui/aes/mount.test.tsx :: Key schedule heading visible |

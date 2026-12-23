@@ -22,6 +22,8 @@ import "./player.css";
 export interface PlayerStore extends PlayerState {
   lastIndex: number;
   lineSize: number;
+  // The distinct segment starts of the trace, when it has segments (see segmentJump). Null otherwise.
+  segmentStarts: readonly number[] | null;
   // True while the step slider is being dragged; data transitions stay off.
   scrubbing: boolean;
   dispatch: (action: PlayerAction) => void;
@@ -48,6 +50,8 @@ export interface PlayerProviderProps {
   // The highest step index: the number of displayed characters.
   lastIndex: number;
   lineSize?: number;
+  // The segment starts of the trace, or null when it has none. Shift+arrow moves by segment when set.
+  segmentStarts?: readonly number[] | null;
   // Called for the question mark key, which opens the keyboard map.
   onHelp?: () => void;
   children: ReactNode;
@@ -57,6 +61,7 @@ export interface PlayerProviderProps {
 export function PlayerProvider({
   lastIndex,
   lineSize = 16,
+  segmentStarts = null,
   onHelp,
   children,
 }: PlayerProviderProps) {
@@ -65,9 +70,18 @@ export function PlayerProvider({
       ...initialPlayerState(),
       lastIndex,
       lineSize,
+      segmentStarts,
       scrubbing: false,
       dispatch: (action) =>
-        set((state) => reduce(state, action, state.lastIndex, state.lineSize)),
+        set((state) =>
+          reduce(
+            state,
+            action,
+            state.lastIndex,
+            state.lineSize,
+            state.segmentStarts,
+          ),
+        ),
       setScrubbing: (scrubbing) => set({ scrubbing }),
     })),
   );
@@ -79,11 +93,12 @@ export function PlayerProvider({
       return {
         lastIndex,
         lineSize,
+        segmentStarts,
         index: Math.min(state.index, top),
         playing: state.index > top ? false : state.playing,
       };
     });
-  }, [store, lastIndex, lineSize]);
+  }, [store, lastIndex, lineSize, segmentStarts]);
 
   const scrubbing = useStore(store, (state) => state.scrubbing);
 

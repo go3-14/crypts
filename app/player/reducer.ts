@@ -52,11 +52,38 @@ function clampSpeed(speedIndex: number): number {
   return Math.min(Math.max(speedIndex, 0), MAX_SPEED_INDEX);
 }
 
+// The step a Shift+arrow jump lands on in a trace with segments (the AES rounds, or the round keys).
+// starts are the distinct segment starts in ascending order. Forward goes to the next start after the
+// index, and stays put at the last segment. Back goes to the start of the previous segment, or to the
+// start of the current one when there is none (so the first segment's start is 0), and stays put there.
+export function segmentJump(
+  index: number,
+  starts: readonly number[],
+  delta: number,
+): number {
+  if (starts.length === 0) {
+    return index;
+  }
+  if (delta > 0) {
+    return starts.find((start) => start > index) ?? index;
+  }
+  let current = starts[0] ?? 0;
+  for (const start of starts) {
+    if (start <= index) current = start;
+  }
+  let previous: number | undefined;
+  for (const start of starts) {
+    if (start < current) previous = start;
+  }
+  return previous ?? current;
+}
+
 export function reduce(
   state: PlayerState,
   action: PlayerAction,
   lastIndex: number,
   lineSize: number,
+  segmentStarts: readonly number[] | null = null,
 ): PlayerState {
   switch (action.type) {
     case "step": {
@@ -64,6 +91,18 @@ export function reduce(
       return { index, playing: false, speedIndex: state.speedIndex };
     }
     case "line": {
+      // A player that moves by segment (the AES rounds and round keys) jumps to the next or previous
+      // segment. Any other player moves by lineSize characters (the Vigenere line).
+      if (segmentStarts !== null && segmentStarts.length > 0) {
+        return {
+          index: clampIndex(
+            segmentJump(state.index, segmentStarts, action.delta),
+            lastIndex,
+          ),
+          playing: false,
+          speedIndex: state.speedIndex,
+        };
+      }
       const index = clampIndex(
         state.index + action.delta * lineSize,
         lastIndex,

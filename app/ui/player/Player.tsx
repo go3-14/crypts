@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import type { Pane, Step, TapePane, Trace } from "../../trace/types";
+import { segmentStartsOf } from "../../trace/segments";
 import { PlayerProvider, usePlayer } from "./PlayerProvider";
 import { PseudocodePanel, type ListingLine } from "./PseudocodePanel";
 import { Transport } from "./Transport";
@@ -23,7 +24,6 @@ const KEY_ROWS: readonly (readonly [string, string])[] = [
     "Escape",
     "Pause playback; cancel a running attack when focus is in the runner",
   ],
-  ["Enter on a tape cell", "Jump to that letter"],
   ["?", "Show or hide the keyboard map"],
 ];
 
@@ -84,6 +84,9 @@ export interface PlayerProps {
   tapePaneIds: readonly string[];
   outputPaneId: string;
   lineSize?: number;
+  // Shift+arrow moves to the next or previous segment of the trace (the AES rounds and round keys). Without
+  // it, Shift+arrow moves by lineSize characters (the Vigenere line).
+  shiftBySegment?: boolean;
   // The formula the worked step shows for a step. The page uses it to colour the numbers by role.
   workedFormula?: (step: Step) => Step["formula"];
   // The worked step, drawn by the caller. Absent, the worked step reads workedFormula or the step's formula.
@@ -250,10 +253,21 @@ function PlayerBody({
 // The step player: the visual column (header, tape, views, transport) and the panel column
 // (pseudocode, worked step, explanation), with the keyboard map dialog.
 export function Player(props: PlayerProps) {
-  const { trace, lineSize = 16, outputPaneId, keyRows = KEY_ROWS } = props;
+  const {
+    trace,
+    lineSize = 16,
+    outputPaneId,
+    keyRows = KEY_ROWS,
+    shiftBySegment = false,
+  } = props;
   const [keysOpen, setKeysOpen] = useState(false);
   const openKeys = useCallback(() => setKeysOpen(true), []);
   const letterSteps = useMemo(() => letterStepsOf(trace), [trace]);
+  const segmentStarts = useMemo(() => {
+    if (!shiftBySegment) return null;
+    const starts = segmentStartsOf(trace.segments);
+    return starts.length > 0 ? starts : null;
+  }, [trace, shiftBySegment]);
   const stepForCell = useMemo(
     () => stepForCellOf(trace, outputPaneId),
     [trace, outputPaneId],
@@ -264,6 +278,7 @@ export function Player(props: PlayerProps) {
       <PlayerProvider
         lastIndex={trace.length - 1}
         lineSize={lineSize}
+        segmentStarts={segmentStarts}
         onHelp={openKeys}
       >
         <PlayerBody

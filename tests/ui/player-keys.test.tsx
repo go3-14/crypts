@@ -6,6 +6,7 @@ import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { RoundStrip } from "../../app/algorithms/aes/ui/RoundStrip";
 import { buildAesEncryptTrace } from "../../app/algorithms/aes/trace";
+import { buildAesKeyTrace } from "../../app/algorithms/aes/keyTrace";
 import { vigenereLines } from "../../app/algorithms/vigenere/listing";
 import { buildVigenereTrace } from "../../app/algorithms/vigenere/trace";
 import { StateGrid, type StateGridCell } from "../../app/ui/views/StateGrid";
@@ -16,6 +17,7 @@ import {
   usePlayerSelector,
 } from "../../app/ui/player/PlayerProvider";
 import type { Trace } from "../../app/trace/types";
+import { segmentStartsOf } from "../../app/trace/segments";
 
 const CELLS: readonly StateGridCell[] = Array.from({ length: 16 }, (_, i) => ({
   value: i * 17,
@@ -278,5 +280,92 @@ describe("step keys on the Vigenere page", () => {
     document.querySelector<HTMLElement>(".tape-window")?.focus();
     await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
     await expect.poll(header).toBe("Encrypt, step 16 of 24");
+  });
+});
+
+// A player that moves by segment (W-2). The view holds one focusable element that keeps no keys of its
+// own, so the keys reach the player the way they do from the picture of a step.
+function SegmentHarness({ trace }: { trace: Trace }) {
+  return (
+    <Player
+      trace={trace}
+      listing={[]}
+      modeLabel="Encrypt"
+      keyLength={null}
+      tapePaneIds={[]}
+      outputPaneId="out"
+      shiftBySegment
+      renderViews={() => (
+        <div className="view-probe" tabIndex={-1}>
+          view
+        </div>
+      )}
+    />
+  );
+}
+
+function focusView() {
+  document.querySelector<HTMLElement>(".view-probe")?.focus();
+}
+
+describe("Shift with the arrows on a segmented trace (W-2)", () => {
+  test("Shift with the Right arrow jumps to the start of the next round, and back", async () => {
+    const trace = buildAesEncryptTrace({
+      key: Uint8Array.from({ length: 16 }, (_, i) => i),
+      block: Uint8Array.from({ length: 16 }, (_, i) => 0x10 + i),
+    });
+    const starts = segmentStartsOf(trace.segments);
+    const last = trace.length - 1;
+    await render(<SegmentHarness trace={trace} />);
+    const header = () =>
+      document.querySelector(".player-header > span")?.textContent;
+    expect(header()).toBe(`Encrypt, step 0 of ${last}`);
+
+    focusView();
+    await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    await expect.poll(header).toBe(`Encrypt, step ${starts[1]} of ${last}`);
+    await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    await expect.poll(header).toBe(`Encrypt, step ${starts[2]} of ${last}`);
+    await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}");
+    await expect.poll(header).toBe(`Encrypt, step ${starts[1]} of ${last}`);
+  });
+
+  test("Shift with the arrows stays put at the last round and at the first", async () => {
+    const trace = buildAesEncryptTrace({
+      key: Uint8Array.from({ length: 16 }, (_, i) => i),
+      block: Uint8Array.from({ length: 16 }, (_, i) => 0x10 + i),
+    });
+    const starts = segmentStartsOf(trace.segments);
+    const last = trace.length - 1;
+    await render(<SegmentHarness trace={trace} />);
+    const header = () =>
+      document.querySelector(".player-header > span")?.textContent;
+
+    focusView();
+    await userEvent.keyboard("{Shift>}{ArrowLeft}{/Shift}");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(header()).toBe(`Encrypt, step 0 of ${last}`);
+
+    await userEvent.keyboard("{End}");
+    await expect.poll(header).toBe(`Encrypt, step ${last} of ${last}`);
+    await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(header()).toBe(`Encrypt, step ${last} of ${last}`);
+  });
+
+  test("the key schedule jumps to the next round key, and skips a round key with no words", async () => {
+    // AES-256 round key 1 has no words of its own (a zero-length segment at step 0), so the next
+    // round key after round key 0 starts at the first word of round key 2.
+    const trace = buildAesKeyTrace(
+      Uint8Array.from({ length: 32 }, (_, i) => i),
+    );
+    const starts = segmentStartsOf(trace.segments);
+    expect(starts[1]).toBe(1);
+    await render(<SegmentHarness trace={trace} />);
+    const header = () =>
+      document.querySelector(".player-header > span")?.textContent;
+    focusView();
+    await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    await expect.poll(header).toBe(`Encrypt, step 1 of ${trace.length - 1}`);
   });
 });

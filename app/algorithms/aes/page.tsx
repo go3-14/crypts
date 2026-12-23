@@ -724,6 +724,7 @@ export default function AesPage() {
           <Player
             key={`${mode}-${key.keySize}-${granularity}-${playerNonce}`}
             trace={trace}
+            shiftBySegment
             listing={listing}
             names={names}
             modeLabel={mode === "decrypt" ? "Decrypt" : "Encrypt"}

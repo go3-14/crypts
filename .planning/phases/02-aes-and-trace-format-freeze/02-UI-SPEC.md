@@ -658,6 +658,8 @@ Shown from the Keyboard keys button or by pressing `?`. Phase 1 dialog, with AES
 | Left arrow | Step back one operation, or one byte in byte mode |
 | Shift + Right arrow | Next round |
 | Shift + Left arrow | Previous round |
+
+- **Shift + arrows (W-2):** on the AES cipher player and the key schedule player, Shift + Right moves to the start of the next segment (the next round, or the next round key) and Shift + Left to the start of the previous one, as the round strip does. From the start of the last segment Shift + Right stays put, and from the start of the first segment Shift + Left stays put. In byte mode the segments are the same rounds. On the Vigenère page Shift + arrows move one line of 16 characters on desktop, which is one tape line there (checked at 1280 px). That page has no Enter row for tape cells, because tape cells take pointer clicks only and the tape is one tab stop.
 | Home | Go to start (step 0) |
 | End | Go to end (last step) |
 | Up arrow | Faster (next speed preset) |

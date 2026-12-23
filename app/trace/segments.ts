@@ -22,6 +22,14 @@ export function segmentStartFor(
   return segment === undefined ? -1 : segment.start;
 }
 
+// The distinct start indices of the segments, in ascending order. Zero-length segments add their start
+// too, so a jump can land on the start of a round key that has no steps (the round strip does the same).
+export function segmentStartsOf(segments: readonly Segment[]): number[] {
+  return [...new Set(segments.map((segment) => segment.start))].sort(
+    (a, b) => a - b,
+  );
+}
+
 // Limits a step index to the trace: 0 up to length minus 1. An empty trace gives 0. A NaN
 // index gives 0, so a bad input never reaches the player as NaN.
 export function clampToTrace(index: number, length: number): number {
