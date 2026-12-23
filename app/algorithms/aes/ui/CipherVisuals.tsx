@@ -20,6 +20,9 @@ import { OperationPicture } from "./OperationPicture";
 import { RoundOperationList } from "./RoundOperationList";
 import { RoundStrip } from "./RoundStrip";
 import { highlightOf, useByteSelection } from "./byteSelection";
+import { exampleByteOf, unitOf } from "./example";
+import { DependencyStatus } from "./DependencyCard";
+import { WorkedStep } from "../../../ui/player/WorkedStep";
 import "./cipherVisuals.css";
 import type { PictureSelection } from "./BeforeAfterPair";
 
@@ -39,12 +42,6 @@ export function indexForResume(
       ? operationToByte(trace, operation)
       : trace.find(operation);
   return target >= 0 ? target : 0;
-}
-
-// The byte or column a step writes, from its id: /b{k} names a byte and /c{j} a column.
-export function unitOf(id: string): number | null {
-  const match = /\/[bc](\d+)$/.exec(id);
-  return match?.[1] === undefined ? null : Number(match[1]);
 }
 
 // The round a step belongs to. The start belongs to round 0 in encrypt and to round Nr in decrypt.
@@ -184,9 +181,10 @@ export function CipherVisuals({
 
   const base = baseOperationId(step.line.id);
   const round = roundOfStep(step, direction, nr);
-  const unit = unitOf(step.id);
-  const isColumn = base === "mix" || base === "inv-mix";
+  // The example byte follows the learner's selection (pinned, hovered or focused), or the step's byte.
+  const example = exampleByteOf(step.id, selection.active);
   const isArk = base === "ark" || base === "ark0";
+  const status = <DependencyStatus trace={trace} index={index} />;
   const pending = pendingCells(trace, index);
   const changed = writtenCells(step);
   const before = paneValues(step, BEFORE_PANE);
@@ -263,10 +261,11 @@ export function CipherVisuals({
             16 * round + 16,
           )}
           round={round}
-          byteIndex={unit ?? 0}
+          byteIndex={example}
           pending={[...pending]}
           selection={pictureSelection}
           onOpenKeySchedule={onOpenKeySchedule}
+          belowGrids={status}
         />
       ) : (
         <OperationPicture
@@ -274,9 +273,9 @@ export function CipherVisuals({
           direction={direction}
           before={before}
           after={after}
-          byteIndex={isColumn ? 0 : (unit ?? 0)}
-          column={isColumn ? (unit ?? 0) : 0}
+          byteIndex={example}
           mode={granularity === "byte" ? "byte" : "operation"}
+          belowGrids={status}
           round={round}
           nr={nr}
           pending={[...pending]}
@@ -288,4 +287,18 @@ export function CipherVisuals({
       )}
     </>
   );
+}
+
+// The worked step of the cipher player. It explains the example byte: the learner's selected byte when
+// there is one, otherwise the step's own byte (see exampleByteOf), so it never disagrees with the picture.
+export function CipherWorked({
+  step,
+  formulaFor,
+}: {
+  step: Step;
+  formulaFor: (step: Step, example: number) => Step["formula"];
+}) {
+  const selection = useByteSelection();
+  const example = exampleByteOf(step.id, selection.active);
+  return <WorkedStep formula={formulaFor(step, example)} />;
 }

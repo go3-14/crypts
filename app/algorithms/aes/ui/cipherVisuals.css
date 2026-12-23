@@ -57,10 +57,10 @@
 /* From 1024px the Start picture puts the input list beside the After grid, both at the 48px grid size. */
 @media (min-width: 1024px) {
   .aes-page .op-stage {
-    grid-template-columns: max-content max-content;
+    grid-template-columns: max-content auto max-content;
     grid-template-areas:
-      "before after"
-      "happens happens";
+      "before arrow after"
+      "happens happens happens";
     justify-content: start;
     align-items: start;
   }
@@ -69,11 +69,122 @@
     grid-area: before;
   }
 
+  .aes-page .op-stage > .op-stage__arrow {
+    grid-area: arrow;
+    align-self: center;
+  }
+
   .aes-page .op-stage > .op-stage__happens {
     grid-area: happens;
   }
 
   .aes-page .op-stage > .ba-pair__side--after {
     grid-area: after;
+  }
+}
+
+/* A chip sizes to its text, and a note wraps inside its panel. Nothing runs out of the panel it is in. */
+.aes-page .op-chip {
+  justify-self: start;
+}
+
+.aes-page .op-picture__note {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.aes-page .op-stage__panel,
+.aes-page .op-stage__happens,
+.aes-page .ba-pair__side {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* The arrow from the input list to the state it becomes. Down on phone, across on desktop. */
+.aes-page .op-stage__arrow {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--text-2);
+  text-align: center;
+  transform: rotate(90deg);
+}
+
+/* MixColumns is one equation: the matrix times the column before is the column after. Side by side when
+   the width allows, and stacked on phone. */
+.aes-page .op-mix {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+}
+
+.aes-page .op-mix__times {
+  align-self: center;
+  font-size: 20px;
+  color: var(--text-2);
+}
+
+@media (min-width: 640px) {
+  .aes-page .op-mix {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .aes-page .op-mix__matrix,
+  .aes-page .op-mix__column {
+    min-width: 0;
+  }
+
+  .aes-page .op-stage__arrow {
+    transform: none;
+  }
+}
+
+/* Phone transport: two rows. Row one holds the five step buttons and the keyboard button. Row two holds
+   the slider, the counter and the speed. The sticky part is the transport alone, so it stays short. */
+@media (max-width: 639px) {
+  .aes-page .player-visual > .transport {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 4px;
+    row-gap: 8px;
+  }
+
+  .aes-page .player-visual > .transport > .transport__buttons {
+    display: contents;
+  }
+
+  .aes-page
+    .player-visual
+    > .transport
+    > .transport__buttons
+    > .transport__button,
+  .aes-page .player-visual > .transport > .transport__button {
+    order: 0;
+  }
+
+  .aes-page .player-visual > .transport > .transport__slider,
+  .aes-page .player-visual > .transport > .transport__counter,
+  .aes-page .player-visual > .transport > .transport__select {
+    order: 1;
+  }
+
+  /* The thumb at step 0 sits half over the slider's start, so the slider starts inside the box. The thumb at the
+     last step sits half over its end, so a gap keeps it clear of the step counter after it. */
+  .aes-page .player-visual > .transport > .transport__slider {
+    flex: 1 1 0;
+    min-width: 60px;
+    margin-left: 12px;
+    margin-right: 14px;
+  }
+
+  .aes-page .player-visual > .transport > .transport__select {
+    min-width: 72px;
   }
 }

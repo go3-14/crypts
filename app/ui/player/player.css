@@ -341,9 +341,12 @@
   font-variant-ligatures: none;
 }
 
+/* A line is a grid: the number in a fixed left column, the code beside it, and any name under the code. */
 .pseudocode__line {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: start;
   min-width: 0;
   padding: 0 16px 0 16px;
   white-space: normal;
@@ -373,8 +376,10 @@
 }
 
 .pseudocode__no {
-  flex: none;
-  width: 32px;
+  grid-column: 1;
+  grid-row: 1;
+  box-sizing: border-box;
+  width: 40px;
   padding-right: 8px;
   font-family: "Inter Variable", Inter, system-ui, sans-serif;
   font-size: 13px;
@@ -385,7 +390,8 @@
 
 /* A long line wraps inside the panel, and a wrapped line hangs at the indent of its listing line. */
 .pseudocode__code {
-  flex: 1 1 auto;
+  grid-column: 2;
+  grid-row: 1;
   min-width: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

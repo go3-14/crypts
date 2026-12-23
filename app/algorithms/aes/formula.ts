@@ -23,6 +23,8 @@ export interface FormulaValues {
   output: number;
   // The four input bytes of the column, row 0 first, for MixColumns and InvMixColumns.
   column?: readonly number[];
+  // The row of the output byte, 0 to 3, for MixColumns and InvMixColumns. Absent, row 0.
+  row?: number;
 }
 
 export interface WorkedFormula {
@@ -143,11 +145,11 @@ function mixFormula(values: FormulaValues, inverse: boolean): WorkedFormula {
   if (column === undefined || column.length !== 4) {
     return { general, worked: null };
   }
-  const matrix = mixMatrix(inverse);
+  const row = values.row ?? 0;
   const terms = [0, 1, 2, 3].map((col) => {
-    const coefficient = matrix[0]?.[col] ?? 0;
+    const coefficient = mixMatrix(inverse)[row]?.[col] ?? 0;
     const byte = column[col] ?? 0;
-    const product = matrixProduct(inverse, 0, col, byte);
+    const product = matrixProduct(inverse, row, col, byte);
     return { coefficient, byte, product };
   });
   const sum = terms.reduce((acc, term) => acc ^ term.product, 0);
@@ -161,7 +163,7 @@ function mixFormula(values: FormulaValues, inverse: boolean): WorkedFormula {
   );
   return {
     general,
-    worked: `s'_{0} = ${parts.join(" \\oplus ")} = \\mathtt{${hexByte(values.output)}}`,
+    worked: `s'_{${row}} = ${parts.join(" \\oplus ")} = \\mathtt{${hexByte(values.output)}}`,
   };
 }
 

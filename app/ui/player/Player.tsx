@@ -86,15 +86,16 @@ export interface PlayerProps {
   lineSize?: number;
   // The formula the worked step shows for a step. The page uses it to colour the numbers by role.
   workedFormula?: (step: Step) => Step["formula"];
+  // The worked step, drawn by the caller. Absent, the worked step reads workedFormula or the step's formula.
+  renderWorked?: (step: Step, index: number) => ReactNode;
+  // Whether the What happens section shows. A caller whose picture already says what happens turns it off.
+  showHappens?: boolean;
   // The view column: receives the current step, the latest letter step and the step index.
   renderViews: (
     step: Step,
     index: number,
     letterStep: Step | null,
   ) => ReactNode;
-  // Content under the transport in the visual column, for example a card that must not move what the
-  // learner points at. Absent, nothing is rendered there.
-  renderBelowTransport?: (step: Step, index: number) => ReactNode;
   // The header: the first text, and the second text, which null hides. The default reads
   // "{modeLabel}, step {index} of {lastIndex}" and "Line {n} of {count}".
   header?: (
@@ -123,8 +124,9 @@ function PlayerBody({
   modeLabel,
   keyLength,
   renderViews,
-  renderBelowTransport,
   workedFormula = (step: Step) => step.formula,
+  renderWorked,
+  showHappens = true,
   header,
   explain,
   names,
@@ -198,9 +200,6 @@ function PlayerBody({
         ) : null}
         {renderViews(step, index, letterStep)}
         <Transport onOpenKeys={onOpenKeys} />
-        {renderBelowTransport !== undefined
-          ? renderBelowTransport(step, index)
-          : null}
       </div>
       <div className="player-panel">
         {listing.length > 0 ? (
@@ -211,20 +210,29 @@ function PlayerBody({
             names={names}
           />
         ) : null}
-        <WorkedStep formula={workedFormula(step)} />
-        <section className="what-happens" aria-labelledby="what-happens-title">
-          <h3 id="what-happens-title" className="heading">
-            What happens
-          </h3>
-          {/* Polite while paused, so a manual step is announced. Off during playback. */}
-          <div
-            className="what-happens__live"
-            aria-live={playing ? "off" : "polite"}
-            aria-atomic="true"
+        {renderWorked !== undefined ? (
+          renderWorked(step, index)
+        ) : (
+          <WorkedStep formula={workedFormula(step)} />
+        )}
+        {showHappens ? (
+          <section
+            className="what-happens"
+            aria-labelledby="what-happens-title"
           >
-            <p className="what-happens__body">{explanation.happens}</p>
-          </div>
-        </section>
+            <h3 id="what-happens-title" className="heading">
+              What happens
+            </h3>
+            {/* Polite while paused, so a manual step is announced. Off during playback. */}
+            <div
+              className="what-happens__live"
+              aria-live={playing ? "off" : "polite"}
+              aria-atomic="true"
+            >
+              <p className="what-happens__body">{explanation.happens}</p>
+            </div>
+          </section>
+        ) : null}
         {explanation.purpose !== null ? (
           <section className="what-happens" aria-labelledby="what-is-for-title">
             <h3 id="what-is-for-title" className="heading">

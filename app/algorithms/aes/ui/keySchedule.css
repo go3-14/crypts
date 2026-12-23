@@ -160,10 +160,10 @@
   border-radius: 8px;
 }
 
-/* The round key being built is outlined the same way as the current byte in a state grid. */
+/* The round key being built is outlined the same way as the current byte in a state grid. The outline is
+   an inset shadow, so it stays inside the column and does not stick out past its edges. */
 .key-group--current {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
+  box-shadow: inset 0 0 0 2px var(--text);
 }
 
 .key-group__title {

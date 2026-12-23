@@ -31,14 +31,22 @@
   color: var(--text-2);
 }
 
-/* The card is text only. It sits below the transport, so the picture and the transport never move under
-   the pointer when it grows. */
+/* The status sits directly under the picture's grids. Its line always has room for two lines, so a
+   longer sentence or the detail never moves the grids above it. */
 .dependency {
   display: grid;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
-  grid-template-columns: minmax(0, 1fr);
-  margin-top: 16px;
+  margin-top: 8px;
+}
+
+.dependency__line {
+  min-height: calc(2 * 1.5em);
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 .dependency__source {
@@ -66,7 +74,8 @@
   }
 }
 
-.dependency__card {
+/* The detail shows only while a byte is pinned. It is a text block with its source grid under it. */
+.dependency__detail {
   display: grid;
   gap: 8px;
   min-width: 0;
@@ -78,9 +87,9 @@
   overflow-wrap: anywhere;
 }
 
-.dependency__card p {
+.dependency__detail p {
   margin: 0;
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--text);
 }

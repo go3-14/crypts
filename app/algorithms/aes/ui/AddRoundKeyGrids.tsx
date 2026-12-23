@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { BitsView } from "../../../ui/views/BitsView";
 import {
   ROLE_MARKER,
@@ -36,6 +37,8 @@ export interface AddRoundKeyGridsProps {
   selection?: PictureSelection;
   // Called with the round when the learner opens its key schedule words. The URL is not changed here.
   onOpenKeySchedule: (round: number) => void;
+  // The status line and detail for the selected byte. It sits directly under the grids.
+  belowGrids?: ReactNode;
 }
 
 const SIDE = 4;
@@ -117,6 +120,7 @@ export function AddRoundKeyGrids({
   pending = [],
   selection = NO_SELECTION,
   onOpenKeySchedule,
+  belowGrids,
 }: AddRoundKeyGridsProps) {
   // With no values there is no picture to draw, so no grid and no error.
   if (before.length === 0 || after.length === 0 || roundKey.length === 0) {
@@ -133,9 +137,12 @@ export function AddRoundKeyGrids({
   const exampleKey = keyBytes[example];
   const keyFirstWord = 4 * round;
   const linkText = `Round key ${round} is in the key schedule. Open words ${keyFirstWord} to ${keyFirstWord + 3}.`;
+  // The result bits follow the write marks, as the cells do: a byte the step does not write shows no
+  // flipped bit. Within a written byte, the bits that differ from the Before bits are the flipped ones.
   const bitsBefore = bitsOf(exampleBefore);
+  const written = selection.changed.includes(example);
   const resultChanged = bitsOf(exampleAfter).map(
-    (bit, index) => bit !== null && bit !== bitsBefore[index],
+    (bit, index) => written && bit !== null && bit !== bitsBefore[index],
   );
   const noChange = Array.from({ length: 8 }, () => false);
   const happens = addRoundKeyHappens(direction, round);
@@ -203,6 +210,7 @@ export function AddRoundKeyGrids({
           </figure>
         </div>
       </section>
+      {belowGrids}
       <div className="ark__bits">
         <p className="op-picture__note">{ADD_ROUND_KEY_BITS.xor}</p>
         <p className="op-picture__note">{ADD_ROUND_KEY_BITS.flipped}</p>

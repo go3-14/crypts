@@ -37,8 +37,6 @@ export interface ByteSelectionValue {
   setOption: (option: TraceBackOption) => void;
   // The grid control for the After grid of the current picture.
   grid: AfterGridControl;
-  // Moves the roving cell to the cell the current step writes. Used when the step changes.
-  resetRoving: (index: number) => void;
 }
 
 const ByteSelectionContext = createContext<ByteSelectionValue | null>(null);
@@ -57,7 +55,6 @@ export function ByteSelectionProvider({ children }: { children: ReactNode }) {
       pinned,
       option,
       setOption,
-      resetRoving: setRoving,
       grid: {
         current: roving,
         onCurrentChange: setRoving,

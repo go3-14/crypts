@@ -542,6 +542,8 @@
 
 .op-chip {
   display: inline-flex;
+  width: max-content;
+  max-width: 100%;
   align-items: center;
   gap: 4px;
   min-height: 32px;
@@ -555,7 +557,7 @@
   overflow-wrap: anywhere;
 }
 
-/* One S-box row with its column headers 0 to f. Two lines of eight, so each cell fits a phone box. */
+/* One S-box row with its column headers 0 to f. */
 .sbox-row {
   display: grid;
   gap: 6px;
@@ -569,21 +571,28 @@
   color: var(--text-2);
 }
 
-.sbox-row__group {
+/* The 16 columns: two lines of eight on phone, one line of sixteen from 640px. */
+.sbox-row__strip {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.sbox-row__column {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
 
-.sbox-row__heads,
-.sbox-row__cells {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  min-width: 0;
+@media (min-width: 640px) {
+  .sbox-row__strip {
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+    gap: 2px;
+  }
 }
 
 .sbox-row__head {
@@ -802,7 +811,7 @@
 
 @media (min-width: 640px) and (max-width: 1279px) {
   .ark__grids {
-    grid-template-columns: max-content 32px max-content;
+    grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr);
     grid-template-areas:
       "before xor key"
       ". eq after";
@@ -815,7 +824,11 @@
 
 @media (min-width: 1280px) {
   .ark__grids {
-    grid-template-columns: max-content 32px max-content 32px max-content;
+    /* The three grids share the picture's width, so they shrink with it instead of pushing past its edge. */
+    grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1fr) 32px minmax(
+        0,
+        1fr
+      );
     grid-template-areas: "before xor key eq after";
   }
 }
@@ -977,8 +990,10 @@
 
 /* Pseudocode name beside a line. The listing text is unchanged. */
 .pseudocode__name {
-  flex: none;
-  margin-left: 24px;
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  margin: 0;
   padding-top: 2px;
   font-family: "Inter Variable", Inter, system-ui, sans-serif;
   font-size: 13px;

@@ -52,10 +52,10 @@ import { Avalanche } from "./ui/Avalanche";
 import { ByteSelectionProvider } from "./ui/byteSelection";
 import {
   CipherVisuals,
-  unitOf,
+  CipherWorked,
   type GranularityResume,
 } from "./ui/CipherVisuals";
-import { DependencyCard } from "./ui/DependencyCard";
+import { columnOf, rowOf } from "./ui/example";
 import { FiniteFieldNote } from "./ui/FiniteFieldNote";
 import { KeySchedule, type KeyJumpRequest } from "./ui/KeySchedule";
 import { RoundStructureNote } from "./ui/RoundStructureNote";
@@ -136,7 +136,13 @@ function numbersOf(step: Step, paneId: string): (number | null)[] {
 // The worked formula of a step, from the engine's own values. The byte is byte 0 at operation level,
 // and the byte or column of the step in byte mode. A line is shown only when the engine agrees with the
 // step's output (formula.ts). The start has no formula, and a step with a pending byte it needs has none.
-function formulaOf(step: Step, direction: AesDirection): Step["formula"] {
+// The worked formula for the example byte the learner selected (or the step's byte). The matrix row and
+// the column come from that byte, so the worked step and the picture explain one byte.
+function formulaOf(
+  step: Step,
+  direction: AesDirection,
+  example: number,
+): Step["formula"] {
   const id = step.line.id;
   const base = baseOperationId(id);
   if (base === "load") {
@@ -144,16 +150,16 @@ function formulaOf(step: Step, direction: AesDirection): Step["formula"] {
   }
   const isMix = base === "mix" || base === "inv-mix";
   const isArk = base === "ark" || base === "ark0";
-  const unit = unitOf(step.id) ?? 0;
   const before = numbersOf(step, BEFORE_PANE);
   const after = numbersOf(step, AFTER_PANE);
-  const target = isMix ? unit * 4 : unit;
+  const target = example;
   const round = roundOfId(step.id) ?? 0;
   const keyCells = isArk ? numbersOf(step, "key") : [];
   const input = before[target];
   const output = after[target];
   const key = isArk ? (keyCells[16 * round + target] ?? null) : null;
-  const column = isMix ? before.slice(target, target + 4) : null;
+  const firstOfColumn = 4 * columnOf(target);
+  const column = isMix ? before.slice(firstOfColumn, firstOfColumn + 4) : null;
   const complete =
     typeof input === "number" &&
     typeof output === "number" &&
@@ -166,6 +172,7 @@ function formulaOf(step: Step, direction: AesDirection): Step["formula"] {
     input,
     key,
     output,
+    row: rowOf(target),
     ...(column === null ? {} : { column: column as number[] }),
   };
   const result = workedFormulaFor(id, values, direction);
@@ -360,10 +367,6 @@ export default function AesPage() {
     />
   );
 
-  const renderBelowTransport = (_step: Step, index: number): ReactNode => (
-    <DependencyCard trace={trace} index={index} />
-  );
-
   return (
     <div className="aes-page">
       <SectionNav sections={SECTIONS} />
@@ -459,9 +462,16 @@ export default function AesPage() {
             header={header}
             explain={explain}
             keyRows={AES_KEY_ROWS}
-            workedFormula={(step) => formulaOf(step, direction)}
+            showHappens={false}
+            renderWorked={(step) => (
+              <CipherWorked
+                step={step}
+                formulaFor={(current, example) =>
+                  formulaOf(current, direction, example)
+                }
+              />
+            )}
             renderViews={renderViews}
-            renderBelowTransport={renderBelowTransport}
           />
         </ByteSelectionProvider>
         <h3 className="heading">Key schedule</h3>
