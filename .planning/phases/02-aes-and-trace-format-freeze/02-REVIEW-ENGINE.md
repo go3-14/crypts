@@ -14,7 +14,7 @@ Base: 98b4aa5. The review found no critical findings, four warnings (W) and eigh
 | I-04 | info | Square attack progress reported 545 of 545 while the recovery stage still tested candidates. | Fixed in abf69c3. Recovery has one unit per candidate after the sets and the check block, and its total grows with the candidate count. The recorded stages are unchanged. |
 | I-05 | info | The key schedule Rcon check required only zero low bytes, so a wrong constant in the top byte passed. | Fixed in e4f05a1. The whole word is compared with Rcon[i / Nk] from the FIPS 197 table. |
 | I-06 | info | Duplication. | Left as decided. |
-| I-07 | info | The standard line "FIPS 197 (2001), with the 2023 update" needs checking against NIST. | Left for the owner to check. Not changed. |
+| I-07 | info | The standard line "FIPS 197 (2001), with the 2023 update" needs checking against NIST. | Checked against the NIST publication page: FIPS 197 dates from 2001 and was updated on 9 May 2023 with no technical change. The line is correct. |
 | I-08 | info | The bigram generator uppercased the text before filtering, so some non-ASCII letters counted as ASCII letters. | Fixed in 9e8ff11. The filter keeps ASCII letters first, then uppercases. The bigram table is not regenerated. |
 
 ## Follow-ups after the coordinator's review
