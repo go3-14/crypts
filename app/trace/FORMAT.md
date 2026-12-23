@@ -215,7 +215,7 @@ A line id is a listing line id. The listings are these.
 
 - AES encrypt: `AES_ENCRYPT_LISTING`, with the line ids `load`, `ark0`, `loop`, `sub`, `shift`, `mix`, `ark`, `sub-last`, `shift-last`, `ark-last` and `out`. A step's `ran` holds the ids it executes. Some listing lines, such as `loop` and `out`, are not executed by any step.
 - AES key schedule: `AES_KEY_LISTING`, with the line ids `start` and `word`.
-- AES decrypt: the line ids are the operation ids of `AES_OP_IDS`, such as `inv-shift-last`. The decrypt trace names its listing `aes`, the same as the encrypt trace. A decrypt listing with these ids is not written yet, so the freeze test checks decrypt against `AES_OP_IDS`. <!-- DECRYPT-LISTING: update this bullet when plan 20 adds AES_DECRYPT_LISTING, and the freeze test's decrypt check with it. -->
+- AES decrypt: `AES_DECRYPT_LISTING`, with the line ids `load`, `ark0`, `loop`, `inv-shift`, `inv-sub`, `ark`, `inv-mix`, `inv-shift-last`, `inv-sub-last`, `ark-last` and `out`. The decrypt trace names its listing `aes`, the same as the encrypt trace, so the page picks the listing by direction. No step executes `loop` or `out`.
 - Vigenere: the listing of `vigenereLines` for the mode.
 
 ## Links

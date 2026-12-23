@@ -5,7 +5,10 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { AES_ENCRYPT_LISTING } from "../../app/algorithms/aes/listing";
+import {
+  AES_DECRYPT_LISTING,
+  AES_ENCRYPT_LISTING,
+} from "../../app/algorithms/aes/listing";
 import {
   AES_KEY_LISTING,
   buildAesKeyTrace,
@@ -16,7 +19,6 @@ import {
 } from "../../app/algorithms/aes/trace";
 import { vigenereLines } from "../../app/algorithms/vigenere/listing";
 import { buildVigenereTrace } from "../../app/algorithms/vigenere/trace";
-import { AES_OP_IDS } from "../../app/engine/aes";
 import { avalancheRounds } from "../../app/engine/avalanche";
 import {
   adapters,
@@ -297,7 +299,7 @@ describe("trace format freeze: real traces pass the checker and the id schemes",
           `encrypt ${key.length} ${granularity}`,
         ).toEqual([]);
         expect(
-          traceViolations(dec, lineIdsOf(AES_OP_IDS.map((id) => ({ id })))),
+          traceViolations(dec, lineIdsOf(AES_DECRYPT_LISTING)),
           `decrypt ${key.length} ${granularity}`,
         ).toEqual([]);
       }
