@@ -409,8 +409,10 @@ test("the fill does not transition while the bit field is stepped quickly, and t
   // bit field to show the value it produced before the next click, because the stepper computes its next
   // value from the value it has rendered. The clicks stay well inside the scrub window, so this still
   // tests scrubbing and not how fast the test runs.
+  // Each burst click is a plain DOM click, so the gap between two steps is one render, not the pointer
+  // delays userEvent adds. Under a loaded full run those delays could exceed the scrub window.
   for (const expected of ["2", "3", "4"]) {
-    await userEvent.click(increase);
+    increase.click();
     await vi.waitFor(() => {
       expect(bitInput().value).toBe(expected);
     });
