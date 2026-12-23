@@ -153,3 +153,14 @@ All required gates pass, so the freeze runs.
 ## Freeze status
 
 Frozen by plan 02-22 at trace format version 1. See the Freeze decision section below and `app/trace/FORMAT.md`. The trial traces in `tests/trials/` are kept as test fixtures. Nothing in `app/` imports them.
+
+## Freeze decision
+
+Recorded by plan 02-22, Task 3, on 2026-12-23.
+
+- Trace format version: TRACE_FORMAT_VERSION = 1, in `app/trace/version.ts`.
+- Written contract: `app/trace/FORMAT.md`. The freeze test `tests/engine/trace-freeze.test.ts` checks it against the code, the real traces and this record.
+- Pane kinds in the frozen envelope: tape, grid, words, bits, curve.
+- Curve pane: in the frozen envelope. The ECC trial passed (D-27), and the point shape of D-40 is in `app/trace/types.ts`, with its label adapter in `app/trace/adapters.ts`.
+- Decisions D-37 to D-41 are written into FORMAT.md. D-37 and D-38 are in the Links and Shared arrays sections, D-39 is in Shared arrays, D-40 is in the curve section, and D-41 is in Attack progress.
+- Any change to the envelope after this date needs a new TRACE_FORMAT_VERSION and a new section in FORMAT.md, as FORMAT.md states.
