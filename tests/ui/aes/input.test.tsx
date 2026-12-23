@@ -2,9 +2,14 @@ import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { page, type Locator } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "../../../app/ui/tokens.css";
+import "../../../app/ui/base.css";
 import { parseBytes } from "../../../app/engine/format";
 import {
   AesInputPanel,
+  issueCopy,
   type AesSourceLine,
 } from "../../../app/algorithms/aes/ui/AesInputPanel";
 import {
@@ -19,6 +24,7 @@ import {
   resolveFieldState,
   stateForExample,
   type AesFieldState,
+  type AesMode,
 } from "../../../app/algorithms/aes/ui/aesInputState";
 import {
   AES_DEFAULT_EXAMPLE,
@@ -175,7 +181,9 @@ describe("example and key size", () => {
     expect(next.keyText).toBe(typedKey);
     expect(next.plaintextText).toBe(typedBlock);
     expect(next.keySize).toBe(256);
-    expect(announcement).toBeNull();
+    expect(announcement).toBe(
+      "Key size is now AES-256. The key needs 32 bytes, and yours has 16.",
+    );
     // The 16-byte key does not match AES-256, so the last valid pair stays AES-128.
     expect(next.lastValid).toEqual(state.lastValid);
   });
@@ -199,7 +207,8 @@ describe("example and key size", () => {
       keyText: typedKey,
       keySize: 128,
     };
-    const { state: next } = changeKeySize(state, 192);
+    const { state: next, announcement } = changeKeySize(state, 192);
+    expect(announcement).toBe("Key size is now AES-192.");
     expect(next.keySize).toBe(192);
     expect(next.keyText).toBe(typedKey);
     expect(next.lastValid).toEqual({
@@ -330,24 +339,25 @@ async function expectText(locator: Locator, text: string) {
 
 // Component tests. The panel is controlled, so a small harness keeps the state the way the page does.
 function Harness({
-  initial,
+  mode = "encrypt",
   sourceLine = null,
   onExample = () => {},
 }: {
-  initial?: AesFieldState;
+  mode?: AesMode;
   sourceLine?: AesSourceLine | null;
   onExample?: (example: AesExample) => void;
 }) {
-  const [state, setState] = useState<AesFieldState>(
-    initial ??
-      stateForExample(AES_DEFAULT_EXAMPLE, {
-        plaintextFormat: "hex",
-        keyFormat: "hex",
-      }),
+  const [state, setState] = useState<AesFieldState>(() =>
+    stateForExample(
+      AES_DEFAULT_EXAMPLE,
+      { plaintextFormat: "hex", keyFormat: "hex" },
+      mode,
+    ),
   );
   return (
     <AesInputPanel
       state={state}
+      mode={mode}
       onChange={setState}
       onExampleChange={onExample}
       sourceLine={sourceLine}
@@ -563,3 +573,220 @@ describe("AES input panel", () => {
     ).not.toContain("Matches the published result.");
   });
 });
+
+// Decrypt, typed-key announcements, the surrogate copy and the layout at five widths.
+describe("Decrypt and announcements (pure rules)", () => {
+  it("refuses a Decrypt block that is not exactly 16 bytes, and never fills it", () => {
+    expect(checkPlaintext("", "hex", "decrypt")).toMatchObject({
+      ok: false,
+      issue: { reason: "block-length", count: 0, field: "plaintext" },
+    });
+    expect(checkPlaintext("00".repeat(15), "hex", "decrypt")).toMatchObject({
+      ok: false,
+      issue: { reason: "block-length", count: 15 },
+    });
+    expect(checkPlaintext("00".repeat(17), "hex", "decrypt")).toMatchObject({
+      ok: false,
+      issue: { reason: "block-length", count: 17 },
+    });
+    const full = checkPlaintext("00".repeat(16), "hex", "decrypt");
+    expect(full.ok && full.filler).toBe(0);
+  });
+
+  it("loads the published ciphertext of the example into the Decrypt field", () => {
+    const state = stateForExample(
+      AES_DEFAULT_EXAMPLE,
+      { plaintextFormat: "hex", keyFormat: "hex" },
+      "decrypt",
+    );
+    expect(fromHex(state.plaintextText)).toEqual(
+      fromHex(AES_DEFAULT_EXAMPLE.ciphertextHex),
+    );
+    expect(differsFromExample(state, AES_DEFAULT_EXAMPLE, "decrypt")).toBe(
+      false,
+    );
+  });
+
+  it("replaces a Decrypt example block with the Appendix C ciphertext for the new size", () => {
+    const state = stateForExample(
+      AES_DEFAULT_EXAMPLE,
+      { plaintextFormat: "hex", keyFormat: "hex" },
+      "decrypt",
+    );
+    const { state: next, announcement } = changeKeySize(state, 256, "decrypt");
+    expect(fromHex(next.plaintextText)).toEqual(
+      fromHex("8ea2b7ca516745bfeafc49904b496089"),
+    );
+    expect(announcement).toBe(
+      "Loaded the FIPS 197 Appendix C.3 key for AES-256. The block is the Appendix C.3 block.",
+    );
+  });
+
+  it("announces only the size when a typed key already fits, and the lengths when it does not", () => {
+    const base = stateForExample(AES_DEFAULT_EXAMPLE, {
+      plaintextFormat: "hex",
+      keyFormat: "hex",
+    });
+    const typedFit = { ...base, exampleId: null, keyText: "33".repeat(24) };
+    expect(changeKeySize(typedFit, 192).announcement).toBe(
+      "Key size is now AES-192.",
+    );
+    const typedShort = { ...base, exampleId: null, keyText: "33".repeat(15) };
+    expect(changeKeySize(typedShort, 192).announcement).toBe(
+      "Key size is now AES-192. The key needs 24 bytes, and yours has 15.",
+    );
+    const unreadable = { ...base, exampleId: null, keyText: "zz" };
+    expect(changeKeySize(unreadable, 192).announcement).toBe(
+      "Key size is now AES-192. The key needs 24 bytes, and yours cannot be read yet.",
+    );
+  });
+
+  it("gives the plain surrogate message with the position", () => {
+    const state = stateForExample(AES_DEFAULT_EXAMPLE, {
+      plaintextFormat: "hex",
+      keyFormat: "hex",
+    });
+    expect(
+      issueCopy(
+        { reason: "not-utf8", field: "plaintext", format: "text", position: 4 },
+        state,
+      ),
+    ).toBe(
+      "The character at position 4 is incomplete and cannot be stored as text. Delete it and type it again.",
+    );
+  });
+});
+
+describe("AES input panel, Decrypt and layout", () => {
+  it("Decrypt labels the field Ciphertext, with the triangle marker and the cipher role", async () => {
+    await render(<Harness mode="decrypt" />);
+    await expect
+      .element(page.getByRole("textbox", { name: "Ciphertext", exact: true }))
+      .toBeVisible();
+    const label = document.querySelector('label[for="aes-plaintext"]');
+    expect(label?.classList.contains("role-cipher-text")).toBe(true);
+    expect(label?.querySelector("polygon")?.getAttribute("points")).toBe(
+      "6,1 11,11 1,11",
+    );
+    await expect
+      .element(page.getByRole("combobox", { name: "Ciphertext format" }))
+      .toBeVisible();
+  });
+
+  it("Decrypt refuses a 15-byte block with the copy, and leaves the typed bytes as they are", async () => {
+    await render(<Harness mode="decrypt" />);
+    const typed = "00 ".repeat(15).trim();
+    await page
+      .getByRole("textbox", { name: "Ciphertext", exact: true })
+      .fill(typed);
+    await expectText(
+      page.getByTestId("plaintext-message"),
+      "Ciphertext must be exactly 16 bytes. This has 15 bytes.",
+    );
+    await expectText(
+      page.getByTestId("plaintext-count"),
+      "15 bytes typed. One block holds 16 bytes.",
+    );
+    expect(
+      (
+        page
+          .getByRole("textbox", { name: "Ciphertext", exact: true })
+          .element() as HTMLTextAreaElement
+      ).value,
+    ).toBe(typed);
+  });
+
+  it("Decrypt example choice puts the published ciphertext in the field after Replace input", async () => {
+    await render(<Harness mode="decrypt" />);
+    await page.getByRole("combobox", { name: "Example" }).click();
+    await page
+      .getByRole("option", {
+        name: "FIPS 197 (2001) Appendix C.1, AES-128",
+        exact: true,
+      })
+      .click();
+    await page.getByRole("button", { name: "Replace input" }).click();
+    await expectValue(
+      page.getByRole("textbox", { name: "Ciphertext", exact: true }),
+      spacedHex(fromHex("69c4e0d86a7b0430d8cdb78070b4c55a")),
+    );
+  });
+
+  it("a typed key that does not fit the new size announces the lengths", async () => {
+    await render(<Harness />);
+    await keyBox().fill("00 ".repeat(15).trim());
+    await page.getByRole("combobox", { name: "Key size" }).click();
+    await page
+      .getByRole("option", { name: "AES-192, 12 rounds", exact: true })
+      .click();
+    await expectText(
+      page.getByTestId("size-announcement"),
+      "Key size is now AES-192. The key needs 24 bytes, and yours has 15.",
+    );
+  });
+
+  it("a typed key that fits the new size announces only the first sentence", async () => {
+    await render(<Harness />);
+    await keyBox().fill("00 ".repeat(24).trim());
+    await page.getByRole("combobox", { name: "Key size" }).click();
+    await page
+      .getByRole("option", { name: "AES-192, 12 rounds", exact: true })
+      .click();
+    await expectText(
+      page.getByTestId("size-announcement"),
+      "Key size is now AES-192.",
+    );
+    expect(
+      (page.getByTestId("size-announcement").element() as HTMLElement)
+        .textContent,
+    ).toBe("Key size is now AES-192.");
+  });
+
+  it("nothing scrolls sideways at 320, 375, 768, 1024 and 1280 px, with a banner and an error showing", async () => {
+    await render(<Harness />);
+    // A key of 40 bytes is the wrong length, so the banner and a long message show.
+    await keyBox().fill("00 ".repeat(40).trim());
+    await plaintextBox().fill("abc");
+    try {
+      for (const width of [320, 375, 768, 1024, 1280]) {
+        await page.viewport(width, 900);
+        await nextFrames();
+        expect(window.innerWidth).toBe(width);
+        const doc = document.documentElement;
+        expect(doc.scrollWidth, `document at ${width}px`).toBeLessThanOrEqual(
+          doc.clientWidth,
+        );
+        const panel = document.querySelector("section.aes-input");
+        if (!(panel instanceof HTMLElement)) {
+          throw new Error("The AES input panel is not rendered");
+        }
+        const panelRight = panel.getBoundingClientRect().right;
+        for (const element of Array.from(
+          panel.querySelectorAll<HTMLElement>("*"),
+        )) {
+          const rect = element.getBoundingClientRect();
+          if (rect.width === 0) continue;
+          expect(
+            rect.right,
+            `${element.tagName}.${element.className} at ${width}px`,
+          ).toBeLessThanOrEqual(panelRight + 0.5);
+        }
+      }
+    } finally {
+      await page.viewport(1280, 900);
+    }
+  });
+});
+
+// Lets the browser lay out the page after a resize before it is measured.
+function nextFrames(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => setTimeout(resolve, 40));
+  });
+}
+
+async function expectValue(locator: Locator, value: string) {
+  await expect
+    .poll(() => (locator.element() as HTMLTextAreaElement).value)
+    .toBe(value);
+}

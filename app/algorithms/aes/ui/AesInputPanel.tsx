@@ -1,10 +1,11 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { Select } from "@base-ui/react/select";
 import { NR_BY_KEY_SIZE, type AesKeySize } from "../../../engine/aes";
 import { parseBytes, type ByteFormat } from "../../../engine/format";
 import { Icon } from "../../../ui/Icon";
 import { ReplaceDialog } from "../../../ui/input/ReplaceDialog";
 import "../../../ui/input/input.css";
+import "./aesInput.css";
 import {
   AES_DEFAULT_EXAMPLE,
   AES_EXAMPLES,
@@ -22,6 +23,7 @@ import {
   resolveFieldState,
   stateForExample,
   type AesFieldState,
+  type AesMode,
   type FieldIssue,
   type FieldName,
   type KeyCheck,
@@ -37,6 +39,8 @@ export interface AesSourceLine {
 
 export interface AesInputPanelProps {
   state: AesFieldState;
+  // "encrypt" (default) labels the field Plaintext. "decrypt" labels it Ciphertext.
+  mode?: AesMode;
   onChange: (next: AesFieldState) => void;
   onExampleChange: (example: AesExample) => void;
   sourceLine: AesSourceLine | null;
@@ -78,15 +82,6 @@ const EXAMPLE_OPTIONS = AES_EXAMPLES.map((example) => ({
   label: example.label,
 }));
 
-const BANNER_STYLE: CSSProperties = {
-  display: "block",
-  margin: "0 0 16px",
-  padding: "12px 16px",
-  borderRadius: 12,
-  background: "var(--state-tint)",
-  color: "var(--state-text)",
-};
-
 type PendingReplace = { example: AesExample };
 
 function plural(count: number, word: string): string {
@@ -106,11 +101,19 @@ function keySuffix(state: AesFieldState): string {
 }
 
 // The error copy of the Copywriting Contract, written for one issue.
-function issueCopy(issue: FieldIssue, state: AesFieldState): string {
+export function issueCopy(issue: FieldIssue, state: AesFieldState): string {
   const suffix = issue.field === "plaintext" ? PLAIN_SUFFIX : keySuffix(state);
   const count = issue.count ?? 0;
   const position = issue.position ?? 0;
   const char = issue.char ?? "";
+
+  if (issue.reason === "not-utf8") {
+    return `The character at position ${position} is incomplete and cannot be stored as text. Delete it and type it again.`;
+  }
+
+  if (issue.reason === "block-length") {
+    return `Ciphertext must be exactly 16 bytes. This has ${plural(count, "byte")}. The page never adds filler to ciphertext, so it does not decrypt this. ${suffix}`;
+  }
 
   if (issue.reason === "key-length") {
     const size = AES_SIZE_LABEL[state.keySize];
@@ -153,9 +156,6 @@ function issueCopy(issue: FieldIssue, state: AesFieldState): string {
       return `Base64 uses A to Z, a to z, 0 to 9, + and /, with = only at the end. Remove "${char}" at position ${position}. ${suffix}`;
     case "base64-undecodable":
       return `This Base64 does not decode to whole bytes. Check that nothing was cut from the end. ${suffix}`;
-    case "not-utf8":
-      // Typed text with an unpaired surrogate. The UI spec has no copy for this case yet.
-      return `This text has an unpaired surrogate character at position ${position}, which UTF-8 cannot hold. ${suffix}`;
   }
 }
 
@@ -171,7 +171,10 @@ function plaintextCountLine(check: PlaintextCheck): string | null {
     if (check.filler === 0) return `${bytes} of 16 bytes typed. No filler.`;
     return `${bytes} of 16 bytes typed. ${plural(check.filler, "filler byte")} (shown as 00).`;
   }
-  if (check.issue.reason === "too-long") {
+  if (
+    check.issue.reason === "too-long" ||
+    check.issue.reason === "block-length"
+  ) {
     return `${plural(check.issue.count ?? 0, "byte")} typed. One block holds 16 bytes.`;
   }
   return null;
@@ -204,7 +207,7 @@ function useSettled(value: string, delay: number): string {
   return settled;
 }
 
-function Marker({ shape }: { shape: "circle" | "diamond" }) {
+function Marker({ shape }: { shape: "circle" | "triangle" | "diamond" }) {
   return (
     <svg
       className="input-marker"
@@ -216,6 +219,8 @@ function Marker({ shape }: { shape: "circle" | "diamond" }) {
     >
       {shape === "circle" ? (
         <circle cx="6" cy="6" r="5" fill="currentColor" />
+      ) : shape === "triangle" ? (
+        <polygon points="6,1 11,11 1,11" fill="currentColor" />
       ) : (
         <polygon points="6,0.5 11.5,6 6,11.5 0.5,6" fill="currentColor" />
       )}
@@ -235,15 +240,17 @@ function PickerSelect({
   value,
   options,
   onValueChange,
+  compact = false,
 }: {
   name: string;
   visibleLabel: string;
   value: string | null;
   options: readonly PickerOption[];
   onValueChange: (value: string) => void;
+  compact?: boolean;
 }) {
   return (
-    <div className="aes-picker">
+    <div className={compact ? "aes-picker aes-picker--compact" : "aes-picker"}>
       <span className="field-label">{visibleLabel}</span>
       <Select.Root
         items={options.map((option) => ({
@@ -301,6 +308,7 @@ function PickerSelect({
 
 export function AesInputPanel({
   state,
+  mode = "encrypt",
   onChange,
   onExampleChange,
   sourceLine,
@@ -309,9 +317,14 @@ export function AesInputPanel({
   const [refusal, setRefusal] = useState<FieldIssue | null>(null);
   const [sizeNotice, setSizeNotice] = useState("");
 
+  const isDecrypt = mode === "decrypt";
+  const fieldName = isDecrypt ? "Ciphertext" : "Plaintext";
+  const fieldRole = isDecrypt ? "role-cipher-text" : "role-plain-text";
+
   const plain: PlaintextCheck = checkPlaintext(
     state.plaintextText,
     state.plaintextFormat,
+    mode,
   );
   const key: KeyCheck = checkKey(state.keyText, state.keyFormat, state.keySize);
 
@@ -341,7 +354,8 @@ export function AesInputPanel({
   const setPlaintextText = (text: string) => {
     setRefusal(null);
     onChange(
-      resolveFieldState(state, "plaintext", text, state.plaintextFormat).state,
+      resolveFieldState(state, "plaintext", text, state.plaintextFormat, mode)
+        .state,
     );
   };
 
@@ -359,9 +373,9 @@ export function AesInputPanel({
   };
 
   const pickKeySize = (size: AesKeySize) => {
-    const change = changeKeySize(state, size);
+    const change = changeKeySize(state, size, mode);
     setRefusal(null);
-    setSizeNotice(change.announcement ?? "");
+    setSizeNotice(change.announcement);
     onChange(change.state);
   };
 
@@ -369,17 +383,21 @@ export function AesInputPanel({
     setRefusal(null);
     setSizeNotice("");
     onChange(
-      stateForExample(example, {
-        plaintextFormat: state.plaintextFormat,
-        keyFormat: state.keyFormat,
-      }),
+      stateForExample(
+        example,
+        {
+          plaintextFormat: state.plaintextFormat,
+          keyFormat: state.keyFormat,
+        },
+        mode,
+      ),
     );
     onExampleChange(example);
   };
 
   // Choosing an example, or Reset to example, asks first when the input differs.
   const requestExample = (example: AesExample) => {
-    if (differsFromExample(state, example)) {
+    if (differsFromExample(state, example, mode)) {
       setPending({ example });
     } else {
       loadExample(example);
@@ -390,15 +408,15 @@ export function AesInputPanel({
   const keyCount = keyCountLine(state);
 
   return (
-    <section className="input-panel" aria-label="AES input">
+    <section className="input-panel aes-input" aria-label="AES input">
       {showBanner ? (
-        <output style={BANNER_STYLE} data-testid="key-banner">
+        <output className="aes-input__banner" data-testid="key-banner">
           {bannerText}
         </output>
       ) : null}
 
       <div className="input-panel__row">
-        <div className="input-panel__example">
+        <div className="input-panel__example aes-input__controls">
           <PickerSelect
             name="Key size"
             visibleLabel="Key size"
@@ -434,14 +452,15 @@ export function AesInputPanel({
           <div className="field-head">
             <label
               htmlFor="aes-plaintext"
-              className="field-label role-plain-text"
+              className={`field-label ${fieldRole}`}
             >
-              <Marker shape="circle" />
-              Plaintext
+              <Marker shape={isDecrypt ? "triangle" : "circle"} />
+              {fieldName}
             </label>
             <PickerSelect
-              name="Plaintext format"
+              name={`${fieldName} format`}
               visibleLabel="Format"
+              compact
               value={state.plaintextFormat}
               options={FORMAT_OPTIONS}
               onValueChange={(value) => {
@@ -494,6 +513,7 @@ export function AesInputPanel({
             <PickerSelect
               name="Key format"
               visibleLabel="Format"
+              compact
               value={state.keyFormat}
               options={FORMAT_OPTIONS}
               onValueChange={(value) => {
