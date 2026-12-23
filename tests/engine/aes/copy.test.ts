@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   FINITE_FIELD_NOTE,
-  OVERVIEW,
   PICTURE,
   ROUND_STRUCTURE_NOTE,
   baseOperationId,
@@ -280,7 +279,9 @@ describe("byte formatting and labels", () => {
     expect(ROUND_STRUCTURE_NOTE.body(10)).toContain(
       "Rounds 1 to 9 have four operations",
     );
-    expect(OVERVIEW.facts[2]?.value).toBe("10, 12 or 14");
+    // The rounds text the page shows is the manifest's Rounds note (the page lists AES_MANIFEST.notes).
+    const rounds = AES_MANIFEST.notes.find((note) => note.title === "Rounds");
+    expect(rounds?.body).toContain("10, 12 or 14 rounds");
   });
 });
 
@@ -295,8 +296,8 @@ describe("the Overview summary claims the standard check only for the worked exa
     "utf8",
   );
 
-  it("has one summary constant, read by both the manifest and the Overview", () => {
-    expect(OVERVIEW.summary).toBe(OVERVIEW_SUMMARY);
+  it("has one summary constant, and the page's Overview shows it through the manifest", () => {
+    // The page prints AES_MANIFEST.summary (app/algorithms/aes/page.tsx), so this is the text it shows.
     expect(AES_MANIFEST.summary).toEqual([OVERVIEW_SUMMARY]);
   });
 
