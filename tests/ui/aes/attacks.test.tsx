@@ -134,7 +134,7 @@ function Attacks({
         keyBytes={keyBytes}
         keyHex={keyHex}
         keySize={keySize}
-        block={block}
+        plaintext={block}
         onKeySizeChange={onKeySizeChange}
       />
     </MemoryRouter>
@@ -797,7 +797,7 @@ describe("How it breaks for AES: the worked stage, the time and the block", () =
     await expect
       .poll(() => bodyText())
       .toContain(
-        "Fix every byte of the input except byte 0. Let byte 0 take all 256 values. For each byte of the state, look at the 256 values it takes, and XOR them together to get its sum.",
+        "Fix every byte of the plaintext except byte 0. Let byte 0 take all 256 values. For each byte of the state, look at the 256 values it takes, and XOR them together to get its sum.",
       );
   });
 

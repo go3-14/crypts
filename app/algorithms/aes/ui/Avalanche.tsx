@@ -19,9 +19,12 @@ import "./avalanche.css";
 export interface AvalancheProps {
   // The cipher key, 16, 24 or 32 bytes. Named cipherKey because React reserves the prop name key.
   cipherKey: Uint8Array;
-  // The 16-byte input block.
-  block: Uint8Array;
+  // The 16-byte plaintext. The view encrypts it and flips bits of it, whatever the page mode is: in Decrypt
+  // the page passes the decryption it shows, so the counts match Encrypt with the same plaintext (C-1).
+  plaintext: Uint8Array;
   keySize: AesKeySize;
+  // The line shown in Decrypt, or null in Encrypt (analysisNote.ts).
+  analysisNote?: string | null;
 }
 
 type Target = AvalancheFlip["target"];
@@ -52,7 +55,12 @@ function flagsOf(changed: Uint8Array): (0 | 1)[] {
   return Array.from(changed, (flag) => (flag === 1 ? 1 : 0));
 }
 
-export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
+export function Avalanche({
+  cipherKey,
+  plaintext,
+  keySize,
+  analysisNote = null,
+}: AvalancheProps) {
   const id = useId();
   const titleId = `${id}-title`;
   const rangeId = `${id}-range`;
@@ -81,8 +89,8 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
     };
   }, []);
 
-  // The input is a 128-bit block. A key has one bit for each key bit, so 127, 191 or 255.
-  const limit = target === "input" ? block.length * 8 - 1 : keySize - 1;
+  // The plaintext is a 128-bit block. A key has one bit for each key bit, so 127, 191 or 255.
+  const limit = target === "input" ? plaintext.length * 8 - 1 : keySize - 1;
   // A bit past the limit is clamped for the view, so the engine never sees one. The field says so.
   const shownBit = Math.min(Math.max(bit, 0), limit);
   const outOfRange = shownBit !== bit;
@@ -90,8 +98,8 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
   const roundIndex = Math.min(selected, roundCount - 1);
 
   const result = useMemo(
-    () => avalancheRounds(cipherKey, block, { target, bit: shownBit }),
-    [cipherKey, block, target, shownBit],
+    () => avalancheRounds(cipherKey, plaintext, { target, bit: shownBit }),
+    [cipherKey, plaintext, target, shownBit],
   );
 
   const grid = useRovingGrid({
@@ -154,6 +162,9 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
       <h3 id={titleId} className="avalanche__title">
         Flip one bit and watch it spread
       </h3>
+      {analysisNote === null ? null : (
+        <p className="avalanche__note">{analysisNote}</p>
+      )}
 
       <div className="avalanche__controls">
         <span className="avalanche__label">Flip</span>
@@ -170,7 +181,7 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
           }}
         >
           <Toggle className="avalanche__flip-item" value="input">
-            Input
+            Plaintext
           </Toggle>
           <Toggle className="avalanche__flip-item" value="key">
             Key
@@ -236,7 +247,7 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
       {note === null ? null : <p className="avalanche__note">{note}</p>}
 
       <p role="status" aria-live="polite" className="avalanche__announce">
-        {`Flipped ${target} bit ${shownBit}. ${chosen.count} of ${STATE_BITS} bits changed after round ${roundIndex}.`}
+        {`Flipped ${target === "input" ? "plaintext" : "key"} bit ${shownBit}. ${chosen.count} of ${STATE_BITS} bits changed after round ${roundIndex}.`}
       </p>
 
       <div {...grid.frameProps} aria-label="Changed bits by round">
@@ -333,7 +344,7 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
       </div>
 
       <p className="avalanche__caption">
-        These are the bits that really changed for this input and this flip.
+        These are the bits that really changed for this plaintext and this flip.
       </p>
       <p className="avalanche__limit">
         Good diffusion is not proof of security.

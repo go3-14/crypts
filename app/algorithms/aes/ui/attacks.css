@@ -522,3 +522,11 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* The Decrypt line under the sums and the side-channel model (C-1). */
+.aes-analysis-note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1.5;
+}

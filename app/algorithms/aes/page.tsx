@@ -14,7 +14,11 @@ import {
 } from "react";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
-import { NR_BY_KEY_SIZE, type AesKeySize } from "../../engine/aes";
+import {
+  NR_BY_KEY_SIZE,
+  decryptStates,
+  type AesKeySize,
+} from "../../engine/aes";
 import { findEntry } from "../../catalogue/catalogue";
 import { Player, type StepExplanation } from "../../ui/player/Player";
 import { SectionNav, type SectionItem } from "../../ui/algorithm/SectionNav";
@@ -80,6 +84,7 @@ import {
 } from "./share";
 import { AesAttacks } from "./ui/AesAttacks";
 import { Avalanche } from "./ui/Avalanche";
+import { DECRYPT_ANALYSIS_NOTE } from "./ui/analysisNote";
 import { ByteSelectionProvider } from "./ui/byteSelection";
 import {
   CipherVisuals,
@@ -326,6 +331,17 @@ export default function AesPage() {
     [mode, key, block],
   );
   const trace = granularity === "byte" ? byteTrace : operationTrace;
+  // The plaintext the views below the player analyse (C-1, W-1). They always work on the encryption of
+  // the plaintext. In Encrypt that is the padded input block. In Decrypt the input is a ciphertext, and
+  // the plaintext is the decryption the player shows, so Decrypt and Encrypt give the same views for the
+  // same plaintext, and switching mode does not change them.
+  const plaintext = useMemo(
+    () =>
+      mode === "encrypt" ? block : decryptStates(key.keyBytes, block).output,
+    [mode, key, block],
+  );
+  // The one short line the views show in Decrypt, so the learner knows they are not for the decryption above.
+  const analysisNote = mode === "decrypt" ? DECRYPT_ANALYSIS_NOTE : null;
 
   // Opens the link in the address, or reads a plain section id. A link that does not check keeps the
   // example and says why. A link that arrives after the page has loaded replaces the learner's edits,
@@ -738,8 +754,9 @@ export default function AesPage() {
         />
         <Avalanche
           cipherKey={key.keyBytes}
-          block={block}
+          plaintext={plaintext}
           keySize={key.keySize}
+          analysisNote={analysisNote}
         />
       </section>
 
@@ -752,7 +769,8 @@ export default function AesPage() {
           keyBytes={sectionKeyBytes}
           keyHex={keyHex}
           keySize={key.keySize}
-          block={block}
+          plaintext={plaintext}
+          analysisNote={analysisNote}
           onKeySizeChange={onAttackKeySize}
         />
       </section>

@@ -101,7 +101,9 @@ function withGutter(child: ReactNode) {
 
 test("the default flip is input bit 0 and changes one bit at round 0", async () => {
   await render(
-    withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+    withGutter(
+      <Avalanche cipherKey={B_KEY} plaintext={B_BLOCK} keySize={128} />,
+    ),
   );
   await expectText("Round 0 changes 1 bit");
   expect(bodyText()).not.toContain("Round 0 changes 0 bits");
@@ -113,18 +115,22 @@ test("the default flip is input bit 0 and changes one bit at round 0", async () 
 
 test("the polite region names the flip and the real count", async () => {
   await render(
-    withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+    withGutter(
+      <Avalanche cipherKey={B_KEY} plaintext={B_BLOCK} keySize={128} />,
+    ),
   );
   await vi.waitFor(() => {
     expect(statusText()).toBe(
-      "Flipped input bit 0. 1 of 128 bits changed after round 0.",
+      "Flipped plaintext bit 0. 1 of 128 bits changed after round 0.",
     );
   });
 });
 
 test("a key flip at bit 128 with a 24-byte key changes no bits at round 0", async () => {
   await render(
-    withGutter(<Avalanche cipherKey={C2_KEY} block={C_BLOCK} keySize={192} />),
+    withGutter(
+      <Avalanche cipherKey={C2_KEY} plaintext={C_BLOCK} keySize={192} />,
+    ),
   );
   button("Key").click();
   await expectText("Round 0 changes 1 bit");
@@ -142,17 +148,21 @@ test("a key flip at bit 128 with a 24-byte key changes no bits at round 0", asyn
 
 test("the caption and the not-proof sentence are visible", async () => {
   await render(
-    withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+    withGutter(
+      <Avalanche cipherKey={B_KEY} plaintext={B_BLOCK} keySize={128} />,
+    ),
   );
   expect(bodyText()).toContain(
-    "These are the bits that really changed for this input and this flip.",
+    "These are the bits that really changed for this plaintext and this flip.",
   );
   expect(bodyText()).toContain("Good diffusion is not proof of security.");
 });
 
 test("the table alternative lists every round for AES-128", async () => {
   await render(
-    withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+    withGutter(
+      <Avalanche cipherKey={B_KEY} plaintext={B_BLOCK} keySize={128} />,
+    ),
   );
   await vi.waitFor(() => {
     expect(document.querySelectorAll("table tbody tr")).toHaveLength(11);
@@ -161,7 +171,9 @@ test("the table alternative lists every round for AES-128", async () => {
 
 test("the round selectors carry their counts out of 128", async () => {
   await render(
-    withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+    withGutter(
+      <Avalanche cipherKey={B_KEY} plaintext={B_BLOCK} keySize={128} />,
+    ),
   );
   // The round selectors are the only gridcells that carry the round class, so the bit cells
   // inside each small picture are not counted here.
@@ -173,7 +185,9 @@ test("the round selectors carry their counts out of 128", async () => {
 
 test("a typed bit past the input range stays visible, is clamped for the view, and the field says so", async () => {
   await render(
-    withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+    withGutter(
+      <Avalanche cipherKey={B_KEY} plaintext={B_BLOCK} keySize={128} />,
+    ),
   );
   await userEvent.fill(bitInput(), "200");
   bitInput().blur();
@@ -187,14 +201,16 @@ test("a typed bit past the input range stays visible, is clamped for the view, a
   expect(bitInput().className).toContain("avalanche__bit-input--invalid");
   await vi.waitFor(() => {
     expect(statusText()).toBe(
-      "Flipped input bit 127. 1 of 128 bits changed after round 0.",
+      "Flipped plaintext bit 127. 1 of 128 bits changed after round 0.",
     );
   });
 });
 
 test("the allowed range is shown next to the field for a valid bit", async () => {
   await render(
-    withGutter(<Avalanche cipherKey={C2_KEY} block={C_BLOCK} keySize={192} />),
+    withGutter(
+      <Avalanche cipherKey={C2_KEY} plaintext={C_BLOCK} keySize={192} />,
+    ),
   );
   button("Key").click();
   await vi.waitFor(() => {
@@ -207,7 +223,9 @@ test("changed bits take the fill and unchanged bits keep no fill, with a 250ms t
   // The outline rule differs on phone, so this checks the desktop style.
   await page.viewport(1280, 900);
   await render(
-    withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+    withGutter(
+      <Avalanche cipherKey={B_KEY} plaintext={B_BLOCK} keySize={128} />,
+    ),
   );
   await vi.waitFor(() => {
     expect(enlargedCells()).toHaveLength(128);
@@ -235,7 +253,9 @@ for (const width of WIDTHS) {
   test(`at ${width}px nothing scrolls sideways and the cell sizes match the spec`, async () => {
     await page.viewport(width, 900);
     await render(
-      withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+      withGutter(
+        <Avalanche cipherKey={B_KEY} plaintext={B_BLOCK} keySize={128} />,
+      ),
     );
     await settle();
     await vi.waitFor(() => {
@@ -270,7 +290,9 @@ for (const width of WIDTHS) {
 test("the table is collapsed on desktop until opened, and shown on phone", async () => {
   await page.viewport(1024, 900);
   await render(
-    withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+    withGutter(
+      <Avalanche cipherKey={B_KEY} plaintext={B_BLOCK} keySize={128} />,
+    ),
   );
   await settle();
   const wrap = element(".avalanche__table-wrap");
@@ -306,7 +328,9 @@ function enlargedTitle(): string {
 
 test("every small round grid has a visible round label above its count", async () => {
   await render(
-    withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+    withGutter(
+      <Avalanche cipherKey={B_KEY} plaintext={B_BLOCK} keySize={128} />,
+    ),
   );
   await vi.waitFor(() => {
     expect(document.querySelectorAll(".avalanche__round-name")).toHaveLength(
@@ -322,7 +346,9 @@ test("every small round grid has a visible round label above its count", async (
 
 test("the enlarged heading names the selected round and follows the selection", async () => {
   await render(
-    withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+    withGutter(
+      <Avalanche cipherKey={B_KEY} plaintext={B_BLOCK} keySize={128} />,
+    ),
   );
   await vi.waitFor(() => {
     expect(enlargedTitle()).toBe("Round 0, all 128 bits");
@@ -339,7 +365,9 @@ for (const width of [320, 375, 1280]) {
   test(`at ${width}px the small grids keep a 16px gap and wrap to fit`, async () => {
     await page.viewport(width, 900);
     await render(
-      withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+      withGutter(
+        <Avalanche cipherKey={B_KEY} plaintext={B_BLOCK} keySize={128} />,
+      ),
     );
     await settle();
     await vi.waitFor(() => {
@@ -365,7 +393,9 @@ for (const width of [320, 375, 1280]) {
 test("on phone the unchanged bits drop their outline, and on desktop they keep it", async () => {
   await page.viewport(375, 900);
   await render(
-    withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+    withGutter(
+      <Avalanche cipherKey={B_KEY} plaintext={B_BLOCK} keySize={128} />,
+    ),
   );
   await settle();
   await vi.waitFor(() => {
@@ -389,7 +419,9 @@ test("on phone the unchanged bits drop their outline, and on desktop they keep i
 test("the fill does not transition while the bit field is stepped quickly, and transitions again once it is still", async () => {
   await page.viewport(1280, 900);
   await render(
-    withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+    withGutter(
+      <Avalanche cipherKey={B_KEY} plaintext={B_BLOCK} keySize={128} />,
+    ),
   );
   await vi.waitFor(() => {
     expect(enlargedCells()).toHaveLength(128);
@@ -456,7 +488,9 @@ test("a pending scrub timer is cleared when the panel unmounts", async () => {
   const errorSpy = vi.spyOn(console, "error");
   try {
     const screen = await render(
-      withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+      withGutter(
+        <Avalanche cipherKey={B_KEY} plaintext={B_BLOCK} keySize={128} />,
+      ),
     );
     await vi.waitFor(() => {
       expect(enlargedCells()).toHaveLength(128);

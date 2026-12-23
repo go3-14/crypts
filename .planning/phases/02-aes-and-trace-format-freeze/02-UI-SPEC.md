@@ -477,7 +477,7 @@ The key schedule is a second player on the How it works section, below the ciphe
 Placed in How it works, below the key schedule (Choices C6). Title (Heading): "Flip one bit and watch it spread".
 
 ```
-Flip [ Input | Key ]   Bit [ 0 ] [-][+]   (0 to 127 for input; 0 to 127, 191 or 255 for keys)
+Flip [ Plaintext | Key ]   Bit [ 0 ] [-][+]   (0 to 127 for the plaintext; 0 to 127, 191 or 255 for keys)
 Round 0 line, computed: "Round 0 changes 1 bit" or "Round 0 changes 0 bits" (see Copy below).
 Changed bits after each round, out of 128. One small grid per round, with its count under it:
 +--------+ +--------+ +--------+ +--------+
@@ -487,15 +487,16 @@ Changed bits after each round, out of 128. One small grid per round, with its co
 Selected round: 2. Enlarged bit grid, 16 by 8. Changed bits are filled, with 1; unchanged bits are outlined, with 0.
 [ enlarged bit grid 16 by 8, round 2 ]
 Table alternative: round, changed bits, of 128 (collapsed on desktop, shown on phone).
-Measured for this input and this flip. Structure (could affect) is a separate view.
+Measured for this plaintext and this flip. Structure (could affect) is a separate view.
 Good diffusion is not proof of security.
 ```
 
-- **Controls:** Toggle group "Flip" with "Input" and "Key". Number Field "Bit" with the range for the chosen target and key size. Default: input bit 0. The two stepper buttons are named "Decrease bit" and "Increase bit".
+- **Controls:** Toggle group "Flip" with "Plaintext" and "Key". Number Field "Bit" with the range for the chosen target and key size. Default: input bit 0. The two stepper buttons are named "Decrease bit" and "Increase bit".
 - **Round grids:** one small grid per round from 0 to Nr, with the count of changed bits out of 128 written under it. Changed bits are filled with the intermediate role (grey), and unchanged bits are outlined, so the state is readable without colour. The selected round has the accent selected-segment outline. The small grids are buttons in one tab stop, and arrows move between them. There are no bars: the grids and their counts show the same numbers (Choice C19).
 - **Enlarged grid:** the selected round, 16 columns by 8 rows, so 128 cells. Each bit is shown as its value, 1 or 0, so the state is readable without colour. Changed bits have the intermediate fill and the text in on-accent colour. The small grids show only fill and outline, and the table alternative gives the count for every round.
 - **Fill transition:** 250ms when the flip or the selected round changes. Reduced motion: instant. No transition while the number field is being stepped quickly (the Phase 1 scrub rule, extended to number fields).
-- **Announcement:** when the flip changes, the polite region says "Flipped input bit 0. 1 of 128 bits changed after round 0."
+- **Announcement:** when the flip changes, the polite region says "Flipped plaintext bit 0. 1 of 128 bits changed after round 0."
+- **Decrypt analysis (C-1, W-1):** the three views below the player (Flip one bit, Why the sums balance and the side-channel block) analyse the encryption of the page plaintext. In Encrypt that is the padded input block. In Decrypt it is the decryption the player shows, so the three views are the same in both modes for the same plaintext. In Decrypt only, each view shows one plain line: "Shown for encrypting the plaintext, not for the decryption above."
 - **Copy:** the round 0 note depends on the flip and is computed from the trace. An input bit, or a key bit from 0 to 127, changes exactly one bit at round 0. A key bit from 128 upward (AES-192 and AES-256) changes no bits at round 0, because round key 0 is only the first 16 key bytes. Test both cases. No averages from the research are quoted in the page copy. The grids show this flip only.
 
 ### What it leaks (D-13)
@@ -542,7 +543,7 @@ Toggle group "View" above the runner, two options: "Run the attack" (default) an
 #### Why the sums balance (three-round view)
 
 - **Heading:** "Why the sums balance".
-- **Body:** "Fix every byte of the input except byte 0. Let byte 0 take all 256 values. For each byte of the state, XOR the 256 results together."
+- **Body:** "Fix every byte of the plaintext except byte 0. Let byte 0 take all 256 values. For each byte of the state, XOR the 256 results together."
 - **Toggle group** "After round 1", "After round 2", "After round 3". The chosen round sets the grid.
 - **Grid:** 4 by 4 state cells showing each byte's XOR sum in hex. Cells with 00 are in the intermediate role.
 - **Count line (Label):** "Bytes that sum to 00: 16 of 16." (computed.)
@@ -790,7 +791,7 @@ Tone: short, direct, technically precise. Audience knows CS basics. No hype, no 
 | Avalanche round 0 note, one bit | Round 0 changes exactly one bit: the flipped bit, because round 0 is only an XOR. |
 | Avalanche round 0 note, no bits | Round 0 changes no bits: this key bit is not part of round key 0. |
 | Avalanche announcement | Flipped {target} bit {n}. {changed} of 128 bits changed after round {r}. |
-| Avalanche caption | Measured for this input and this flip. Structure (could affect) is a separate view. |
+| Avalanche caption | Measured for this plaintext and this flip. Structure (could affect) is a separate view. |
 | Avalanche limit | Good diffusion is not proof of security. |
 | Avalanche, grid and bar | No bars. One small grid per round, and one enlarged grid for the selected round (Choice C19). |
 | What it leaks summary | No statistic here is expected to reveal anything about AES. This is not a proof of security. Real leaks come from misuse and from implementations. |
@@ -802,7 +803,7 @@ Tone: short, direct, technically precise. Audience knows CS basics. No hype, no 
 | Attack map, cause (full AES) | None known |
 | Attack map legend (added) | Simulated means the page runs a model, not a measurement. |
 | Runner view switch | Run the attack, Why the sums balance |
-| Why the sums balance, body | Fix every byte of the input except byte 0. Let byte 0 take all 256 values. For each byte of the state, XOR the 256 results together. |
+| Why the sums balance, body | Fix every byte of the plaintext except byte 0. Let byte 0 take all 256 values. For each byte of the state, XOR the 256 results together. |
 | Why the sums balance, count | Bytes that sum to 00: {n} of 16. |
 | Why the sums balance, caption | The sums after one and two rounds are shown as computed. The balanced-sum property is claimed only after three full rounds. That is the property the attack uses. |
 | Runner heading | Run the attack on the 4-round cut |

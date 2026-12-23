@@ -83,8 +83,10 @@ export interface AesAttacksProps {
   keyHex: string;
   /** The key size chosen on the page. The live attack runs for AES-128 only. */
   keySize: AesKeySize;
-  /** The 16-byte page block, which the balanced-sum view varies in byte 0. */
-  block: Uint8Array;
+  /** The 16-byte plaintext of the page, which the balanced-sum view varies in byte 0. In Decrypt it is the decryption shown above (C-1). */
+  plaintext: Uint8Array;
+  /** The line the Decrypt analysis shows, or null in Encrypt. */
+  analysisNote?: string | null;
   /** Called with 128 by the Switch to AES-128 button. The page applies its key size rules. */
   onKeySizeChange: (size: AesKeySize) => void;
 }
@@ -335,7 +337,8 @@ export function AesAttacks({
   keyBytes,
   keyHex,
   keySize,
-  block,
+  plaintext,
+  analysisNote = null,
   onKeySizeChange,
 }: AesAttacksProps) {
   const [view, setView] = useState<AesView>("run");
@@ -353,9 +356,9 @@ export function AesAttacks({
     preload();
   }, [preload]);
 
-  // The attack makes its own plaintexts and never reads the page block, so only the key and the key
+  // The attack makes its own plaintexts and never reads the page plaintext, so only the key and the key
   // size are the input of a run. A block change or an Encrypt/Decrypt switch leaves a run and its
-  // result as they are. "Why the sums balance" reads the block itself and recalculates.
+  // result as they are. "Why the sums balance" reads the plaintext itself and recalculates.
   const inputKey = `${keyHex.toLowerCase()}|${keySize}`;
   // A result belongs to the input it was run on. For any other input the runner shows idle, even in
   // the render before the effect below clears the hook, so an old key's result never reads as new.
@@ -583,13 +586,21 @@ export function AesAttacks({
           {view === "run" ? (
             runner
           ) : (
-            <SumsView keyBytes={keyBytes} block={block} />
+            <SumsView
+              keyBytes={keyBytes}
+              plaintext={plaintext}
+              analysisNote={analysisNote}
+            />
           )}
         </div>
         <DemoBox measuredMs={measuredMs} />
       </div>
 
-      <SideChannel keyBytes={keyBytes} block={block} />
+      <SideChannel
+        keyBytes={keyBytes}
+        plaintext={plaintext}
+        analysisNote={analysisNote}
+      />
     </section>
   );
 }
