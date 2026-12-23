@@ -28,7 +28,7 @@ affects: [phase 02 code review, phase 02 release]
 actuals:
   tokens: 15059    # chars/4 over the git diff of app, tests, e2e and playwright.config.ts from the base (the same scale as the estimate)
   tasks: 5         # the original three, plus the blocker fixes (decisions 1 to 5) and the gate re-run
-  commits: 13      # measured: git rev-list --count 98b4aa5c63fe0ea567b0b9d4bdb00172371ebad4..HEAD, taken before this SUMMARY commit
+  commits: 14      # measured: git rev-list --count 98b4aa5c63fe0ea567b0b9d4bdb00172371ebad4..HEAD, taken before this SUMMARY commit
   plan_head_before: 98b4aa5c63fe0ea567b0b9d4bdb00172371ebad4
   plan_head_after: f095ac3
 
@@ -120,6 +120,7 @@ Base 98b4aa5. Commits in order:
 11. `54164cc` test: hold the scrub timers in the avalanche unmount test
 12. `a41e62d` test: audit rows match the page; test five matches whole elements
 13. `f095ac3` perf: measure the AES page in its own serial project
+14. `1f7d153` test: await unmount in the avalanche and leak tests (lint)
 
 No commit carries a co-author or attribution line. The WIP commit made during the interruption (3e926f3) was undone on this branch with `git reset --soft` and its contents committed as cf341c2 and 5f101ad. Nothing was pushed or merged.
 
@@ -256,7 +257,7 @@ Resolved by decision 3. AES-46 is written `accessible name "Round"`, and test fi
 ## Self-Check
 
 - Created files exist: e2e/aes.spec.ts, e2e/alias.spec.ts, e2e/perf.spec.ts, e2e/responsive.spec.ts.
-- Commits from the base to HEAD: 13 listed under Task Commits (measured before this SUMMARY commit).
+- Commits from the base to HEAD: 14 listed under Task Commits (measured before this SUMMARY commit).
 - Commit messages carry no co-author or attribution line.
 - Changed files contain no em or en dashes and no home paths.
 - Servers started by this executor were stopped. The Playwright webServer on port 4173 was stopped by Playwright after each run, and the profiling server was stopped by hand.
