@@ -1,3 +1,4 @@
+import { wordValue } from "../../trace/adapters";
 import type { WordsPane } from "../../trace/types";
 import "./words.css";
 
@@ -46,11 +47,15 @@ export function WordsView({
 
   return (
     <ol className="words-view" aria-label={label}>
-      {pane.cells.map((value, index) => {
+      {pane.cells.map((_, index) => {
+        // The value the step shows: undefined past `filled` (not produced yet), null for a word with
+        // no value yet, and the word otherwise. Both undefined and null read as not yet computed.
+        const value = wordValue(pane, index);
+        const pending = value === null || value === undefined;
         const isInUse = inUse.has(index);
         const itemClass = [
           "words-view__item",
-          value === null ? "words-view__item--pending" : "",
+          pending ? "words-view__item--pending" : "",
           isInUse ? "words-view__item--in-use" : "",
         ]
           .filter((name) => name !== "")
@@ -59,7 +64,7 @@ export function WordsView({
           <li key={index} className={itemClass}>
             <span className="words-view__index">{firstIndex + index}</span>
             <span className="words-view__value">
-              {value === null ? NOT_YET : wordHex(value)}
+              {value === null || value === undefined ? NOT_YET : wordHex(value)}
             </span>
             {isInUse ? (
               <span className="words-view__mark">{IN_USE}</span>

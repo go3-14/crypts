@@ -152,11 +152,6 @@ function mismatchesForPanes(step: Step): string[] {
         }),
       );
     } else if (pane.kind === "words") {
-      // A words pane with `filled` is checked by its own test (see the SHA-256 schedule test below),
-      // so the general check does not report the same defect at every step.
-      if (pane.filled !== undefined) {
-        continue;
-      }
       if (pane.format === "hex") {
         problems.push(...mismatchesForWords(pane));
       } else {
@@ -290,10 +285,9 @@ runTrialPlayerTests(rc4Fixture(3000), "RC4, 3000 bytes");
 runTrialPlayerTests(eccFixture(19), "toy curve, 19G");
 
 describe("the trial traces on the real Player, by mouse and by keys", () => {
-  // The SHA-256 schedule is a words pane with `filled`: the words after `filled` are not produced yet,
-  // and the trace says so (tapeValue and wordValue return undefined for them). WordsView maps the
-  // whole array and ignores `filled`, so at step 0 it shows W[0] and the rest of the schedule. This
-  // test reports that. It fails until WordsView reads wordValue, which is outside app/ui/player.
+  // The SHA-256 schedule is a words pane with `filled`: the words after `filled` are not produced yet.
+  // WordsView reads each word through wordValue, so the schedule shows only the words produced so far
+  // (it showed the whole array before the F1 fix). This test checks the schedule at four steps.
   test("SHA-256 schedule shows only the words produced so far", async () => {
     const fixture = sha256Fixture();
     await render(<TrialPlayer fixture={fixture} />);
