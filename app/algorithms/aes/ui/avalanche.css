@@ -1,0 +1,302 @@
+/* Flip one bit panel. Colours come from the tokens in app/ui/tokens.css only, with no raw hex.
+   Breakpoints follow the UI spec: phone below 640px, tablet 640 to 1023px, desktop from 1024px.
+   Nothing in the panel scrolls sideways: every row wraps and every box is at most 100% wide. */
+
+.avalanche {
+  box-sizing: border-box;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 12px;
+  background: var(--surface-1);
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .avalanche {
+    padding: 24px;
+  }
+}
+
+.avalanche > * {
+  min-width: 0;
+}
+
+.avalanche__title {
+  margin: 0;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.avalanche__label {
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.avalanche__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.avalanche__flip {
+  display: inline-flex;
+  flex-wrap: wrap;
+}
+
+.avalanche__flip-item {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--ctrl);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.avalanche__flip-item:first-child {
+  border-radius: 12px 0 0 12px;
+}
+
+.avalanche__flip-item:last-child {
+  margin-left: -1px;
+  border-radius: 0 12px 12px 0;
+}
+
+.avalanche__flip-item[data-pressed] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.avalanche__bit-group {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.avalanche__bit {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.avalanche__stepper {
+  box-sizing: border-box;
+  width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--ctrl);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.avalanche__stepper--decrease {
+  border-radius: 12px 0 0 12px;
+}
+
+.avalanche__stepper--increase {
+  margin-left: -1px;
+  border-radius: 0 12px 12px 0;
+}
+
+.avalanche__bit-input {
+  box-sizing: border-box;
+  width: 72px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--ctrl);
+  background: var(--bg);
+  color: var(--text);
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 16px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.avalanche__bit-input--invalid {
+  border: 2px solid var(--danger);
+  padding: 7px 11px;
+}
+
+.avalanche__range {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.avalanche__range--invalid {
+  color: var(--danger);
+}
+
+.avalanche__line {
+  margin: 0;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.avalanche__note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* The polite region is read aloud. Its text is also shown by the line above and the grids. */
+.avalanche__announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 16px between small grids, so neighbours and the selection outline never touch. Two per row
+   need 272px, which fits from 375px. At 320px the row wraps to one grid per line. */
+.avalanche__round-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+/* While the Bit field is stepped quickly the fill does not transition (UI spec, Fill transition). */
+.avalanche--scrubbing .bits-view__cell {
+  transition: none;
+}
+
+/* One round: its small grid and its count under it. The whole block is the tap target. */
+.avalanche__round {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.avalanche__round--selected {
+  color: var(--text);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.avalanche__round-name {
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.avalanche__round--selected .avalanche__round-name {
+  color: var(--text);
+}
+
+.avalanche__count {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* The heading over the enlarged grid names the round on show. */
+.avalanche__enlarged-title {
+  margin: 0;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.avalanche__enlarged {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.avalanche__table-toggle {
+  justify-self: start;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Collapsed on tablet and desktop until the toggle opens it. Always shown on phone. */
+.avalanche__table-wrap--collapsed {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .avalanche__table-toggle {
+    display: none;
+  }
+
+  .avalanche__table-wrap--collapsed {
+    display: block;
+  }
+}
+
+.avalanche__table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.avalanche__table caption {
+  padding-bottom: 4px;
+  color: var(--text-2);
+  text-align: left;
+}
+
+.avalanche__table th,
+.avalanche__table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--hair);
+  text-align: left;
+}
+
+.avalanche__caption {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.avalanche__limit {
+  margin: 0;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.5;
+}
