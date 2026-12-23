@@ -164,11 +164,17 @@ A curve pane holds the points of an elliptic curve computed so far. It has this 
 
 A point is one of three values (D-40):
 
-- `{ x, y }` with `x` and `y` as bigint coordinates. Coordinates of 256 bits are allowed.
+- `{ x, y }` with `x` and `y` as bigint coordinates. Coordinates are field elements, so each one is a whole number from 0 up, and never negative. Coordinates of 256 bits are allowed.
 - `"infinity"`, the point at infinity.
 - `null`, a point that is not computed yet.
 
-The adapter reads a point as a label. `(x,y)` is the label of a point, in decimal with no spaces. `O` is the label of infinity. The label of `null` is `undefined`, so a point not computed yet never shares a label with infinity. `parsePointLabel` reads a label back to the same value. It accepts only the text that `pointLabel` produces, and it throws a RangeError for anything else.
+The adapter reads a point as a label. `(x,y)` is the label of a point, in decimal with no spaces. `O` is the label of infinity. The label of `null` is `undefined`, so a point not computed yet never shares a label with infinity.
+
+The label domain is these rules.
+
+- `pointLabel` throws a RangeError for a point whose coordinate is negative.
+- Each coordinate in a label is canonical decimal: `0`, or a digit string that does not start with `0`. So `(0,3)` is a label, and `(05,3)` is not.
+- `parsePointLabel` reads a label back to the same value. It accepts only the text that `pointLabel` produces, which is the canonical form above, and it throws a RangeError for anything else, including a negative sign, a space or a leading zero.
 
 The example below is the curve pane of the toy-curve ECC trial (y^2 = x^3 + 2x + 2 mod 17) at step `add-1`, after the second point is computed.
 

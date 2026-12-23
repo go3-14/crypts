@@ -554,6 +554,29 @@ describe("Trace envelope: curve pane, segments of zero length", () => {
     expect(pointLabel(null)).toBeUndefined();
   });
 
+  it("throws a RangeError from pointLabel for a negative x or a negative y", () => {
+    expect(() => pointLabel({ x: -1n, y: 2n })).toThrow(RangeError);
+    expect(() => pointLabel({ x: 1n, y: -2n })).toThrow(RangeError);
+    expect(() => pointLabel({ x: -1n, y: -2n })).toThrow(RangeError);
+  });
+
+  it("refuses a label with a leading zero, and accepts zero as the single digit 0", () => {
+    expect(() => parsePointLabel("(05,3)")).toThrow(RangeError);
+    expect(() => parsePointLabel("(3,05)")).toThrow(RangeError);
+    expect(() => parsePointLabel("(00,0)")).toThrow(RangeError);
+    expect(parsePointLabel("(0,3)")).toEqual({ x: 0n, y: 3n });
+    expect(pointLabel({ x: 0n, y: 3n })).toBe("(0,3)");
+    expect(parsePointLabel("(0,0)")).toEqual({ x: 0n, y: 0n });
+  });
+
+  it("round-trips a 256-bit coordinate, including the largest 256-bit value, through its label", () => {
+    const largest = (1n << 256n) - 1n;
+    const point = { x: largest, y: P256_3G.y };
+    const label = pointLabel(point);
+    expect(label).toBe(`(${largest.toString()},${P256_3G.y.toString()})`);
+    expect(parsePointLabel(label as string)).toEqual(point);
+  });
+
   it("accepts a trace whose curve pane has no points, with no violations", () => {
     const steps = [
       curveStep("init", "init", [], []),
