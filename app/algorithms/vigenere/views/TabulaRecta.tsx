@@ -1,6 +1,7 @@
-import { useId, useState, type KeyboardEvent } from "react";
+import { useId, useState } from "react";
 import { tapeValue } from "../../../trace/adapters";
 import type { Pane, Step, TapePane } from "../../../trace/types";
+import { useRovingGrid } from "../../../ui/views/useRovingGrid";
 import "./views.css";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -100,7 +101,8 @@ export interface TabulaRectaProps {
 }
 
 // The 26 by 26 Vigenère table. The row band is the key letter, the column band is the input letter,
-// and the intersection shows the output letter. One tab stop; arrow keys move a local focus cell.
+// and the intersection shows the output letter. The keyboard model is the shared roving grid
+// (UI spec, Grid keyboard behaviour; Choice C13): one tab stop on the current cell.
 export function TabulaRecta({ step, letterStep }: TabulaRectaProps) {
   const reading = readLetter(letterStep);
   const idBase = useId();
@@ -120,26 +122,16 @@ export function TabulaRecta({ step, letterStep }: TabulaRectaProps) {
   // A passed-through step shows the latest letter's values, and says so below.
   const showingLast = step !== letterStep && letterStep !== null;
 
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const moves: Record<string, [number, number]> = {
-      ArrowLeft: [0, -1],
-      ArrowRight: [0, 1],
-      ArrowUp: [-1, 0],
-      ArrowDown: [1, 0],
-    };
-    const move = moves[event.key];
-    if (move === undefined) {
-      return;
-    }
-    event.preventDefault();
-    const start = shown ?? { row: 0, col: 0 };
-    const row = Math.min(25, Math.max(0, start.row + move[0]));
-    const col = Math.min(25, Math.max(0, start.col + move[1]));
-    setFocusState({ row, col, step });
-  }
+  // The local focus cell, or the cell the step reads from, or the top left corner when neither
+  // exists. Moves set the focus cell with the current step, so a step change returns the table
+  // to following the step.
+  const grid = useRovingGrid({
+    rows: 26,
+    cols: 26,
+    current: { row: shown?.row ?? 0, col: shown?.col ?? 0 },
+    onCurrentChange: (row, col) => setFocusState({ row, col, step }),
+  });
 
-  const activeId =
-    shown === null ? undefined : `${idBase}-r${shown.row}-c${shown.col}`;
   const readout =
     shown === null
       ? "No letter processed yet."
@@ -148,15 +140,12 @@ export function TabulaRecta({ step, letterStep }: TabulaRectaProps) {
   return (
     <section className="tabula" aria-label="Tabula recta">
       <table
-        // A grid role on a table: arrow keys move one cell through aria-activedescendant.
+        // A grid role on a table: the roving grid gives the frame its role and key handler.
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role
-        role="grid"
+        {...grid.frameProps}
         aria-label="Tabula recta"
         aria-describedby={`${idBase}-readout`}
-        aria-activedescendant={activeId}
-        tabIndex={0}
         className="tabula__grid"
-        onKeyDown={onKeyDown}
       >
         <thead>
           <tr>
@@ -207,7 +196,7 @@ export function TabulaRecta({ step, letterStep }: TabulaRectaProps) {
                 return (
                   <td
                     key={`cell-${row}-${col}`}
-                    id={`${idBase}-r${row}-c${col}`}
+                    {...grid.cellProps(row, col)}
                     className={classes.join(" ")}
                     title={tooltipFor(row, col, encrypting)}
                   >
