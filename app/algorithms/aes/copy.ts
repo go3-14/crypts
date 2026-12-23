@@ -425,25 +425,6 @@ export function roundKeySentence(round: number): string {
 export const OVERVIEW_SUMMARY =
   "AES encrypts one 16-byte block at a time with a 128, 192 or 256-bit key. Each round applies SubBytes, ShiftRows, MixColumns and AddRoundKey, and the key schedule expands the key into one round key for each round. This page shows one block, round by round. For the FIPS 197 Appendix B example, every round value can be checked against the standard.";
 
-// Overview copy for the Overview section.
-export const OVERVIEW = {
-  summary: OVERVIEW_SUMMARY,
-  facts: [
-    { label: "Block size", value: "128 bits (16 bytes)" },
-    {
-      label: "Key size",
-      value:
-        "128, 192 or 256 bits: 16, 24 or 32 bytes, with exactly that many bytes. No padding.",
-    },
-    { label: "Rounds", value: "10, 12 or 14" },
-    {
-      label: "Round",
-      value:
-        "SubBytes, ShiftRows, MixColumns, AddRoundKey. The last round has no MixColumns.",
-    },
-  ],
-} as const;
-
 // What AddRoundKey does in one step, for its picture. Encrypt round 0 uses the cipher key sentence,
 // and every other step uses the sentence for its direction and round key. The round names the round
 // key. The sentence for a non-final step depends only on the round, so the round also stands in for
