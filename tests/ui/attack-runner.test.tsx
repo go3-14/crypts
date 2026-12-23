@@ -2,6 +2,8 @@ import { act, useEffect } from "react";
 import { expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { HydrationGate } from "../../app/ui/HydrationGate";
 import { useAttack, type AttackState } from "../../app/workers/useAttack";
 import {
   AttackRunner,
@@ -274,5 +276,48 @@ test("cancel terminates the running worker, and the next start creates a new one
     act(() => hook.api().reset());
   } finally {
     vi.unstubAllGlobals();
+  }
+});
+
+test("the run button is inside the hydration gate: disabled in the server markup and enabled once mounted", async () => {
+  // The page's gate disables the button until hydration, so no early click is lost. The button has no
+  // disabled attribute of its own, so it keeps its normal look while the gate is closed.
+  const html = renderToStaticMarkup(
+    <HydrationGate>
+      <Runner />
+    </HydrationGate>,
+  );
+  const runButton = /<button[^>]*>Run attack<\/button>/.exec(html)?.[0] ?? "";
+  expect(runButton, "the run button in the server markup").not.toContain(
+    "disabled",
+  );
+  expect(html).toMatch(/<fieldset[^>]*disabled=""/);
+  await render(
+    <HydrationGate>
+      <Runner />
+    </HydrationGate>,
+  );
+  await expect
+    .element(page.getByRole("button", { name: "Run attack", exact: true }))
+    .toBeEnabled();
+});
+
+test("a run button that is disabled for its own reason keeps its disabled look inside a closed gate", () => {
+  const html = renderToStaticMarkup(
+    <HydrationGate>
+      <Runner runnable={false} disabledReason="Enter a valid input first." />
+    </HydrationGate>,
+  );
+  const holder = document.createElement("div");
+  holder.innerHTML = html;
+  document.body.appendChild(holder);
+  try {
+    const button = Array.from(holder.querySelectorAll("button")).find(
+      (node) => node.textContent === "Run attack",
+    );
+    expect(button?.hasAttribute("disabled")).toBe(true);
+    expect(getComputedStyle(button!).cursor).toBe("not-allowed");
+  } finally {
+    holder.remove();
   }
 });

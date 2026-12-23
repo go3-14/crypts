@@ -436,7 +436,13 @@ export default function VigenerePage() {
   };
   // Reads the address on load, on hashchange, and on router navigation. The page's own dropLink writes
   // are excluded through noteOwnWrite, so dropping s1 never restores anything.
-  const { noteOwnWrite } = useAddressLink(ready, applyAddress);
+  // Copy link waits until this page has handled the address, so a copy never takes the example's link
+  // before a shared link is restored. Pending stays true until the first address check has run.
+  const [addressHandled, setAddressHandled] = useState(false);
+  const { noteOwnWrite } = useAddressLink(ready, (fromNavigation) => {
+    applyAddress(fromNavigation);
+    setAddressHandled(true);
+  });
 
   // The learner has changed what the page shows. A link in the address no longer describes it, so the
   // address drops s1, and a reload shows the page as it is now.
@@ -926,6 +932,7 @@ export default function VigenerePage() {
       ) : null}
       <CopyLink
         buildPayload={buildShare}
+        pending={!addressHandled}
         blockedReason={shareBlockedReason}
         blockedTooLong={text.length > VIGENERE_SHARE_TEXT_LIMIT}
       />

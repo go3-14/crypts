@@ -1,0 +1,16 @@
+/* The gate adds no box: it has no border, padding, margin or minimum width, and display contents keeps
+   its children in the layout of the parent, so the page is laid out exactly as without it. */
+.hydration-gate {
+  display: contents;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+/* While the gate is closed, a control is disabled by the fieldset, not by its own disabled attribute.
+   It is shown in its normal look, with the progress cursor. A control that is disabled on its own
+   carries the disabled attribute, and keeps its disabled look. */
+.hydration-gate[data-hydrated="false"] :disabled:not([disabled]) {
+  cursor: progress;
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
+import { HydrationGate } from "./HydrationGate";
 import { Icon, type IconName } from "./Icon";
 import {
   applyTheme,
@@ -34,22 +35,24 @@ export function ThemeSwitch() {
   }
 
   return (
-    <ToggleGroup
-      aria-label="Theme"
-      className="theme-switch"
-      value={[choice]}
-      onValueChange={handleChange}
-    >
-      {OPTIONS.map((option) => (
-        <Toggle
-          key={option.value}
-          value={option.value}
-          className="theme-switch__item"
-        >
-          <Icon name={option.icon} size={16} />
-          <span className="theme-switch__label">{option.label}</span>
-        </Toggle>
-      ))}
-    </ToggleGroup>
+    <HydrationGate>
+      <ToggleGroup
+        aria-label="Theme"
+        className="theme-switch"
+        value={[choice]}
+        onValueChange={handleChange}
+      >
+        {OPTIONS.map((option) => (
+          <Toggle
+            key={option.value}
+            value={option.value}
+            className="theme-switch__item"
+          >
+            <Icon name={option.icon} size={16} />
+            <span className="theme-switch__label">{option.label}</span>
+          </Toggle>
+        ))}
+      </ToggleGroup>
+    </HydrationGate>
   );
 }

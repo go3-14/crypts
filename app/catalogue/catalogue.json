@@ -178,7 +178,8 @@
     "status": "secure",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true,
+    "subtitle": "A block cipher for one 16-byte block at a time, with 128, 192 or 256-bit keys."
   },
   {
     "slug": "ecb",

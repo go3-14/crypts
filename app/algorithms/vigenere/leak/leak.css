@@ -50,7 +50,7 @@
   cursor: pointer;
 }
 
-.leak-button:disabled {
+.leak-button[disabled] {
   border-color: var(--hair);
   color: var(--text-3);
   cursor: default;
