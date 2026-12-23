@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cancelledSentence,
   noKeyRecoveredSentence,
-} from "../../../app/algorithms/aes/ui/attackCopy";
+} from "../../../app/algorithms/aes/attackCopy";
 
 // W-6: the cancel sentence names the set the run was in when it stopped. At exactly 256 plaintexts set 1 is
 // complete, so the run is after set 1, not during it. W-7: a run that recovered no key never says a key is shown.

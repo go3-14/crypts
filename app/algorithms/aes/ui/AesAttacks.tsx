@@ -30,7 +30,7 @@ import {
 } from "./workedGuesses";
 import { SideChannel } from "./SideChannel";
 import { SumsView } from "./SumsView";
-import { cancelledSentence, noKeyRecoveredSentence } from "./attackCopy";
+import { cancelledSentence, noKeyRecoveredSentence } from "../attackCopy";
 import "../../../ui/attacks/attacks.css";
 import "./attacks.css";
 
