@@ -9,12 +9,22 @@ import { encrypt } from "../../app/engine/vigenere";
 import {
   arrayTrace,
   cellsOf,
+  parsePointLabel,
+  pointLabel,
   readCell,
   tapeValue,
   traceViolations,
 } from "../../app/trace/index";
+import { segmentAt, segmentStartFor } from "../../app/trace/segments";
 import type {
   BitsPane,
+  CurvePane,
+  CurvePoint,
+  GridPane,
+  Link,
+  Mark,
+  Pane,
+  Segment,
   Step,
   TapePane,
   Trace,
@@ -468,5 +478,372 @@ describe("Trace envelope: from references, words and bits panes", () => {
     expect(readCell(pane, 1)).toBeNull();
     expect(readCell(pane, 2)).toBeUndefined();
     expect(readCell(pane, 9)).toBeUndefined();
+  });
+});
+
+const CURVE_LINES: ReadonlySet<string> = new Set(["init", "add"]);
+const P256_3G = {
+  x: BigInt(
+    "0x5ecbe4d1a6330a44c8f7ef951d4bf165e6c6b721efada985fb41661bc6e7fd6c",
+  ),
+  y: BigInt(
+    "0x8734640c4998ff7e374b06ce1a64a2ecd82ab036384fb83d9a79b127a27d5032",
+  ),
+};
+
+// One segment that covers every step, as a built trace has.
+function wholeTrace(steps: readonly Step[]): Segment[] {
+  return [{ id: "all", title: "All", start: 0, length: steps.length }];
+}
+
+function curvePaneOf(points: CurvePane["points"]): CurvePane {
+  return {
+    kind: "curve",
+    id: "curve",
+    label: "points",
+    role: "state",
+    points,
+  };
+}
+
+function curveStep(
+  id: string,
+  line: string,
+  points: CurvePane["points"],
+  links: Step["links"],
+): Step {
+  return {
+    id,
+    line: { listing: "curve", id: line },
+    ran: [line],
+    panes: [curvePaneOf(points)],
+    marks: [],
+    links,
+    note: id,
+  };
+}
+
+describe("Trace envelope: curve pane, segments of zero length", () => {
+  it("reads each point as its label, with infinity as O and 256-bit coordinates whole", () => {
+    const points: CurvePoint[] = [{ x: 5n, y: 1n }, "infinity", P256_3G];
+    const pane = curvePaneOf(points);
+    expect(cellsOf(pane)).toEqual([0, 1, 2]);
+    const labels = cellsOf(pane).map((cell) => readCell(pane, cell));
+    expect(labels).toEqual([
+      "(5,1)",
+      "O",
+      `(${P256_3G.x.toString()},${P256_3G.y.toString()})`,
+    ]);
+    labels.forEach((label, index) => {
+      expect(parsePointLabel(label as string)).toEqual(points[index]);
+    });
+  });
+
+  it("reads a point not computed yet as undefined, the same as a cell past the end", () => {
+    const pane = curvePaneOf([{ x: 1n, y: 2n }, null]);
+    expect(readCell(pane, 0)).toBe("(1,2)");
+    expect(readCell(pane, 1)).toBeUndefined();
+    expect(readCell(pane, 2)).toBeUndefined();
+    expect(readCell(pane, -1)).toBeUndefined();
+  });
+
+  it("rejects text that pointLabel never produces", () => {
+    expect(() => parsePointLabel("(-1,2)")).toThrow(RangeError);
+    expect(() => parsePointLabel("(1, 2)")).toThrow(RangeError);
+    expect(() => parsePointLabel("o")).toThrow(RangeError);
+    expect(pointLabel(null)).toBeUndefined();
+  });
+
+  it("accepts a trace whose curve pane has no points, with no violations", () => {
+    const steps = [
+      curveStep("init", "init", [], []),
+      curveStep("next", "add", [], []),
+    ];
+    expect(
+      traceViolations(arrayTrace(steps, wholeTrace(steps)), CURVE_LINES),
+    ).toEqual([]);
+  });
+
+  it("accepts a new curve point that has a link, and reports the same point without one", () => {
+    const G = { x: 5n, y: 1n };
+    const twoG = { x: 6n, y: 3n };
+    const linked: Link = {
+      to: { pane: "curve", cell: 1 },
+      from: [{ pane: "curve", cell: 0 }],
+    };
+    const linkedSteps = [
+      curveStep("init", "init", [G], []),
+      curveStep("add-1", "add", [G, twoG], [linked]),
+    ];
+    const ok = arrayTrace(linkedSteps, wholeTrace(linkedSteps));
+    expect(traceViolations(ok, CURVE_LINES)).toEqual([]);
+
+    const unlinkedSteps = [
+      curveStep("init", "init", [G], []),
+      curveStep("add-1", "add", [G, twoG], []),
+    ];
+    const unlinked = arrayTrace(unlinkedSteps, wholeTrace(unlinkedSteps));
+    expect(traceViolations(unlinked, CURVE_LINES)).toEqual([
+      "step 1 (add-1): cell curve[1] changed but is not the to cell of a link",
+    ]);
+  });
+
+  it("never returns a zero-length segment from segmentAt, and gives its start from segmentStartFor", () => {
+    const segments: Segment[] = [
+      { id: "a", title: "A", start: 0, length: 1 },
+      { id: "empty", title: "Empty", start: 0, length: 0 },
+      { id: "b", title: "B", start: 1, length: 2 },
+    ];
+    expect(segmentAt(segments, 0)?.id).toBe("a");
+    expect(segmentAt(segments, 1)?.id).toBe("b");
+    expect(segmentAt(segments, 2)?.id).toBe("b");
+    expect(segmentAt(segments, 3)).toBeUndefined();
+    expect(segmentStartFor(segments, "empty")).toBe(0);
+    expect(segmentStartFor(segments, "missing")).toBe(-1);
+  });
+});
+
+// The checks added before the freeze (orchestrator round): each one has a broken trace that fails
+// and a valid trace that passes. The lines and segments below are the smallest that make a trace.
+const CHECK_LINES: ReadonlySet<string> = new Set(["init"]);
+
+function checkStep(
+  id: string,
+  panes: readonly Pane[],
+  links: readonly Link[] = [],
+  marks: readonly Mark[] = [],
+): Step {
+  return {
+    id,
+    line: { listing: "check", id: "init" },
+    ran: ["init"],
+    panes,
+    marks,
+    links,
+    note: id,
+  };
+}
+
+function tapeOf(cells: readonly string[], filled?: number): TapePane {
+  return {
+    kind: "tape",
+    id: "t",
+    label: "t",
+    role: "plain",
+    format: "char",
+    cells,
+    ...(filled === undefined ? {} : { filled }),
+  };
+}
+
+function wholeOf(steps: readonly Step[]): Segment[] {
+  return [{ id: "all", title: "All", start: 0, length: steps.length }];
+}
+
+describe("Trace checks added before the freeze", () => {
+  it("accepts a valid two-step tape trace, and a constant assignment with an empty from", () => {
+    const steps = [
+      checkStep("a", [tapeOf(["a", "b"])]),
+      checkStep(
+        "b",
+        [tapeOf(["a", "c"])],
+        [{ to: { pane: "t", cell: 1 }, from: [] }],
+      ),
+    ];
+    expect(
+      traceViolations(arrayTrace(steps, wholeOf(steps)), CHECK_LINES),
+    ).toEqual([]);
+  });
+
+  it("reports a to cell that is not a cell of its step", () => {
+    const steps = [
+      checkStep("a", [tapeOf(["a", "b"])]),
+      checkStep(
+        "b",
+        [tapeOf(["a", "c"])],
+        [{ to: { pane: "t", cell: 9 }, from: [{ pane: "t", cell: 1 }] }],
+      ),
+    ];
+    const violations = traceViolations(
+      arrayTrace(steps, wholeOf(steps)),
+      CHECK_LINES,
+    );
+    expect(violations).toContain(
+      "step 1 (b): link 0 to t[9] is not a cell of this step",
+    );
+  });
+
+  it("reports a to cell that names a pane missing from its step", () => {
+    const steps = [
+      checkStep("a", [tapeOf(["a"])]),
+      checkStep(
+        "b",
+        [tapeOf(["a"])],
+        [{ to: { pane: "nope", cell: 0 }, from: [{ pane: "t", cell: 0 }] }],
+      ),
+    ];
+    const violations = traceViolations(
+      arrayTrace(steps, wholeOf(steps)),
+      CHECK_LINES,
+    );
+    expect(violations).toContain(
+      "step 1 (b): link 0 to nope[0] is not a cell of this step",
+    );
+  });
+
+  it("reports a from cell with no value in the previous step, for a null word and an unfilled cell", () => {
+    const words: WordsPane = {
+      kind: "words",
+      id: "w",
+      label: "w",
+      role: "key",
+      format: "hex",
+      cells: [5, null],
+    };
+    const nullFrom = [
+      checkStep("a", [words]),
+      checkStep(
+        "b",
+        [{ ...words, cells: [7, null] }],
+        [{ to: { pane: "w", cell: 0 }, from: [{ pane: "w", cell: 1 }] }],
+      ),
+    ];
+    expect(
+      traceViolations(arrayTrace(nullFrom, wholeOf(nullFrom)), CHECK_LINES),
+    ).toContain(
+      "step 1 (b): link 0 from w[1] has no value in the previous step",
+    );
+
+    const unfilled = [
+      checkStep("a", [tapeOf(["a", "b"], 1)]),
+      checkStep(
+        "b",
+        [tapeOf(["a", "c"], 2)],
+        [{ to: { pane: "t", cell: 1 }, from: [{ pane: "t", cell: 1 }] }],
+      ),
+    ];
+    expect(
+      traceViolations(arrayTrace(unfilled, wholeOf(unfilled)), CHECK_LINES),
+    ).toContain(
+      "step 1 (b): link 0 from t[1] has no value in the previous step",
+    );
+  });
+
+  it("reports a mark that names no cell of its step, or a pane the step lacks", () => {
+    const steps = [
+      checkStep(
+        "a",
+        [tapeOf(["a", "b"])],
+        [],
+        [{ ref: { pane: "t", cell: 5 }, mark: "read" }],
+      ),
+      checkStep(
+        "b",
+        [tapeOf(["a", "b"])],
+        [],
+        [{ ref: { pane: "missing", cell: 0 }, mark: "write" }],
+      ),
+    ];
+    const violations = traceViolations(
+      arrayTrace(steps, wholeOf(steps)),
+      CHECK_LINES,
+    );
+    expect(violations).toContain(
+      "step 0 (a): mark read on t[5] names no cell of this step",
+    );
+    expect(violations).toContain(
+      "step 1 (b): mark write on missing[0] names no cell of this step",
+    );
+  });
+
+  it("reports a pane id used twice in one step, and a grid whose rows and columns do not match its cells", () => {
+    const grid: GridPane = {
+      kind: "grid",
+      id: "g",
+      label: "g",
+      role: "state",
+      format: "hex",
+      rows: 2,
+      cols: 2,
+      order: "row",
+      cells: [1, 2, 3],
+    };
+    const steps = [checkStep("a", [tapeOf(["a"]), tapeOf(["b"]), grid])];
+    const violations = traceViolations(
+      arrayTrace(steps, wholeOf(steps)),
+      CHECK_LINES,
+    );
+    expect(violations).toContain(
+      'step 0 (a): pane id "t" is used more than once',
+    );
+    expect(violations).toContain(
+      "step 0 (a): pane g is 2 by 2, so it needs 4 cells, but it has 3",
+    );
+  });
+
+  it("reports a filled count that is not a whole number from 0 to the number of cells", () => {
+    const steps = [
+      checkStep("a", [tapeOf(["a", "b"], 5)]),
+      checkStep("b", [tapeOf(["a", "b"], 1.5)]),
+    ];
+    const violations = traceViolations(
+      arrayTrace(steps, wholeOf(steps)),
+      CHECK_LINES,
+    );
+    expect(violations).toContain(
+      "step 0 (a): pane t has filled 5, which is not a whole number from 0 to 2",
+    );
+    expect(violations).toContain(
+      "step 1 (b): pane t has filled 1.5, which is not a whole number from 0 to 2",
+    );
+  });
+
+  it("reports segments that repeat an id, leave a gap, or do not cover every step", () => {
+    const steps = [
+      checkStep("a", [tapeOf(["a"])]),
+      checkStep("b", [tapeOf(["a"])]),
+      checkStep("c", [tapeOf(["a"])]),
+    ];
+    const repeated: Segment[] = [
+      { id: "x", title: "X", start: 0, length: 1 },
+      { id: "x", title: "X", start: 1, length: 2 },
+    ];
+    expect(traceViolations(arrayTrace(steps, repeated), CHECK_LINES)).toContain(
+      "segment 1 (x): segment id is used more than once",
+    );
+    const gap: Segment[] = [
+      { id: "x", title: "X", start: 0, length: 1 },
+      { id: "y", title: "Y", start: 2, length: 1 },
+    ];
+    expect(traceViolations(arrayTrace(steps, gap), CHECK_LINES)).toContain(
+      "segment 1 (y): starts at 2, expected 1",
+    );
+    const short: Segment[] = [{ id: "x", title: "X", start: 0, length: 1 }];
+    expect(traceViolations(arrayTrace(steps, short), CHECK_LINES)).toContain(
+      "segments cover 1 steps, but the trace has 3",
+    );
+  });
+
+  it("allows a zero-length segment anywhere in 0 to the trace length, and rejects one outside it", () => {
+    const steps = [
+      checkStep("a", [tapeOf(["a"])]),
+      checkStep("b", [tapeOf(["a"])]),
+      checkStep("c", [tapeOf(["a"])]),
+    ];
+    const withEmpty: Segment[] = [
+      { id: "x", title: "X", start: 0, length: 1 },
+      { id: "empty", title: "Empty", start: 0, length: 0 },
+      { id: "y", title: "Y", start: 1, length: 2 },
+    ];
+    expect(traceViolations(arrayTrace(steps, withEmpty), CHECK_LINES)).toEqual(
+      [],
+    );
+    const outside: Segment[] = [
+      { id: "x", title: "X", start: 0, length: 3 },
+      { id: "empty", title: "Empty", start: 9, length: 0 },
+    ];
+    expect(traceViolations(arrayTrace(steps, outside), CHECK_LINES)).toContain(
+      "segment 1 (empty): zero-length start 9 is outside 0 to 3",
+    );
   });
 });

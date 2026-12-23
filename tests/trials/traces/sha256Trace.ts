@@ -339,7 +339,9 @@ export function buildSha256Trace(message: Uint8Array): Sha256Built {
   );
 
   return {
-    trace: arrayTrace(steps, []),
+    trace: arrayTrace(steps, [
+      { id: "sha256", title: "Compression", start: 0, length: steps.length },
+    ]),
     digest,
     digestHex: digestHex(digest),
   };
