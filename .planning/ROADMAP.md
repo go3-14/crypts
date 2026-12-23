@@ -94,7 +94,7 @@ Plans:
   3. User can run the reduced-round square attack with its demo parameters shown beside real AES, and can read a side-channel overview that is clearly separate from breaks of the algorithm.
   4. User can share a link from the Vigenère or AES page that restores the exact input, settings and step, without that data being sent to the server.
   5. Throwaway trials of SHA-256, ECC, RC4 and a streaming attack all work with the shared trace format, step player and attack runner, and long traces stay responsive. Only then is the format frozen.
-**Plans**: 17/27 plans executed in 10 waves
+**Plans**: 20/27 plans executed in 10 waves
 Plans:
 - [x] 02-01-PLAN.md - Wave 1: tracer, FIPS 197 Appendix B encrypted on the AES page (tracer first)
 - [x] 02-02-PLAN.md - Wave 1: share link codec, with fflate 0.8.4 and valibot 1.6.0 (approved 2026-12-23)
@@ -114,14 +114,14 @@ Plans:
 - [x] 02-16-PLAN.md - Wave 4: round strip with segment jumps and decrypt order, words view, player selector
 - [x] 02-17-PLAN.md - Wave 4: operation names, explanations and formulas, round operation list, pictures, S-box collapsible, field and round structure notes, shared icon and role additions
 - [ ] 02-18-PLAN.md - Wave 6: dependency card, trace back control, Show each byte toggle
-- [ ] 02-19-PLAN.md - Wave 5: How it breaks content (attack map, live runner with candidate grid, sums, demo box, simulated side channel)
+- [x] 02-19-PLAN.md - Wave 5: How it breaks content (attack map, live runner with candidate grid, sums, demo box, simulated side channel)
 - [ ] 02-20-PLAN.md - Wave 6: AES page part 1: header, Overview with formulas and facts, input panel, cipher player header and explanation, decrypt listing, manifest
 - [ ] 02-21-PLAN.md - Wave 9: share link wiring on AES and Vigenere pages, bad-link banners, privacy e2e check
 - [ ] 02-22-PLAN.md - Wave 6: trace format freeze after all gates pass (version 1, written contract; curve pane only on an ECC pass)
 - [ ] 02-23-PLAN.md - Wave 10: public AES route, end-to-end and 320 pixel checks, mount audit check, end-of-phase manual list
-- [ ] 02-24-PLAN.md - Wave 5: key schedule trace with arithmetic panes and round key segments, key schedule player
+- [x] 02-24-PLAN.md - Wave 5: key schedule trace with arithmetic panes and round key segments, key schedule player
 - [ ] 02-25-PLAN.md - Wave 7: How it works mounts: cipher visuals, key schedule, flip one bit panel
-- [ ] 02-26-PLAN.md - Wave 5: state grid cues, before and after pair, AddRoundKey three-grid layout and bit picture
+- [x] 02-26-PLAN.md - Wave 5: state grid cues, before and after pair, AddRoundKey three-grid layout and bit picture
 - [ ] 02-27-PLAN.md - Wave 8: What it leaks and How it breaks mounts, type-size correction to four sizes
 **UI hint**: yes
 **Notes**: No other algorithm family starts before criterion 5 passes. Record the effort per page so the later phases can be re-estimated.
@@ -268,7 +268,7 @@ Numeric order, with the parallel options listed in the Overview.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Live Site and First Cipher | 12/12 | Complete    | 2026-12-23 |
-| 2. AES and Trace Format Freeze | 17/27 | In Progress | - |
+| 2. AES and Trace Format Freeze | 20/27 | In Progress | - |
 | 3. Monoalphabetic Ciphers and Analysis Lab | 0/TBD | Not started | - |
 | 4. Remaining Classical Ciphers | 0/TBD | Not started | - |
 | 5. Stream Ciphers | 0/TBD | Not started | - |
