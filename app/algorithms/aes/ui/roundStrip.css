@@ -74,6 +74,56 @@
   font-variant-ligatures: none;
 }
 
+/* The frame holds the track and its edge cues. A cue shows only on a side that has chips hidden
+   (data-more-left or data-more-right on the frame, set after each scroll and resize). It is an edge fade
+   with an arrow, so the cue does not rely on colour. Cues never take pointer events. */
+.round-strip__frame {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.round-strip__cue {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  display: none;
+  align-items: center;
+  width: 28px;
+  pointer-events: none;
+}
+
+.round-strip__cue--left {
+  left: 0;
+  justify-content: flex-start;
+  background: linear-gradient(to right, var(--bg), transparent);
+}
+
+.round-strip__cue--right {
+  right: 0;
+  justify-content: flex-end;
+  background: linear-gradient(to left, var(--bg), transparent);
+}
+
+.round-strip__cue svg {
+  display: block;
+  width: 8px;
+  height: 12px;
+  margin: 0 6px;
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.round-strip__frame[data-more-left="true"] .round-strip__cue--left,
+.round-strip__frame[data-more-right="true"] .round-strip__cue--right {
+  display: flex;
+}
+
 .round-strip-operation {
   display: none;
   margin: 0;

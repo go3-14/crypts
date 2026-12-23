@@ -12,6 +12,9 @@ export interface WordsViewProps {
   highlight?: readonly number[];
   // The accessible name of the list, for example "Key schedule words".
   label: string;
+  // The word number of the first cell, so a group of words shows its place in the whole list (for
+  // example 4 for the words of round key 1). Highlight indexes count cells from 0 in this pane.
+  firstIndex?: number;
 }
 
 const NOT_YET = "not yet computed";
@@ -28,7 +31,12 @@ export function wordHex(value: number): string {
   return value.toString(16).padStart(8, "0");
 }
 
-export function WordsView({ pane, highlight = [], label }: WordsViewProps) {
+export function WordsView({
+  pane,
+  highlight = [],
+  label,
+  firstIndex = 0,
+}: WordsViewProps) {
   if (pane.format !== "hex") {
     throw new RangeError(
       `the words view shows hex words, found format ${pane.format}`,
@@ -49,7 +57,7 @@ export function WordsView({ pane, highlight = [], label }: WordsViewProps) {
           .join(" ");
         return (
           <li key={index} className={itemClass}>
-            <span className="words-view__index">{index}</span>
+            <span className="words-view__index">{firstIndex + index}</span>
             <span className="words-view__value">
               {value === null ? NOT_YET : wordHex(value)}
             </span>
