@@ -33,6 +33,11 @@ for (const theme of ["light", "dark"] as const) {
       }, theme);
       await page.goto(target.address);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      // The check is about the page the learner can use. While the hydration gate is closed, its controls are
+      // not focusable, so the check waits for the gate to open (the page's own readiness state, not a timeout).
+      await expect(
+        page.locator('.hydration-gate[data-hydrated="false"]'),
+      ).toHaveCount(0);
       expect(await blockingViolations(page)).toEqual([]);
     });
   }

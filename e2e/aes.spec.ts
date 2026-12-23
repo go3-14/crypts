@@ -310,13 +310,14 @@ test("privacy: opening and copying an AES link sends no request with the payload
   baseURL,
 }) => {
   const base = new URL(baseURL ?? "");
-  const fragment = aesFragment({});
+  // A key other than the example's, so the wait below only passes once the shared link has been restored.
+  const fragment = aesFragment({ keySize: 256, keyHex: KEY_256 });
   const requestUrls: string[] = [];
   page.on("request", (request) => requestUrls.push(request.url()));
   await page.goto(
     `ciphers/aes#${writeFragmentParams(new Map([[SHARE_PARAM, fragment]]))}`,
   );
-  await expect(page.locator("#aes-key")).toHaveValue(/2b 7e 15 16/);
+  await expect(page.locator("#aes-key")).toHaveValue(/^00 00 00 00/);
   await page.getByRole("button", { name: "Copy link" }).click();
   await expect(page.getByText("Link copied.")).toBeVisible();
   const offOrigin = requestUrls.filter((url) => {
@@ -325,7 +326,7 @@ test("privacy: opening and copying an AES link sends no request with the payload
   });
   expect(offOrigin, "requests to other origins").toEqual([]);
   const carrying = requestUrls.filter(
-    (url) => url.includes(fragment) || url.includes(KEY_HEX),
+    (url) => url.includes(fragment) || url.includes(KEY_256),
   );
   expect(carrying, "requests with the payload or key hex").toEqual([]);
 });

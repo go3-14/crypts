@@ -38,7 +38,17 @@ for (const { slug, heading } of PAGES) {
 test("a share link copied from aes restores the same step on aes.html", async ({
   page,
 }) => {
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  // The copied link is captured by a stub in this page, so no other test sharing the system clipboard can change it.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          (window as unknown as { __copied: string }).__copied = text;
+        },
+      },
+    });
+  });
   await page.goto("ciphers/aes");
   await expect(page.locator("#aes-plaintext")).toBeVisible({ timeout: 60_000 });
   await page
@@ -53,7 +63,9 @@ test("a share link copied from aes restores the same step on aes.html", async ({
     .getByRole("button", { name: "Copy link", exact: true })
     .first()
     .click();
-  const link = await page.evaluate(() => navigator.clipboard.readText());
+  const link = await page.evaluate(
+    () => (window as unknown as { __copied: string }).__copied,
+  );
   const fragment = link.slice(link.indexOf("#") + 1);
   expect(fragment).toMatch(/^s1=/);
 
