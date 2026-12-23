@@ -434,25 +434,26 @@ test("the fill does not transition while the bit field is stepped quickly, and t
 });
 
 test("a pending scrub timer is cleared when the panel unmounts", async () => {
-  // Only the 300 ms timers that the two clicks create are watched. Each one is recorded with a flag
-  // that its callback has run, so the test never picks a timer made by something else.
+  // The 300 ms timers from the two clicks are held, not run on the real clock. They cannot fire by
+  // themselves, so the test does not depend on how fast the clicks are. The second click clears the
+  // first timer, so the second one is still pending when the panel unmounts.
   const realSetTimeout = window.setTimeout.bind(window);
-  const watched: { id: number; fired: boolean }[] = [];
+  const watched: { id: number; callback: () => void }[] = [];
   let armed = false;
+  let nextId = -1;
   const setSpy = vi.spyOn(window, "setTimeout").mockImplementation(((
     handler: TimerHandler,
     delay?: number,
   ) => {
-    const timer = { id: 0, fired: false };
-    const id = realSetTimeout(() => {
-      timer.fired = true;
-      if (typeof handler === "function") handler();
-    }, delay);
-    timer.id = id;
-    if (armed && delay === 300) watched.push(timer);
-    return id;
+    if (armed && delay === 300 && typeof handler === "function") {
+      const id = nextId--;
+      watched.push({ id, callback: handler as () => void });
+      return id;
+    }
+    return realSetTimeout(handler as () => void, delay);
   }) as typeof window.setTimeout);
   const clearSpy = vi.spyOn(window, "clearTimeout");
+  const errorSpy = vi.spyOn(console, "error");
   try {
     const screen = await render(
       withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
@@ -468,21 +469,27 @@ test("a pending scrub timer is cleared when the panel unmounts", async () => {
     await userEvent.click(increase);
     armed = false;
 
-    // The second click's timer is still running, so it is the one unmount must clear.
-    const pending = watched.filter((timer) => !timer.fired);
-    expect(pending.length).toBeGreaterThan(0);
-    await screen.unmount();
-    const cleared = clearSpy.mock.calls.map((args) => args[0]);
+    const cleared = () => clearSpy.mock.calls.map((args) => args[0]);
+    expect(watched).toHaveLength(2);
+    const pending = watched.filter((timer) => !cleared().includes(timer.id));
+    expect(pending).toHaveLength(1);
+
+    screen.unmount();
+    // Unmount must clear every timer that is still pending.
     for (const timer of pending) {
-      expect(cleared).toContain(timer.id);
+      expect(cleared()).toContain(timer.id);
     }
-    // Nothing a pending timer would run may run after the panel has gone.
-    await new Promise((resolve) => realSetTimeout(resolve, 350));
-    expect(
-      watched.some((timer) => timer.fired && pending.includes(timer)),
-    ).toBe(false);
+
+    // Running a held callback after unmount must change nothing and must not report an error.
+    const before = document.body.innerHTML;
+    for (const timer of pending) {
+      timer.callback();
+    }
+    expect(document.body.innerHTML).toBe(before);
+    expect(errorSpy).not.toHaveBeenCalled();
   } finally {
     setSpy.mockRestore();
     clearSpy.mockRestore();
+    errorSpy.mockRestore();
   }
 });
