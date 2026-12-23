@@ -796,7 +796,7 @@ Tone: short, direct, technically precise. Audience knows CS basics. No hype, no 
 | What it leaks summary | No statistic here is expected to reveal anything about AES. This is not a proof of security. Real leaks come from misuse and from implementations. |
 | What it leaks, chart titles | Output bytes, 4,096 blocks. Input bytes, the counter. |
 | What it leaks, chi-squared | Chi-squared against uniform: {x} with 255 degrees of freedom. For uniform random bytes the average is 255. A value near 255 means no flatness problem was found. It does not show that the cipher is secure. |
-| What it leaks, limits | A flat histogram does not prove security. Block modes leak more than the block cipher does, and the ECB mode page is planned. Leaks in use come from misuse, such as reusing a key, and from implementations, such as timing and cache effects. |
+| What it leaks, limits | A flat histogram does not prove security. Block modes leak more than the block cipher does, and the page for ECB mode is planned. Leaks in use come from misuse, such as reusing a key, and from implementations, such as timing and cache effects. |
 | What it leaks, computing | Computing the sample |
 | Attack map intro | Each attack lists what it needs, what it exploits, the result and its complexity. Cause and feasibility are separate. |
 | Attack map, cause (full AES) | None known |

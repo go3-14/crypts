@@ -176,6 +176,30 @@ function readAesAuditRows(): AuditRow[] {
   return rows;
 }
 
+// A row written as accessible name "<name>" names an aria-label, not visible text. Test five checks
+// that an element carries exactly that aria-label.
+const ACCESSIBLE_NAME = /^accessible name "(.+)"$/;
+
+// A row passes only if its text equals the whole text of one visible element, or is a complete sentence
+// inside one. A sentence inside an element must start after the element's start or after ". ", and end
+// at the element's end or before a space. A row that is not a sentence has to match a whole element.
+function matchesWhole(row: string, elements: readonly string[]): boolean {
+  return elements.some((text) => {
+    if (text === row) return true;
+    if (!/[.!?]$/.test(row)) return false;
+    let from = 0;
+    for (;;) {
+      const at = text.indexOf(row, from);
+      if (at < 0) return false;
+      const end = at + row.length;
+      const startsSentence = at === 0 || /[.!?] $/.test(text.slice(0, at));
+      const endsSentence = end === text.length || text[end] === " ";
+      if (startsSentence && endsSentence) return true;
+      from = at + 1;
+    }
+  });
+}
+
 test("Test five, mount audit: every AES row shown at load with visible text is on the built page", async ({
   page,
 }) => {
@@ -191,11 +215,29 @@ test("Test five, mount audit: every AES row shown at load with visible text is o
     timeout: 60_000,
   });
   await expect(page.getByText(/^Link length: /).first()).toBeVisible();
-  const pageText = normalise(
-    await page.evaluate(() => document.body.innerText),
+  // The text of each rendered element on its own, and every aria-label, as the page has them now.
+  const elements = (
+    await page.evaluate(() =>
+      Array.from(document.body.querySelectorAll("*"))
+        .filter(
+          (element): element is HTMLElement =>
+            element instanceof HTMLElement &&
+            element.checkVisibility({ visibilityProperty: true }),
+        )
+        .map((element) => element.innerText),
+    )
+  ).map(normalise);
+  const labels = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("[aria-label]")).map(
+      (element) => element.getAttribute("aria-label") ?? "",
+    ),
   );
   const missing = checked
-    .filter((row) => !pageText.includes(normalise(row.visibleText)))
+    .filter((row) => {
+      const named = ACCESSIBLE_NAME.exec(row.visibleText);
+      if (named) return !labels.includes(named[1] ?? "");
+      return !matchesWhole(normalise(row.visibleText), elements);
+    })
     .map((row) => `${row.id}: ${row.visibleText}`);
   console.log(
     `MOUNT AUDIT: ${rows.length} AES rows, ${checked.length} checked on the page at load, ${rows.length - checked.length} covered by their named test, ${missing.length} not found`,

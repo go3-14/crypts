@@ -6,7 +6,7 @@ Every visible element of the UI contract (02-UI-SPEC.md) on the AES page and the
 
 - **ID prefix:** rows named AES-NN are on the AES page and rows named VIG-NN are on the Vigenère page. Plan 23 Test five reads only the AES rows.
 - **Shown when:** `load` means the element is on the page at the default state (the Appendix B example, encrypt, AES-128, step 0, operation granularity, not byte mode). Any other value names the action that shows it. Plan 23 Test five checks each AES row with `load` and a text value on the built AES page. Rows with another value, and all VIG rows, are checked by the test named in their proving column.
-- **Visible text:** the exact string from the Copywriting Contract or the wireframe. `not text` marks a graphic, a grid cell, an icon or a control that has no text of its own. Those rows are covered by the named test.
+- **Visible text:** the exact string the page shows, as the Copywriting Contract or the wireframe gives it. Test five passes a load row only if this text equals the whole text of one rendered element, or is a complete sentence inside one. `not text` marks a graphic, a grid cell, an icon or a control that has no text of its own; those rows are covered by the named test. A row whose text is an accessible name, not visible text, is written `accessible name "<name>"`, and Test five checks for an element with exactly that aria-label.
 - **Building plan:** the plan that writes the component or the copy. `Phase 1` means the element already exists and this phase keeps it.
 - **Mounting plan:** the plan that places the element on the page, or confirms its placement.
 - **Proving test:** the test file and the test title. Phase 1 titles are quoted from their files. Titles of tests added in this phase are the ones written in the named plan.
@@ -31,10 +31,10 @@ Every visible element of the UI contract (02-UI-SPEC.md) on the AES page and the
 | AES-13 | Overview formula, decryption (KaTeX) | load | not text (KaTeX render of P = AES_K^-1(C)) | 02-20 (manifest formulaDecrypt) | 02-20 | tests/ui/aes/page.test.tsx :: decrypt formula renders |
 | AES-14 | Overview fact, block size | load | 128 bits (16 bytes) | 02-20 (manifest facts) | 02-20 | tests/ui/aes/page.test.tsx :: block size fact visible |
 | AES-15 | Overview fact, key size | load | 128, 192 or 256 bits: 16, 24 or 32 bytes, with exactly that many bytes. No padding. | 02-20 | 02-20 | tests/ui/aes/page.test.tsx :: key size fact visible |
-| AES-16 | Overview fact, rounds | load | 10, 12 or 14 | 02-20 | 02-20 | tests/ui/aes/page.test.tsx :: rounds fact visible |
+| AES-16 | Overview fact, rounds | load | 10, 12 or 14 rounds. SubBytes, ShiftRows, MixColumns and AddRoundKey, and the last round has no MixColumns. | 02-20 | 02-20 | tests/ui/aes/page.test.tsx :: rounds fact visible |
 | AES-17 | Overview fact, round | load | 10, 12 or 14 rounds. SubBytes, ShiftRows, MixColumns and AddRoundKey, and the last round has no MixColumns. | 02-20 | 02-20 | tests/ui/aes/page.test.tsx :: round fact visible |
 | AES-18 | Overview fact, standard | load | FIPS 197 (2001), with the 2023 update | 02-20 | 02-20 | tests/ui/aes/page.test.tsx :: standard fact visible |
-| AES-19 | Overview fact, security status | load | Secure, as of 2026-12-23 | 02-20 | 02-20 | tests/ui/aes/page.test.tsx :: Overview status and date (PAGE-02) |
+| AES-19 | Overview fact, security status (the badge; the date is a separate element, "as of 2026-12-23") | load | Secure | 02-20 | 02-20 | tests/ui/aes/page.test.tsx :: Overview status and date (PAGE-02) |
 | AES-20 | Overview fact, quantum note (no marker) | load | No known quantum attack breaks AES. Grover's search (1996) would cut the work to find a 128-bit key to about 2^64 steps, so a 256-bit key is the safer choice for long-term use. | 02-20 (manifest quantum) | 02-20 | tests/ui/aes/page.test.tsx :: quantum line visible and no quantum marker |
 | AES-21 | Overview note, Round structure (Collapsible, closed) | load | Round structure | 02-17 (RoundStructureNote) | 02-20 | tests/ui/aes/operations.test.tsx :: RoundStructureNote closed by default; tests/ui/aes/page.test.tsx :: Overview note present |
 | AES-22 | Overview note, Finite field arithmetic (Collapsible, closed) | load | Finite field arithmetic | 02-17 (FiniteFieldNote) | 02-20 | tests/ui/aes/operations.test.tsx :: FiniteFieldNote closed by default; tests/ui/aes/page.test.tsx :: Overview note present |
@@ -61,7 +61,7 @@ Every visible element of the UI contract (02-UI-SPEC.md) on the AES page and the
 | AES-43 | Empty input message | after the plaintext field is cleared | Empty input. All 16 bytes are filler. | 02-12 | 02-20 | tests/ui/aes/input.test.tsx :: empty plaintext shows the filler message |
 | AES-44 | Player header line, start | load | Encrypt, start | 02-20 (playerText.ts headerFor) | 02-20 | tests/engine/aes/playerText.test.ts :: start header; tests/ui/aes/page.test.tsx :: header text |
 | AES-45 | Player counter, start | load | Step 0 of 40 | 02-20 (playerText.ts counterFor) | 02-20 | tests/engine/aes/playerText.test.ts :: counter text; tests/ui/aes/page.test.tsx :: counter text |
-| AES-46 | Round strip label | load | Round | 02-16 (RoundStrip) | 02-20 | tests/ui/aes/roundStrip.test.tsx :: strip label and chips |
+| AES-46 | Round strip label | load | accessible name "Round" | 02-16 (RoundStrip) | 02-20 | tests/ui/aes/roundStrip.test.tsx :: strip label and chips |
 | AES-47 | Round chip, start in encrypt | load | 0 Start | 02-16 (chip names) | 02-20 | tests/ui/aes/roundStrip.test.tsx :: current chip reads 0 Start at the start step |
 | AES-48 | Round line on phone | at phone width | Current operation: | 02-16 (phone operation line) | 02-20 | tests/ui/aes/roundStrip.test.tsx :: phone operation line shown at phone width |
 | AES-49 | Byte mode toggle | load | Show each byte | 02-18 (ByteToggle) | 02-25 (CipherVisuals) | tests/ui/aes/mount.test.tsx :: byte toggle visible in How it works |
@@ -100,7 +100,7 @@ Every visible element of the UI contract (02-UI-SPEC.md) on the AES page and the
 | AES-82 | Explanation sentence, start | load | The 16 input bytes are loaded into the state, one column at a time. | 02-17 (copy.ts explanationFor) | 02-20 | tests/engine/aes/copy.test.ts :: start sentence; tests/ui/aes/page.test.tsx :: sentence visible |
 | AES-83 | Explanation heading, What it is for | load | What it is for | 02-01, 02-17 | 02-20 | tests/ui/aes/page.test.tsx :: What it is for heading visible |
 | AES-84 | Explanation sentence, start purpose | load | The state at step 0 is the input, so each later value can be checked against it. | 02-17 | 02-20 | tests/engine/aes/copy.test.ts :: start purpose sentence |
-| AES-85 | Worked step heading | load | Worked step | Phase 1 (WorkedStep), 02-17 (workedFormulaFor) | 02-20 | tests/ui/aes/page.test.tsx :: Worked step panel present |
+| AES-85 | Worked step heading | Step forward from step 0 (step 1, the first step with a formula) | Worked step | Phase 1 (WorkedStep), 02-17 (workedFormulaFor) | 02-20 | tests/ui/aes/page.test.tsx :: Worked step panel present |
 | AES-86 | Worked step formula, SubBytes | after moving to SubBytes | not text (KaTeX b' = S(b) with worked values) | 02-17 (formula.ts workedFormulaFor) | 02-20 | tests/engine/aes/copy.test.ts :: workedFormulaFor returns the SubBytes formula |
 | AES-87 | Transport, keyboard keys button | load | not text (icon button, accessible name Keyboard keys) | Phase 1 (Transport), 02-01 (props) | 02-20 | tests/ui/aes/page.test.tsx :: Keyboard keys button opens the map |
 | AES-88 | Keyboard map title | after Keyboard keys is pressed | Keyboard keys | Phase 1 (dialog), 02-01 (keyRows prop) | 02-20 (AES_KEY_ROWS) | tests/ui/aes/page.test.tsx :: dialog titled Keyboard keys with AES rows |
@@ -110,7 +110,7 @@ Every visible element of the UI contract (02-UI-SPEC.md) on the AES page and the
 | AES-92 | Key schedule heading | load | Key schedule | 02-24 (KeySchedule), 02-25 (mount) | 02-25 | tests/ui/aes/mount.test.tsx :: Key schedule heading visible |
 | AES-93 | Key schedule header | load | Key schedule, AES-128 | 02-24 | 02-25 | tests/ui/aes/keySchedule.test.tsx :: header text |
 | AES-94 | Key schedule counter | load | Step 0 of 40 | 02-24 | 02-25 | tests/ui/aes/keySchedule.test.tsx :: counter text |
-| AES-95 | Key schedule start sentence | load | The cipher key is the first 4 words, w0 to w3, in the key role. | 02-24 (keyScheduleExplainFor) | 02-25 | tests/ui/aes/keySchedule.test.tsx :: start sentence |
+| AES-95 | Key schedule start sentence | load | Your cipher key is the first 4 words, w0 to w3. It is copied without change. | 02-24 (keyScheduleExplainFor) | 02-25 | tests/engine/aes/keyTrace.test.ts :: key schedule copy, names the start step with Nk and Nr filled in |
 | AES-96 | Key schedule start purpose | load | AES needs a separate 16-byte key for the start and for every round. The key schedule stretches your 16-byte key into 11 round keys. | 02-24 | 02-25 | tests/ui/aes/keySchedule.test.tsx :: purpose sentence |
 | AES-97 | Key schedule word, cipher key | load | 2b7e1516 | 02-16 (WordsView), 02-24 | 02-24 (KeySchedule), 02-25 (page) | tests/ui/aes/wordsView.test.tsx :: padded hex words; tests/ui/aes/keySchedule.test.tsx :: first word text |
 | AES-98 | Key schedule step text, generated word | after the first key schedule step | Word w4 = w0 XOR temp. | 02-24 | 02-25 | tests/ui/aes/keySchedule.test.tsx :: step text for w4 |
@@ -137,7 +137,7 @@ Every visible element of the UI contract (02-UI-SPEC.md) on the AES page and the
 | AES-119 | Chi-squared reading | after the 4,096-block sample is computed | Chi-squared against uniform: | 02-14 (computed value) | 02-27 | tests/ui/aes/leak.test.tsx :: chi-squared line with 255 degrees of freedom |
 | AES-120 | Chi-squared meaning | after the 4,096-block sample is computed | For uniform random bytes the average is 255. | 02-14 | 02-27 | tests/ui/aes/leak.test.tsx :: average sentence |
 | AES-121 | Statement of limits | load | A flat histogram does not prove security. | 02-14 | 02-27 | tests/ui/aes/leak.test.tsx :: limits text |
-| AES-122 | Statement of limits, planned ECB page | load | the ECB mode page is planned | 02-14 | 02-27 | tests/ui/aes/sections.test.tsx :: the summary, both chart titles and the statement of limits are shown |
+| AES-122 | Statement of limits, planned ECB page | load | Block modes leak more than the block cipher does, and the page for ECB mode is planned. | 02-14 | 02-27 | tests/ui/aes/sections.test.tsx :: the summary, both chart titles and the statement of limits are shown |
 | AES-123 | Computing the sample status line | while the 4,096-block sample is pending | Computing the sample | 02-14 (worker path, leak.worker.ts) | 02-27 | tests/ui/aes/leak.test.tsx :: status line while pending |
 | AES-124 | How it breaks heading | load | How it breaks | 02-19 (container), 02-27 (mount) | 02-27 | tests/ui/aes/sections.test.tsx :: What it leaks and How it breaks follow How it works, with their headings in that order |
 | AES-125 | How it breaks intro | load | Each attack lists what it needs, what it exploits, the result, and its complexity. Cause and feasibility are separate. | 02-27 (intro copy) | 02-27 | tests/ui/aes/sections.test.tsx :: the intro, the legend, the simulated model and the limits are visible without opening anything |
