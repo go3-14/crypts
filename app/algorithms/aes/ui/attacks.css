@@ -19,6 +19,20 @@
   min-width: 0;
 }
 
+.aes-attacks .attack-toggle {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.aes-attacks .attack-toggle__item {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 0;
+  padding: 8px 12px;
+  text-align: center;
+  white-space: normal;
+}
+
 .aes-attacks__body {
   display: grid;
   gap: 24px;
@@ -68,6 +82,7 @@
 }
 
 .aes-attacks__subhead {
+  margin: 0;
   font-size: 16px;
   font-weight: 600;
   line-height: 1.4;
@@ -129,7 +144,7 @@
 
 .candidate-grid__index {
   color: var(--state-cell-text);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
   font-weight: 400;
 }
@@ -149,6 +164,10 @@
   background: var(--surface-1);
   border: 1px solid var(--hair);
   border-radius: 16px;
+}
+
+.sums-view > * {
+  min-width: 0;
 }
 
 .sums-view__heading {
@@ -378,7 +397,13 @@
 }
 
 @media (max-width: 639px) {
+  .aes-attacks .attack-toggle {
+    width: 100%;
+    justify-self: stretch;
+  }
+
   .side-channel__lines {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
   }
 
