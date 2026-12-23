@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
+import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { WhatItLeaks } from "../../../app/algorithms/aes/ui/WhatItLeaks";
@@ -217,4 +218,54 @@ describe("WhatItLeaks", () => {
       clears.mockRestore();
     }
   });
+});
+
+// The uniform label must not touch a bar or a horizontal grid line. Checked on the drawn geometry, at a
+// phone width and a desktop width, so the test is about the layout and not about the sample.
+async function expectUniformLabelClear(width: number) {
+  await page.viewport(width, 800);
+  const screen = await renderSettled();
+  const label = Array.from(screen.container.querySelectorAll("text")).find(
+    (node) => (node.textContent ?? "").startsWith("Uniform,"),
+  );
+  expect(label, "the uniform label is drawn").toBeDefined();
+  const box = label!.getBBox();
+  const overlapsBox = (other: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }) =>
+    box.x < other.x + other.width &&
+    other.x < box.x + box.width &&
+    box.y < other.y + other.height &&
+    other.y < box.y + box.height;
+  const problems: string[] = [];
+  for (const bar of Array.from(screen.container.querySelectorAll("rect"))) {
+    if (overlapsBox(bar.getBBox()))
+      problems.push(`touches a bar at x ${Math.round(bar.getBBox().x)}`);
+  }
+  for (const line of Array.from(screen.container.querySelectorAll("line"))) {
+    const y1 = Number(line.getAttribute("y1"));
+    const y2 = Number(line.getAttribute("y2"));
+    if (y1 !== y2) continue;
+    const x1 = Number(line.getAttribute("x1"));
+    const x2 = Number(line.getAttribute("x2"));
+    const crossesX =
+      box.x < Math.max(x1, x2) && Math.min(x1, x2) < box.x + box.width;
+    if (crossesX && y1 >= box.y - 1 && y1 <= box.y + box.height + 1) {
+      problems.push(`touches a grid line at y ${Math.round(y1)}`);
+    }
+  }
+  expect(problems).toEqual([]);
+}
+
+describe("the uniform label", () => {
+  test("is clear of every bar and grid line at a phone width (320 px)", async () => {
+    await expectUniformLabelClear(320);
+  }, 60_000);
+
+  test("is clear of every bar and grid line at a desktop width (1280 px)", async () => {
+    await expectUniformLabelClear(1280);
+  }, 60_000);
 });
