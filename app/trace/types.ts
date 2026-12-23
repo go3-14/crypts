@@ -1,11 +1,13 @@
-// Trace envelope shared by every algorithm. The envelope has four pane kinds (tape, grid,
-// words and bits); the Vigenere trace uses only tapes. The format is provisional until the
-// Phase 2 freeze. Trace values are plain data: no JSX, no colours and no closures over UI state.
+// Trace envelope shared by every algorithm. The envelope has five pane kinds (tape, grid,
+// words, bits and curve); the Vigenere trace uses only tapes. The envelope is frozen at trace
+// format version 1 (version.ts). The written contract is FORMAT.md, and a change to this file
+// needs a new version there. Trace values are plain data: no JSX, no colours and no closures
+// over UI state.
 
 export type Role = "plain" | "key" | "cipher" | "state" | "recovered";
 
-// An index, or a name such as 'a', 'R' or 'lambda'.
-export type CellId = number | string;
+// The position of a cell in its pane. Every adapter returns positions, so a name never matches.
+export type CellId = number;
 
 export interface CellRef {
   pane: string;
@@ -65,9 +67,20 @@ export interface BitsPane extends PaneBase {
   cells: readonly (0 | 1 | null)[];
 }
 
-// The curve pane is deliberately absent. It is a trial-only kind until the ECC trial
-// passes (D-27). Add a kind here, and the Adapters type below forces an adapter for it.
-export type Pane = TapePane | GridPane | WordsPane | BitsPane;
+// A point of a curve pane (D-40): the coordinates as bigint, the distinct point at infinity,
+// or null for a point not computed yet.
+export type CurvePoint =
+  { readonly x: bigint; readonly y: bigint } | "infinity" | null;
+
+// The points of an elliptic curve computed so far. Cell i is point i. The adapter reads a
+// point as a label such as "(6,3)" or "O" (see adapters.ts).
+export interface CurvePane extends PaneBase {
+  kind: "curve";
+  points: readonly CurvePoint[];
+}
+
+// Add a kind here, and the Adapters type below forces an adapter for it.
+export type Pane = TapePane | GridPane | WordsPane | BitsPane | CurvePane;
 
 // `to` is a cell in this step. `from` are cells in the previous step.
 export interface Link {

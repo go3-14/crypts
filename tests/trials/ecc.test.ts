@@ -2,27 +2,21 @@ import { createECDH } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   arrayTrace,
-  tapeValue,
-  traceViolations,
-  type TapePane,
-} from "../../app/trace/index";
-import {
   type CurvePane,
   type CurvePoint,
-  projectForChecker,
-  type TrialStep,
-} from "./traces/curvePane";
+  parsePointLabel,
+  pointLabel,
+  tapeValue,
+  type Step,
+  type TapePane,
+  traceViolations,
+} from "../../app/trace/index";
 import {
   buildToyEccTrace,
   ECC_LINE_IDS,
-  INFINITY_POINT,
   isOnCurve,
-  type PointValue,
   P256,
   p256MultiplyG,
-  parsePointLabel,
-  pointLabel,
-  toPointValue,
 } from "./traces/eccTrace";
 
 const P256_3G_X =
@@ -30,7 +24,11 @@ const P256_3G_X =
 const P256_3G_Y =
   "8734640c4998ff7e374b06ce1a64a2ecd82ab036384fb83d9a79b127a27d5032";
 
-function curvePoints(step: TrialStep): readonly CurvePoint[] {
+// The points of the curve pane as the test reads them: [x, y] as numbers on the toy curve, and
+// null for infinity. A point not computed yet is an error here, because no trial trace has one.
+type NumericPoint = readonly [number, number] | null;
+
+function rawPoints(step: Step): readonly CurvePoint[] {
   const pane = step.panes.find(
     (candidate): candidate is CurvePane => candidate.kind === "curve",
   );
@@ -40,7 +38,19 @@ function curvePoints(step: TrialStep): readonly CurvePoint[] {
   return pane.points;
 }
 
-function slopesOf(step: TrialStep): readonly (number | null)[] {
+function curvePoints(step: Step): readonly NumericPoint[] {
+  return rawPoints(step).map((point): NumericPoint => {
+    if (point === null) {
+      throw new Error(`step ${step.id} has a point not computed yet`);
+    }
+    if (point === "infinity") {
+      return null;
+    }
+    return [Number(point.x), Number(point.y)];
+  });
+}
+
+function slopesOf(step: Step): readonly (number | null)[] {
   const pane = step.panes.find((candidate) => candidate.id === "slopes");
   if (pane === undefined || pane.kind !== "words") {
     throw new Error(`step ${step.id} has no slopes pane`);
@@ -57,7 +67,7 @@ const onToyCurve = (x: number, y: number): boolean =>
 describe("ECC trial: toy curve y^2 = x^3 + 2x + 2 mod 17", () => {
   it("gives 2G = (6, 3) and 3G = (10, 6)", () => {
     const steps = buildToyEccTrace(3);
-    expect(curvePoints(steps[steps.length - 1] as TrialStep)).toEqual([
+    expect(curvePoints(steps[steps.length - 1] as Step)).toEqual([
       [5, 1],
       [6, 3],
       [10, 6],
@@ -67,32 +77,32 @@ describe("ECC trial: toy curve y^2 = x^3 + 2x + 2 mod 17", () => {
   it("gives 19G as the point at infinity, and the trace for 19 ends with a null point", () => {
     const steps = buildToyEccTrace(19);
     expect(steps).toHaveLength(19);
-    const points = curvePoints(steps[steps.length - 1] as TrialStep);
+    const points = curvePoints(steps[steps.length - 1] as Step);
     expect(points).toHaveLength(19);
     expect(points[17]).toEqual([5, 16]);
     expect(points[18]).toBeNull();
   });
 
-  it("reports zero violations from traceViolations on the projected scalar 3 trace", () => {
+  it("reports zero violations from traceViolations on the scalar 3 trace, curve pane included", () => {
     const steps = buildToyEccTrace(3);
-    const trace = arrayTrace(steps.map(projectForChecker), []);
+    const trace = arrayTrace(steps, []);
     expect(traceViolations(trace, ECC_LINE_IDS)).toEqual([]);
   });
 
-  it("reports zero violations on the projected scalar 19 trace too", () => {
+  it("reports zero violations from traceViolations on the scalar 19 trace too", () => {
     const steps = buildToyEccTrace(19);
-    const trace = arrayTrace(steps.map(projectForChecker), []);
+    const trace = arrayTrace(steps, []);
     expect(traceViolations(trace, ECC_LINE_IDS)).toEqual([]);
   });
 
   it("checks each of the 18 additions for 19G: curve equation, slope and result", () => {
     const steps = buildToyEccTrace(19);
-    const G = curvePoints(steps[0] as TrialStep)[0];
+    const G = curvePoints(steps[0] as Step)[0];
     expect(G).toEqual([5, 1]);
     let checked = 0;
     for (let j = 1; j < steps.length; j++) {
-      const step = steps[j] as TrialStep;
-      const before = curvePoints(steps[j - 1] as TrialStep);
+      const step = steps[j] as Step;
+      const before = curvePoints(steps[j - 1] as Step);
       const after = curvePoints(step);
       const prev = before[j - 1] ?? null;
       const result = after[j] ?? null;
@@ -130,8 +140,8 @@ describe("ECC trial: toy curve y^2 = x^3 + 2x + 2 mod 17", () => {
 
   it("uses the chord and tangent slopes 13 (tangent at G) and 2 (chord from 2G and G)", () => {
     const steps = buildToyEccTrace(3);
-    expect(slopesOf(steps[1] as TrialStep)).toEqual([13]);
-    expect(slopesOf(steps[2] as TrialStep)).toEqual([13, 2]);
+    expect(slopesOf(steps[1] as Step)).toEqual([13]);
+    expect(slopesOf(steps[2] as Step)).toEqual([13, 2]);
   });
 });
 
@@ -161,15 +171,10 @@ describe("ECC trial: P-256 3G with node:crypto as the oracle", () => {
   });
 });
 
-describe("ECC trial: point shape for plan 22 (toy curve and P-256)", () => {
+describe("ECC trial: point shape of the curve pane (toy curve and P-256)", () => {
   it("labels the toy-curve points as (x,y) and infinity as O, and reads them back", () => {
     const steps = buildToyEccTrace(19);
-    const points = curvePoints(steps[steps.length - 1] as TrialStep);
-    const values: PointValue[] = points.map((point) =>
-      point === null
-        ? INFINITY_POINT
-        : { x: BigInt(point[0]), y: BigInt(point[1]) },
-    );
+    const values = rawPoints(steps[steps.length - 1] as Step);
     const labels = values.map((value) => pointLabel(value));
     expect(labels[0]).toBe("(5,1)");
     expect(labels[1]).toBe("(6,3)");
@@ -183,13 +188,12 @@ describe("ECC trial: point shape for plan 22 (toy curve and P-256)", () => {
 
   it("keeps not-yet-computed (undefined label) apart from infinity (O)", () => {
     expect(pointLabel(null)).toBeUndefined();
-    expect(pointLabel(INFINITY_POINT)).toBe("O");
+    expect(pointLabel("infinity")).toBe("O");
   });
 
   it("holds the 256-bit P-256 coordinates as a label in a tape cell and reads them back", () => {
     const point = p256MultiplyG(3n);
-    const value = toPointValue({ x: point.x, y: point.y });
-    const label = pointLabel(value);
+    const label = pointLabel({ x: point.x, y: point.y });
     expect(label).toBeDefined();
     const x = point.x.toString();
     const y = point.y.toString();

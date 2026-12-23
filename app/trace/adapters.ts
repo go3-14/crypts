@@ -2,6 +2,8 @@ import type {
   Adapters,
   BitsPane,
   CellId,
+  CurvePane,
+  CurvePoint,
   GridPane,
   Pane,
   TapePane,
@@ -43,6 +45,44 @@ export function wordValue(
   return pane.cells[index];
 }
 
+// The distinct value of the point at infinity in a curve pane.
+export const INFINITY_POINT = "infinity" as const;
+
+// The label of one curve point: "(x,y)" in decimal, or "O" for infinity. Undefined for null,
+// so a point not computed yet never shares a label with infinity (D-40).
+export function pointLabel(point: CurvePoint): string | undefined {
+  if (point === null) {
+    return undefined;
+  }
+  if (point === INFINITY_POINT) {
+    return "O";
+  }
+  return `(${point.x.toString()},${point.y.toString()})`;
+}
+
+// The inverse of pointLabel for a label that pointLabel can produce: decimal digits only, with
+// no sign and no spaces. Throws a RangeError for any other text.
+export function parsePointLabel(label: string): Exclude<CurvePoint, null> {
+  if (label === "O") {
+    return INFINITY_POINT;
+  }
+  const match = /^\((\d+),(\d+)\)$/.exec(label);
+  if (match === null || match[1] === undefined || match[2] === undefined) {
+    throw new RangeError(`not a point label: ${label}`);
+  }
+  return { x: BigInt(match[1]), y: BigInt(match[2]) };
+}
+
+// The label of a curve cell as the step shows it. Undefined past the last point, and for a point
+// not computed yet.
+export function curveValue(pane: CurvePane, index: number): string | undefined {
+  if (!Number.isInteger(index) || index < 0 || index >= pane.points.length) {
+    return undefined;
+  }
+  const point = pane.points[index];
+  return point === undefined ? undefined : pointLabel(point);
+}
+
 function tapeCells(pane: TapePane): CellId[] {
   return pane.cells.map((_, index) => index);
 }
@@ -59,30 +99,36 @@ function bitsCells(pane: BitsPane): CellId[] {
   return pane.cells.map((_, index) => index);
 }
 
+function curveCells(pane: CurvePane): CellId[] {
+  return pane.points.map((_, index) => index);
+}
+
 export const adapters: Adapters = {
   tape: {
     cells: tapeCells,
-    read: (pane, cell) =>
-      typeof cell === "number" ? tapeValue(pane, cell) : undefined,
+    read: (pane, cell) => tapeValue(pane, cell),
   },
   grid: {
     cells: gridCells,
     read: (pane, cell) =>
-      typeof cell === "number" && cell >= 0 && cell < pane.cells.length
+      Number.isInteger(cell) && cell >= 0 && cell < pane.cells.length
         ? pane.cells[cell]
         : undefined,
   },
   words: {
     cells: wordsCells,
-    read: (pane, cell) =>
-      typeof cell === "number" ? wordValue(pane, cell) : undefined,
+    read: (pane, cell) => wordValue(pane, cell),
   },
   bits: {
     cells: bitsCells,
     read: (pane, cell) =>
-      typeof cell === "number" && cell >= 0 && cell < pane.cells.length
+      Number.isInteger(cell) && cell >= 0 && cell < pane.cells.length
         ? pane.cells[cell]
         : undefined,
+  },
+  curve: {
+    cells: curveCells,
+    read: (pane, cell) => curveValue(pane, cell),
   },
 };
 
@@ -98,6 +144,8 @@ export function cellsOf(pane: Pane): CellId[] {
       return adapters.words.cells(pane);
     case "bits":
       return adapters.bits.cells(pane);
+    case "curve":
+      return adapters.curve.cells(pane);
   }
 }
 
@@ -111,5 +159,7 @@ export function readCell(pane: Pane, cell: CellId): Value | null | undefined {
       return adapters.words.read(pane, cell);
     case "bits":
       return adapters.bits.read(pane, cell);
+    case "curve":
+      return adapters.curve.read(pane, cell);
   }
 }

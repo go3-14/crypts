@@ -9,12 +9,19 @@ import { encrypt } from "../../app/engine/vigenere";
 import {
   arrayTrace,
   cellsOf,
+  parsePointLabel,
+  pointLabel,
   readCell,
   tapeValue,
   traceViolations,
 } from "../../app/trace/index";
+import { segmentAt, segmentStartFor } from "../../app/trace/segments";
 import type {
   BitsPane,
+  CurvePane,
+  CurvePoint,
+  Link,
+  Segment,
   Step,
   TapePane,
   Trace,
@@ -468,5 +475,124 @@ describe("Trace envelope: from references, words and bits panes", () => {
     expect(readCell(pane, 1)).toBeNull();
     expect(readCell(pane, 2)).toBeUndefined();
     expect(readCell(pane, 9)).toBeUndefined();
+  });
+});
+
+const CURVE_LINES: ReadonlySet<string> = new Set(["init", "add"]);
+const P256_3G = {
+  x: BigInt(
+    "0x5ecbe4d1a6330a44c8f7ef951d4bf165e6c6b721efada985fb41661bc6e7fd6c",
+  ),
+  y: BigInt(
+    "0x8734640c4998ff7e374b06ce1a64a2ecd82ab036384fb83d9a79b127a27d5032",
+  ),
+};
+
+function curvePaneOf(points: CurvePane["points"]): CurvePane {
+  return {
+    kind: "curve",
+    id: "curve",
+    label: "points",
+    role: "state",
+    points,
+  };
+}
+
+function curveStep(
+  id: string,
+  line: string,
+  points: CurvePane["points"],
+  links: Step["links"],
+): Step {
+  return {
+    id,
+    line: { listing: "curve", id: line },
+    ran: [line],
+    panes: [curvePaneOf(points)],
+    marks: [],
+    links,
+    note: id,
+  };
+}
+
+describe("Trace envelope: curve pane, segments of zero length", () => {
+  it("reads each point as its label, with infinity as O and 256-bit coordinates whole", () => {
+    const points: CurvePoint[] = [{ x: 5n, y: 1n }, "infinity", P256_3G];
+    const pane = curvePaneOf(points);
+    expect(cellsOf(pane)).toEqual([0, 1, 2]);
+    const labels = cellsOf(pane).map((cell) => readCell(pane, cell));
+    expect(labels).toEqual([
+      "(5,1)",
+      "O",
+      `(${P256_3G.x.toString()},${P256_3G.y.toString()})`,
+    ]);
+    labels.forEach((label, index) => {
+      expect(parsePointLabel(label as string)).toEqual(points[index]);
+    });
+  });
+
+  it("reads a point not computed yet as undefined, the same as a cell past the end", () => {
+    const pane = curvePaneOf([{ x: 1n, y: 2n }, null]);
+    expect(readCell(pane, 0)).toBe("(1,2)");
+    expect(readCell(pane, 1)).toBeUndefined();
+    expect(readCell(pane, 2)).toBeUndefined();
+    expect(readCell(pane, -1)).toBeUndefined();
+  });
+
+  it("rejects text that pointLabel never produces", () => {
+    expect(() => parsePointLabel("(-1,2)")).toThrow(RangeError);
+    expect(() => parsePointLabel("(1, 2)")).toThrow(RangeError);
+    expect(() => parsePointLabel("o")).toThrow(RangeError);
+    expect(pointLabel(null)).toBeUndefined();
+  });
+
+  it("accepts a trace whose curve pane has no points, with no violations", () => {
+    const steps = [
+      curveStep("init", "init", [], []),
+      curveStep("next", "add", [], []),
+    ];
+    expect(traceViolations(arrayTrace(steps, []), CURVE_LINES)).toEqual([]);
+  });
+
+  it("accepts a new curve point that has a link, and reports the same point without one", () => {
+    const G = { x: 5n, y: 1n };
+    const twoG = { x: 6n, y: 3n };
+    const linked: Link = {
+      to: { pane: "curve", cell: 1 },
+      from: [{ pane: "curve", cell: 0 }],
+    };
+    const ok = arrayTrace(
+      [
+        curveStep("init", "init", [G], []),
+        curveStep("add-1", "add", [G, twoG], [linked]),
+      ],
+      [],
+    );
+    expect(traceViolations(ok, CURVE_LINES)).toEqual([]);
+
+    const unlinked = arrayTrace(
+      [
+        curveStep("init", "init", [G], []),
+        curveStep("add-1", "add", [G, twoG], []),
+      ],
+      [],
+    );
+    expect(traceViolations(unlinked, CURVE_LINES)).toEqual([
+      "step 1 (add-1): cell curve[1] changed but is not the to cell of a link",
+    ]);
+  });
+
+  it("never returns a zero-length segment from segmentAt, and gives its start from segmentStartFor", () => {
+    const segments: Segment[] = [
+      { id: "a", title: "A", start: 0, length: 1 },
+      { id: "empty", title: "Empty", start: 0, length: 0 },
+      { id: "b", title: "B", start: 1, length: 2 },
+    ];
+    expect(segmentAt(segments, 0)?.id).toBe("a");
+    expect(segmentAt(segments, 1)?.id).toBe("b");
+    expect(segmentAt(segments, 2)?.id).toBe("b");
+    expect(segmentAt(segments, 3)).toBeUndefined();
+    expect(segmentStartFor(segments, "empty")).toBe(0);
+    expect(segmentStartFor(segments, "missing")).toBe(-1);
   });
 });
