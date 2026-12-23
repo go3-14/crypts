@@ -70,6 +70,14 @@ These are the recorded orchestrator decisions that the plans refer to. They win 
 - **D-35:** Bytes are named by index everywhere, 0 to 15, to match the numbers in the grid. A counter adds the position: "Byte 0, 1 of 16". Columns follow the same rule: "Column 0, 1 of 4"
 - **D-36:** Commits carry no co-author lines
 
+### Trace format decisions made after the trials
+The evidence is in 02-TRIAL-FINDINGS.md. Plan 22 writes these into the frozen format.
+- **D-37:** `from` names only cells of the previous step. The extra steps this costs are accepted
+- **D-38:** Constants are shown as panes that share one array across steps. A step that assigns a constant may have an empty `from`
+- **D-39:** `filled` marks a shared backing array whose later cells are not produced yet. `null` marks one missing cell. Both stay
+- **D-40:** The ECC trial passed under D-27, so plan 22 adds the curve pane kind: points as { x, y } in bigint, a distinct infinity value, null for not computed yet, and an adapter that reads a point as a label such as "(6,3)" or "O"
+- **D-41:** An attack yields every few milliseconds of work. The runner posts progress at the first yield after each interval. The 100 ms limit between updates stays
+
 ### Claude's Discretion
 - Exact wording, spacing, icons, component structure and animation within the design direction in PROJECT.md
 
