@@ -5,9 +5,16 @@ import { getPage } from "../algorithms/registry";
 import { AlgorithmBody, AlgorithmHeader } from "../ui/algorithm/AlgorithmPage";
 import { PlannedPage } from "../ui/planned/PlannedPage";
 
+// GitHub Pages answers /ciphers/<slug> with the file <slug>.html (postbuild writes those copies), so the
+// router can receive "<slug>.html". One trailing ".html" is removed before every lookup. Anything else
+// is left alone, so "<slug>.html.html" stays unknown.
+function slugFromParam(raw: string): string {
+  return raw.endsWith(".html") ? raw.slice(0, -".html".length) : raw;
+}
+
 // The title for each page. Unknown slugs keep the site name.
 export function meta({ params }: { params: { slug?: string } }) {
-  const entry = findEntry(params.slug ?? "");
+  const entry = findEntry(slugFromParam(params.slug ?? ""));
   return [{ title: entry ? `${entry.name} | Crypts` : "Crypts" }];
 }
 
@@ -35,7 +42,8 @@ export function ErrorBoundary() {
 // available or have no page module show the planned page, and the rest show the lazy page.
 // The root already renders the main landmark, so this route adds none.
 export default function CipherRoute() {
-  const { slug = "" } = useParams();
+  const { slug: rawSlug = "" } = useParams();
+  const slug = slugFromParam(rawSlug);
   const entry = findEntry(slug);
 
   if (entry === undefined) {
