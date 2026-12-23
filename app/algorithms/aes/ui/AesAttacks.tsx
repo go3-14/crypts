@@ -68,7 +68,6 @@ const RUNNER_COPY = {
 
 const RUNNER_NOTE =
   "The attack receives only plaintexts and ciphertexts from the 4-round cut, never the key. The page compares the result with your key afterwards.";
-const DISABLED_KEY = "Fix the key to run the attack.";
 const DISABLED_SIZE =
   "This demo needs an AES-128 key. Choose AES-128 to run it.";
 const INPUT_CHANGED =
@@ -371,15 +370,11 @@ export function AesAttacks({
     }
   }, [runInput, inputKey, hookStatus, reset, preload]);
 
-  const keyValid = keyBytes.length === 16 && /^[0-9a-fA-F]{32}$/.test(keyHex);
+  // The page passes a key of the key size's length (checkKey), so an AES-128 page key is always 16 bytes.
   const sizeIsAes128 = keySize === 128;
-  const runnable = keyValid && sizeIsAes128;
+  const runnable = sizeIsAes128;
   // The key size is named first: a 192 or 256 bit key is a size the demo does not run, whatever its length.
-  const disabledReason = !sizeIsAes128
-    ? DISABLED_SIZE
-    : !keyValid
-      ? DISABLED_KEY
-      : null;
+  const disabledReason = sizeIsAes128 ? null : DISABLED_SIZE;
   const running = state.status === "running";
   // The time of the finished run on this input, shown in the demo table too. Cleared with the result.
   const measuredMs =

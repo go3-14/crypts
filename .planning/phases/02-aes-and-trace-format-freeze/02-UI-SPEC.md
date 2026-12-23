@@ -826,7 +826,7 @@ Tone: short, direct, technically precise. Audience knows CS basics. No hype, no 
 | Attack partial, cancelled after set 2 (512 plaintexts) | Cancelled after set 2 of 2. No key recovered yet. |
 | Attack error, no key recovered (W-7) | No key recovered: {reason}. No key is shown. |
 | Attack failed | The attack stopped: {reason}. Your input is unchanged. Run it again. |
-| Attack disabled, key invalid | Fix the key to run the attack. |
+| Attack disabled, key invalid | (removed, review I-4: the page always passes an AES-128 key of 16 bytes, so no key reason can show. The key size reason stays.) |
 | Attack disabled, key size | This demo needs an AES-128 key. Choose AES-128 to run it. |
 | Attack key size button | Switch to AES-128 |
 | Attack cancelled by input change | Input changed, so the attack was cancelled. Run it again on the new input. |

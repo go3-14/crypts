@@ -30,8 +30,6 @@ import { columnOf, rowOf } from "./example";
 import { SboxTable } from "./SboxTable";
 import "./aes.css";
 
-export type PictureMode = "operation" | "byte";
-
 export interface OperationPictureProps {
   // The listing id of the step, for example sub, sub-last or inv-shift. A -last suffix is allowed.
   op: string;
@@ -53,7 +51,6 @@ export interface OperationPictureProps {
   byteIndex?: number;
   // The status line and detail for the selected byte. It sits directly under the grids.
   belowGrids?: ReactNode;
-  mode?: PictureMode;
   // The round of the step, named in the grids. Optional.
   round?: number;
   // Accepted so the page can pass the rounds. The picture does not need it.
@@ -84,7 +81,6 @@ function hexOrBlank(value: number | null | undefined): string {
 export function OperationPicture(props: OperationPictureProps) {
   const base = baseOperationId(props.op);
   const direction = props.direction;
-  const mode = props.mode ?? "operation";
   const byteIndex = indexOr0(props.byteIndex, 16);
   const inverse = base.startsWith("inv-");
   const name = operationNameFor(direction, base);
@@ -137,7 +133,6 @@ export function OperationPicture(props: OperationPictureProps) {
           before={props.before}
           after={after}
           sel={sel}
-          mode={mode}
           byteIndex={byteIndex}
           happens={happens}
           name={name}
@@ -453,7 +448,6 @@ function ShiftPicture(props: {
   sel: PictureSelection;
   before: readonly (number | null | undefined)[];
   after: readonly (number | null | undefined)[];
-  mode: PictureMode;
   byteIndex: number;
   belowGrids?: ReactNode;
   happens: string;

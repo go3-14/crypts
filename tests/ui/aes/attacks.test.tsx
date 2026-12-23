@@ -241,18 +241,6 @@ describe("How it breaks for AES: the key size and the key", () => {
     expect(onKeySizeChange).toHaveBeenCalledWith(128);
   });
 
-  test("a key that is not 16 bytes disables Run with the key reason", async () => {
-    await render(
-      <Attacks keyBytes={new Uint8Array(8)} keyHex="0011223344556677" />,
-    );
-    await expect
-      .poll(() => bodyText())
-      .toContain("Fix the key to run the attack.");
-    await expect
-      .element(page.getByRole("button", { name: "Run attack" }))
-      .toBeDisabled();
-  });
-
   test("the page key is compared with the recovered key after a real run", async () => {
     // The real worker runs the 4-round cut of this key. The attack gets no key bytes, and the page
     // compares its recovered cipher key with its own key.

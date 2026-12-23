@@ -279,7 +279,6 @@ export function CipherVisuals({
           before={before}
           after={after}
           byteIndex={example}
-          mode={granularity === "byte" ? "byte" : "operation"}
           filler={filler}
           belowGrids={status}
           round={round}
