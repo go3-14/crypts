@@ -43,6 +43,38 @@ export function readFragmentParams(hash: string): Map<string, string> {
   return params;
 }
 
+// What the fragment says about the share state. A link is untrusted input, so
+// a second s1, or an s1 whose percent encoding is broken, is reported as invalid
+// rather than quietly choosing one of the values.
+export interface ShareParam {
+  value: string | null;
+  invalid: boolean;
+}
+
+export function readShareParam(hash: string): ShareParam {
+  const body = hash.startsWith("#") ? hash.slice(1) : hash;
+  let count = 0;
+  let value: string | null = null;
+  let malformed = false;
+  for (const part of body.split("&")) {
+    if (part === "") continue;
+    const eq = part.indexOf("=");
+    const key = safeDecode(eq === -1 ? part : part.slice(0, eq));
+    if (key !== SHARE_PARAM) continue;
+    count++;
+    const decoded = safeDecode(eq === -1 ? "" : part.slice(eq + 1));
+    if (decoded === null) {
+      malformed = true;
+    } else {
+      value = decoded;
+    }
+  }
+  if (count > 1 || malformed) {
+    return { value: null, invalid: true };
+  }
+  return { value, invalid: false };
+}
+
 // Joins the entries with &, encoding each key and value. A key with the empty
 // value is written as the bare key, so a section id is not turned into "id=",
 // which would stop it reading as a section link. No leading #.
@@ -58,7 +90,12 @@ export function writeFragmentParams(params: Map<string, string>): string {
 }
 
 export type FragmentState = {
+  // The s1 value, when the fragment holds exactly one well-formed s1.
   value: string | null;
+  // True when the fragment holds a repeated or malformed s1.
+  invalid: boolean;
+  // False until the fragment has been read after mount.
+  ready: boolean;
   setValue: (fragment: string | null) => void;
 };
 
@@ -67,11 +104,15 @@ export type FragmentState = {
 // after mount. Writes use replaceState, so typing does not add history entries,
 // and the router state in history.state is passed on unchanged.
 export function useFragmentState(): FragmentState {
-  const [value, setStoredValue] = useState<string | null>(null);
+  const [share, setShare] = useState<ShareParam>({
+    value: null,
+    invalid: false,
+  });
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const params = readFragmentParams(host.location.hash);
-    setStoredValue(params.get(SHARE_PARAM) ?? null);
+    setShare(readShareParam(host.location.hash));
+    setReady(true);
   }, []);
 
   const setValue = useCallback((fragment: string | null) => {
@@ -86,8 +127,8 @@ export function useFragmentState(): FragmentState {
     const url =
       hash === "" ? `${pathname}${search}` : `${pathname}${search}#${hash}`;
     host.history.replaceState(host.history.state, "", url);
-    setStoredValue(fragment);
+    setShare({ value: fragment, invalid: false });
   }, []);
 
-  return { value, setValue };
+  return { value: share.value, invalid: share.invalid, ready, setValue };
 }
