@@ -677,3 +677,82 @@ test.describe("touch", () => {
     await expect(cell).toHaveAttribute("data-pinned", "false");
   });
 });
+
+// Review W-9: Decrypt, the last step of each key size, the keyboard jump of one round, and the Decrypt line
+// in the views below the player.
+const DECRYPT_ANALYSIS_LINE =
+  "Shown for encrypting the plaintext, not for the decryption above.";
+
+function modeButton(page: Page, name: "Encrypt" | "Decrypt"): Locator {
+  return page.getByRole("button", { name, exact: true }).first();
+}
+
+test("Decrypt of the Appendix B ciphertext gives the published plaintext", async ({
+  page,
+}) => {
+  await page.goto("ciphers/aes");
+  await modeButton(page, "Decrypt").click();
+  await expect(page.locator("#aes-plaintext")).toHaveValue(/^39 25 84 1d/);
+  await cipherTransport(page, "Go to end").click();
+  await expect(
+    page.getByText("Decrypt, round 0 of 10, AddRoundKey").first(),
+  ).toBeVisible();
+  const output = page
+    .locator('[aria-label^="State after AddRoundKey, round 0"]')
+    .first();
+  await expect(output).toBeVisible();
+  expect(await gridBytes(output)).toBe(AES_DEFAULT_EXAMPLE.plaintextHex);
+  await expect(
+    page.getByText("Matches the published result.", { exact: false }).first(),
+  ).toBeVisible();
+});
+
+for (const [size, label, nr] of [
+  [192, "AES-192, 12 rounds", 12],
+  [256, "AES-256, 14 rounds", 14],
+] as const) {
+  test(`the last step of AES-${size} is round ${nr} of ${nr} in Encrypt, and round 0 in Decrypt`, async ({
+    page,
+  }) => {
+    await page.goto("ciphers/aes");
+    await page.getByRole("combobox", { name: "Key size" }).click();
+    await page.getByRole("option", { name: label }).click();
+    await cipherTransport(page, "Go to end").click();
+    await expect(
+      page.getByText(`Encrypt, round ${nr} of ${nr}, AddRoundKey`).first(),
+    ).toBeVisible();
+
+    await modeButton(page, "Decrypt").click();
+    await cipherTransport(page, "Go to end").click();
+    await expect(
+      page.getByText(`Decrypt, round 0 of ${nr}, AddRoundKey`).first(),
+    ).toBeVisible();
+  });
+}
+
+test("Shift with the Right arrow from a focused transport button moves one round", async ({
+  page,
+}) => {
+  await page.goto("ciphers/aes");
+  // The transport is disabled until the page has hydrated, and a disabled button cannot take focus.
+  await expect(cipherTransport(page, "Step forward")).toBeEnabled();
+  await cipherTransport(page, "Step forward").focus();
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect(
+    page.getByText("Encrypt, round 1 of 10, SubBytes").first(),
+  ).toBeVisible();
+});
+
+test("in Decrypt the three views below the player carry the plain line", async ({
+  page,
+}) => {
+  await page.goto("ciphers/aes");
+  await modeButton(page, "Decrypt").click();
+  await expect(page.getByText(DECRYPT_ANALYSIS_LINE)).toHaveCount(2);
+  await page
+    .getByRole("button", { name: "Why the sums balance", exact: true })
+    .click();
+  await expect(page.getByText(DECRYPT_ANALYSIS_LINE)).toHaveCount(3);
+  await modeButton(page, "Encrypt").click();
+  await expect(page.getByText(DECRYPT_ANALYSIS_LINE)).toHaveCount(0);
+});
