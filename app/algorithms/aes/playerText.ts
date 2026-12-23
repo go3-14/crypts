@@ -10,7 +10,7 @@ function directionWord(direction: AesDirection): string {
 }
 
 // The round of a step, read from its id (enc/r1/sub is round 1). The start has no round segment.
-function roundOfId(id: string): number | null {
+export function roundOfId(id: string): number | null {
   const match = /\/r(\d+)\//.exec(id);
   return match?.[1] === undefined ? null : Number(match[1]);
 }

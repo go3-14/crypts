@@ -3,7 +3,10 @@ import "../../../app/ui/base.css";
 import { expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { MemoryRouter } from "react-router";
 import AesPage from "../../../app/algorithms/aes/page";
+import { AlgorithmHeader } from "../../../app/ui/algorithm/AlgorithmPage";
+import { findEntry } from "../../../app/catalogue/catalogue";
 
 // The grid whose accessible name starts with this text, for example "State after Start, round 0".
 function gridNamed(label: string): HTMLElement {
@@ -31,12 +34,28 @@ function cellAt(grid: HTMLElement, row: number, col: number): HTMLElement {
   return cell;
 }
 
+// The two spans of the player header: the header line, then the counter.
+function headerSpans(): string[] {
+  return Array.from(document.querySelectorAll(".player-header span")).map(
+    (span) => (span.textContent ?? "").trim(),
+  );
+}
+
 test.beforeEach(async () => {
   await page.viewport(1280, 900);
 });
 
-test("the AES page shows its heading and the FIPS 197 Appendix B source line", async () => {
-  await render(<AesPage />);
+test("the AES page shows its title in the algorithm header and the FIPS 197 Appendix B source line", async () => {
+  const entry = findEntry("aes");
+  if (entry === undefined) {
+    throw new Error("the AES catalogue entry is missing");
+  }
+  await render(
+    <MemoryRouter>
+      <AlgorithmHeader entry={entry} />
+      <AesPage />
+    </MemoryRouter>,
+  );
   await expect
     .element(page.getByRole("heading", { name: "AES", level: 1 }))
     .toBeVisible();
@@ -51,7 +70,7 @@ test("the AES page shows its heading and the FIPS 197 Appendix B source line", a
 
 test("the start step shows the Appendix B input block in its state grid", async () => {
   await render(<AesPage />);
-  await expect.element(page.getByText("Encrypt, step 0 of 40")).toBeVisible();
+  expect(headerSpans()).toEqual(["Encrypt, start", "Step 0 of 40"]);
   const start = gridNamed("State after Start, round 0");
   // Byte 0 of the input block, FIPS 197 Appendix B: 32 43 f6 a8 ... read column by column.
   expect(cellAt(start, 0, 0).textContent).toBe("32");
@@ -61,7 +80,11 @@ test("the start step shows the Appendix B input block in its state grid", async 
 test("the last step's after grid shows the Appendix B ciphertext, starting with 39", async () => {
   await render(<AesPage />);
   await page.getByRole("button", { name: "Go to end" }).click();
-  await expect.element(page.getByText("Encrypt, step 40 of 40")).toBeVisible();
+  await expect.poll(headerSpans).toContain("Step 40 of 40");
+  expect(headerSpans()).toEqual([
+    "Encrypt, round 10 of 10, AddRoundKey",
+    "Step 40 of 40",
+  ]);
   const last = gridNamed("State after AddRoundKey, round 10");
   expect(cellAt(last, 0, 0).textContent).toBe("39");
 });
@@ -69,7 +92,7 @@ test("the last step's after grid shows the Appendix B ciphertext, starting with 
 test("the after grid names the bytes the step changed, from the before and after values", async () => {
   await render(<AesPage />);
   await page.getByRole("button", { name: "Step forward" }).click();
-  await expect.element(page.getByText("Encrypt, step 1 of 40")).toBeVisible();
+  await expect.poll(headerSpans).toContain("Step 1 of 40");
   const after = gridNamed("State after AddRoundKey, round 0");
   const changed = after.querySelectorAll(
     '[role="gridcell"][aria-label$="changed in this step"]',
@@ -82,7 +105,7 @@ test("the after grid names the bytes the step changed, from the before and after
 test("AES page renders no empty focusable group", async () => {
   await render(<AesPage />);
   await expect
-    .element(page.getByRole("heading", { name: "AES", level: 1 }))
+    .element(page.getByRole("button", { name: "Step forward" }))
     .toBeVisible();
   const emptyFocusable = Array.from(
     document.querySelectorAll<HTMLElement>('[tabindex="0"]'),
