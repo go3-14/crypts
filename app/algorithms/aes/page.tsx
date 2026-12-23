@@ -142,6 +142,9 @@ interface Session {
   mode: AesMode;
   input: AesFieldState;
   block: Uint8Array;
+  // The filler bytes at the end of the block, from the last valid typed plaintext (D-08). Zero for a block that
+  // came from a ciphertext or a decryption, whose bytes are not padding.
+  filler: number;
   key: LastValidKey;
 }
 
@@ -153,6 +156,7 @@ const INITIAL_SESSION: Session = {
     "encrypt",
   ),
   block: hexToBytes(AES_DEFAULT_EXAMPLE.plaintextHex),
+  filler: 0,
   key: {
     keySize: AES_DEFAULT_EXAMPLE.keySize,
     keyBytes: hexToBytes(AES_DEFAULT_EXAMPLE.keyHex),
@@ -317,7 +321,7 @@ export default function AesPage() {
   // The step a restored link names, and whether the address still carries that link.
   const linkStepRef = useRef<string | null>(null);
   const linkInAddressRef = useRef(false);
-  const { mode, block, key } = session;
+  const { mode, block, key, filler } = session;
   const direction: AesDirection = mode;
   const nr = NR_BY_KEY_SIZE[key.keySize];
   // The key as hex, and the key bytes rebuilt from that hex. A key that is typed again with the same value
@@ -392,10 +396,16 @@ export default function AesPage() {
       traceOf(state.mode, keyBytes, block, granularity),
       state.stepId,
     );
+    const shared = checkPlaintext(
+      state.inputText,
+      state.inputFormat,
+      state.mode,
+    );
     setSession({
       mode: state.mode,
       input: fieldsFromShare(state, keyBytes),
       block,
+      filler: shared.ok ? shared.filler : 0,
       key: { keySize: state.keySize, keyBytes },
     });
     setGranularity(granularity);
@@ -491,6 +501,7 @@ export default function AesPage() {
         mode: previous.mode,
         input: next,
         block: check.ok ? check.block : previous.block,
+        filler: check.ok ? check.filler : previous.filler,
         key: next.lastValid ?? previous.key,
       };
     });
@@ -531,6 +542,7 @@ export default function AesPage() {
             plaintextFormat: shown.format,
           },
           block: Uint8Array.from(output),
+          filler: 0,
           key: previous.key,
         };
       }
@@ -538,6 +550,7 @@ export default function AesPage() {
         ...previous,
         mode: next,
         block: typedNext.ok ? typedNext.block : previous.block,
+        filler: typedNext.ok ? typedNext.filler : previous.filler,
       };
     });
   };
@@ -653,6 +666,8 @@ export default function AesPage() {
         resume={resume}
         onResumed={onResumed}
         onOpenKeySchedule={onOpenKeySchedule}
+        // Decrypt reads a ciphertext, which is never padded, so it has no filler (the Encrypt input is padded).
+        filler={mode === "encrypt" ? filler : 0}
       />
     </>
   );

@@ -126,6 +126,8 @@ export interface CipherVisualsProps {
   onResumed: () => void;
   // Called with the round when the learner opens its key schedule words (the AddRoundKey link).
   onOpenKeySchedule: (round: number) => void;
+  // The filler bytes at the end of the input block (Encrypt only). The Start picture and the Input source show them.
+  filler?: number;
 }
 
 // The visual column above the transport. The page renders the dependency card below the transport.
@@ -142,6 +144,7 @@ export function CipherVisuals({
   resume,
   onResumed,
   onOpenKeySchedule,
+  filler = 0,
 }: CipherVisualsProps) {
   const dispatch = usePlayer((state) => state.dispatch);
   const playing = usePlayer((state) => state.playing);
@@ -184,7 +187,9 @@ export function CipherVisuals({
   // The example byte follows the learner's selection (pinned, hovered or focused), or the step's byte.
   const example = exampleByteOf(step.id, selection.active);
   const isArk = base === "ark" || base === "ark0";
-  const status = <DependencyStatus trace={trace} index={index} />;
+  const status = (
+    <DependencyStatus trace={trace} index={index} filler={filler} />
+  );
   const pending = pendingCells(trace, index);
   const changed = writtenCells(step);
   const before = paneValues(step, BEFORE_PANE);
@@ -275,6 +280,7 @@ export function CipherVisuals({
           after={after}
           byteIndex={example}
           mode={granularity === "byte" ? "byte" : "operation"}
+          filler={filler}
           belowGrids={status}
           round={round}
           nr={nr}

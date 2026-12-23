@@ -534,6 +534,28 @@
   font-weight: 700;
 }
 
+/* A filler byte of the input block (D-08, UI spec Filler): a hatch and the value in the muted text colour,
+   and the word filler in the accessible name. The hatch and the word do not depend on colour. */
+.op-cell--filler {
+  position: relative;
+  color: var(--text-3);
+  background: repeating-linear-gradient(
+    45deg,
+    var(--hair) 0 1px,
+    transparent 1px 6px
+  );
+}
+
+/* The word filler is read by a screen reader and is not drawn, so the cell keeps its size. */
+.op-cell__filler-word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Lookup chain for SubBytes: the input byte, its row digit, its column digit and the result. */
 .op-lookup {
   display: grid;

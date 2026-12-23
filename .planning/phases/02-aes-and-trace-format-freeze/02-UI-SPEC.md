@@ -249,7 +249,7 @@ Rules for the input panel:
 
 #### Filler and keys
 
-- **Plaintext filler (D-08):** a plaintext shorter than 16 bytes is padded at the end with zero bytes to fill the block. The padding is shown in the state as filler cells (hatch, "00"). It is never written into the field text. Empty input is valid: all 16 bytes are filler, and the page says so.
+- **Plaintext filler (D-08):** a plaintext shorter than 16 bytes is padded at the end with zero bytes to fill the block. The padding is shown in the state as filler cells (hatch, "00"). It is never written into the field text. Empty input is valid: all 16 bytes are filler, and the page says so. Filler is marked only where the input block is shown as the input: the Start picture (the input bytes in order and the state the Start step loads) and the Input source of the dependency card. Each filler byte has the hatch and the value in the muted text colour, and its accessible name or text says filler, so meaning does not rest on colour (W-5). From the first operation on, no byte is marked filler. Decrypt reads a ciphertext, which is never padded, so it marks none.
 - **Plaintext too long:** more than 16 bytes is not encrypted. The page shows the reason and keeps the last valid input in use (banner, see Copywriting). No partial block is ever encrypted.
 - **Keys are not padded.** A key must have exactly 16, 24 or 32 bytes for the chosen size. A short key is an error, because filler in a key would silently change the key and hide a typing mistake (Choices C1).
 
