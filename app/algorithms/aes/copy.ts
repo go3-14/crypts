@@ -35,6 +35,17 @@ export function hexBytes(values: readonly number[]): string {
 
 // Removes a /b{k} or /c{j} suffix, then a -last suffix. The result is the operation id that names the
 // step. The -last suffix marks the final round, and the unit suffix marks a byte or column step.
+// The line shown when the typed field does not check. The results then keep the last valid block, and this
+// says which block that is (W-4). The block text is the block as the page shows it, in the field's format.
+export function lastValidBlockSentence(
+  direction: AesDirection,
+  blockText: string,
+): string {
+  const field = direction === "decrypt" ? "ciphertext" : "plaintext";
+  const read = direction === "decrypt" ? "as ciphertext" : "as plaintext";
+  return `The typed ${field} does not check. The results show the last valid block, ${blockText}, ${read}.`;
+}
+
 export function baseOperationId(id: string): string {
   const withoutUnit = id.replace(/\/[bc]\d+$/, "");
   return withoutUnit.endsWith("-last")

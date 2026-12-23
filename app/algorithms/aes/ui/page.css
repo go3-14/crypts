@@ -96,3 +96,11 @@
 .aes-round-pair p {
   margin: 0;
 }
+
+/* The line that says the results keep the last valid block while the typed field does not check (W-4). */
+.aes-stale-note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1.5;
+}

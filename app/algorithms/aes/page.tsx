@@ -29,7 +29,12 @@ import { AES_DEFAULT_EXAMPLE } from "./examples";
 import { AES_DECRYPT_LISTING, AES_ENCRYPT_LISTING } from "./listing";
 import { AES_KEY_ROWS } from "./keyRows";
 import { AES_MANIFEST } from "./manifest";
-import { baseOperationId, hexByte, type AesDirection } from "./copy";
+import {
+  baseOperationId,
+  hexByte,
+  lastValidBlockSentence,
+  type AesDirection,
+} from "./copy";
 import { workedFormulaFor, type FormulaValues } from "./formula";
 import {
   counterFor,
@@ -491,31 +496,48 @@ export default function AesPage() {
     });
   };
 
-  // Changing mode carries the output across as the new input (the WR-08 rule), so no value is lost.
+  // Changing mode. A field that checks in the mode the learner leaves carries its output across as the new
+  // input (the WR-08 rule), so the valid value is not lost. A field that does not check is kept as typed,
+  // with its error, and the results keep the last valid block (W-4). The block changes only when the typed
+  // text checks in the new mode, which is then the input the player uses.
   const onModeChange = (next: AesMode) => {
     if (next === mode) {
       return;
     }
     dropLink();
     setBanner(null);
+    const typedNow = checkPlaintext(
+      session.input.plaintextText,
+      session.input.plaintextFormat,
+      mode,
+    );
+    const typedNext = checkPlaintext(
+      session.input.plaintextText,
+      session.input.plaintextFormat,
+      next,
+    );
     const output = outputOf(operationTrace);
     setSession((previous) => {
-      if (output === null) {
-        return { ...previous, mode: next };
+      if (typedNow.ok && output !== null) {
+        const shown = displayBytes(
+          Uint8Array.from(output),
+          previous.input.plaintextFormat,
+        );
+        return {
+          mode: next,
+          input: {
+            ...previous.input,
+            plaintextText: shown.text,
+            plaintextFormat: shown.format,
+          },
+          block: Uint8Array.from(output),
+          key: previous.key,
+        };
       }
-      const shown = displayBytes(
-        Uint8Array.from(output),
-        previous.input.plaintextFormat,
-      );
       return {
+        ...previous,
         mode: next,
-        input: {
-          ...previous.input,
-          plaintextText: shown.text,
-          plaintextFormat: shown.format,
-        },
-        block: Uint8Array.from(output),
-        key: previous.key,
+        block: typedNext.ok ? typedNext.block : previous.block,
       };
     });
   };
@@ -546,6 +568,11 @@ export default function AesPage() {
   };
 
   const example = exampleById(session.input.exampleId);
+  const plaintextCheck = checkPlaintext(
+    session.input.plaintextText,
+    session.input.plaintextFormat,
+    mode,
+  );
   const output = outputOf(operationTrace);
   const sourceLine: AesSourceLine | null =
     example === undefined
@@ -719,6 +746,11 @@ export default function AesPage() {
           onExampleChange={onExampleChange}
           sourceLine={sourceLine}
         />
+        {plaintextCheck.ok ? null : (
+          <p className="aes-stale-note" data-testid="aes-stale-block">
+            {lastValidBlockSentence(direction, displayBytes(block, "hex").text)}
+          </p>
+        )}
         <CopyLink buildPayload={buildShare} pending={!addressHandled} />
         <ByteSelectionProvider>
           <Player

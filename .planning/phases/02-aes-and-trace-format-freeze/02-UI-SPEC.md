@@ -230,7 +230,7 @@ The panel uses the Phase 1 panel style (surface-1, 16px radius, 1px hair border)
 ```
 
 Rules for the input panel:
-- **Mode** is the Phase 1 Toggle Group (Encrypt, Decrypt). Decrypt changes the input label to "Ciphertext" with the triangle marker, and changes the operation names (see Cipher player). Changing mode carries the output across as the new input, as on the Vigenère page (WR-08 rule).
+- **Mode** is the Phase 1 Toggle Group (Encrypt, Decrypt). Decrypt changes the input label to "Ciphertext" with the triangle marker, and changes the operation names (see Cipher player). Changing mode carries the output across as the new input, as on the Vigenère page (WR-08 rule), when the typed field checks. When the typed field does not check (W-4), the switch keeps the typed text and its error, and the results keep the last valid block. A visible line under the input says so: "The typed ciphertext does not check. The results show the last valid block, {block}, as ciphertext." (or plaintext, in Encrypt). The block is the one the player shows. It changes only when the typed text checks in the new mode.
 - **Key size** is a Select with three options: "AES-128, 10 rounds", "AES-192, 12 rounds", "AES-256, 14 rounds". Default AES-128.
 - **Example** is a Select (Phase 1 pattern). The options are listed under Example copy in the Copywriting Contract. Selecting an example uses the Phase 1 Replace input dialog when the current input differs.
 - **Format** is a Select on each field, in the field header, right-aligned. Options: "Text (UTF-8)", "Hex", "Binary", "Base64". Changing format re-displays the same bytes and never changes them (D-10). Changing format does not invalidate results, because the bytes are unchanged.
