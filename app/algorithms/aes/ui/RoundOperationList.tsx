@@ -1,4 +1,8 @@
-import { notInRoundLabel, operationNameFor, type AesDirection } from "../copy";
+import {
+  missingOperationLabel,
+  operationNameFor,
+  type AesDirection,
+} from "../copy";
 import "./aes.css";
 
 export interface RoundOperationListProps {
@@ -41,7 +45,9 @@ export function RoundOperationList({
         );
       })}
       {missing ? (
-        <li className="round-ops__missing">{notInRoundLabel(round)}</li>
+        <li className="round-ops__missing">
+          {missingOperationLabel(direction, round)}
+        </li>
       ) : null}
     </ol>
   );

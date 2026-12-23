@@ -9,16 +9,23 @@ import {
   explanationFor,
   hexByte,
   hexBytes,
+  missingOperationLabel,
   mixColumnLine,
   operationNameFor,
   sboxExample,
 } from "../../../app/algorithms/aes/copy";
 import {
   mixMatrix,
+  mixRowTerms,
   workedFieldProduct,
   workedFormulaFor,
 } from "../../../app/algorithms/aes/formula";
-import { subByte } from "../../../app/engine/aes";
+import {
+  invMixColumn,
+  invSubByte,
+  mixColumn,
+  subByte,
+} from "../../../app/engine/aes";
 
 const COPY_FILES = [
   new URL("../../../app/algorithms/aes/copy.ts", import.meta.url),
@@ -69,9 +76,11 @@ describe("explanations per direction", () => {
     );
   });
 
-  it("says cipher key for the encrypt first AddRoundKey and names round key 0", () => {
+  it("says round key 0 for the encrypt first AddRoundKey and links round key 0 to the cipher key", () => {
     const ark0 = explanationFor("encrypt", "ark0", 0, 10);
-    expect(ark0?.happens).toContain("cipher key");
+    expect(ark0?.happens).toBe(
+      "Each state byte is XORed with the matching byte of round key 0.",
+    );
     expect(ark0?.roundKeyZero).toBe(
       "Round key 0 is the first four words of the cipher key, copied without change.",
     );
@@ -294,5 +303,82 @@ describe("the AES stylesheet", () => {
 
   it("has no rule for the root element or the body", () => {
     expect(css).not.toMatch(/(^|[\s,{}])(html|body|:root)\s*[{,]/m);
+  });
+});
+
+describe("orchestrator copy decisions", () => {
+  it("InvSubBytes purpose says the inverse table undoes SubBytes", () => {
+    const inv = explanationFor("decrypt", "inv-sub", 5, 10);
+    expect(inv?.purpose).toBe(
+      "This undoes SubBytes: the inverse table maps each S-box output back to its input.",
+    );
+  });
+
+  it("the last encrypt round says why MixColumns is left out", () => {
+    const last = explanationFor("encrypt", "ark-last", 10, 10);
+    expect(last?.round?.purpose).toBe(
+      "MixColumns is left out because it would add no security here: anyone could undo it without the key. Leaving it out also makes decryption line up with encryption.",
+    );
+  });
+
+  it("decrypt round 0 ends with round key 0, not the cipher key", () => {
+    const last = explanationFor("decrypt", "ark-last", 0, 10);
+    expect(last?.round?.purpose).toBe(
+      "This mirrors the last encryption round, which has no MixColumns, and it ends with round key 0.",
+    );
+    expect(last?.round?.purpose).not.toContain("cipher key");
+  });
+
+  it("the encrypt round 0 AddRoundKey sentence names round key 0 for every key size", () => {
+    for (const nr of [10, 12, 14]) {
+      const ark0 = explanationFor("encrypt", "ark0", 0, nr);
+      expect(ark0?.happens).toContain("round key 0.");
+    }
+  });
+
+  it("names the missing MixColumns in the round that lacks it", () => {
+    expect(missingOperationLabel("encrypt", 10)).toBe(
+      "No MixColumns in round 10",
+    );
+    expect(missingOperationLabel("encrypt", 12)).toBe(
+      "No MixColumns in round 12",
+    );
+    expect(missingOperationLabel("decrypt", 0)).toBe(
+      "No InvMixColumns in round 0",
+    );
+  });
+});
+
+describe("MixColumns terms come from the engine", () => {
+  const column = [0xd4, 0xbf, 0x5d, 0x30];
+
+  it("row 0 is 02 times d4, 03 times bf, 01 times 5d, 01 times 30, with products b3, da, 5d, 30", () => {
+    const { terms, result } = mixRowTerms(false, column, 0);
+    expect(terms.map((t) => t.coefficient)).toEqual([0x02, 0x03, 0x01, 0x01]);
+    expect(terms.map((t) => t.byte)).toEqual(column);
+    expect(terms.map((t) => t.product)).toEqual([0xb3, 0xda, 0x5d, 0x30]);
+    expect(result).toBe(0x04);
+  });
+
+  it("every output row matches mixColumn, and the four products XOR to it", () => {
+    const out = mixColumn(new Uint8Array(column));
+    for (let row = 0; row < 4; row += 1) {
+      const { terms, result } = mixRowTerms(false, column, row);
+      expect(result).toBe(out[row]);
+      expect(terms.reduce((acc, t) => acc ^ t.product, 0)).toBe(out[row]);
+    }
+  });
+
+  it("the inverse matches invMixColumn for every row", () => {
+    const inputColumn = [0x04, 0x66, 0x81, 0xe5];
+    const out = invMixColumn(new Uint8Array(inputColumn));
+    for (let row = 0; row < 4; row += 1) {
+      expect(mixRowTerms(true, inputColumn, row).result).toBe(out[row]);
+    }
+  });
+
+  it("the S-box lookup of 19 is d4, read from the engine", () => {
+    expect(subByte(0x19)).toBe(0xd4);
+    expect(invSubByte(0xd4)).toBe(0x19);
   });
 });

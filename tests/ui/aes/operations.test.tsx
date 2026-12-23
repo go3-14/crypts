@@ -6,10 +6,14 @@ import { render } from "vitest-browser-react";
 import { AES_ENCRYPT_LISTING } from "../../../app/algorithms/aes/listing";
 import {
   FINITE_FIELD_NOTE,
+  PICTURE,
   ROUND_STRUCTURE_NOTE,
   hexByte,
 } from "../../../app/algorithms/aes/copy";
-import { workedFormulaFor } from "../../../app/algorithms/aes/formula";
+import {
+  mixMatrix,
+  workedFormulaFor,
+} from "../../../app/algorithms/aes/formula";
 import { FiniteFieldNote } from "../../../app/algorithms/aes/ui/FiniteFieldNote";
 import { OperationPicture } from "../../../app/algorithms/aes/ui/OperationPicture";
 import { RoundOperationList } from "../../../app/algorithms/aes/ui/RoundOperationList";
@@ -21,7 +25,9 @@ import { ROLE_TEX_COLOURS, Tex } from "../../../app/ui/Tex";
 import {
   decryptStates,
   encryptStates,
+  invMixColumn,
   invSubByte,
+  mixColumn,
   roundKeyBytes,
   subByte,
   type AesRun,
@@ -70,12 +76,83 @@ function textOf(selector: string): string {
   return query(selector).textContent ?? "";
 }
 
+// The hex text of the value in each state cell of one grid, in index order, read from the page.
+function gridValues(grid: "before" | "after" | "input"): (string | null)[] {
+  const byIndex = new Map<number, string | null>();
+  for (const cell of queryAll(`[data-grid="${grid}"]`)) {
+    const index = Number(cell.dataset.index);
+    byIndex.set(
+      index,
+      cell.querySelector(".op-cell__value")?.textContent ?? null,
+    );
+  }
+  return Array.from({ length: 16 }, (_, index) => byIndex.get(index) ?? null);
+}
+
+// The indices of the cells in one grid that carry a given attribute value.
+function cellIndices(
+  grid: "before" | "after" | "input",
+  selector: string,
+): number[] {
+  return queryAll(`[data-grid="${grid}"]${selector}`)
+    .map((cell) => Number(cell.dataset.index))
+    .sort((a, b) => a - b);
+}
+
+// The state indices where a shift wraps round. Before: the byte leaves from the wrapped end. After: the
+// byte lands at the wrapped end. These are derived from the shift rule, not from the engine values.
+// In decrypt the same bytes wrap the other way: the Before and After sets swap.
+const ENCRYPT_WRAP_FROM = [1, 2, 3, 6, 7, 11];
+const ENCRYPT_WRAP_TO = [7, 10, 11, 13, 14, 15];
+
 async function nextFrames(): Promise<void> {
   await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
   await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
 }
 
-test("dashed Not in round 10 box and three items", async () => {
+// The four products of one MixColumns output row, read from the engine: each coefficient times one
+// input byte, with the column's other bytes set to zero.
+function engineProducts(
+  inverse: boolean,
+  column: readonly number[],
+  row: number,
+): number[] {
+  const fn = inverse ? invMixColumn : mixColumn;
+  return column.map((value, col) => {
+    const unit = new Uint8Array(4);
+    unit[col] = value;
+    return fn(unit)[row] ?? -1;
+  });
+}
+
+// The expected "02·d4 ⊕ 03·bf ⊕ 01·5d ⊕ 01·30 = 04" and "b3 ⊕ da ⊕ 5d ⊕ 30 = 04" lines for one row.
+function expectedRowLines(
+  inverse: boolean,
+  column: readonly number[],
+  row: number,
+): { sum: string; products: string } {
+  const fn = inverse ? invMixColumn : mixColumn;
+  const out = hexByte(fn(Uint8Array.from(column))[row] ?? -1);
+  const coefficients = mixMatrix(inverse)[row] ?? [];
+  const sum = column
+    .map(
+      (value, col) => `${hexByte(coefficients[col] ?? -1)}·${hexByte(value)}`,
+    )
+    .join(" ⊕ ");
+  const products = engineProducts(inverse, column, row)
+    .map((product) => hexByte(product))
+    .join(" ⊕ ");
+  return { sum: `${sum} = ${out}`, products: `${products} = ${out}` };
+}
+
+function rowLinesOnPage(): { sum: string; products: string }[] {
+  return queryAll(".op-mix__row").map((row) => ({
+    sum: row.querySelector(".op-mix__sum")?.textContent ?? "",
+    products: row.querySelector(".op-mix__products")?.textContent ?? "",
+  }));
+}
+
+test("dashed No MixColumns in round 10 box and three items", async () => {
   await render(<RoundOperationList direction="encrypt" round={10} nr={10} />);
   const items = queryAll(".round-ops__item");
   expect(items.map((item) => item.textContent)).toEqual([
@@ -83,7 +160,7 @@ test("dashed Not in round 10 box and three items", async () => {
     "ShiftRows",
     "AddRoundKey",
   ]);
-  expect(textOf(".round-ops__missing")).toBe("Not in round 10");
+  expect(textOf(".round-ops__missing")).toBe("No MixColumns in round 10");
 });
 
 test("round 1 lists four operations", async () => {
@@ -100,7 +177,7 @@ test("round 1 lists four operations", async () => {
 
 test("RoundOperationList shows the dashed box in decrypt round 0 and one item in round Nr", async () => {
   await render(<RoundOperationList direction="decrypt" round={0} nr={10} />);
-  expect(textOf(".round-ops__missing")).toBe("Not in round 0");
+  expect(textOf(".round-ops__missing")).toBe("No InvMixColumns in round 0");
   expect(queryAll(".round-ops__item").map((item) => item.textContent)).toEqual([
     "InvShiftRows",
     "InvSubBytes",
@@ -126,15 +203,46 @@ test("start picture labels", async () => {
       after={Array.from(BLOCK)}
     />,
   );
-  expect(textOf(".op-picture__label")).toBe(
-    "Byte 0 is row 0, column 0. Bytes run down the columns.",
+  // Before, then what happens, then After, in that reading order.
+  const names = queryAll(".op-stage__name").map((name) => name.textContent);
+  expect(names).toEqual(["Before", "After"]);
+  const before = query('[data-part="before"]');
+  const happens = query(".op-stage__happens");
+  const after = query('[data-part="after"]');
+  expect(
+    before.compareDocumentPosition(happens) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(
+    happens.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(happens.textContent).toBe(
+    "The 16 input bytes are loaded into the state, one column at a time.",
   );
-  const cells = queryAll(".op-picture__index-cell").map(
+  expect(queryAll(".op-picture__note").map((note) => note.textContent)).toEqual(
+    [PICTURE.start, PICTURE.startExample],
+  );
+
+  // The 16 input bytes in order, each with its index.
+  const inputIndices = queryAll('[data-grid="input"]').map((cell) =>
+    Number(cell.dataset.index),
+  );
+  expect(inputIndices).toEqual(Array.from({ length: 16 }, (_, i) => i));
+  expect(gridValues("input")).toEqual(Array.from(BLOCK, (v) => hexByte(v)));
+
+  // The 4 by 4 state they fill: each cell holds its value and its small index.
+  expect(gridValues("after")).toEqual(Array.from(BLOCK, (v) => hexByte(v)));
+  const indexText = queryAll('[data-grid="after"] .op-cell__index').map(
     (cell) => cell.textContent,
   );
-  // Row by row on screen: row 0 holds bytes 0, 4, 8 and 12.
-  expect(cells.slice(0, 4)).toEqual(["0", "4", "8", "12"]);
-  expect(cells).toHaveLength(16);
+  // The grid is drawn row by row, so the indices read 0, 4, 8, 12 across the first row.
+  expect(indexText).toEqual(
+    [0, 1, 2, 3].flatMap((row) =>
+      [0, 1, 2, 3].map((col) => String(row + 4 * col)),
+    ),
+  );
+  // Column 0 is the example column, marked in the state and in the input.
+  expect(cellIndices("after", '[data-role="mark"]')).toEqual([0, 1, 2, 3]);
+  expect(cellIndices("input", '[data-role="mark"]')).toEqual([0, 1, 2, 3]);
 });
 
 test("SubBytes picture label", async () => {
@@ -153,14 +261,35 @@ test("SubBytes picture label", async () => {
   expect(textOf(".op-picture__label")).toBe(
     "Example: byte 0, input 0x19. 0x19 is row 1, column 9. The result is d4.",
   );
-  const selected = query(".op-picture__sbox-cell--selected");
-  expect(selected.textContent).toBe("d4");
-  // The row of 0x19 starts at S(0x10) and is read from the engine.
-  const rowCells = queryAll(".op-picture__sbox-cell").map(
-    (cell) => cell.textContent,
+  // The chain: the input, its two digits, then the result.
+  const chips = queryAll(".op-chain .op-chip").map((chip) => chip.textContent);
+  expect(chips).toEqual(["Input 19", "1 is the row", "9 is the column"]);
+  expect(queryAll(".op-chip").at(-1)?.textContent).toBe("Result d4");
+
+  // The before and after values come from the engine.
+  expect(gridValues("before")).toEqual(
+    Array.from(step.before, (v) => hexByte(v)),
   );
-  expect(rowCells[9]).toBe("d4");
-  expect(rowCells[0]).toBe(hexByte(subByte(0x10)));
+  expect(gridValues("after")).toEqual(
+    Array.from(step.after, (v) => hexByte(v)),
+  );
+  // The input byte and the result are marked, with a tag, not colour alone.
+  const inputCell = query('[data-grid="before"][data-index="0"]');
+  const resultCell = query('[data-grid="after"][data-index="0"]');
+  expect(inputCell.textContent).toContain("input");
+  expect(resultCell.textContent).toContain("result");
+
+  // The S-box row for the high digit 1, with headers 0 to f and the cell for column 9 marked.
+  const heads = queryAll(".sbox-row__head").map((head) => head.textContent);
+  expect(heads).toEqual(Array.from("0123456789abcdef"));
+  const cells = queryAll(".sbox-row__cell");
+  expect(cells.map((cell) => cell.textContent)).toEqual(
+    Array.from({ length: 16 }, (_, low) => hexByte(subByte(0x10 + low))),
+  );
+  const marked = query(".sbox-row__cell--mark");
+  expect(marked.textContent).toBe("d4");
+  expect(marked.dataset.column).toBe("9");
+  expect(textOf(".sbox-row__head--mark")).toBe("9");
 });
 
 test("S-box collapsible closed by default", async () => {
@@ -189,6 +318,14 @@ test("S-box collapsible closed by default", async () => {
   expect(values.join(" ")).toBe(
     "63 7c 77 7b f2 6b 6f c5 30 01 67 2b fe d7 ab 76",
   );
+  // The current row header, column header and cell are marked in the full table.
+  expect(query("tbody th.sbox-table__mark").textContent).toBe("1");
+  expect(query("tbody th.sbox-table__mark").dataset.row).toBe("1");
+  expect(query("thead th.sbox-table__mark").textContent).toBe("9");
+  const cell = query("td.sbox-table__cell");
+  expect(cell.textContent).toBe("d4");
+  expect(cell.dataset.row).toBe("1");
+  expect(cell.dataset.column).toBe("9");
 });
 
 test("the S-box table computes every value with subByte", async () => {
@@ -229,6 +366,15 @@ test("the InvSubBytes picture names the inverse S-box in decrypt", async () => {
   const label = textOf(".op-picture__label");
   expect(label).toContain("In decrypt: inverse S-box.");
   expect(label).toContain(`The result is ${hexByte(step.after[0] ?? -1)}.`);
+  expect(gridValues("before")).toEqual(
+    Array.from(step.before, (v) => hexByte(v)),
+  );
+  expect(gridValues("after")).toEqual(
+    Array.from(step.after, (v) => hexByte(v)),
+  );
+  expect(textOf(".op-stage__happens")).toBe(
+    "Each byte is replaced by its inverse S-box value.",
+  );
 });
 
 test("ShiftRows labels", async () => {
@@ -241,23 +387,56 @@ test("ShiftRows labels", async () => {
       after={step.after}
     />,
   );
-  expect(queryAll(".op-picture__row")).toHaveLength(4);
-  const moves = queryAll(".op-picture__move").map((move) => move.textContent);
-  expect(moves[0]).toBe("Stays");
-  expect(moves[1]).toContain("1 byte");
-  expect(moves[2]).toContain("2 bytes");
-  expect(moves[3]).toContain("3 bytes");
-  expect(textOf(".op-picture__label")).toBe(
-    "Row 1 shifts 1 byte, row 2 shifts 2 bytes, row 3 shifts 3 bytes.",
+  expect(textOf(".op-stage__happens")).toBe(
+    "Row 0 stays. Row 1 shifts 1 byte left, row 2 shifts 2 bytes left, row 3 shifts 3 bytes left.",
   );
-  // Row 1 read across its four columns, in the state the step starts from.
-  const row1 = queryAll(".op-picture__row")[1];
-  const cells = Array.from(
-    row1?.querySelectorAll(".op-picture__cell") ?? [],
-  ).map((cell) => cell.textContent);
-  expect(cells).toEqual(
-    [1, 5, 9, 13].map((index) => hexByte(step.before[index] ?? -1)),
+  // Two 4 by 4 grids with row labels, not four strips.
+  expect(queryAll(".op-grid")).toHaveLength(2);
+  expect(queryAll('[data-state-grid="before"] .op-grid__row')).toHaveLength(4);
+  expect(
+    queryAll('[data-state-grid="before"] .op-grid__row .op-grid__label').map(
+      (label) => label.textContent,
+    ),
+  ).toEqual(["Row 0", "Row 1", "Row 2", "Row 3"]);
+  // Both grids hold the engine values at every index.
+  expect(gridValues("before")).toEqual(
+    Array.from(step.before, (v) => hexByte(v)),
   );
+  expect(gridValues("after")).toEqual(
+    Array.from(step.after, (v) => hexByte(v)),
+  );
+  // The wrapping bytes are marked in Before and in After, by the outline and a tag.
+  expect(cellIndices("before", '[data-wrap="true"]')).toEqual(
+    ENCRYPT_WRAP_FROM,
+  );
+  expect(cellIndices("after", '[data-wrap="true"]')).toEqual(ENCRYPT_WRAP_TO);
+  for (const cell of queryAll('[data-wrap="true"]')) {
+    expect(cell.textContent).toContain("wraps");
+  }
+  expect(textOf(".op-legend")).toContain("Dashed outline, tag wraps");
+});
+
+test("the decrypt ShiftRows picture says right and marks the wrapping bytes", async () => {
+  const step = stepOf(decryptRun, "inv-shift", 9);
+  await render(
+    <OperationPicture
+      op="inv-shift"
+      direction="decrypt"
+      before={step.before}
+      after={step.after}
+    />,
+  );
+  expect(textOf(".op-stage__happens")).toBe(
+    "Row 0 stays. Row 1 shifts 1 byte right, row 2 shifts 2 bytes right, row 3 shifts 3 bytes right.",
+  );
+  expect(gridValues("before")).toEqual(
+    Array.from(step.before, (v) => hexByte(v)),
+  );
+  expect(gridValues("after")).toEqual(
+    Array.from(step.after, (v) => hexByte(v)),
+  );
+  expect(cellIndices("before", '[data-wrap="true"]')).toEqual(ENCRYPT_WRAP_TO);
+  expect(cellIndices("after", '[data-wrap="true"]')).toEqual(ENCRYPT_WRAP_FROM);
 });
 
 test("the ShiftRows byte mode outlines the source and the destination of one byte", async () => {
@@ -272,12 +451,22 @@ test("the ShiftRows byte mode outlines the source and the destination of one byt
       mode="byte"
     />,
   );
-  const dest = query(".op-picture__cell--dest");
-  const source = query(".op-picture__cell--source");
-  expect(queryAll(".op-picture__cell--dest")).toHaveLength(1);
-  expect(queryAll(".op-picture__cell--source")).toHaveLength(1);
-  expect(dest.textContent).toBe(hexByte(step.before[5] ?? -1));
-  expect(source.textContent).toBe(hexByte(step.before[9] ?? -1));
+  // The source is marked in Before and the target in After, each with a tag.
+  expect(cellIndices("before", '[data-role="from"]')).toEqual([9]);
+  expect(cellIndices("after", '[data-role="to"]')).toEqual([5]);
+  expect(query('[data-grid="before"][data-role="from"]').textContent).toContain(
+    "from",
+  );
+  expect(query('[data-grid="after"][data-role="to"]').textContent).toContain(
+    "to",
+  );
+  expect(
+    query('[data-grid="before"][data-role="from"] .op-cell__value').textContent,
+  ).toBe(hexByte(step.before[9] ?? -1));
+  expect(
+    query('[data-grid="after"][data-role="to"] .op-cell__value').textContent,
+  ).toBe(hexByte(step.after[5] ?? -1));
+  expect(step.after[5]).toBe(step.before[9]);
   expect(textOf(".op-picture__note")).toBe("Byte 5 takes the value of byte 9.");
 });
 
@@ -292,14 +481,69 @@ test("MixColumns before and after text", async () => {
       column={0}
     />,
   );
-  expect(textOf(".op-picture__label")).toBe(
+  expect(textOf(".op-picture__note")).toBe(
     "Column 0 before: d4 bf 5d 30. After: 04 66 81 e5.",
   );
+  // The Before and After stage panels, and the Before and After labels over the column values.
+  expect(query('[data-part="before"] .op-stage__name').textContent).toBe(
+    "Before",
+  );
+  expect(query('[data-part="after"] .op-stage__name').textContent).toBe(
+    "After",
+  );
+  expect(
+    queryAll(".op-mix__column .op-stage__name").map((name) => name.textContent),
+  ).toEqual(["Before", "After"]);
   const matrix = queryAll(".op-picture__matrix tr").map((row) =>
     Array.from(row.querySelectorAll("td")).map((cell) => cell.textContent),
   );
   expect(matrix[0]).toEqual(["02", "03", "01", "01"]);
   expect(matrix[3]).toEqual(["03", "01", "01", "02"]);
+});
+
+test("MixColumns shows the four lines per output byte: row 0 open, rows 1 to 3 closed", async () => {
+  const step = stepOf(encryptRun, "mix", 1);
+  const column = step.before.slice(0, 4);
+  await render(
+    <OperationPicture
+      op="mix"
+      direction="encrypt"
+      before={step.before}
+      after={step.after}
+      column={0}
+    />,
+  );
+  // Row 0 is open: its sum and its four products, in the same words as the engine.
+  expect(rowLinesOnPage()).toEqual([
+    {
+      sum: "02·d4 ⊕ 03·bf ⊕ 01·5d ⊕ 01·30 = 04",
+      products: "b3 ⊕ da ⊕ 5d ⊕ 30 = 04",
+    },
+  ]);
+  expect(rowLinesOnPage()).toEqual([expectedRowLines(false, column, 0)]);
+
+  // Rows 1 to 3 are in a closed Collapsible.
+  const trigger = page.getByRole("button", { name: "Show rows 1 to 3" });
+  await expect.element(trigger).toBeVisible();
+  expect(trigger.element().getAttribute("aria-expanded")).toBe("false");
+  await userEvent.click(trigger);
+  await vi.waitFor(() => {
+    expect(queryAll(".op-mix__row")).toHaveLength(4);
+  });
+  const expected = [0, 1, 2, 3].map((row) =>
+    expectedRowLines(false, column, row),
+  );
+  expect(rowLinesOnPage()).toEqual(expected);
+  // Each output byte is the engine's mixColumn value for that row.
+  const out = mixColumn(Uint8Array.from(column));
+  expect(expected.map((line) => line.sum.slice(-2))).toEqual(
+    Array.from(out, (v) => hexByte(v)),
+  );
+  // Each line has four terms.
+  for (const line of rowLinesOnPage()) {
+    expect(line.sum.split(" = ")[0]?.split(" ⊕ ")).toHaveLength(4);
+    expect(line.products.split(" = ")[0]?.split(" ⊕ ")).toHaveLength(4);
+  }
 });
 
 test("the InvMixColumns picture uses the inverse matrix", async () => {
@@ -318,6 +562,17 @@ test("the InvMixColumns picture uses the inverse matrix", async () => {
   );
   expect(matrix[0]).toEqual(["0e", "0b", "0d", "09"]);
   expect(textOf(".op-picture__title")).toBe("InvMixColumns");
+  expect(textOf(".op-picture__note")).toBe(
+    `Column 0 before: ${step.before
+      .slice(0, 4)
+      .map((v) => hexByte(v))
+      .join(" ")}. After: ${step.after
+      .slice(0, 4)
+      .map((v) => hexByte(v))
+      .join(" ")}.`,
+  );
+  const column = step.before.slice(0, 4);
+  expect(rowLinesOnPage()).toEqual([expectedRowLines(true, column, 0)]);
 });
 
 test("an operation with no picture renders nothing, and an unknown id does not throw", async () => {
@@ -344,7 +599,7 @@ test("an unknown operation id and empty arrays render without an error", async (
     </>,
   );
   expect(queryAll(".op-picture")).toHaveLength(3);
-  expect(document.querySelector(".op-picture__sbox-row")).toBeNull();
+  expect(document.querySelector(".sbox-row")).toBeNull();
 });
 
 test("FiniteFieldNote closed by default", async () => {
@@ -440,6 +695,42 @@ test("the AddRoundKey worked formula uses the real round key of the step and ren
   expect(document.querySelector(".katex")).not.toBeNull();
 });
 
+test("the [d4] result fits its cell at 320 px", async () => {
+  await page.viewport(320, 900);
+  const step = stepOf(encryptRun, "sub", 1);
+  await render(
+    <OperationPicture
+      op="sub"
+      direction="encrypt"
+      before={step.before}
+      after={step.after}
+    />,
+  );
+  await nextFrames();
+  expect(window.innerWidth).toBe(320);
+  // The marked cell is the d4 in the S-box row. Its box clips at its own edge, so a value that is wider
+  // than the box shows as scrollWidth above clientWidth. Every cell and every state value must fit.
+  const marked = query<HTMLElement>(".sbox-row__cell--mark");
+  expect(marked.textContent).toBe("d4");
+  expect(marked.scrollWidth, "d4 in the S-box row").toBeLessThanOrEqual(
+    marked.clientWidth,
+  );
+  for (const cell of queryAll<HTMLElement>(".sbox-row__cell")) {
+    expect(
+      cell.scrollWidth,
+      `S-box cell ${cell.textContent}`,
+    ).toBeLessThanOrEqual(cell.clientWidth);
+    expect(cell.getBoundingClientRect().right).toBeLessThanOrEqual(320.5);
+  }
+  for (const cell of queryAll<HTMLElement>(".op-cell")) {
+    expect(
+      cell.scrollWidth,
+      `state cell ${cell.textContent}`,
+    ).toBeLessThanOrEqual(cell.clientWidth);
+  }
+  await page.viewport(1280, 900);
+});
+
 // Nothing in these pictures may widen the page. Each one is laid out in a block that is the page
 // width minus its padding, which is how the page places it.
 const WIDTHS = [320, 375, 768, 1024, 1280];
@@ -504,7 +795,7 @@ test("nothing widens the page at 320, 375, 768, 1024 and 1280 px", async () => {
       />
     </div>,
   );
-  // Open the S-box tables and the note, so their wide content is laid out too.
+  // Open the S-box tables, the MixColumns rows and the note, so their wide content is laid out too.
   for (const trigger of queryAll<HTMLButtonElement>(
     "button.aes-note__trigger",
   )) {
@@ -512,6 +803,7 @@ test("nothing widens the page at 320, 375, 768, 1024 and 1280 px", async () => {
   }
   await vi.waitFor(() => {
     expect(queryAll(".sbox-table")).toHaveLength(2);
+    expect(queryAll(".op-mix__row")).toHaveLength(4);
   });
 
   for (const width of WIDTHS) {
@@ -525,7 +817,7 @@ test("nothing widens the page at 320, 375, 768, 1024 and 1280 px", async () => {
     ).toBeLessThanOrEqual(root.clientWidth);
     // Every wide box stays inside the viewport. Its own scroll (overflow auto) takes the excess.
     const boxes = queryAll(
-      ".aes-scroll, .sbox-table__scroll, .aes-formula, .tex, .pseudocode, .op-picture, .aes-note__panel, .round-ops",
+      ".aes-scroll, .sbox-table__scroll, .aes-formula, .tex, .pseudocode, .op-picture, .op-stage__panel, .op-grid, .op-mix, .aes-note__panel, .round-ops, .sbox-row",
     );
     expect(boxes.length).toBeGreaterThan(0);
     for (const box of boxes) {
@@ -536,7 +828,7 @@ test("nothing widens the page at 320, 375, 768, 1024 and 1280 px", async () => {
       ).toBeLessThanOrEqual(width + 0.5);
     }
     for (const scroller of queryAll(
-      ".sbox-table__scroll, .aes-formula, .pseudocode",
+      ".sbox-table__scroll, .aes-formula, .pseudocode, .op-grid",
     )) {
       const overflowX = getComputedStyle(scroller).overflowX;
       expect(

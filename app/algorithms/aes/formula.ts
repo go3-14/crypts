@@ -164,3 +164,30 @@ function mixFormula(values: FormulaValues, inverse: boolean): WorkedFormula {
     worked: `s'_{0} = ${parts.join(" \\oplus ")} = \\mathtt{${hexByte(values.output)}}`,
   };
 }
+
+// One product in an output byte of MixColumns: coefficient times byte, read from the engine.
+export interface MixTerm {
+  readonly coefficient: number;
+  readonly byte: number;
+  readonly product: number;
+}
+
+// The four products that make output row `row` of a column, and the XOR of them. The matrix and the
+// products come from the engine, so the picture shows what the engine computed.
+export function mixRowTerms(
+  inverse: boolean,
+  column: readonly number[],
+  row: number,
+): { terms: readonly MixTerm[]; result: number } {
+  const matrix = mixMatrix(inverse);
+  const terms: MixTerm[] = [0, 1, 2, 3].map((col) => {
+    const byte = column[col] ?? 0;
+    return {
+      coefficient: matrix[row]?.[col] ?? 0,
+      byte,
+      product: matrixProduct(inverse, row, col, byte),
+    };
+  });
+  const result = terms.reduce((acc, term) => acc ^ term.product, 0);
+  return { terms, result };
+}

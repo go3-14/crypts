@@ -68,9 +68,14 @@ export function operationNameFor(direction: AesDirection, id: string): string {
   return NAMES[direction][base] ?? id;
 }
 
-// The dashed box that stands in for a MixColumns that a round does not have.
-export function notInRoundLabel(round: number): string {
-  return `Not in round ${round}`;
+// The dashed box that stands in for the MixColumns that a round does not have. It names the missing
+// operation and the round, for example "No MixColumns in round 10" or "No InvMixColumns in round 0".
+export function missingOperationLabel(
+  direction: AesDirection,
+  round: number,
+): string {
+  const name = direction === "encrypt" ? "MixColumns" : "InvMixColumns";
+  return `No ${name} in round ${round}`;
 }
 
 const START: Sentences = {
@@ -85,7 +90,7 @@ const ROUND_KEY_ZERO_NOTE =
 
 // AddRoundKey in encrypt round 0 XORs the cipher key, which is round key 0.
 const ENCRYPT_ROUND_ZERO_ARK: Sentences = {
-  happens: "Each state byte is XORed with the matching byte of the cipher key.",
+  happens: "Each state byte is XORed with the matching byte of round key 0.",
   purpose:
     "This is the first use of the key. After it, the state is input XOR key.",
 };
@@ -137,7 +142,8 @@ const INV_SHIFT: Sentences = {
 
 const INV_SUB: Sentences = {
   happens: "Each byte is replaced by its inverse S-box value.",
-  purpose: "This undoes SubBytes, so the lookups run in reverse order.",
+  purpose:
+    "This undoes SubBytes: the inverse table maps each S-box output back to its input.",
 };
 
 const INV_MIX: Sentences = {
@@ -151,7 +157,7 @@ function encryptLastRound(nr: number): Sentences {
   return {
     happens: `Round ${nr} has SubBytes, ShiftRows and AddRoundKey. It has no MixColumns.`,
     purpose:
-      "The standard defines the last round this way, so the output is AES ciphertext.",
+      "MixColumns is left out because it would add no security here: anyone could undo it without the key. Leaving it out also makes decryption line up with encryption.",
   };
 }
 
@@ -160,7 +166,7 @@ const DECRYPT_ROUND_ZERO: Sentences = {
   happens:
     "Round 0 has InvShiftRows, InvSubBytes and AddRoundKey. It has no InvMixColumns.",
   purpose:
-    "This mirrors the encryption round that has no MixColumns, and it ends with the cipher key.",
+    "This mirrors the last encryption round, which has no MixColumns, and it ends with round key 0.",
 };
 
 // The explanation of one step. The id is a listing id (for example sub-last) or a base id. The round
@@ -242,10 +248,12 @@ function withoutExtras(pair: Sentences): OperationExplanation {
 // Picture labels.
 export const PICTURE = {
   start: "Byte 0 is row 0, column 0. Bytes run down the columns.",
+  startExample:
+    "Bold outline: column 0 is the example column. Its bytes are 0, 1, 2 and 3 of the input.",
   shiftEncrypt:
-    "Row 1 shifts 1 byte, row 2 shifts 2 bytes, row 3 shifts 3 bytes.",
+    "Row 0 stays. Row 1 shifts 1 byte left, row 2 shifts 2 bytes left, row 3 shifts 3 bytes left.",
   shiftDecrypt:
-    "Row 1 shifts 1 byte right, row 2 shifts 2 bytes right, row 3 shifts 3 bytes right.",
+    "Row 0 stays. Row 1 shifts 1 byte right, row 2 shifts 2 bytes right, row 3 shifts 3 bytes right.",
   shiftStays: "Stays",
   sboxToggle: "Show the full S-box",
   mixMatrixLabel: "MixColumns matrix",
