@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { tapeValue } from "../../trace/adapters";
 import type { Role, TapePane } from "../../trace/types";
+import { tapeCellText } from "../../trace/cellText";
 import "../player/player.css";
 
 const MARKER_PATHS: Record<Role, string | null> = {
@@ -111,8 +112,9 @@ export function TapeRow({
     let text = "";
     if (isPending) {
       text = "\u00B7";
-    } else if (!isUnused) {
-      text = String(value);
+    } else if (!isUnused && value !== undefined) {
+      // The value in the pane's format (FORMAT.md). A string, such as a letter, is shown as it is.
+      text = tapeCellText(value, pane.format);
     }
     return (
       // Pointer shortcut only: the tape is one tab stop, so keyboard users move with the arrows.

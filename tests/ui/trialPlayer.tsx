@@ -1,7 +1,7 @@
 import "../../app/ui/tokens.css";
 import "../../app/ui/base.css";
 import type { ReactNode } from "react";
-import { curveValue, wordValue } from "../../app/trace/adapters";
+import { curveValue } from "../../app/trace/adapters";
 import type {
   CurvePane,
   GridPane,
@@ -9,7 +9,6 @@ import type {
   Step,
   TapePane,
   Value,
-  WordsPane,
 } from "../../app/trace/types";
 import { Player } from "../../app/ui/player/Player";
 import { TapeView } from "../../app/ui/views/TapeView";
@@ -74,33 +73,12 @@ function PaneView({
         />
       );
     case "words":
-      if (pane.format === "hex") {
-        return <WordsView pane={pane} label={pane.label} />;
-      }
-      return (
-        <PlainPane
-          pane={pane}
-          text={wordsText(pane, (index) => wordValue(pane, index))}
-        />
-      );
+      return <WordsView pane={pane} label={pane.label} />;
     case "curve":
       return <PlainPane pane={pane} text={curveText(pane)} />;
     case "bits":
       throw new RangeError("no trial trace has a bits pane");
   }
-}
-
-// The plain text of a words pane, one value a word, "·" for a word with no value yet.
-export function wordsText(
-  pane: WordsPane,
-  valueAt: (index: number) => number | null | undefined,
-): string {
-  return pane.cells
-    .map((_, index) => {
-      const value = valueAt(index);
-      return value === null || value === undefined ? DOT : String(value);
-    })
-    .join(" ");
 }
 
 // The plain text of a curve pane, one point label a point, "·" for a point not computed yet.

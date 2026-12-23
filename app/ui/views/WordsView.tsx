@@ -1,5 +1,6 @@
 import { wordValue } from "../../trace/adapters";
 import type { WordsPane } from "../../trace/types";
+import { wordText } from "../../trace/cellText";
 import "./words.css";
 
 // The shared words view. It draws the cells of a WordsPane (for example the AES key schedule) as
@@ -21,15 +22,10 @@ export interface WordsViewProps {
 const NOT_YET = "not yet computed";
 const IN_USE = "in use";
 
-// A 32-bit word as eight hex digits. Values outside the unsigned 32-bit range are a contract error,
-// so they throw rather than show a wrong word.
+// A 32-bit word as eight hex digits (the key schedule's format). Values outside the unsigned 32-bit range
+// are a contract error, so they throw rather than show a wrong word.
 export function wordHex(value: number): string {
-  if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
-    throw new RangeError(
-      `a word must be an unsigned 32-bit integer, found ${value}`,
-    );
-  }
-  return value.toString(16).padStart(8, "0");
+  return wordText(value, "hex");
 }
 
 export function WordsView({
@@ -38,11 +34,7 @@ export function WordsView({
   label,
   firstIndex = 0,
 }: WordsViewProps) {
-  if (pane.format !== "hex") {
-    throw new RangeError(
-      `the words view shows hex words, found format ${pane.format}`,
-    );
-  }
+  // The words are shown in the pane's format (FORMAT.md). Every format the type allows is accepted.
   const inUse = new Set(highlight);
 
   return (
@@ -64,7 +56,9 @@ export function WordsView({
           <li key={index} className={itemClass}>
             <span className="words-view__index">{firstIndex + index}</span>
             <span className="words-view__value">
-              {value === null || value === undefined ? NOT_YET : wordHex(value)}
+              {value === null || value === undefined
+                ? NOT_YET
+                : wordText(value, pane.format)}
             </span>
             {isInUse ? (
               <span className="words-view__mark">{IN_USE}</span>

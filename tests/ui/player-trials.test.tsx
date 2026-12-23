@@ -4,15 +4,15 @@ import { describe, expect, test } from "vitest";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { tapeValue, wordValue } from "../../app/trace/adapters";
-import type { Pane, Step, WordsPane } from "../../app/trace/types";
-import { wordHex } from "../../app/ui/views/WordsView";
+import type { Format, Pane, Step, WordsPane } from "../../app/trace/types";
+import { tapeCellText, wordText } from "../../app/trace/cellText";
 import {
   eccFixture,
   rc4Fixture,
   sha256Fixture,
   type TrialFixture,
 } from "../trials/traces/playerFixtures";
-import { TrialPlayer, curveText, wordsText } from "./trialPlayer";
+import { TrialPlayer, curveText } from "./trialPlayer";
 
 const DOT = "\u00B7";
 const NOT_YET = "not yet computed";
@@ -63,6 +63,7 @@ function cellsByIndex(label: string): Map<number, HTMLElement> {
 function mismatchesForTape(
   label: string,
   length: number,
+  format: Format,
   valueAt: (index: number) => string | number | bigint | undefined,
 ): string[] {
   const cells = cellsByIndex(label);
@@ -79,7 +80,8 @@ function mismatchesForTape(
       continue;
     }
     const value = valueAt(index);
-    const expected = value === undefined ? DOT : String(value);
+    // The text the view shows for the value, in the pane's format (FORMAT.md). A pending cell is a dot.
+    const expected = value === undefined ? DOT : tapeCellText(value, format);
     if (element.textContent !== expected) {
       problems.push(
         `${label}[${index}]: shows "${element.textContent}", trace says "${expected}"`,
@@ -109,7 +111,9 @@ function mismatchesForWords(pane: WordsPane): string[] {
     const value = wordValue(pane, index);
     const shown = item.querySelector(".words-view__value")?.textContent ?? "";
     const expected =
-      value === undefined || value === null ? NOT_YET : wordHex(value);
+      value === undefined || value === null
+        ? NOT_YET
+        : wordText(value, pane.format);
     if (shown !== expected) {
       problems.push(
         `${pane.label}[${index}]: shows "${shown}", trace says "${expected}"`,
@@ -140,28 +144,27 @@ function mismatchesForPanes(step: Step): string[] {
   for (const pane of step.panes) {
     if (pane.kind === "tape") {
       problems.push(
-        ...mismatchesForTape(pane.label, pane.cells.length, (index) =>
-          tapeValue(pane, index),
+        ...mismatchesForTape(
+          pane.label,
+          pane.cells.length,
+          pane.format,
+          (index) => tapeValue(pane, index),
         ),
       );
     } else if (pane.kind === "grid") {
       problems.push(
-        ...mismatchesForTape(pane.label, pane.cells.length, (index) => {
-          const value = pane.cells[index];
-          return value === null ? undefined : value;
-        }),
+        ...mismatchesForTape(
+          pane.label,
+          pane.cells.length,
+          pane.format,
+          (index) => {
+            const value = pane.cells[index];
+            return value === null ? undefined : value;
+          },
+        ),
       );
     } else if (pane.kind === "words") {
-      if (pane.format === "hex") {
-        problems.push(...mismatchesForWords(pane));
-      } else {
-        problems.push(
-          ...mismatchesForPlain(
-            pane,
-            wordsText(pane, (index) => wordValue(pane, index)),
-          ),
-        );
-      }
+      problems.push(...mismatchesForWords(pane));
     } else if (pane.kind === "curve") {
       problems.push(...mismatchesForPlain(pane, curveText(pane)));
     }
