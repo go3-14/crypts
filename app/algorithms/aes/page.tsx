@@ -5,8 +5,10 @@
 import {
   Fragment,
   useCallback,
+  useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -42,6 +44,7 @@ import { AFTER_PANE, BEFORE_PANE } from "./links";
 import { AesInputPanel, type AesSourceLine } from "./ui/AesInputPanel";
 import {
   changeKeySize,
+  checkKey,
   checkPlaintext,
   displayBytes,
   exampleById,
@@ -50,6 +53,31 @@ import {
   type AesMode,
   type LastValidKey,
 } from "./ui/aesInputState";
+import type { SharePayloadV1 } from "../../share/codec";
+import {
+  BadLinkBanner,
+  bannerOf,
+  type BannerState,
+} from "../../share/BadLinkBanner";
+import { CopyLink } from "../../share/CopyLink";
+import { PlayerStepBridge } from "../../share/PlayerStepBridge";
+import { readLink, sectionInHash } from "../../share/readLink";
+import { resolveStep } from "../../share/resolveStep";
+import {
+  SHARE_PARAM,
+  readShareParam,
+  useFragmentState,
+  writeFragmentParams,
+} from "../../share/useFragmentState";
+import { useAddressLink } from "../../share/useAddressLink";
+import {
+  applyAesPayload,
+  buildAesPayload,
+  granularityOf,
+  hexOf,
+  type AesApplyResult,
+  type AesShareState,
+} from "./share";
 import { AesAttacks } from "./ui/AesAttacks";
 import { Avalanche } from "./ui/Avalanche";
 import { ByteSelectionProvider } from "./ui/byteSelection";
@@ -72,6 +100,12 @@ const SECTIONS: readonly SectionItem[] = [
   { id: "what-it-leaks", label: "What it leaks" },
   { id: "how-it-breaks", label: "How it breaks" },
 ];
+const SECTION_IDS: readonly string[] = SECTIONS.map((section) => section.id);
+// Px from the top of the viewport at which a section counts as the one in view. It is the section
+// navigation's margin with room to spare, so the section the learner is reading is the one copied.
+const SECTION_IN_VIEW_PX = 160;
+const VIGENERE_PAGE_NAME = "Vigenère";
+const VIGENERE_ROUTE = "/ciphers/vigenere";
 
 // The example notes end with this claim. The input panel adds it again when the output matches, so the
 // page passes the source alone and the claim is never shown twice or shown when it does not hold.
@@ -115,6 +149,50 @@ const INITIAL_SESSION: Session = {
   },
 };
 
+// The section in view, for a link: the last section whose top has reached the margin. Read from the
+// layout only when Copy link is pressed or shown, never during server rendering.
+function sectionInView(): string | null {
+  if (typeof document === "undefined") return null;
+  let current: string | null = null;
+  for (const id of SECTION_IDS) {
+    const element = document.getElementById(id);
+    if (
+      element !== null &&
+      element.getBoundingClientRect().top <= SECTION_IN_VIEW_PX
+    ) {
+      current = id;
+    }
+  }
+  return current;
+}
+
+// The section a link scrolls to. The first section is the top of the page, so it is not scrolled to.
+function scrollTargetOf(...candidates: (string | null)[]): string | null {
+  for (const id of candidates) {
+    if (id !== null && id !== SECTION_IDS[0] && SECTION_IDS.includes(id))
+      return id;
+  }
+  return null;
+}
+
+// The input fields a restored link shows. The key is shown as hex, whatever format it was in, and the
+// key is the last valid key, so the results follow the restored pair.
+function fieldsFromShare(
+  state: AesShareState,
+  keyBytes: Uint8Array,
+): AesFieldState {
+  return {
+    plaintextFormat: state.inputFormat,
+    plaintextText: state.inputText,
+    keyFormat: "hex",
+    keyText: displayBytes(keyBytes, "hex").text,
+    keySize: state.keySize,
+    exampleId: null,
+    lastValid: { keySize: state.keySize, keyBytes },
+  };
+}
+
+// The banner state the page shows above How it works.
 // The trace of one session at one granularity. Encrypt and decrypt build the same kind of trace (D-06).
 function traceOf(
   mode: AesMode,
@@ -215,6 +293,20 @@ export default function AesPage() {
   const [resume, setResume] = useState<GranularityResume | null>(null);
   // The AddRoundKey link asks the key schedule for a round. The nonce makes each click a new request.
   const [keyJump, setKeyJump] = useState<KeyJumpRequest | null>(null);
+  // Share link (SITE-04). The fragment is read after mount; a restored link replaces the session once.
+  const { ready, setValue: setFragment } = useFragmentState();
+  const [banner, setBanner] = useState<BannerState | null>(null);
+  // Bumped on each restore, so the player mounts on the restored trace.
+  const [playerNonce, setPlayerNonce] = useState(0);
+  // The step a restored link moves the player to, until the player has moved.
+  const [jumpTo, setJumpTo] = useState<number | null>(null);
+  // The section a link names, scrolled to once the restored page is shown.
+  const [scrollTo, setScrollTo] = useState<string | null>(null);
+  // The step the player is on, kept for Copy link without re-rendering the page on each step.
+  const stepRef = useRef("");
+  // The step a restored link names, and whether the address still carries that link.
+  const linkStepRef = useRef<string | null>(null);
+  const linkInAddressRef = useRef(false);
   const { mode, block, key } = session;
   const direction: AesDirection = mode;
   const nr = NR_BY_KEY_SIZE[key.keySize];
@@ -235,9 +327,133 @@ export default function AesPage() {
   );
   const trace = granularity === "byte" ? byteTrace : operationTrace;
 
+  // Opens the link in the address, or reads a plain section id. A link that does not check keeps the
+  // example and says why. A link that arrives after the page has loaded replaces the learner's edits,
+  // as opening it in a new tab would. A section named by the link is scrolled to, unless a banner is
+  // shown, in which case the banner is scrolled to first.
+  const resetToExample = () => {
+    setSession(INITIAL_SESSION);
+    setGranularity("operation");
+    setResume(null);
+    setJumpTo(null);
+    setPlayerNonce((previous) => previous + 1);
+  };
+  const applyAddress = (fromNavigation: boolean) => {
+    const read = readLink(readShareParam(window.location.hash));
+    linkInAddressRef.current = read.kind !== "none";
+    const addressSection = sectionInHash(window.location.hash, SECTION_IDS);
+    if (read.kind === "none") {
+      linkStepRef.current = null;
+      const target = scrollTargetOf(addressSection);
+      if (target !== null) setScrollTo(target);
+      return;
+    }
+    linkStepRef.current = null;
+    if (read.kind === "bad") {
+      if (fromNavigation) resetToExample();
+      setBanner(bannerOf(read.reason));
+      return;
+    }
+    const applied: AesApplyResult = applyAesPayload(read.payload);
+    if (!applied.ok) {
+      if (fromNavigation) resetToExample();
+      if (applied.reason === "wrong-cipher") {
+        const href = `${VIGENERE_ROUTE}#${writeFragmentParams(new Map([[SHARE_PARAM, read.fragment]]))}`;
+        setBanner(bannerOf("wrong-cipher", { page: VIGENERE_PAGE_NAME, href }));
+      } else {
+        setBanner(bannerOf("cannot-read"));
+      }
+      return;
+    }
+    const { state, block, keyBytes } = applied;
+    const granularity = granularityOf(state.stepId);
+    const lookup = resolveStep(
+      traceOf(state.mode, keyBytes, block, granularity),
+      state.stepId,
+    );
+    setSession({
+      mode: state.mode,
+      input: fieldsFromShare(state, keyBytes),
+      block,
+      key: { keySize: state.keySize, keyBytes },
+    });
+    setGranularity(granularity);
+    setResume(null);
+    setPlayerNonce((previous) => previous + 1);
+    setJumpTo(lookup.index);
+    stepRef.current = lookup.id;
+    linkStepRef.current = lookup.id;
+    if (lookup.exact) {
+      setBanner(null);
+      const target = scrollTargetOf(state.sectionId, addressSection);
+      if (target !== null) setScrollTo(target);
+    } else {
+      setBanner(bannerOf("step-not-found"));
+    }
+  };
+  // Reads the address on load, on hashchange, and on router navigation. The page's own dropLink writes
+  // are excluded through noteOwnWrite, so dropping s1 never restores anything.
+  const { noteOwnWrite } = useAddressLink(ready, applyAddress);
+
+  // The learner has changed what the page shows. A link in the address no longer describes it, so the
+  // address drops s1 and a reload shows the page as it is now, not the old link.
+  const dropLink = useCallback(() => {
+    if (!linkInAddressRef.current) return;
+    linkInAddressRef.current = false;
+    linkStepRef.current = null;
+    setFragment(null);
+    noteOwnWrite();
+  }, [setFragment, noteOwnWrite]);
+
+  // The player reports each step. A step other than the one a link named is a change the learner made.
+  const onStep = useCallback(
+    (stepId: string) => {
+      stepRef.current = stepId;
+      if (linkStepRef.current !== null && stepId !== linkStepRef.current) {
+        dropLink();
+      }
+    },
+    [dropLink],
+  );
+  const onJumped = useCallback(() => setJumpTo(null), []);
+
+  // Scrolls to a section a link named, in code, once. The section buttons never write the address.
+  useEffect(() => {
+    if (scrollTo === null) return;
+    setScrollTo(null);
+    document.getElementById(scrollTo)?.scrollIntoView({ block: "start" });
+  }, [scrollTo]);
+
+  // The payload for Copy link. It is null while the typed plaintext or key does not check; the control
+  // then says why. The section comes from the layout at the time of the press.
+  const buildShare = (): SharePayloadV1 | null => {
+    const plain = checkPlaintext(
+      session.input.plaintextText,
+      session.input.plaintextFormat,
+      mode,
+    );
+    const typedKey = checkKey(
+      session.input.keyText,
+      session.input.keyFormat,
+      session.input.keySize,
+    );
+    if (!plain.ok || !typedKey.ok) return null;
+    return buildAesPayload({
+      mode,
+      stepId: stepRef.current || `${mode === "decrypt" ? "dec" : "enc"}/start`,
+      inputText: session.input.plaintextText,
+      inputFormat: session.input.plaintextFormat,
+      keySize: session.input.keySize,
+      keyHex: hexOf(typedKey.bytes),
+      sectionId: sectionInView(),
+    });
+  };
+
   // A typed value updates the input. The block changes only when the plaintext checks, and the key
   // changes only when it is valid, so a failed check keeps the last valid value.
   const onInputChange = (next: AesFieldState) => {
+    dropLink();
+    setBanner(null);
     setSession((previous) => {
       const check = checkPlaintext(
         next.plaintextText,
@@ -258,6 +474,8 @@ export default function AesPage() {
     if (next === mode) {
       return;
     }
+    dropLink();
+    setBanner(null);
     const output = outputOf(operationTrace);
     setSession((previous) => {
       if (output === null) {
@@ -366,20 +584,28 @@ export default function AesPage() {
   );
 
   const renderViews = (step: Step, index: number): ReactNode => (
-    <CipherVisuals
-      trace={trace}
-      step={step}
-      index={index}
-      direction={direction}
-      nr={nr}
-      granularity={granularity}
-      operationSteps={operationTrace.length}
-      byteSteps={byteTrace.length}
-      onGranularityChange={onGranularityChange}
-      resume={resume}
-      onResumed={onResumed}
-      onOpenKeySchedule={onOpenKeySchedule}
-    />
+    <>
+      <PlayerStepBridge
+        step={step}
+        jumpTo={jumpTo}
+        onJumped={onJumped}
+        onStep={onStep}
+      />
+      <CipherVisuals
+        trace={trace}
+        step={step}
+        index={index}
+        direction={direction}
+        nr={nr}
+        granularity={granularity}
+        operationSteps={operationTrace.length}
+        byteSteps={byteTrace.length}
+        onGranularityChange={onGranularityChange}
+        resume={resume}
+        onResumed={onResumed}
+        onOpenKeySchedule={onOpenKeySchedule}
+      />
+    </>
   );
 
   return (
@@ -439,6 +665,13 @@ export default function AesPage() {
         <h2 id={`${idBase}-how`} className="heading">
           How it works
         </h2>
+        {banner === null ? null : (
+          <BadLinkBanner
+            key={banner.serial}
+            kind={banner.kind}
+            target={banner.target}
+          />
+        )}
         <ToggleGroup
           aria-label="Mode"
           className="control-group aes-mode"
@@ -464,9 +697,10 @@ export default function AesPage() {
           onExampleChange={onExampleChange}
           sourceLine={sourceLine}
         />
+        <CopyLink buildPayload={buildShare} />
         <ByteSelectionProvider>
           <Player
-            key={`${mode}-${key.keySize}-${granularity}`}
+            key={`${mode}-${key.keySize}-${granularity}-${playerNonce}`}
             trace={trace}
             listing={listing}
             names={names}
