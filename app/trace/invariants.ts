@@ -11,6 +11,21 @@ function hasCell(pane: Pane, cell: CellId): boolean {
   return Number.isInteger(cell) && cell >= 0 && cell < cellCount(pane);
 }
 
+// Whether a cell is a curve point with a negative coordinate. Field elements are never negative, and
+// pointLabel throws for such a point, so the checker reports it (rule 16) and never reads its label.
+function isNegativePoint(pane: Pane, cell: CellId): boolean {
+  if (pane.kind !== "curve") {
+    return false;
+  }
+  const point = pane.points[cell];
+  return (
+    point !== undefined &&
+    point !== null &&
+    point !== "infinity" &&
+    (point.x < 0n || point.y < 0n)
+  );
+}
+
 // A positive whole number, such as a row or column count.
 function isPositiveWhole(value: number): boolean {
   return Number.isInteger(value) && value > 0;
@@ -51,13 +66,24 @@ function paneShapeViolations(step: Step, label: string, out: string[]): void {
       }
     }
     if (
-      pane.kind === "grid" &&
+      (pane.kind === "grid" || pane.kind === "bits") &&
       pane.order !== "row" &&
       pane.order !== "column"
     ) {
       out.push(
         `${label}: pane ${pane.id} has order "${String(pane.order)}", which is not row or column`,
       );
+    }
+    // A curve point with a negative coordinate (rule 16). The point is reported here, before any
+    // rule reads its label, and rules 9 and 10 skip it.
+    if (pane.kind === "curve") {
+      pane.points.forEach((_, cell) => {
+        if (isNegativePoint(pane, cell)) {
+          out.push(
+            `${label}: curve pane ${pane.id} point ${cell} has a negative coordinate`,
+          );
+        }
+      });
     }
     if (
       (pane.kind === "tape" || pane.kind === "words") &&
@@ -213,6 +239,8 @@ export function traceViolations(
           violations.push(
             `${label}: ${where} names a cell that is not in pane ${ref.pane} of the previous step`,
           );
+        } else if (isNegativePoint(before, ref.cell)) {
+          // Rule 16 reports the point, and its label is not read here.
         } else {
           const value = readCell(before, ref.cell);
           if (value === null || value === undefined) {
@@ -249,12 +277,19 @@ export function traceViolations(
           `${label}: pane ${pane.id} changes its rows, cols or order from the previous step`,
         );
       }
+      const sameKind =
+        before !== undefined && before.kind === pane.kind ? before : undefined;
       for (const cell of cellsOf(pane)) {
+        // Rule 16 reports a negative point, and its label is not read, so the comparison skips it.
+        if (
+          isNegativePoint(pane, cell) ||
+          (sameKind !== undefined && isNegativePoint(sameKind, cell))
+        ) {
+          continue;
+        }
         const now = readCell(pane, cell);
         const was =
-          before !== undefined && before.kind === pane.kind
-            ? readCell(before, cell)
-            : undefined;
+          sameKind !== undefined ? readCell(sameKind, cell) : undefined;
         if (now === was) {
           continue;
         }

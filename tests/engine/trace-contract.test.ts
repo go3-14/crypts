@@ -1047,3 +1047,79 @@ describe("Trace checks added to version 1 before release", () => {
     );
   });
 });
+
+describe("Trace checks added to version 1 before release: bits order and negative points", () => {
+  it("reports a bits pane whose order is neither row nor column, and accepts row and column", () => {
+    const bitsWith = (order: BitsPane["order"]): BitsPane => ({
+      kind: "bits",
+      id: "b",
+      label: "b",
+      role: "state",
+      rows: 2,
+      cols: 2,
+      order,
+      cells: [0, 1, 1, 0],
+    });
+    for (const order of ["row", "column"] as const) {
+      const steps = [checkStep("a", [bitsWith(order)])];
+      expect(
+        traceViolations(arrayTrace(steps, wholeOf(steps)), CHECK_LINES),
+      ).toEqual([]);
+    }
+    const damaged = [
+      checkStep("a", [bitsWith("diagonal" as BitsPane["order"])]),
+    ];
+    expect(
+      traceViolations(arrayTrace(damaged, wholeOf(damaged)), CHECK_LINES),
+    ).toContain(
+      'step 0 (a): pane b has order "diagonal", which is not row or column',
+    );
+  });
+
+  it("reports a curve point with a negative coordinate as a message, with another violation in the same trace, and does not throw", () => {
+    const negative = { x: -1n, y: 2n };
+    const plus = { x: 1n, y: 1n };
+    const steps = [
+      curveStep("init", "init", [negative], []),
+      // The new point is not linked, so rule 10 reports it. The negative point stays and is in the
+      // same step, so rule 16 reports it as well.
+      curveStep("add-1", "add", [negative, plus], []),
+    ];
+    const trace = arrayTrace(steps, wholeOf(steps));
+    let violations: string[] = [];
+    expect(() => {
+      violations = traceViolations(trace, CURVE_LINES);
+    }).not.toThrow();
+    expect(violations).toContain(
+      "step 0 (init): curve pane curve point 0 has a negative coordinate",
+    );
+    expect(violations).toContain(
+      "step 1 (add-1): curve pane curve point 0 has a negative coordinate",
+    );
+    expect(violations).toContain(
+      "step 1 (add-1): cell curve[1] changed but is not the to cell of a link",
+    );
+    expect(violations).toHaveLength(3);
+  });
+
+  it("does not read a negative point in a from reference, so rule 9 reports nothing for it", () => {
+    const negative = { x: -1n, y: 2n };
+    const plus = { x: 1n, y: 1n };
+    const linked: Link = {
+      to: { pane: "curve", cell: 1 },
+      from: [{ pane: "curve", cell: 0 }],
+    };
+    const steps = [
+      curveStep("init", "init", [negative], []),
+      curveStep("add-1", "add", [negative, plus], [linked]),
+    ];
+    const violations = traceViolations(
+      arrayTrace(steps, wholeOf(steps)),
+      CURVE_LINES,
+    );
+    expect(violations).toEqual([
+      "step 0 (init): curve pane curve point 0 has a negative coordinate",
+      "step 1 (add-1): curve pane curve point 0 has a negative coordinate",
+    ]);
+  });
+});

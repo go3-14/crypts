@@ -19,8 +19,8 @@ The first frozen version. It covers the five pane kinds (tape, grid, words, bits
 
 Amended in place on 2026-12-24, before any release. Version 1 has not been released, because the branch is local only, so `TRACE_FORMAT_VERSION` stays 1. The amendment does two things, and the rules are marked where they appear below. The rule in the next paragraph, which asks for a new version, applies from the release on. Before the release the version is amended in place, and each amendment is recorded here.
 
-- It adds checker rules 12 to 15: one link per `to` cell in a step, a grid `order` of `row` or `column`, positive whole `rows` and `cols` for grid and bits panes, and a layout that a pane keeps from step to step. The real traces pass all four.
-- It states the curve point label domain: coordinates are never negative, and a label uses canonical decimal. `pointLabel` throws a RangeError for a negative coordinate, and `parsePointLabel` refuses a leading zero.
+- It adds checker rules 12 to 16: one link per `to` cell in a step, a grid or bits `order` of `row` or `column`, positive whole `rows` and `cols` for grid and bits panes, a layout that a pane keeps from step to step, and a curve point with a negative coordinate reported as a message. The real traces pass all five.
+- It states the curve point label domain: coordinates are never negative, and a label uses canonical decimal. `pointLabel` throws a RangeError for a negative coordinate, and `parsePointLabel` refuses a leading zero. The checker does not throw on a negative coordinate: it reports it as rule 16.
 
 A change to the envelope costs a new version. A change to an envelope field, a pane kind, a pane field, a cell reading rule, a step id scheme or a checked invariant needs all of the following. It needs a new value of `TRACE_FORMAT_VERSION`. It needs a new `### Version N` section in this file that says what changed and why. It needs the freeze test updated. A later version must still read version 1 data, because published share links depend on it (D-17).
 
@@ -253,7 +253,7 @@ A segment is a named run of steps.
 
 ## Invariants (traceViolations)
 
-`traceViolations(trace, lineIds)` is pure. It returns one message per violation, and an empty list means the trace is well formed. The caller passes the set of line ids of the listing. For each step, in order, it checks rules 1 to 10 and rules 12 to 15. Rule 11 checks the segment list once, after all the steps.
+`traceViolations(trace, lineIds)` is pure. It returns one message per violation, and an empty list means the trace is well formed. The caller passes the set of line ids of the listing. For each step, in order, it checks rules 1 to 10 and rules 12 to 16. Rule 11 checks the segment list once, after all the steps.
 
 1. Each step id is unique: `duplicate step id`.
 2. `find` returns the step's own position: `find returns N, not M`.
@@ -268,9 +268,10 @@ A segment is a named run of steps.
 11. The segment list, checked once after the steps. The segment ids are unique: `segment id is used more than once`. The segment `start` and `length` are whole numbers, and `length` is not negative: `start and length must be whole numbers, and length must not be negative`. A zero-length segment may appear anywhere, with a `start` from 0 to the trace length, and otherwise gives `zero-length start N is outside 0 to M`. The segments with a length above 0 come in array order, and each one starts where the previous one ended, so they cover every step once: `starts at N, expected M`. At the end the covered count must equal the trace length: `segments cover N steps, but the trace has M`.
 
 12. At most one link sets each `to` cell of a step. A second link to the same cell is `pane[cell] is the to cell of more than one link`. This rule was added by the amendment of version 1.
-13. A grid's `order` is `row` or `column`. Otherwise the message is `pane ID has order "X", which is not row or column`. This rule was added by the amendment of version 1.
+13. A grid's or a bits pane's `order` is `row` or `column`. Otherwise the message is `pane ID has order "X", which is not row or column`. This rule was added by the amendment of version 1.
 14. The `rows` and `cols` of a grid or bits pane are positive whole numbers. Otherwise the message is `pane ID has R rows and C columns, which must be positive whole numbers`. Rule 6 checks the cell count separately. This rule was added by the amendment of version 1.
 15. A pane with the same id and the same kind keeps its `rows`, `cols` and `order` from one step to the next. The rule applies to grid and bits panes, which are the only kinds with a layout. Otherwise the message is `pane ID changes its rows, cols or order from the previous step`. This rule was added by the amendment of version 1.
+16. A curve point with a negative coordinate is reported as `curve pane ID point N has a negative coordinate`. A field element is never negative, so such a point is a damaged trace. The checker reads the coordinates as bigint numbers and does not call `pointLabel` on it, so it returns the message and does not throw. Rules 9 and 10 skip such a point, because rule 16 has reported it, and their label reads never reach it. This rule was added by the amendment of version 1.
 
 The checker does not check these, and they are not part of the contract:
 
@@ -279,7 +280,7 @@ The checker does not check these, and they are not part of the contract:
 - a cell that a step removes from a pane, because only the cells a pane has in the step are compared;
 - segment titles and what a segment id means; only the id's uniqueness and the coverage rule are checked.
 
-Every real trace passes this checker. That covers AES encrypt, AES decrypt and the AES key schedule at 128, 192 and 256 bits, in both granularities where the trace has one, Vigenere in both modes, and the four trials. The rules in 6 to 11 were added in the freeze round, before any page used the format, and the real traces were checked against them then. The rules 12 to 15 were added by the amendment of version 1, and the same real traces were checked against them.
+Every real trace passes this checker. That covers AES encrypt, AES decrypt and the AES key schedule at 128, 192 and 256 bits, in both granularities where the trace has one, Vigenere in both modes, and the four trials. The rules in 6 to 11 were added in the freeze round, before any page used the format, and the real traces were checked against them then. The rules 12 to 16 were added by the amendment of version 1, and the same real traces were checked against them.
 
 ## Attack progress (D-41)
 
