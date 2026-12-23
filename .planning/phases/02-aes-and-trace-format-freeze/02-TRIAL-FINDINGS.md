@@ -138,6 +138,18 @@ Final run (code as committed in 9428c7f):
 - No browser measurement was taken (PLAY-05 long-task measurement).
 - The 100 ms threshold stays ASSUMED until a browser measurement exists.
 
+## Freeze gate
+
+Recorded by plan 02-22, Task 1, on 2026-12-23, at base ab2ea1c with no code change.
+
+- Engine project (`npx vitest run --project engine`): 29 files, 517 of 517 tests pass. This includes the AES tests in `tests/engine/aes`, the trace contract tests and the Vigenere tests.
+- Trials project (`npx vitest run --project trials`): 4 files, 28 of 28 tests pass.
+- Typecheck (`npm run typecheck`, both tsconfig files): exit 0.
+- Trial results: SHA-256 result: pass. RC4 result: pass. Streaming result: pass. ECC result: pass (counts under D-27).
+- Curve pane: in the frozen envelope. The ECC trial passed with the point shape decided above, so the curve kind joins version 1.
+
+All required gates pass, so the freeze runs.
+
 ## Freeze status
 
-Not frozen by this plan. The four trials pass. Plan 22 freezes the format with the decisions above, adds the curve kind with the decided point shape, and removes the projection. No file under `app/trace/` was changed by plan 07.
+Frozen by plan 02-22 at trace format version 1. See the Freeze decision section below and `app/trace/FORMAT.md`. The trial traces in `tests/trials/` are kept as test fixtures. Nothing in `app/` imports them.
