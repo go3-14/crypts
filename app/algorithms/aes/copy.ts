@@ -3,6 +3,8 @@
 // Nothing in this file reads the page, storage or the engine: it only builds text from the values it
 // is given.
 
+import type { KeyWordKind } from "./keyTrace";
+
 export type AesDirection = "encrypt" | "decrypt";
 
 export interface Sentences {
@@ -303,6 +305,108 @@ export const ROUND_STRUCTURE_NOTE = {
   body: (nr: number): string =>
     `Rounds 1 to ${nr - 1} have four operations: SubBytes, ShiftRows, MixColumns and AddRoundKey. The last round has three: SubBytes, ShiftRows and AddRoundKey. The standard defines it this way, so the page follows FIPS 197 round by round.`,
 } as const;
+
+// Key schedule copy (D-05, D-34, UI spec Key schedule view and Copywriting Contract). The word
+// numbers are FIPS 197 indexes, so every sentence can be checked against the standard.
+
+// The labels of the arithmetic rows in the word picture.
+export const KEY_ROW_LABELS = {
+  rotWord: "RotWord",
+  subWord: "SubWord",
+  xorRcon: "XOR Rcon",
+} as const;
+
+// Why a word is made the way it is, by its kind. Each sentence is checked against the standard:
+// without SubWord, RotWord and Rcon the schedule is a pure XOR of the cipher key words, and the
+// sbox pass at index 4 mod 8 is the halfway point of each 8-word group that AES-256 uses.
+const KIND_PURPOSE: Readonly<Record<KeyWordKind, string>> = {
+  rotate:
+    "RotWord, SubWord and Rcon make this word hard to predict from a simple pattern. Without them, every round key would be a plain XOR mix of the cipher key.",
+  sbox: "AES-256 has a longer key, so it adds one more S-box pass halfway through each group of 8 words.",
+  plain:
+    "The XOR passes the change on, so one changed word affects the words after it.",
+};
+
+// Explanation of a key schedule step. index is null for the start step, which holds the cipher key.
+// nk and nr come from the key size, so the sentences give the real byte and round key counts.
+export function keyScheduleExplainFor(
+  index: number | null,
+  nk: number,
+  nr: number,
+  kind: KeyWordKind = "plain",
+): Sentences {
+  if (index === null) {
+    return {
+      happens: `The cipher key is the first ${nk} words, w0 to w${nk - 1}, in the key role.`,
+      purpose: `AES needs a separate 16-byte key for the start and for every round. The key schedule stretches your ${4 * nk}-byte key into ${nr + 1} round keys.`,
+    };
+  }
+  const happens =
+    kind === "rotate"
+      ? `Word w${index} = w${index - nk} XOR temp. Because ${index} is a multiple of ${nk}, temp is SubWord(RotWord(w${index - 1})) XOR Rcon[${index / nk}].`
+      : kind === "sbox"
+        ? `Word w${index} = w${index - nk} XOR temp. Because ${index} mod 8 is 4, temp is SubWord(w${index - 1}), with no RotWord and no Rcon.`
+        : `Word w${index} = w${index - nk} XOR temp, and temp is w${index - 1} unchanged. The word is a single XOR.`;
+  return { happens, purpose: KIND_PURPOSE[kind] };
+}
+
+// The formula for temp, as the word picture shows it on its first line.
+export function keyTempFormula(
+  index: number,
+  nk: number,
+  kind: KeyWordKind,
+): string {
+  if (kind === "rotate") {
+    return `temp = SubWord(RotWord(w${index - 1})) XOR Rcon[${index / nk}]`;
+  }
+  if (kind === "sbox") {
+    return `temp = SubWord(w${index - 1})`;
+  }
+  return `temp = w${index - 1}`;
+}
+
+// The rows of the word picture. Each row has one sentence on what it is and why it is there.
+export type KeyRow =
+  | "cipher"
+  | "temp"
+  | "input"
+  | "rot"
+  | "sub"
+  | "sub-only"
+  | "rcon"
+  | "back"
+  | "new";
+
+export function keyRowSentence(row: KeyRow, index: number, nk: number): string {
+  switch (row) {
+    case "cipher":
+      return `w${index} is part of the cipher key, copied without change.`;
+    case "temp":
+      return `temp is w${index - 1} unchanged, because ${index} is not a multiple of ${nk}.`;
+    case "input":
+      return `w${index - 1} is the word before. It is the input to temp.`;
+    case "rot":
+      return "RotWord moves the first byte to the end, so the bytes change places before the S-box.";
+    case "sub":
+      return "SubWord runs the S-box on each of the four bytes. It is the only non-linear step in the key schedule.";
+    case "sub-only":
+      return `For AES-256, word ${index} (index 4 mod 8) runs SubWord alone, with no RotWord and no Rcon.`;
+    case "rcon":
+      return `The round constant Rcon[${index / nk}] is XORed into the first byte only, so the schedule does not repeat from one round to the next.`;
+    case "back":
+      return `w${index - nk} is the word ${nk} places earlier. It is XORed with temp to give w${index}.`;
+    case "new":
+      return `w${index} = w${index - nk} XOR temp. Later words are built from it.`;
+  }
+}
+
+// The sentence under a round key group (D-34 for round 0, and the AddRoundKey use for the others).
+export function roundKeySentence(round: number): string {
+  if (round === 0) {
+    return ROUND_KEY_ZERO_NOTE;
+  }
+  return `Round key ${round} is used by AddRoundKey in round ${round}.`;
+}
 
 // Overview copy for the Overview section.
 export const OVERVIEW = {
