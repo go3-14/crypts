@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import type {
   AttackCause,
   AttackMapRow,
+  DemoKind,
   Feasibility,
 } from "../../attacks/types";
 import "./attacks.css";
@@ -25,6 +26,7 @@ const CAUSE_WORD: Record<AttackCause, string> = {
   parameters: "Parameters",
   misuse: "Misuse",
   implementation: "Implementation",
+  "none-known": "None known",
 };
 
 const FEASIBILITY_WORD: Record<Feasibility, string> = {
@@ -33,6 +35,20 @@ const FEASIBILITY_WORD: Record<Feasibility, string> = {
   "misuse-only": "Misuse only",
   "none-known": "No practical attack known",
 };
+
+// The demo word, shown when a row has no demo note of its own.
+const DEMO_WORD: Record<DemoKind, string> = {
+  "live-above": "Live, above",
+  "live-below": "Live, below",
+  "live-below-limited": "Live, below, limited",
+  "text-only": "Text only",
+  "simulated-below": "Simulated, below",
+};
+
+// The demo note, or the demo word when the note is empty.
+export function demoText(row: AttackMapRow): string {
+  return row.demoNote === "" ? DEMO_WORD[row.demo] : row.demoNote;
+}
 
 // The cause word, then its note in brackets when there is one.
 export function causeText(row: AttackMapRow): string {
@@ -82,7 +98,7 @@ export function AttackMap({ rows }: { rows: readonly AttackMapRow[] }) {
                 <td data-label="Cause">{causeText(row)}</td>
                 <td data-label="Feasibility">{feasibilityText(row)}</td>
                 <td data-label="Demo">
-                  {row.demoNote}
+                  {demoText(row)}
                   {row.demoLink !== undefined ? (
                     <>
                       {" "}
