@@ -135,9 +135,13 @@ test("the status line sits directly under the grids and reserves two lines", asy
       index={stepIndex(OPERATIONS, "enc/r1/mix")}
     />,
   );
+  // The status line is directly under the grids; the operation sentence comes after it.
   const grids = document.querySelector(".ba-pair-wrap");
-  const status = document.querySelector(".dependency");
-  expect(grids?.nextElementSibling).toBe(status);
+  const status = document.querySelector(".ba-pair__status .dependency");
+  expect(document.querySelector(".ba-pair")?.nextElementSibling).toBe(
+    document.querySelector(".ba-pair__status"),
+  );
+  expect(status).not.toBeNull();
   const line = document.querySelector<HTMLElement>(".dependency__line");
   const style = getComputedStyle(line as HTMLElement);
   expect(parseFloat(style.minHeight)).toBeGreaterThanOrEqual(

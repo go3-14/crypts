@@ -175,10 +175,10 @@ test("MixColumns is one equation: a row with the matrix, the column before and t
       />
     </div>,
   );
+  // Phone: the matrix and the two columns are a grid, not one stacked column (see the phone MixColumns test).
   expect(
-    getComputedStyle(document.querySelector(".op-mix") as Element)
-      .flexDirection,
-  ).toBe("column");
+    getComputedStyle(document.querySelector(".op-mix") as Element).display,
+  ).toBe("grid");
   await narrow.unmount();
 });
 
@@ -305,5 +305,271 @@ test("on phone at the last step the slider thumb stays clear of the step counter
   expect(thumb!.getBoundingClientRect().right).toBeLessThan(
     counter!.getBoundingClientRect().left,
   );
+  await screen.unmount();
+});
+
+// Fixes after the second review. Each check reads the real layout of the full page.
+
+// The box a cell must fit in: the padding box of its nearest scroll container, or the picture when none
+// scrolls. A cell past that edge is clipped on screen even when its own box is whole.
+function visibleRightOf(cell: HTMLElement): number {
+  let scroller: HTMLElement | null = cell.parentElement;
+  while (
+    scroller !== null &&
+    getComputedStyle(scroller).overflowX === "visible"
+  ) {
+    scroller = scroller.parentElement;
+  }
+  if (scroller === null) {
+    return (
+      document.querySelector(".op-picture")?.getBoundingClientRect().right ??
+      Infinity
+    );
+  }
+  const box = scroller.getBoundingClientRect();
+  return box.left + scroller.clientLeft + scroller.clientWidth;
+}
+
+const CLICK_STEPS = [0, 2, 3, 4, 5] as const;
+for (const width of [320, 375, 640, 768, 1024, 1280, 1440] as const) {
+  test(`every cell of every picture is whole inside its grid at ${width} px`, async () => {
+    await page.viewport(width, 900);
+    for (const clicks of CLICK_STEPS) {
+      const screen = await render(<AesPage />);
+      for (let i = 0; i < clicks; i += 1) {
+        await userEvent.click(
+          page
+            .getByRole("button", { name: "Step forward", exact: true })
+            .first(),
+        );
+      }
+      await nextFrames();
+      const cells = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          ".op-picture .state-grid__cell, .op-picture .op-cell",
+        ),
+      );
+      expect(cells.length).toBeGreaterThan(0);
+      const clipped = cells
+        .filter((cell) => cell.getBoundingClientRect().width > 0)
+        .filter(
+          (cell) =>
+            cell.getBoundingClientRect().right > visibleRightOf(cell) + 1,
+        )
+        .map((cell) => cell.textContent?.trim());
+      expect(clipped, `step ${clicks} at ${width} px`).toEqual([]);
+      // No grid scrolls sideways: a scroll box whose content is wider than it shows is a clipped grid.
+      const sideways = Array.from(
+        document.querySelectorAll<HTMLElement>(".op-picture .state-grid"),
+      )
+        .filter((grid) => grid.scrollWidth > grid.clientWidth + 1)
+        .map((grid) => grid.getAttribute("aria-label"));
+      expect(sideways, `step ${clicks} at ${width} px`).toEqual([]);
+      await screen.unmount();
+    }
+  });
+}
+
+test("the pseudocode name and the current tag never overlap, and the tag lines up with its code", async () => {
+  for (const width of [320, 1280] as const) {
+    await page.viewport(width, 900);
+    const screen = await render(<AesPage />);
+    for (let i = 0; i < 7; i += 1) {
+      await userEvent.click(
+        page.getByRole("button", { name: "Step forward", exact: true }).first(),
+      );
+    }
+    await nextFrames();
+    const main = document.querySelector<HTMLElement>(".pseudocode__line--main");
+    expect(main).not.toBeNull();
+    const parts = [
+      "pseudocode__no",
+      "pseudocode__code",
+      "pseudocode__name",
+      "pseudocode__tag",
+    ]
+      .map((cls) => main!.querySelector<HTMLElement>(`.${cls}`))
+      .filter((el): el is HTMLElement => el !== null)
+      .map((el) => ({ cls: el.className, box: el.getBoundingClientRect() }));
+    for (let a = 0; a < parts.length; a += 1) {
+      for (let b = a + 1; b < parts.length; b += 1) {
+        const x = parts[a]!.box;
+        const y = parts[b]!.box;
+        const overlap =
+          Math.min(x.right, y.right) > Math.max(x.left, y.left) + 1 &&
+          Math.min(x.bottom, y.bottom) > Math.max(x.top, y.top) + 1;
+        expect(
+          overlap,
+          `${parts[a]!.cls} over ${parts[b]!.cls} at ${width} px`,
+        ).toBe(false);
+      }
+    }
+    const code = main!
+      .querySelector<HTMLElement>(".pseudocode__code")!
+      .getBoundingClientRect();
+    const tag = main!.querySelector<HTMLElement>(".pseudocode__tag");
+    expect(tag).not.toBeNull();
+    expect(
+      Math.abs(tag!.getBoundingClientRect().left - code.left),
+    ).toBeLessThanOrEqual(2);
+    await screen.unmount();
+  }
+});
+
+test("at 1280 by 800 the status line is under the grids, the operation sentence after it, and both are visible", async () => {
+  await page.viewport(1280, 800);
+  for (const clicks of [2, 3, 4] as const) {
+    const screen = await render(<AesPage />);
+    for (let i = 0; i < clicks; i += 1) {
+      await userEvent.click(
+        page.getByRole("button", { name: "Step forward", exact: true }).first(),
+      );
+    }
+    await nextFrames();
+    // The player is scrolled so the round strip sits just under the section nav.
+    const strip = document.querySelector<HTMLElement>(".aes-page .round-strip");
+    const nav = document.querySelector<HTMLElement>(".section-nav");
+    expect(strip).not.toBeNull();
+    const navBottom = nav ? nav.getBoundingClientRect().bottom : 0;
+    window.scrollTo(
+      0,
+      window.scrollY + strip!.getBoundingClientRect().top - navBottom - 8,
+    );
+    await nextFrames();
+    const transport = document.querySelector<HTMLElement>(
+      ".aes-page .player-visual > .transport",
+    );
+    const bottomBound = transport!.getBoundingClientRect().top;
+    const grids = document
+      .querySelector<HTMLElement>(".ba-pair-wrap .ba-pair")!
+      .getBoundingClientRect();
+    const status = document
+      .querySelector<HTMLElement>(".ba-pair__status")!
+      .getBoundingClientRect();
+    const sentence = document
+      .querySelector<HTMLElement>(".ba-pair__happens")!
+      .getBoundingClientRect();
+    expect(
+      grids.bottom,
+      `grids above the status at step ${clicks}`,
+    ).toBeLessThanOrEqual(status.top + 1);
+    expect(
+      status.bottom,
+      `status above the sentence at step ${clicks}`,
+    ).toBeLessThanOrEqual(sentence.top + 1);
+    expect(status.top).toBeGreaterThanOrEqual(navBottom);
+    expect(
+      status.bottom,
+      `status hidden by the transport at step ${clicks}`,
+    ).toBeLessThanOrEqual(bottomBound + 1);
+    expect(grids.top).toBeGreaterThanOrEqual(navBottom);
+    expect(grids.bottom).toBeLessThanOrEqual(bottomBound + 1);
+    await screen.unmount();
+    window.scrollTo(0, 0);
+  }
+});
+
+test("a wrapping source and its target keep a solid outline, and carry the tags from and to", async () => {
+  await page.viewport(1280, 900);
+  const screen = await render(<AesPage />);
+  for (let i = 0; i < 3; i += 1) {
+    await userEvent.click(
+      page.getByRole("button", { name: "Step forward", exact: true }).first(),
+    );
+  }
+  // Byte 11 after ShiftRows came from byte 7, which wraps round its row. Pin 11 and check both ends.
+  await userEvent.click(
+    document.querySelector<HTMLElement>(
+      '.ba-pair__side--after [data-index="11"]',
+    )!,
+  );
+  await nextFrames();
+  const source = document.querySelector<HTMLElement>(
+    '.ba-pair__side--before [data-index="7"]',
+  )!;
+  const target = document.querySelector<HTMLElement>(
+    '.ba-pair__side--after [data-index="11"]',
+  )!;
+  for (const [cell, tag] of [
+    [source, "from"],
+    [target, "to"],
+  ] as const) {
+    expect(cell.classList.contains("state-grid__cell--marked")).toBe(true);
+    expect(getComputedStyle(cell).outlineStyle).toBe("none");
+    expect(cell.textContent).toContain(tag);
+  }
+  expect(source.textContent).toContain("wraps");
+  expect(target.textContent).toContain("wraps");
+  await screen.unmount();
+});
+
+test("MixColumns shows the state byte numbers of its column, not 0 to 3", async () => {
+  await page.viewport(1280, 900);
+  const screen = await render(<AesPage />);
+  for (let i = 0; i < 4; i += 1) {
+    await userEvent.click(
+      page.getByRole("button", { name: "Step forward", exact: true }).first(),
+    );
+  }
+  await nextFrames();
+  const numbers = () =>
+    Array.from(document.querySelectorAll(".op-mix__column")).map((column) =>
+      Array.from(column.querySelectorAll(".op-cell__index")).map(
+        (n) => n.textContent,
+      ),
+    );
+  expect(numbers()).toEqual([
+    ["0", "1", "2", "3"],
+    ["0", "1", "2", "3"],
+  ]);
+  await userEvent.click(
+    document.querySelector<HTMLElement>(
+      '.ba-pair__side--after [data-index="9"]',
+    )!,
+  );
+  await nextFrames();
+  expect(numbers()).toEqual([
+    ["8", "9", "10", "11"],
+    ["8", "9", "10", "11"],
+  ]);
+  await screen.unmount();
+});
+
+test("on phone MixColumns: the matrix has its own row, then the two columns side by side with = between them", async () => {
+  await page.viewport(320, 640);
+  const screen = await render(<AesPage />);
+  for (let i = 0; i < 4; i += 1) {
+    await userEvent.click(
+      page.getByRole("button", { name: "Step forward", exact: true }).first(),
+    );
+  }
+  await nextFrames();
+  const matrix = document
+    .querySelector<HTMLElement>(".op-mix__matrix")!
+    .getBoundingClientRect();
+  const [before, after] = Array.from(
+    document.querySelectorAll<HTMLElement>(".op-mix__column"),
+  ).map((el) => el.getBoundingClientRect());
+  expect(before).toBeDefined();
+  expect(after).toBeDefined();
+  expect(matrix.bottom).toBeLessThanOrEqual(before!.top + 1);
+  expect(Math.abs(before!.top - after!.top)).toBeLessThanOrEqual(2);
+  expect(before!.right).toBeLessThan(after!.left);
+  const signs = Array.from(
+    document.querySelectorAll<HTMLElement>(".op-mix__times"),
+  ).map((el) => ({
+    text: el.textContent,
+    box: el.getBoundingClientRect(),
+  }));
+  const equals = signs.find((sign) => sign.text === "=");
+  expect(equals).toBeDefined();
+  expect(equals!.box.left).toBeGreaterThanOrEqual(before!.right - 1);
+  expect(equals!.box.right).toBeLessThanOrEqual(after!.left + 1);
+  // The cells are the normal size, not full-width bars.
+  for (const cell of Array.from(
+    document.querySelectorAll<HTMLElement>(".op-mix__cell"),
+  )) {
+    expect(cell.getBoundingClientRect().width).toBeLessThanOrEqual(60);
+  }
   await screen.unmount();
 });

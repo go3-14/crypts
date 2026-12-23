@@ -89,7 +89,15 @@ test("the three grids are labelled and the XOR and equals signs sit between them
   );
 });
 
-test("the cells are 48px at every width", async () => {
+// The cell size follows the width the picture gives the grids (a container query), never the window, so
+// no grid is clipped: 48px stacked, 56px in two rows when the picture is wide enough, 40px in one row of three.
+test("the cells follow the picture's width: 48px, 56px, then 40px in one row of three", async () => {
+  const expected: Record<number, number> = {
+    320: 48,
+    640: 56,
+    1024: 40,
+    1280: 40,
+  };
   for (const width of [320, 640, 1024, 1280]) {
     await page.viewport(width, 900);
     const screen = await render(
@@ -111,14 +119,14 @@ test("the cells are 48px at every width", async () => {
       expect(
         cell.getBoundingClientRect().width,
         `cell at ${width}px`,
-      ).toBeCloseTo(48, 0);
+      ).toBeCloseTo(expected[width] ?? 0, 0);
     }
     await screen.unmount();
   }
   await page.viewport(1280, 900);
 });
 
-test("one row at 1280px, two rows at 900px, and one column at 375px", async () => {
+test("one row at 1280px, two rows at 600px, and one column at 375px", async () => {
   await page.viewport(1280, 900);
   const first = await render(
     <AddRoundKeyGrids
@@ -136,10 +144,12 @@ test("one row at 1280px, two rows at 900px, and one column at 375px", async () =
     topOf(".ark__item--key"),
     topOf(".ark__item--after"),
   ];
-  expect(Math.max(...wide) - Math.min(...wide)).toBeLessThan(1);
+  // The three items share one row; they are centred on it, so their tops differ by their heights only.
+  expect(Math.max(...wide) - Math.min(...wide)).toBeLessThan(8);
   await first.unmount();
 
-  await page.viewport(900, 900);
+  // Between 544px and 641px the picture gives two rows: Before, XOR and the round key, then the equals and After.
+  await page.viewport(600, 900);
   const middle = await render(
     <AddRoundKeyGrids
       direction="encrypt"
@@ -152,7 +162,9 @@ test("one row at 1280px, two rows at 900px, and one column at 375px", async () =
     />,
   );
   // Before, XOR and the round key share the first row. The equals sign and After are on the second.
-  expect(topOf(".ark__item--key")).toBeCloseTo(topOf(".ark__item--before"), 0);
+  expect(
+    Math.abs(topOf(".ark__item--key") - topOf(".ark__item--before")),
+  ).toBeLessThan(8);
   expect(topOf(".ark__op--equals")).toBeGreaterThan(
     topOf(".ark__op:not(.ark__op--equals)"),
   );
