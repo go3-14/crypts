@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import AesPage from "../../../app/algorithms/aes/page";
+import { ThemeSwitch } from "../../../app/ui/ThemeSwitch";
 
 // The header line and the counter of the cipher player, as two spans.
 function headerSpans(): string[] {
@@ -75,7 +76,8 @@ test("the Overview shows the formulas in KaTeX, the key and block size facts, an
   expect(overviewText()).toContain("as of 2026-12-23");
   expect(overviewText()).toContain("10, 12 or 14 rounds");
   expect(overviewText()).toContain("FIPS 197 (2001), with the 2023 update");
-  expect(overviewText()).toContain("Grover's search needs about 2^64");
+  expect(overviewText()).toContain("No known quantum attack breaks AES.");
+  expect(overviewText()).toContain("about 2^64 steps");
   expect(overviewText()).toContain(
     "AES encrypts one 16-byte block at a time with a 128, 192 or 256-bit key.",
   );
@@ -212,3 +214,148 @@ test("nothing scrolls sideways at 320, 375, 768, 1024 and 1280 px", async () => 
     );
   }
 });
+
+// The Finite field arithmetic notes inside the player panel, which is the explanation column.
+function playerNoteCount(): number {
+  return Array.from(
+    document.querySelectorAll<HTMLElement>(".player-panel .aes-note__trigger"),
+  ).filter(
+    (trigger) => trigger.textContent?.trim() === "Finite field arithmetic",
+  ).length;
+}
+
+test("the player names each operation beside its pseudocode line", async () => {
+  await render(<AesPage />);
+  await page.getByRole("button", { name: "Step forward" }).click();
+  await page.getByRole("button", { name: "Step forward" }).click();
+  await expect
+    .poll(() => headerSpans()[0])
+    .toBe("Encrypt, round 1 of 10, SubBytes");
+  const names = Array.from(
+    document.querySelectorAll<HTMLElement>(".pseudocode__name"),
+  ).map((name) => name.textContent?.trim());
+  expect(names).toContain("SubBytes");
+  expect(names).toContain("Start");
+  expect(
+    document.querySelector('[data-line-id="loop"] .pseudocode__name'),
+  ).toBeNull();
+});
+
+test("the finite field note appears in the explanation only on MixColumns steps", async () => {
+  await render(<AesPage />);
+  expect(playerNoteCount()).toBe(0);
+  for (let step = 0; step < 4; step++) {
+    await page.getByRole("button", { name: "Step forward" }).click();
+  }
+  await expect
+    .poll(() => headerSpans()[0])
+    .toBe("Encrypt, round 1 of 10, MixColumns");
+  expect(playerNoteCount()).toBe(1);
+  await page.getByRole("button", { name: "Step forward" }).click();
+  await expect.poll(() => playerNoteCount()).toBe(0);
+});
+
+test("the last round's step shows the round-level pair that explains the missing MixColumns", async () => {
+  await render(<AesPage />);
+  await page.getByRole("button", { name: "Go to end" }).click();
+  await expect
+    .poll(() => document.querySelector(".aes-round-pair")?.textContent ?? "")
+    .toContain(
+      "Round 10 has SubBytes, ShiftRows and AddRoundKey. It has no MixColumns.",
+    );
+});
+
+test("each state grid has a visible Before and After caption with its operation", async () => {
+  await render(<AesPage />);
+  const captions = Array.from(
+    document.querySelectorAll<HTMLElement>(".aes-state__caption"),
+  ).map((caption) => caption.textContent?.trim());
+  expect(captions).toEqual(["Before Start", "After Start"]);
+});
+
+test("the header stays one row at 320 px, with its options at 44 px or more", async () => {
+  await page.viewport(320, 900);
+  // The site header and the theme switch come from the root layout, so the test renders them as it does.
+  await render(
+    <header className="site-header">
+      <ThemeSwitch />
+    </header>,
+  );
+  await nextTick();
+  const header = document.querySelector<HTMLElement>(".site-header");
+  const items = Array.from(
+    document.querySelectorAll<HTMLElement>(".theme-switch__item"),
+  );
+  if (header === null || items.length !== 3) {
+    throw new Error("the site header or the theme switch is not rendered");
+  }
+  expect(header.getBoundingClientRect().height).toBeLessThanOrEqual(56);
+  const tops = new Set(
+    items.map((item) => Math.round(item.getBoundingClientRect().top)),
+  );
+  expect(tops.size).toBe(1);
+  for (const item of items) {
+    const rect = item.getBoundingClientRect();
+    expect(rect.height).toBeGreaterThanOrEqual(44);
+    expect(rect.width).toBeGreaterThanOrEqual(44);
+  }
+  expect(
+    items.map(
+      (item) => item.getAttribute("aria-label") ?? item.textContent?.trim(),
+    ),
+  ).toEqual(["System", "Light", "Dark"]);
+});
+
+test("the pseudocode wraps at 320 px, so no line is cut off", async () => {
+  await page.viewport(320, 900);
+  await render(<AesPage />);
+  await nextTick();
+  const panel = document.querySelector<HTMLElement>(".pseudocode");
+  if (panel === null) {
+    throw new Error("the pseudocode panel is not rendered");
+  }
+  expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
+  for (const code of Array.from(
+    document.querySelectorAll<HTMLElement>(".pseudocode__code"),
+  )) {
+    expect(code.scrollWidth, code.textContent ?? "").toBeLessThanOrEqual(
+      code.clientWidth,
+    );
+  }
+});
+
+// Each key sample is one line of text in its format, long enough to need more than one line.
+const KEY_SAMPLES: readonly string[] = [
+  "00 11 22 33 44 55 66 77 88 99 aa bb cc dd ee ff",
+  "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+  "00000000 00010001 00100010 00110011 01000100 01010101 01100110 01110111 10001000 10011001 10101010 10111011 11001100 11011101 11101110 11111111",
+  "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+];
+
+test("the key shows every character at 320 and 1280 px, for each size and format", async () => {
+  await render(<AesPage />);
+  for (const width of [320, 1280]) {
+    await page.viewport(width, 900);
+    for (const sample of KEY_SAMPLES) {
+      await page
+        .getByRole("textbox", { name: "Key", exact: true })
+        .fill(sample);
+      await nextTick();
+      const key = document.getElementById("aes-key");
+      if (!(key instanceof HTMLTextAreaElement)) {
+        throw new Error("the key field is not rendered");
+      }
+      expect(
+        key.scrollHeight,
+        `key at ${width}px: ${sample}`,
+      ).toBeLessThanOrEqual(key.clientHeight + 1);
+    }
+  }
+});
+
+// One frame, so the layout of the latest change is measured.
+function nextTick(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => setTimeout(resolve, 0));
+  });
+}

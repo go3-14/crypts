@@ -27,6 +27,7 @@ import {
   counterFor,
   explainStep,
   headerFor,
+  namesFor,
   outputOf,
   roundOfId,
 } from "./playerText";
@@ -231,14 +232,20 @@ function AesStepViews({
         onJump={(target) => dispatch({ type: "jump", index: target })}
         label="Round"
       />
-      <StateGrid
-        label={gridLabel("before", name, round)}
-        cells={gridCells(step, "before")}
-      />
-      <StateGrid
-        label={gridLabel("after", name, round)}
-        cells={gridCells(step, "after")}
-      />
+      <figure className="aes-state">
+        <figcaption className="aes-state__caption">Before {name}</figcaption>
+        <StateGrid
+          label={gridLabel("before", name, round)}
+          cells={gridCells(step, "before")}
+        />
+      </figure>
+      <figure className="aes-state">
+        <figcaption className="aes-state__caption">After {name}</figcaption>
+        <StateGrid
+          label={gridLabel("after", name, round)}
+          cells={gridCells(step, "after")}
+        />
+      </figure>
     </>
   );
 }
@@ -327,14 +334,37 @@ export default function AesPage() {
       counterFor(index, lastIndex, step.id),
     ] as const;
 
+  // The finite field note is shown only where the field arithmetic is the operation (MixColumns and
+  // InvMixColumns), and the round-level pair only on the last round's AddRoundKey. The field note is
+  // always in the Overview.
   const explain = (step: Step): StepExplanation => {
     const sentences = explainStep(direction, step, nr);
+    const base = baseOperationId(step.line.id);
+    const isMix = base === "mix" || base === "inv-mix";
+    const round = sentences.round;
+    if (round === null && !isMix) {
+      return { happens: sentences.happens, purpose: sentences.purpose };
+    }
     return {
       happens: sentences.happens,
       purpose: sentences.purpose,
-      extra: <FiniteFieldNote />,
+      extra: (
+        <>
+          {round !== null ? (
+            <section className="aes-round-pair" aria-label="This round">
+              <p>{round.happens}</p>
+              <p>{round.purpose}</p>
+            </section>
+          ) : null}
+          {isMix ? <FiniteFieldNote /> : null}
+        </>
+      ),
     };
   };
+
+  const listing =
+    mode === "decrypt" ? AES_DECRYPT_LISTING : AES_ENCRYPT_LISTING;
+  const names = namesFor(direction, listing);
 
   const renderViews = (step: Step, index: number): ReactNode => (
     <AesStepViews
@@ -431,9 +461,8 @@ export default function AesPage() {
         <Player
           key={`${mode}-${key.keySize}`}
           trace={trace}
-          listing={
-            mode === "decrypt" ? AES_DECRYPT_LISTING : AES_ENCRYPT_LISTING
-          }
+          listing={listing}
+          names={names}
           modeLabel={mode === "decrypt" ? "Decrypt" : "Encrypt"}
           keyLength={null}
           tapePaneIds={NO_TAPES}

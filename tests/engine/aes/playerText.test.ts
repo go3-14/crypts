@@ -96,7 +96,22 @@ describe("explainStep", () => {
         "The 16 input bytes are loaded into the state, one column at a time.",
       purpose:
         "The state at step 0 is the input, so each later value can be checked against it.",
+      round: null,
     });
+  });
+
+  it("gives the round-level pair on the last round's AddRoundKey, and none elsewhere", () => {
+    const trace = buildAesEncryptTrace({ key: KEY, block: BLOCK });
+    const last = explainStep(
+      "encrypt",
+      trace.at(trace.find("enc/r10/ark")),
+      10,
+    );
+    expect(last.round?.happens).toBe(
+      "Round 10 has SubBytes, ShiftRows and AddRoundKey. It has no MixColumns.",
+    );
+    const sub = explainStep("encrypt", trace.at(trace.find("enc/r1/sub")), 10);
+    expect(sub.round).toBeNull();
   });
 
   it("gives the SubBytes sentence for an encrypt operation step", () => {

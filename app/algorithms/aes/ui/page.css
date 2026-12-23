@@ -69,3 +69,30 @@
 .aes-mode {
   max-width: 100%;
 }
+
+/* The two state grids, each under a visible Before or After caption. */
+.aes-state {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.aes-state__caption {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+/* The round-level sentences on the last round's AddRoundKey, which explain the missing MixColumns. */
+.aes-round-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hair);
+}
+
+.aes-round-pair p {
+  margin: 0;
+}

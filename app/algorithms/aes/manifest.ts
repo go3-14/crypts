@@ -20,7 +20,7 @@ export const AES_MANIFEST: AlgorithmManifest = {
       "One 16-byte block. Shorter input is padded with zero bytes shown as filler, and longer input is rejected",
     securityStatus: "secure",
     quantum:
-      "No marker. Grover's search needs about 2^64 evaluations to search a 128-bit key (Grover, 1996), so the 256-bit key is the safer choice when that matters.",
+      "No known quantum attack breaks AES. Grover's search (1996) would cut the work to find a 128-bit key to about 2^64 steps, so a 256-bit key is the safer choice for long-term use.",
   },
   notes: [
     {

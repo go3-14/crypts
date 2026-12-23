@@ -2,7 +2,12 @@
 // trace and the listing, so the page and the tests read the same values. Nothing here reads the page,
 // storage or the DOM.
 import type { Trace } from "../../trace/types";
-import { explanationFor, operationNameFor, type AesDirection } from "./copy";
+import {
+  explanationFor,
+  operationNameFor,
+  type AesDirection,
+  type Sentences,
+} from "./copy";
 
 // The direction word in the header and the round count, which comes from the key size.
 function directionWord(direction: AesDirection): string {
@@ -63,6 +68,8 @@ export function counterFor(index: number, last: number, id: string): string {
 export interface PlayerSentence {
   happens: string;
   purpose: string | null;
+  // The round-level pair on the last AddRoundKey of a round that has no MixColumns, or null.
+  round: Sentences | null;
 }
 
 // The sentences for a step. The round is 0 for the encrypt start and Nr for the decrypt start, as
@@ -80,9 +87,13 @@ export function explainStep(
     : (roundOfId(step.id) ?? 0);
   const explanation = explanationFor(direction, step.line.id, round, nr);
   if (explanation === null) {
-    return { happens: step.note, purpose: null };
+    return { happens: step.note, purpose: null, round: null };
   }
-  return { happens: explanation.happens, purpose: explanation.purpose };
+  return {
+    happens: explanation.happens,
+    purpose: explanation.purpose,
+    round: explanation.round,
+  };
 }
 
 // The output of the trace: the 16 bytes of the after pane on the last step, in column-major order.

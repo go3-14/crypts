@@ -538,11 +538,10 @@ export function AesInputPanel({
               }}
             />
           </div>
-          <input
+          <textarea
             id="aes-key"
-            type="text"
             className={`mono key-field${key.ok ? "" : " key-field--invalid"}`}
-            autoComplete="off"
+            rows={2}
             spellCheck={false}
             aria-invalid={!key.ok}
             aria-describedby={keyMessage ? "aes-key-message" : undefined}
