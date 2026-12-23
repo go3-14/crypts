@@ -239,7 +239,7 @@ export function StateGrid({
       className={classes.join(" ")}
     >
       {axisLabels ? (
-        <div role="row" className="state-grid__row state-grid__row--head">
+        <div className="state-grid__row state-grid__row--head">
           <span className="state-grid__axis" aria-hidden="true" />
           {INDEXES.map((column) => (
             <span
