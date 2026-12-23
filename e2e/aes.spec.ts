@@ -496,7 +496,7 @@ test("an edit drops s1 and a later hash change does not restore the old link", a
 
   // A new good link replaces the typed text, as designed.
   await pasteLink(page, aesFragment({}));
-  await expect(page.locator("#aes-plaintext")).toHaveValue(/^32 43 f6 a8/);
+  await expect(page.locator("#aes-plaintext")).toHaveValue(BLOCK_HEX);
   await expect(page.locator("#aes-key")).toHaveValue(/^2b 7e 15 16/);
 });
 
@@ -677,4 +677,3 @@ test.describe("touch", () => {
     await expect(cell).toHaveAttribute("data-pinned", "false");
   });
 });
-
