@@ -145,7 +145,7 @@ test("the caption and the not-proof sentence are visible", async () => {
     withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
   );
   expect(bodyText()).toContain(
-    "Measured for this input and this flip. Structure (could affect) is a separate view.",
+    "These are the bits that really changed for this input and this flip.",
   );
   expect(bodyText()).toContain("Good diffusion is not proof of security.");
 });
@@ -204,6 +204,8 @@ test("the allowed range is shown next to the field for a valid bit", async () =>
 });
 
 test("changed bits take the fill and unchanged bits keep no fill, with a 250ms transition", async () => {
+  // The outline rule differs on phone, so this checks the desktop style.
+  await page.viewport(1280, 900);
   await render(
     withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
   );
@@ -288,4 +290,170 @@ test("the table is collapsed on desktop until opened, and shown on phone", async
   );
   expect(getComputedStyle(wrap).display).toBe("block");
   await page.viewport(1280, 900);
+});
+
+// The round selectors, in round order.
+function roundCells(): HTMLElement[] {
+  return Array.from(
+    document.querySelectorAll<HTMLElement>(".avalanche__round"),
+  );
+}
+
+// The heading over the enlarged grid.
+function enlargedTitle(): string {
+  return element(".avalanche__enlarged-title").textContent ?? "";
+}
+
+test("every small round grid has a visible round label above its count", async () => {
+  await render(
+    withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+  );
+  await vi.waitFor(() => {
+    expect(document.querySelectorAll(".avalanche__round-name")).toHaveLength(
+      11,
+    );
+  });
+  const labels = Array.from(
+    document.querySelectorAll(".avalanche__round-name"),
+    (label) => label.textContent,
+  );
+  expect(labels).toEqual(Array.from({ length: 11 }, (_, r) => `Round ${r}`));
+});
+
+test("the enlarged heading names the selected round and follows the selection", async () => {
+  await render(
+    withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+  );
+  await vi.waitFor(() => {
+    expect(enlargedTitle()).toBe("Round 0, all 128 bits");
+  });
+  await userEvent.click(roundCells()[3] as HTMLElement);
+  await vi.waitFor(() => {
+    expect(enlargedTitle()).toBe("Round 3, all 128 bits");
+  });
+});
+
+// Two small grids need 272px. The panel has 317px at 375px and 262px at 320px, so 320px wraps to
+// one grid per line. Every neighbour keeps a 16px gap either way.
+for (const width of [320, 375, 1280]) {
+  test(`at ${width}px the small grids keep a 16px gap and wrap to fit`, async () => {
+    await page.viewport(width, 900);
+    await render(
+      withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+    );
+    await settle();
+    await vi.waitFor(() => {
+      expect(roundCells()).toHaveLength(11);
+    });
+    const row = element(".avalanche__round-row");
+    expect(getComputedStyle(row).columnGap).toBe("16px");
+    expect(getComputedStyle(row).rowGap).toBe("16px");
+    const first = roundCells()[0]?.getBoundingClientRect();
+    const second = roundCells()[1]?.getBoundingClientRect();
+    if (first === undefined || second === undefined) {
+      throw new Error("no round selectors");
+    }
+    const sameRow = Math.abs(first.top - second.top) < 1;
+    expect(sameRow).toBe(width >= 375);
+    const gap = sameRow ? second.left - first.right : second.top - first.bottom;
+    expect(gap).toBeGreaterThanOrEqual(15.5);
+    const root = document.documentElement;
+    expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
+  });
+}
+
+test("on phone the unchanged bits drop their outline, and on desktop they keep it", async () => {
+  await page.viewport(375, 900);
+  await render(
+    withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+  );
+  await settle();
+  await vi.waitFor(() => {
+    expect(enlargedCells()).toHaveLength(128);
+  });
+  const changed = enlargedCells()[0] as HTMLElement;
+  const unchanged = enlargedCells()[1] as HTMLElement;
+  expect(getComputedStyle(unchanged).borderTopStyle).toBe("none");
+  // The changed bit still shows by its fill and its digit.
+  expect(getComputedStyle(changed).backgroundColor).not.toBe(
+    "rgba(0, 0, 0, 0)",
+  );
+  expect(changed.textContent).toBe("1");
+  expect(unchanged.textContent).toBe("0");
+
+  await page.viewport(1280, 900);
+  await settle();
+  expect(getComputedStyle(unchanged).borderTopStyle).toBe("dotted");
+});
+
+test("the fill does not transition while the bit field is stepped quickly, and transitions again once it is still", async () => {
+  await page.viewport(1280, 900);
+  await render(
+    withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+  );
+  await vi.waitFor(() => {
+    expect(enlargedCells()).toHaveLength(128);
+  });
+  const section = element(".avalanche");
+  const increase = element<HTMLButtonElement>(
+    'button[aria-label="Increase bit"]',
+  );
+  const cell = enlargedCells()[0] as HTMLElement;
+  expect(getComputedStyle(cell).transitionDuration).toBe("0.25s");
+
+  // One step is not quick, so the transition stays on.
+  await userEvent.click(increase);
+  expect(section.classList.contains("avalanche--scrubbing")).toBe(false);
+
+  // Steps that follow each other within the window switch the transition off.
+  await userEvent.click(increase);
+  await userEvent.click(increase);
+  await userEvent.click(increase);
+  await vi.waitFor(() => {
+    expect(section.classList.contains("avalanche--scrubbing")).toBe(true);
+  });
+  expect(bitInput().value).toBe("4");
+  expect(getComputedStyle(cell).transitionDuration).toBe("0s");
+
+  // Once the steps stop, the transition comes back.
+  await vi.waitFor(
+    () => {
+      expect(section.classList.contains("avalanche--scrubbing")).toBe(false);
+    },
+    { timeout: 2000 },
+  );
+  expect(getComputedStyle(cell).transitionDuration).toBe("0.25s");
+});
+
+test("a pending scrub timer is cleared when the panel unmounts", async () => {
+  const setSpy = vi.spyOn(window, "setTimeout");
+  const clearSpy = vi.spyOn(window, "clearTimeout");
+  try {
+    const screen = await render(
+      withGutter(<Avalanche cipherKey={B_KEY} block={B_BLOCK} keySize={128} />),
+    );
+    await vi.waitFor(() => {
+      expect(enlargedCells()).toHaveLength(128);
+    });
+    const increase = element<HTMLButtonElement>(
+      'button[aria-label="Increase bit"]',
+    );
+    await userEvent.click(increase);
+    await userEvent.click(increase);
+
+    // The panel's own timer is the last setTimeout call with the 300ms scrub window.
+    let index = -1;
+    setSpy.mock.calls.forEach((args, i) => {
+      if (args[1] === 300) {
+        index = i;
+      }
+    });
+    const pending = setSpy.mock.results[index]?.value;
+    expect(pending).toBeDefined();
+    await screen.unmount();
+    expect(clearSpy.mock.calls.map((args) => args[0])).toContain(pending);
+  } finally {
+    setSpy.mockRestore();
+    clearSpy.mockRestore();
+  }
 });

@@ -73,6 +73,12 @@
     width: 12px;
     height: 12px;
   }
+
+  /* On phone the dotted outline around each 0 hides the digit at 12px. Changed and unchanged
+     bits are then told apart by the fill and the digit, not by the outline. */
+  .bits-view--large .bits-view__cell--unchanged {
+    border: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

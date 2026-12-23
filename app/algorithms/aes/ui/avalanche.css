@@ -171,10 +171,17 @@
   border: 0;
 }
 
+/* 16px between small grids, so neighbours and the selection outline never touch. Two per row
+   need 272px, which fits from 375px. At 320px the row wraps to one grid per line. */
 .avalanche__round-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 16px;
+}
+
+/* While the Bit field is stepped quickly the fill does not transition (UI spec, Fill transition). */
+.avalanche--scrubbing .bits-view__cell {
+  transition: none;
 }
 
 /* One round: its small grid and its count under it. The whole block is the tap target. */
@@ -199,9 +206,29 @@
   outline-offset: 2px;
 }
 
+.avalanche__round-name {
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.avalanche__round--selected .avalanche__round-name {
+  color: var(--text);
+}
+
 .avalanche__count {
   font-size: 13px;
   line-height: 1.4;
+}
+
+/* The heading over the enlarged grid names the round on show. */
+.avalanche__enlarged-title {
+  margin: 0;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .avalanche__enlarged {

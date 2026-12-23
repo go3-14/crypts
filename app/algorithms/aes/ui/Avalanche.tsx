@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { NumberField } from "@base-ui/react/number-field";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
@@ -25,6 +25,11 @@ export interface AvalancheProps {
 }
 
 type Target = AvalancheFlip["target"];
+
+// While the Bit field is stepped quickly the fill does not transition (UI spec, Flip one bit,
+// Fill transition). A change that comes within this many milliseconds of the previous change is
+// quick. The fill transitions again once no change has come for this long.
+const SCRUB_WINDOW_MS = 300;
 
 // The round 0 note. It follows the count from the engine, so it is never typed by hand. Only the
 // two cases a single flip can produce have a note. Any other count shows the count alone.
@@ -61,6 +66,20 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
   const [selected, setSelected] = useState(0);
   const [focused, setFocused] = useState(0);
   const [tableOpen, setTableOpen] = useState(false);
+  // True while the Bit field is being stepped quickly. The panel then drops the fill transition.
+  const [scrubbing, setScrubbing] = useState(false);
+  const lastBitChange = useRef<number | null>(null);
+  const scrubTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // A pending timer must not fire after the panel has gone.
+  useEffect(() => {
+    return () => {
+      if (scrubTimer.current !== null) {
+        clearTimeout(scrubTimer.current);
+        scrubTimer.current = null;
+      }
+    };
+  }, []);
 
   // The input is a 128-bit block. A key has one bit for each key bit, so 127, 191 or 255.
   const limit = target === "input" ? block.length * 8 - 1 : keySize - 1;
@@ -86,6 +105,25 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
     },
   });
 
+  // Every change to the bit goes through here, so a quick run of steps turns the fill transition
+  // off, and the transition comes back once the steps have stopped.
+  function changeBit(next: number) {
+    const now = performance.now();
+    const last = lastBitChange.current;
+    lastBitChange.current = now;
+    if (last !== null && now - last < SCRUB_WINDOW_MS) {
+      setScrubbing(true);
+    }
+    if (scrubTimer.current !== null) {
+      clearTimeout(scrubTimer.current);
+    }
+    scrubTimer.current = setTimeout(() => {
+      scrubTimer.current = null;
+      setScrubbing(false);
+    }, SCRUB_WINDOW_MS);
+    setBit(next);
+  }
+
   if (!result.ok) {
     return (
       <section className="avalanche" aria-labelledby={titleId}>
@@ -109,7 +147,10 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
   const rangeText = `Allowed: 0 to ${limit}.`;
 
   return (
-    <section className="avalanche" aria-labelledby={titleId}>
+    <section
+      className={scrubbing ? "avalanche avalanche--scrubbing" : "avalanche"}
+      aria-labelledby={titleId}
+    >
       <h3 id={titleId} className="avalanche__title">
         Flip one bit and watch it spread
       </h3>
@@ -147,7 +188,7 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
               value={bit}
               onValueChange={(value) => {
                 if (value !== null && Number.isInteger(value)) {
-                  setBit(value);
+                  changeBit(value);
                 }
               }}
             >
@@ -219,6 +260,9 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
                   setFocused(round.round);
                 }}
               >
+                <span className="avalanche__round-name">
+                  {`Round ${round.round}`}
+                </span>
                 <span aria-hidden="true">
                   <BitsView
                     rows={8}
@@ -237,6 +281,9 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
         </div>
       </div>
 
+      <h4 className="avalanche__enlarged-title">
+        {`Round ${roundIndex}, all ${STATE_BITS} bits`}
+      </h4>
       <div className="avalanche__enlarged">
         <BitsView
           rows={8}
@@ -286,8 +333,7 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
       </div>
 
       <p className="avalanche__caption">
-        Measured for this input and this flip. Structure (could affect) is a
-        separate view.
+        These are the bits that really changed for this input and this flip.
       </p>
       <p className="avalanche__limit">
         Good diffusion is not proof of security.
