@@ -54,10 +54,17 @@
   }
 }
 
-/* From 1024px the Start picture puts the input list beside the After grid, both at the 48px grid size. */
-@media (min-width: 1024px) {
+/* The Start picture puts the input list beside the After grid when the picture itself is wide enough. The
+   test is the picture box (a container query), not the viewport, so a narrow picture stacks and nothing
+   runs out of its panel. */
+.aes-page .op-picture__body {
+  container: aes-picture / inline-size;
+}
+
+@container aes-picture (min-width: 640px) {
   .aes-page .op-stage {
-    grid-template-columns: max-content auto max-content;
+    /* The after side takes the rest of the row and wraps its notes, so a long note cannot push past its panel. */
+    grid-template-columns: max-content auto minmax(0, 1fr);
     grid-template-areas:
       "before arrow after"
       "happens happens happens";
