@@ -25,14 +25,14 @@ affects: [plan 25 (mounts KeySchedule and holds the jump request), plan 22 (free
 
 # Actuals (#2632): chars/4 over the realized diff, same scale as the estimate.
 actuals:
-  tokens: 17265
-  tasks: 2
-  commits: 2
+  tokens: 19800
+  tasks: 3
+  commits: 4
 
 # Commit ledger (#3968): measured from git rev-list over the plan base.
-commits: 2
+commits: 4
 plan_head_before: 759b03a273a815958758b600ad8f763df8b84e53
-plan_head_after: 940c978dbcaffec0674f786235b04fcb495002aa
+plan_head_after: 91f9155fc910d73c37ad93821080bcbde4f38b17
 
 # Tech tracking
 tech-stack:
@@ -65,6 +65,9 @@ key-decisions:
   - "Pane roles: original key words and their back/prev inputs are key role, generated words and arithmetic values are state (intermediate). The words pane keeps the key role, as plan 11 set it"
   - "The round key in use is the segment that holds the step (rk by segment). At step 0 of AES-256 that is rk0, so the chip for round key 1 lands on step 0 without moving the in-use outline, as the plan specifies"
   - "The words line Words of round key n: ... appears only when the in-use group is complete. The plan test named step 1 for it, but round key 1 has words 5 to 7 pending there, so the test checks step 4"
+  - "Orchestrator decision (revision): What it is for is given by kind, computed from Nk and Nr. Start: a separate 16-byte key for the start and for every round, with the key stretched into Nr+1 round keys. Rotate: RotWord, SubWord and Rcon make the word hard to predict, and without them every round key is a plain XOR mix of the cipher key. Sbox (AES-256): one more S-box pass halfway through each group of 8 words. Plain: the XOR passes the change on, so one changed word affects the words after it. Each claim was checked against the schedule: without SubWord the recurrence is linear, and index 4 mod 8 is the halfway point of an 8-word group"
+  - "Orchestrator decision (revision): the group being built and the one before it are open. Every earlier group sits in a closed Collapsible labelled Show round keys 0 to N (Show round key 0 for one group). Its open state is held in KeySchedule, so it survives each step. The closed view keeps the transport at about the same height from step to step"
+  - "Orchestrator decision (revision): a group says being built until its four words are done, then complete. The in use wording is removed from the key schedule. WordsView keeps its own in use default for other callers, and the group outline class is key-group--current"
 
 patterns-established:
   - "Key schedule step ids: key/start, key/w{i}; segment ids rk0 to rkNr, titles Round key N"
@@ -95,7 +98,7 @@ completed: 2026-12-23
 - Round key segments rk0 to rkNr partition the steps. rk0 is the start step. AES-128 rk2 starts at step 5. AES-256 rk1 has length 0 at step 0.
 - `KeySchedule` is a second `Player` with its own store. It shows `Key schedule, AES-n` and `Step i of last` (40, 46 or 52). The listing is empty, so no pseudocode renders. Decrypt shows the note "Decryption uses round keys from {Nr} down to 0."
 - The word picture reads in order: the words going in, each operation with its result, and the new word. Each row has a tag, a label, the value in bytes, and one sentence. Ordinary words show only three rows.
-- Words are grouped by round key. Groups with no computed word are hidden and summed up in one line, for example "9 more round keys to come" at step 1 of AES-128. The in-use group is outlined.
+- Words are grouped by round key. Groups with no computed word are hidden and summed up in one line, for example "9 more round keys to come" at step 1 of AES-128. The group being built is outlined and says "being built" until its four words are done, then "complete". The group before it is open. Earlier groups sit in a closed Collapsible, so the view stays about the same height from step to step.
 - The round key strip has edge cues on each side that has hidden chips, updated on scroll and resize. The page does not scroll.
 - A jump request (`{ round, nonce }`) moves the player to the first word of the round key once per nonce.
 
@@ -110,7 +113,7 @@ completed: 2026-12-23
 - New: `type KeyWordKind = "rotate" | "sbox" | "plain"`, `keyWordKindOf(index: number, nk: number): KeyWordKind`, `rotWord(word: number): number`, `subWord(word: number): number`.
 
 `app/algorithms/aes/copy.ts`
-- New: `keyScheduleExplainFor(index: number | null, nk: number, kind: KeyWordKind): Sentences` (null is the start step), `keyTempFormula(index, nk, kind): string`, `keyRowSentence(row: KeyRow, index, nk): string`, `roundKeySentence(round: number): string`, `KEY_ROW_LABELS`, type `KeyRow`.
+- New: `keyScheduleExplainFor(index: number | null, nk: number, nr: number, kind: KeyWordKind = "plain"): Sentences` (null is the start step; nr gives the round key count in the start purpose), `keyTempFormula(index, nk, kind): string`, `keyRowSentence(row: KeyRow, index, nk): string`, `roundKeySentence(round: number): string`, `KEY_ROW_LABELS`, type `KeyRow`.
 
 `app/ui/views/WordsView.tsx`
 - New optional prop `firstIndex?: number` (default 0), so a group shows its word numbers. Highlight indexes count cells from 0 in the pane passed.
@@ -128,6 +131,7 @@ completed: 2026-12-23
 
 1. **Task 1: arithmetic panes, round key segments and copy** - `00e1de3` (feat)
 2. **Task 2: key schedule player, word picture, grouped words, strip cues** - `940c978` (feat)
+3. **Revision: per-kind reasons, earlier round keys in a Collapsible, being-built labels** - `91f9155` (feat)
 
 ## Deviations from Plan
 
@@ -146,25 +150,35 @@ completed: 2026-12-23
 - **Keyboard keys.** The key schedule passes its own key rows (Right and Left arrow mean one word step). The plan named an `AES_KEY_ROWS` constant, which does not exist in the repository.
 - **Pane roles.** The plan said intermediate. The Role type has no `intermediate` value, so generated words use `state`, which is the intermediate role in the UI spec.
 
+### Revision (coordinator review)
+
+- **What it is for** was a generic sentence. It is now given by kind, computed from Nk and Nr (see the decision above). All four claims were checked, and none needed correcting.
+- **Height grows with every step.** Earlier round keys were all open, so on a phone the transport moved about 2,500 px down the page. The group being built and the one before it are now open, and earlier groups sit in a closed Collapsible with its open state kept while stepping. A test at 320 px checks that the transport's position relative to the player top differs by less than one group's height between AES-128 steps 8 and 40 (both ordinary words, so the picture has the same three rows).
+- **in use** is replaced by **being built**, and **complete** once the four words are done. The strip, the WordsView default and its in-use text are unchanged for other callers.
+- The trigger reads Show round keys 0 to N when closed and Hide round keys 0 to N when open.
+
 ## Test results
 
 - `npm run typecheck`: exit 0 (both tsconfig projects).
 - `npm run lint`: exit 0. The warnings are in files this plan did not change. No warning names a file from this plan after the test helper was removed.
 - `npx prettier --check` on every file this plan touched: clean.
-- `npx vitest run --project engine tests/engine/aes`: 10 files, 232 tests passed (includes the 23 new key trace tests).
-- `CHROME_EXE=/usr/bin/chromium npx vitest run --project ui tests/ui/aes`: 9 files, 182 tests passed (includes the 23 key schedule tests, which cover the 320, 375, 768, 1024 and 1280 px no-sideways-scroll checks and the strip cues).
-- `CHROME_EXE=/usr/bin/chromium npx vitest run --project ui`: 24 files, 315 tests passed. This run includes the Vigenère player tests, since `WordsView` is shared.
+- `npm run typecheck`: exit 0 after the revision.
+- `npm run lint`: exit 0. The key schedule files have no warnings.
+- `npx prettier --check` on every file this plan touched: clean.
+- `npx vitest run --project engine tests/engine/aes`: 10 files, 233 tests passed (after the revision, includes the new per-kind copy test).
+- `CHROME_EXE=/usr/bin/chromium npx vitest run --project ui tests/ui/aes`: 9 files, 185 tests passed (after the revision). The key schedule file has 26 tests, including the 320 px transport height test and the Collapsible open state test.
+- The full UI project was last run before the revision (24 files, 315 passed). The revision changed only KeySchedule, its CSS, copy.ts and the key schedule tests, and the shared WordsView and RoundStrip were not changed in it. It was not rerun for the revision.
 - Not run: the e2e tests, `npm run build`, and the full engine project (only `tests/engine/aes` changed in the engine).
 
 ## Screenshots
 
-Full-height captures at 320 and 1280 px, in light and dark, for AES-128 words 4 and 5, AES-256 word 12, the end and decrypt, are in the session scratchpad folder `key-shots` (20 PNG files, named `<scene>-<width>-<theme>.png`). They are not committed. The temporary screenshot test and its output folder were removed.
+Full-height captures at 320 and 1280 px, in light and dark, are in the session scratchpad folder `key-shots` (24 PNG files, named `<scene>-<width>-<theme>.png`). They were retaken after the revision: AES-128 words 4 and 5, AES-256 word 12, the end and decrypt, plus the end state with the earlier round keys open (`aes128-end-earlier-open`). They are not committed. The temporary screenshot test and its output folder were removed.
 
-What I checked by eye and what I changed: the picture rows are labelled and each has one sentence; the in-use group is outlined in light and dark; the right-hand cue shows on the strip at 320 px and not at 1280 px where all chips fit; decrypt shows its note. Fixed: the monospace sentence (above).
+What I checked by eye: the picture rows are labelled and each has one sentence, and the "What it is for" text is the new per-kind reason; the group being built is outlined and says "being built" (or "complete") in both themes; the closed trigger sits above the open groups at the end state, and the open state shows all eleven groups; the right-hand cue shows on the strip at 320 px and not at 1280 px where all chips fit; decrypt shows its note. Fixed earlier: the monospace sentence.
 
 ## Open issues
 
-- **Words at 320 px.** The words view has a 136px column minimum, so at 320 px the words list one per row. The plan's "two per row on phone" applies from 375 px. The end state at 320 px is about 11 groups tall. This is acceptable, but a denser phone layout is a later design choice.
+- **Words at 320 px.** The words view has a 136px column minimum, so at 320 px the words list one per row. The plan's "two per row on phone" applies from 375 px. With the earlier groups closed, the view is short; the open end state is about 11 groups tall.
 - **Duplicate words at step 0.** The cipher key appears in the Cipher key picture and again in the round key 0 group. This is deliberate, and the sentence in the group explains it, but it repeats the same four words.
 - **Not mounted.** `KeySchedule` is not on the AES page. Plan 25 mounts it, holds the jump request in page state, and connects the AddRoundKey link.
 
@@ -172,6 +186,6 @@ What I checked by eye and what I changed: the picture rows are labelled and each
 
 - Created files exist: `app/algorithms/aes/ui/KeySchedule.tsx`, `app/algorithms/aes/ui/keySchedule.css`, `tests/engine/aes/keyTrace.test.ts`, `tests/ui/aes/keySchedule.test.tsx`.
 - Modified files exist: `app/algorithms/aes/keyTrace.ts`, `app/algorithms/aes/copy.ts`, `app/algorithms/aes/ui/RoundStrip.tsx`, `app/algorithms/aes/ui/roundStrip.css`, `app/ui/views/WordsView.tsx`.
-- Commits exist on the branch `worktree-agent-a787881f68aece0e6`: `00e1de3`, `940c978`, base `759b03a`.
+- Commits exist on the branch `worktree-agent-a787881f68aece0e6`: `00e1de3`, `940c978`, `91f9155`, base `759b03a`.
 
 ## Self-Check: PASSED
