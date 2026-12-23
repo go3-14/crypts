@@ -26,3 +26,16 @@ Base: 98b4aa5. The review found no critical findings, four warnings (W) and eigh
 ## Not changed in other files
 
 - The old overview sentence was in the AES manifest, the copy module and the UI spec. No e2e test quotes its last clause, and no row of 02-MOUNT-AUDIT.md quotes it. Row AES-11 of 02-MOUNT-AUDIT.md quotes only the first sentence, which is unchanged.
+
+## Gates on the combined code
+
+Run on the branch after the merge of 8b82d08 and the follow-ups (HEAD 4180abe, with the code at ca0a51b).
+
+- typecheck (both tsconfigs): exit 0
+- lint: exit 0, no errors, 30 warnings, none in a file changed by the review fixes
+- format:check: exit 0
+- engine: 37 files, 673 tests passed
+- trials: 4 files, 28 tests passed
+- ui (full project, CHROME_EXE=/usr/bin/chromium): 38 files, 588 tests passed
+- build: exit 0, 86 HTML files, 42 cipher alias pages, 404.html written
+- e2e (full, CHROME_EXE=/usr/bin/chromium, run once): 103 passed, exit 0
