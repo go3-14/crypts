@@ -233,7 +233,9 @@ export function buildRc4Trace(key: Uint8Array, length: number): Rc4Built {
   }
 
   return {
-    trace: arrayTrace(steps, []),
+    trace: arrayTrace(steps, [
+      { id: "rc4", title: "RC4", start: 0, length: steps.length },
+    ]),
     keystream,
   };
 }

@@ -325,7 +325,10 @@ describe("trace format freeze: real traces pass the checker and the id schemes",
   });
 
   it("checks the toy-curve ECC trace with the curve kind through the real checker", () => {
-    const trace = arrayTrace(buildToyEccTrace(19), []);
+    const steps = buildToyEccTrace(19);
+    const trace = arrayTrace(steps, [
+      { id: "ecc", title: "Toy curve", start: 0, length: steps.length },
+    ]);
     expect(traceViolations(trace, new Set(["init", "add"]))).toEqual([]);
   });
 
@@ -452,6 +455,16 @@ describe("trace format freeze: FORMAT.md agrees with the code", () => {
       "names a pane that is not in the previous step",
       "names a cell that is not in pane",
       "changed but is not the to cell of a link",
+      "is used more than once",
+      "names no cell of this step",
+      "is not a cell of this step",
+      "has no value in the previous step",
+      "is not a whole number from 0 to",
+      "needs",
+      "starts at",
+      "zero-length start",
+      "segments cover",
+      "must not be negative",
     ];
     for (const fragment of quoted) {
       expect(FORMAT, fragment).toContain(fragment);

@@ -215,7 +215,7 @@ A line id is a listing line id. The listings are these.
 
 - AES encrypt: `AES_ENCRYPT_LISTING`, with the line ids `load`, `ark0`, `loop`, `sub`, `shift`, `mix`, `ark`, `sub-last`, `shift-last`, `ark-last` and `out`. A step's `ran` holds the ids it executes. Some listing lines, such as `loop` and `out`, are not executed by any step.
 - AES key schedule: `AES_KEY_LISTING`, with the line ids `start` and `word`.
-- AES decrypt: the line ids are the operation ids of `AES_OP_IDS`, such as `inv-shift-last`. The decrypt trace names its listing `aes`, the same as the encrypt trace. A decrypt listing with these ids is not written yet, so the freeze test checks decrypt against `AES_OP_IDS`.
+- AES decrypt: the line ids are the operation ids of `AES_OP_IDS`, such as `inv-shift-last`. The decrypt trace names its listing `aes`, the same as the encrypt trace. A decrypt listing with these ids is not written yet, so the freeze test checks decrypt against `AES_OP_IDS`. <!-- DECRYPT-LISTING: update this bullet when plan 20 adds AES_DECRYPT_LISTING, and the freeze test's decrypt check with it. -->
 - Vigenere: the listing of `vigenereLines` for the mode.
 
 ## Links
@@ -238,30 +238,32 @@ A segment is a named run of steps.
 - The key schedule has segments `rk0` to `rk{Nr}`, which together cover the steps. Round key 0 is the start step.
 - The Vigenere trace has one segment, named `enc` or `dec`, which covers every step.
 - `segmentAt(segments, index)` returns the segment that holds a step index, or undefined. `segmentStartFor(segments, id)` returns the start of a segment, or -1 for an unknown id. `clampToTrace(index, length)` returns a position from 0 to `length` minus 1, and 0 for an empty trace or for NaN. These helpers are in `segments.ts`, which `index.ts` does not re-export.
-- `traceViolations` does not check segments.
+- `traceViolations` checks the segment list. The rule is invariant 11 in the Invariants section.
 
 ## Invariants (traceViolations)
 
-`traceViolations(trace, lineIds)` is pure. It returns one message per violation, and an empty list means the trace is well formed. The caller passes the set of line ids of the listing. For each step, it checks these rules, in this order.
+`traceViolations(trace, lineIds)` is pure. It returns one message per violation, and an empty list means the trace is well formed. The caller passes the set of line ids of the listing. For each step, in order, it checks rules 1 to 10. Rule 11 checks the segment list once, after all the steps.
 
 1. Each step id is unique: `duplicate step id`.
 2. `find` returns the step's own position: `find returns N, not M`.
 3. The main line id is in the listing: `main line id "..." is not in the listing`.
 4. Each id in `ran` is in the listing: `ran id "..." is not in the listing`.
 5. The main line id is in `ran`: `main line id "..." is missing from ran`.
-6. Each `from` cell names a pane of the previous step and a position that pane has. A `from` on step 0 is a violation, because step 0 has no previous step. The messages are `has no previous step`, `names a pane that is not in the previous step` and `names a cell that is not in pane ... of the previous step`.
-7. From step 1 on, each cell of each pane in the step is compared with the same cell of the same pane in the previous step. A cell whose value differs must have a link whose `to` is that pane and cell: `changed but is not the to cell of a link`. A pane missing from the previous step, or of another kind there, counts as having no value.
+6. The pane shape. Pane ids are unique in the step: `pane id "..." is used more than once`. A grid or bits pane with `rows` and `cols` has `rows` times `cols` cells: `pane ... is R by C, so it needs N cells, but it has M`. A tape or words pane with `filled` has a whole number from 0 to its cell count: `has filled X, which is not a whole number from 0 to N`.
+7. Each mark names a cell of this step: `mark ... names no cell of this step`. This covers a pane that the step does not have, and a position that the pane does not have.
+8. Each link's `to` names a cell of this step: `link N to pane[cell] is not a cell of this step`.
+9. Each `from` cell names a pane of the previous step, and a position that pane has, and the cell has a value there. A `from` on step 0 is a violation, because step 0 has no previous step. The messages are `has no previous step`, `names a pane that is not in the previous step`, `names a cell that is not in pane ... of the previous step` and `has no value in the previous step`. A value is missing when it is `null` or `undefined`. An empty `from` is allowed, for an input or a constant (see Links).
+10. From step 1 on, each cell of each pane in the step is compared with the same cell of the same pane in the previous step. A cell whose value differs must have a link whose `to` is that pane and cell: `changed but is not the to cell of a link`. A pane missing from the previous step, or of another kind there, counts as having no value.
+11. The segment list, checked once after the steps. The segment ids are unique: `segment id is used more than once`. The segment `start` and `length` are whole numbers, and `length` is not negative: `start and length must be whole numbers, and length must not be negative`. A zero-length segment may appear anywhere, with a `start` from 0 to the trace length, and otherwise gives `zero-length start N is outside 0 to M`. The segments with a length above 0 come in array order, and each one starts where the previous one ended, so they cover every step once: `starts at N, expected M`. At the end the covered count must equal the trace length: `segments cover N steps, but the trace has M`.
 
 The checker does not check these, and they are not part of the contract:
 
-- that a `to` cell exists in this step;
-- that a `from` cell has a value;
 - that a `from` is the right source of the value (the meaning tests do this);
-- marks, formula, ask, skipped, worked, bit, pane formats and pane roles;
-- segments;
-- a cell that a step removes from a pane, because only the cells a pane has in the step are compared.
+- `formula`, `ask`, `skipped`, `worked`, `bit`, pane formats and pane roles, which the envelope reserves and the checker does not read;
+- a cell that a step removes from a pane, because only the cells a pane has in the step are compared;
+- segment titles and what a segment id means; only the id's uniqueness and the coverage rule are checked.
 
-A trace built before the freeze keeps passing this checker, because the freeze adds no check to it.
+Every real trace passes this checker. That covers AES encrypt, AES decrypt and the AES key schedule at 128, 192 and 256 bits, in both granularities where the trace has one, Vigenere in both modes, and the four trials. The rules in 6 to 11 were added in the freeze round, before any page used the format, and the real traces were checked against them then.
 
 ## Attack progress (D-41)
 

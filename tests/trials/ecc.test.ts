@@ -85,13 +85,17 @@ describe("ECC trial: toy curve y^2 = x^3 + 2x + 2 mod 17", () => {
 
   it("reports zero violations from traceViolations on the scalar 3 trace, curve pane included", () => {
     const steps = buildToyEccTrace(3);
-    const trace = arrayTrace(steps, []);
+    const trace = arrayTrace(steps, [
+      { id: "ecc", title: "Toy curve", start: 0, length: steps.length },
+    ]);
     expect(traceViolations(trace, ECC_LINE_IDS)).toEqual([]);
   });
 
   it("reports zero violations from traceViolations on the scalar 19 trace too", () => {
     const steps = buildToyEccTrace(19);
-    const trace = arrayTrace(steps, []);
+    const trace = arrayTrace(steps, [
+      { id: "ecc", title: "Toy curve", start: 0, length: steps.length },
+    ]);
     expect(traceViolations(trace, ECC_LINE_IDS)).toEqual([]);
   });
 
