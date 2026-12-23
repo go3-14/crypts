@@ -120,8 +120,8 @@ test("the Round structure and Finite field arithmetic notes are closed by defaul
 test("the player header reads Encrypt, start at step 0 and the explanation names the input", async () => {
   await render(<AesPage />);
   expect(headerSpans()).toEqual(["Encrypt, start", "Step 0 of 40"]);
-  // The sentence is in the picture and in the What happens panel. The panel is the one checked here.
-  expect(document.querySelector(".what-happens")?.textContent ?? "").toContain(
+  // What happens is said once, in the picture beside the grids (the cipher player has no side box for it).
+  expect(document.querySelector(".op-stage__happens")?.textContent ?? "").toBe(
     "The 16 input bytes are loaded into the state, one column at a time.",
   );
   await expect
@@ -282,7 +282,7 @@ test("the last round's step shows the round-level pair that explains the missing
     );
 });
 
-test("the start picture has a visible Before and After caption under its title", async () => {
+test("the start picture names its input and its state, with the arrow between", async () => {
   await render(<AesPage />);
   // The page draws each state once, in its picture (UI spec: one before and after pair per step).
   const picture = document.querySelector<HTMLElement>(".op-picture");
@@ -292,7 +292,8 @@ test("the start picture has a visible Before and After caption under its title",
   const captions = Array.from(
     picture?.querySelectorAll<HTMLElement>(".op-stage__name") ?? [],
   ).map((caption) => caption.textContent?.trim());
-  expect(captions).toEqual(["Before", "After"]);
+  expect(captions).toEqual(["Input bytes, in order", "State after Start"]);
+  expect(picture?.querySelector(".op-stage__arrow")).not.toBeNull();
   expect(document.querySelectorAll(".aes-state")).toHaveLength(0);
 });
 

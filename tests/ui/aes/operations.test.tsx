@@ -215,9 +215,9 @@ test("start picture labels", async () => {
       after={Array.from(BLOCK)}
     />,
   );
-  // Before, then what happens, then After, in that reading order.
+  // Input bytes, then the arrow, what happens, then the state after, in that reading order.
   const names = queryAll(".op-stage__name").map((name) => name.textContent);
-  expect(names).toEqual(["Before", "After"]);
+  expect(names).toEqual(["Input bytes, in order", "State after Start"]);
   const before = query('[data-part="before"]');
   const happens = query(".op-stage__happens");
   const after = query('[data-part="after"]');
@@ -231,7 +231,7 @@ test("start picture labels", async () => {
     "The 16 input bytes are loaded into the state, one column at a time.",
   );
   expect(queryAll(".op-picture__note").map((note) => note.textContent)).toEqual(
-    [PICTURE.start, PICTURE.startExample],
+    [PICTURE.start, PICTURE.startExample(0)],
   );
 
   // The 16 input bytes in order, each with its index.
@@ -512,7 +512,7 @@ test("MixColumns before and after text", async () => {
       direction="encrypt"
       before={step.before}
       after={step.after}
-      column={0}
+      byteIndex={0}
     />,
   );
   expect(textOf(".op-picture__note")).toBe(
@@ -527,7 +527,7 @@ test("MixColumns before and after text", async () => {
   );
   expect(
     queryAll(".op-mix__column .op-stage__name").map((name) => name.textContent),
-  ).toEqual(["Before", "After"]);
+  ).toEqual(["Column before", "Column after"]);
   const matrix = queryAll(".op-picture__matrix tr").map((row) =>
     Array.from(row.querySelectorAll("td")).map((cell) => cell.textContent),
   );
@@ -544,7 +544,7 @@ test("MixColumns shows the four lines per output byte: row 0 open, rows 1 to 3 c
       direction="encrypt"
       before={step.before}
       after={step.after}
-      column={0}
+      byteIndex={0}
     />,
   );
   // Row 0 is open: its sum and its four products, in the same words as the engine.
@@ -557,7 +557,9 @@ test("MixColumns shows the four lines per output byte: row 0 open, rows 1 to 3 c
   expect(rowLinesOnPage()).toEqual([expectedRowLines(false, column, 0)]);
 
   // Rows 1 to 3 are in a closed Collapsible.
-  const trigger = page.getByRole("button", { name: "Show rows 1 to 3" });
+  const trigger = page.getByRole("button", {
+    name: "Show the other three rows",
+  });
   await expect.element(trigger).toBeVisible();
   expect(trigger.element().getAttribute("aria-expanded")).toBe("false");
   await userEvent.click(trigger);
@@ -588,7 +590,7 @@ test("the InvMixColumns picture uses the inverse matrix", async () => {
       direction="decrypt"
       before={step.before}
       after={step.after}
-      column={0}
+      byteIndex={0}
     />,
   );
   const matrix = queryAll(".op-picture__matrix tr").map((row) =>
@@ -849,7 +851,7 @@ test("nothing widens the page at 320, 375, 768, 1024 and 1280 px", async () => {
         direction="encrypt"
         before={mix.before}
         after={mix.after}
-        column={0}
+        byteIndex={0}
       />
       <OperationPicture
         op="inv-sub"
@@ -936,7 +938,6 @@ test("every grid of an operation picture fits the panel's content box at 320 and
             before={item.before}
             after={item.after}
             byteIndex={5}
-            column={1}
           />
         </div>,
       );

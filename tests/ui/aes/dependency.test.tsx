@@ -19,7 +19,7 @@ const START_STEP = 0;
 
 // The card is the text under the transport. Its text, read in one place.
 function cardText(): string {
-  return document.querySelector(".dependency__card")?.textContent ?? "";
+  return document.querySelector(".dependency")?.textContent ?? "";
 }
 
 // A pointer move onto a cell, as React sees it (pointerover bubbles to the grid frame).
@@ -80,8 +80,9 @@ test("hovering an After byte shows its could-affect bytes in the Before grid, an
   hover(afterCell(9));
   await nextFrames();
   expect(couldAffectIn(".ba-pair__side--before")).toEqual([8, 9, 10, 11]);
-  expect(cardText()).toContain("4");
-  expect(document.querySelector(".dependency__count")).not.toBeNull();
+  // The count is in the detail, which shows only while a byte is pinned. The line names the sources.
+  expect(cardText()).toContain("came from bytes 8, 9, 10 and 11 before it");
+  expect(document.querySelector(".dependency__count")).toBeNull();
   // Hover is One step: the card shows no trace back choice and no source grid.
   expect(document.querySelector(".dependency__control")).toBeNull();
   expect(document.querySelector(".dependency__source")).toBeNull();
@@ -190,7 +191,7 @@ test("the card never says affects or changes, in any state", async () => {
 test("the card is a polite region, and the picture's After grid does not move on hover", async () => {
   await page.viewport(1280, 900);
   await render(<SelectionHarness trace={TRACE} index={MIX_STEP} />);
-  const region = document.querySelector(".dependency__card");
+  const region = document.querySelector(".dependency__line");
   expect(region?.getAttribute("aria-live")).toBe("polite");
   const grid = document.querySelector(".ba-pair__side--after .state-grid");
   const before = grid?.getBoundingClientRect();
@@ -210,7 +211,7 @@ test("the Before side of a SubBytes-style picture follows the byte, and the Star
   hover(afterCell(9));
   await nextFrames();
   expect(couldAffectIn(".op-input")).toEqual([9]);
-  expect(cardText()).toContain("1");
+  expect(cardText()).toContain("Byte 9 is one of the 16 input bytes");
 });
 
 test("the AddRoundKey picture highlights the state byte and the round key byte it came from", async () => {
@@ -254,7 +255,7 @@ for (const width of [320, 375, 768, 1024, 1280]) {
       document.documentElement.clientWidth,
     );
     const card = document
-      .querySelector(".dependency__card")
+      .querySelector(".dependency__line")
       ?.getBoundingClientRect();
     expect(card?.right ?? 0).toBeLessThanOrEqual(
       document.documentElement.clientWidth,

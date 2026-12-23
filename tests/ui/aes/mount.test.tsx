@@ -63,7 +63,7 @@ test("every mounted element is visible on the page at 1280 by 800", async () => 
   // The full S-box trigger is on the SubBytes picture, so it is checked there (see the SubBytes test below).
   // The picture, the card under it, the key schedule and the avalanche section.
   expect(document.querySelector(".op-picture")).not.toBeNull();
-  expect(document.querySelector(".dependency__card")).not.toBeNull();
+  expect(document.querySelector(".dependency__line")).not.toBeNull();
   expect(
     Array.from(document.querySelectorAll("h3")).map((h) =>
       h.textContent?.trim(),
@@ -219,4 +219,53 @@ test("at 320 pixels the transport fits the width and nothing scrolls sideways", 
   expect(box.left).toBeGreaterThanOrEqual(0);
   expect(box.right).toBeLessThanOrEqual(320);
   expect(box.height).toBeGreaterThanOrEqual(44);
+});
+
+// Hover with a real pointer (vitest's userEvent drives the browser's pointer, not dispatched events). The
+// page is the real page, so this is the check the built site runs too.
+test("a real pointer hover on a byte highlights its sources in the Before grid", async () => {
+  await page.viewport(1280, 900);
+  await render(<AesPage />);
+  for (let i = 0; i < 4; i += 1) {
+    await cipherButton("Step forward").click();
+  }
+  await expect
+    .poll(() => headerSpans()[0])
+    .toBe("Encrypt, round 1 of 10, MixColumns");
+  await userEvent.hover(afterCell(9));
+  await nextFrames();
+  const could = Array.from(
+    document.querySelectorAll<HTMLElement>(
+      '.ba-pair__side--before [data-could-affect="true"]',
+    ),
+  ).map((cell) => Number(cell.getAttribute("data-index")));
+  expect(could).toEqual([8, 9, 10, 11]);
+  expect(document.querySelector(".dependency__line")?.textContent).toContain(
+    "came from bytes 8, 9, 10 and 11 before it",
+  );
+});
+
+// A pin stays on its byte across steps. The line then describes the byte at the new step.
+test("a pinned byte stays pinned when the learner steps, and the line follows the new step", async () => {
+  await page.viewport(1280, 900);
+  await render(<AesPage />);
+  for (let i = 0; i < 4; i += 1) {
+    await cipherButton("Step forward").click();
+  }
+  await userEvent.click(afterCell(9));
+  await nextFrames();
+  expect(document.querySelector(".dependency__badge")?.textContent).toBe(
+    "Pinned",
+  );
+  await cipherButton("Step forward").click();
+  await expect
+    .poll(() => headerSpans()[0])
+    .toBe("Encrypt, round 1 of 10, AddRoundKey");
+  await nextFrames();
+  expect(document.querySelector(".dependency__badge")?.textContent).toBe(
+    "Pinned",
+  );
+  expect(document.querySelector(".dependency__line")?.textContent).toContain(
+    "Byte 9 after AddRoundKey",
+  );
 });

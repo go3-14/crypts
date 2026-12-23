@@ -3,7 +3,6 @@ import "../../../app/ui/base.css";
 import { buildAesEncryptTrace } from "../../../app/algorithms/aes/trace";
 import { ByteSelectionProvider } from "../../../app/algorithms/aes/ui/byteSelection";
 import { CipherVisuals } from "../../../app/algorithms/aes/ui/CipherVisuals";
-import { DependencyCard } from "../../../app/algorithms/aes/ui/DependencyCard";
 import { PlayerProvider } from "../../../app/ui/player/PlayerProvider";
 import type { AesGranularity } from "../../../app/algorithms/aes/trace";
 import type { Trace } from "../../../app/trace/types";
@@ -58,7 +57,6 @@ export function SelectionHarness({
           onResumed={() => undefined}
           onOpenKeySchedule={() => undefined}
         />
-        <DependencyCard trace={trace} index={index} />
       </PlayerProvider>
     </ByteSelectionProvider>
   );
