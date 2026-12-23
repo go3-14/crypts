@@ -6,6 +6,7 @@ import {
   invertKeySchedule128,
   roundKeys128,
 } from "../../../app/algorithms/aes/attacks/cut";
+import { attacks } from "../../../app/algorithms/aes/attacks/index";
 import {
   squareAttack,
   type SquareOracle,
@@ -20,6 +21,11 @@ import {
   roundKeyBytes,
   subByte,
 } from "../../../app/engine/aes";
+
+// The square attack is tested against the cut it attacks. The cut is checked against an independent
+// round loop, and rounds 1 to 3 against the states of the full cipher. The independent loop has its
+// own xtime multiplication and its own ShiftRows rule. Only the S-box is shared with the engine, and
+// the engine's S-box and key schedule are checked by the FIPS 197 vector tests.
 
 const APPENDIX_B_KEY = "2b7e151628aed2a6abf7158809cf4f3c";
 const APPENDIX_B_BLOCK = "3243f6a8885a308d313198a2e0370734";
@@ -179,6 +185,15 @@ function recording(inner: SquareOracle): {
     return inner(block);
   };
   return { oracle, queries };
+}
+
+// Starts the attack through the registry, the same way the worker does.
+function startRegistered(params: unknown): AttackRun<SquareResult> {
+  const factory = attacks["aes-square-4"];
+  if (factory === undefined) {
+    throw new Error("aes-square-4 is not registered");
+  }
+  return factory(params) as AttackRun<SquareResult>;
 }
 
 describe("cut: the 4-round cut of AES-128", () => {
@@ -441,4 +456,65 @@ describe("square attack: the run on the 4-round cut", () => {
     expect(squareSource).not.toMatch(/from ["'](\.\.\/)+(ui|workers)\b/);
     expect(cutSource).not.toMatch(/from ["'](\.\.\/)+(ui|workers)\b/);
   });
+});
+
+describe("registry: aes-square-4", () => {
+  it("is registered under the key aes-square-4", () => {
+    expect(Object.keys(attacks)).toContain("aes-square-4");
+  });
+
+  it("rejects parameters with no keyHex string, or a bad key or seed", () => {
+    expect(() => startRegistered({ seed: 1 })).toThrow(RangeError);
+    expect(() => startRegistered({ keyHex: 12, seed: 1 })).toThrow(RangeError);
+    expect(() =>
+      startRegistered({ keyHex: APPENDIX_B_KEY.slice(2), seed: 1 }),
+    ).toThrow(RangeError);
+    expect(() => startRegistered({ keyHex: "zz".repeat(16), seed: 1 })).toThrow(
+      RangeError,
+    );
+    expect(() =>
+      startRegistered({ keyHex: APPENDIX_B_KEY, seed: "1" }),
+    ).toThrow(RangeError);
+    expect(() => startRegistered(null)).toThrow(TypeError);
+  });
+
+  it("recovers the Appendix B key through the registry", () => {
+    const run = drive(startRegistered({ keyHex: APPENDIX_B_KEY, seed: 11 }));
+    expect(run.result.cipherKey).toBe(APPENDIX_B_KEY);
+    expect(run.result.chosenPlaintexts).toBe(CHOSEN_PLAINTEXTS);
+  });
+});
+
+describe("square attack: 300 random AES-128 keys", () => {
+  it("recovers the round key 4 and the cipher key in every run, with 513 chosen plaintexts", () => {
+    const next = testStream(2026);
+    let successes = 0;
+    const times: number[] = [];
+    let longestGapMs = 0;
+    for (let i = 0; i < SQUARE_RUNS; i++) {
+      const key = randomBytes(next, 16);
+      const start = performance.now();
+      const run = drive(startRegistered({ keyHex: toHex(key), seed: i }));
+      times.push(performance.now() - start);
+      longestGapMs = Math.max(longestGapMs, run.longestGapMs);
+      const expectedRoundKey4 = toHex(referenceRoundKeys(key)[4] ?? []);
+      if (
+        run.result.error === undefined &&
+        run.result.roundKey4 === expectedRoundKey4 &&
+        run.result.cipherKey === toHex(key) &&
+        run.result.chosenPlaintexts === CHOSEN_PLAINTEXTS
+      ) {
+        successes++;
+      }
+    }
+    const sorted = [...times].sort((a, b) => a - b);
+    const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
+    // The figures reported for this machine: successes, median time per run, and the longest
+    // stretch the generator ran between two yields.
+    console.info(
+      `square attack: ${successes} of ${SQUARE_RUNS} runs recovered both keys; median ${median.toFixed(2)} ms per run; longest stretch between yields ${longestGapMs.toFixed(2)} ms`,
+    );
+    expect(successes).toBe(SQUARE_RUNS);
+    expect(longestGapMs).toBeLessThan(MAX_GAP_MS);
+  }, 120_000);
 });
