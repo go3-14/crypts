@@ -698,3 +698,19 @@ describe("How it breaks for AES: the sums classes, the worked guess and the stor
     );
   });
 });
+
+describe("How it breaks for AES: the copy of set 1", () => {
+  test("set 1 says a wrong guess can also stay by chance, and set 2 removes most of those", async () => {
+    useScriptedWorker((jobId) => [
+      { type: "done", jobId, result: scriptedResult() },
+    ]);
+    await render(<Attacks />);
+    await page.getByRole("button", { name: "Run attack" }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect
+      .poll(() => bodyText())
+      .toContain(
+        "A wrong guess can also stay by chance, and set 2 removes most of those.",
+      );
+  });
+});

@@ -367,10 +367,11 @@ export function AesAttacks({
   const keyValid = keyBytes.length === 16 && /^[0-9a-fA-F]{32}$/.test(keyHex);
   const sizeIsAes128 = keySize === 128;
   const runnable = keyValid && sizeIsAes128;
-  const disabledReason = !keyValid
-    ? DISABLED_KEY
-    : !sizeIsAes128
-      ? DISABLED_SIZE
+  // The key size is named first: a 192 or 256 bit key is a size the demo does not run, whatever its length.
+  const disabledReason = !sizeIsAes128
+    ? DISABLED_SIZE
+    : !keyValid
+      ? DISABLED_KEY
       : null;
   const running = state.status === "running";
 
