@@ -467,14 +467,37 @@ test("an edit drops s1 and a later hash change does not restore the old link", a
     `ciphers/aes#s1=${aesFragment({ keySize: 256, keyHex: KEY_256 })}`,
   );
   await expect(page.locator("#aes-key")).toHaveValue(/^00 00 00 00/);
-  await page.locator("#aes-plaintext").fill("00112233445566778899aabbccddeeff");
+  const typedHex = "00112233445566778899aabbccddeeff";
+  await page.locator("#aes-plaintext").fill(typedHex);
   await expect
     .poll(() => page.evaluate(() => window.location.hash))
     .not.toContain("s1=");
   const typed = await page.locator("#aes-plaintext").inputValue();
-  await page.waitForTimeout(100);
+  expect(typed.replace(/\s/g, "")).toBe(typedHex);
+
+  // A real hash change after the edit: a section hash. The page scrolls to the section, keeps the learner's
+  // text and key, and does not put back the link it dropped (the old link has the example's plaintext).
+  await page.evaluate(() => {
+    window.location.hash = "how-it-works";
+  });
+  await expect
+    .poll(() => page.evaluate(() => window.location.hash))
+    .toBe("#how-it-works");
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const section = document.getElementById("how-it-works");
+        return section === null ? 1e9 : section.getBoundingClientRect().top;
+      }),
+    )
+    .toBeLessThan(200);
   await expect(page.locator("#aes-plaintext")).toHaveValue(typed);
   await expect(page.locator("#aes-key")).toHaveValue(/^00 00 00 00/);
+
+  // A new good link replaces the typed text, as designed.
+  await pasteLink(page, aesFragment({}));
+  await expect(page.locator("#aes-plaintext")).toHaveValue(/^32 43 f6 a8/);
+  await expect(page.locator("#aes-key")).toHaveValue(/^2b 7e 15 16/);
 });
 
 // Console, storage and title: the key and the text never leave the page through them.
@@ -654,3 +677,4 @@ test.describe("touch", () => {
     await expect(cell).toHaveAttribute("data-pinned", "false");
   });
 });
+
