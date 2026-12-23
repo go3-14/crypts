@@ -23,28 +23,36 @@ export function DemoBox() {
         <tbody>
           <tr>
             <th scope="row">Rounds</th>
-            <td>4</td>
-            <td>10 (12 for AES-192, 14 for AES-256)</td>
+            <td data-label="This demo">4</td>
+            <td data-label="Full AES-128">
+              10 (12 for AES-192, 14 for AES-256)
+            </td>
           </tr>
           <tr>
             <th scope="row">Chosen plaintexts</th>
-            <td>513</td>
-            <td>Not applicable: no practical attack on full AES needs them</td>
+            <td data-label="This demo">513</td>
+            <td data-label="Full AES-128">
+              Not applicable: no practical attack on full AES needs them
+            </td>
           </tr>
           <tr>
             <th scope="row">Work</th>
-            <td>Measured in this browser, in ms, after each run</td>
-            <td>Not applicable</td>
+            <td data-label="This demo">
+              Measured in this browser, in ms, after each run
+            </td>
+            <td data-label="Full AES-128">Not applicable</td>
           </tr>
           <tr>
             <th scope="row">Result</th>
-            <td>Recovers the key of the 4-round cut</td>
-            <td>No practical attack known</td>
+            <td data-label="This demo">Recovers the key of the 4-round cut</td>
+            <td data-label="Full AES-128">No practical attack known</td>
           </tr>
           <tr>
             <th scope="row">Status</th>
-            <td>Toy parameters only</td>
-            <td>No practical attack known, as of 2026-12-23</td>
+            <td data-label="This demo">Toy parameters only</td>
+            <td data-label="Full AES-128">
+              No practical attack known, as of 2026-12-23
+            </td>
           </tr>
         </tbody>
       </table>

@@ -527,16 +527,10 @@ export function AesAttacks({
       <h2 id="aes-attacks-heading" className="heading">
         How it breaks
       </h2>
-      <p className="aes-attacks__intro">
-        Each attack lists what it needs, what it exploits, the result and its
-        complexity. Cause and feasibility are separate.
-      </p>
-      <p className="aes-attacks__legend">
-        Demo legend: Live means the page runs it on the current input. Text only
-        means the page explains the attack and links to its planned page.
+      <AttackMap rows={AES_ATTACK_MAP} />
+      <p className="attack-map__legend">
         Simulated means the page runs a model, not a measurement.
       </p>
-      <AttackMap rows={AES_ATTACK_MAP} />
       <p className="aes-attacks__link">
         Most real AES failures come from how blocks are chained, which the{" "}
         <Link to="/ciphers/ecb">ECB page</Link> will cover.

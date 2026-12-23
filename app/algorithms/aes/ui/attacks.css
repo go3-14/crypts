@@ -8,15 +8,6 @@
   min-width: 0;
 }
 
-.aes-attacks__intro,
-.aes-attacks__legend {
-  margin: 0;
-  color: var(--text-2);
-  font-size: 16px;
-  line-height: 1.5;
-  max-width: 68ch;
-}
-
 .aes-attacks__view {
   display: grid;
   min-width: 0;
@@ -399,6 +390,14 @@
 }
 
 .side-channel__tag-touched {
+  /* A label tag (UI spec, Label role), so it sits in Inter, not the mono face of the cell. */
+  font-family:
+    "Inter Variable",
+    Inter,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
   font-size: 13px;
   line-height: 1.2;
 }
@@ -475,6 +474,43 @@
     width: 100%;
     box-sizing: border-box;
     justify-self: stretch;
+  }
+
+  .demo-box__table thead {
+    display: none;
+  }
+
+  .demo-box__table,
+  .demo-box__table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .demo-box__table tbody tr {
+    display: grid;
+    gap: 4px;
+    padding: 8px 0;
+    border-top: 1px solid var(--hair);
+  }
+
+  .demo-box__table th,
+  .demo-box__table td {
+    display: block;
+    padding: 2px 0;
+    border: 0;
+  }
+
+  .demo-box__table tbody th {
+    width: auto;
+  }
+
+  .demo-box__table td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
   }
 
   .side-channel__lines {
