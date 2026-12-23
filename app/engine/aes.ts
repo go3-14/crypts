@@ -216,29 +216,49 @@ function subBytes(state: Uint8Array): Uint8Array {
   return next;
 }
 
-// Row r moves left by r columns. Row 0 stays put.
+// The index of the byte that ShiftRows (or InvShiftRows when inverse is true) moves into one output
+// index. Row r moves left by r columns, and the inverse moves it right by r columns. Row 0 stays put.
+// The byte trace reads its sources through this helper, so the trace and the engine agree.
+export function shiftSourceIndex(target: number, inverse: boolean): number {
+  if (!Number.isInteger(target) || target < 0 || target > 15) {
+    throw new RangeError(`state index must be 0 to 15, found ${target}`);
+  }
+  const row = target & 3;
+  const col = target >>> 2;
+  const sourceCol = inverse ? (col - row + 4) % 4 : (col + row) % 4;
+  return row + 4 * sourceCol;
+}
+
 function shiftRows(state: Uint8Array): Uint8Array {
   const next = new Uint8Array(16);
-  for (let row = 0; row < 4; row++) {
-    for (let col = 0; col < 4; col++) {
-      next[row + 4 * col] = at(state, row + 4 * ((col + row) % 4));
-    }
+  for (let target = 0; target < 16; target++) {
+    next[target] = at(state, shiftSourceIndex(target, false));
   }
   return next;
 }
 
-// Each column is multiplied by the fixed matrix [02 03 01 01; 01 02 03 01; 01 01 02 03; 03 01 01 02].
+// One column through the fixed matrix [02 03 01 01; 01 02 03 01; 01 01 02 03; 03 01 01 02].
+// The column holds four bytes, row 0 first.
+export function mixColumn(column: Uint8Array): Uint8Array {
+  if (column.length !== 4) {
+    throw new RangeError(`a column has 4 bytes, found ${column.length}`);
+  }
+  const a0 = at(column, 0);
+  const a1 = at(column, 1);
+  const a2 = at(column, 2);
+  const a3 = at(column, 3);
+  return Uint8Array.of(
+    gmul(a0, 2) ^ gmul(a1, 3) ^ a2 ^ a3,
+    a0 ^ gmul(a1, 2) ^ gmul(a2, 3) ^ a3,
+    a0 ^ a1 ^ gmul(a2, 2) ^ gmul(a3, 3),
+    gmul(a0, 3) ^ a1 ^ a2 ^ gmul(a3, 2),
+  );
+}
+
 function mixColumns(state: Uint8Array): Uint8Array {
   const next = new Uint8Array(16);
   for (let col = 0; col < 4; col++) {
-    const a0 = at(state, 4 * col);
-    const a1 = at(state, 4 * col + 1);
-    const a2 = at(state, 4 * col + 2);
-    const a3 = at(state, 4 * col + 3);
-    next[4 * col] = gmul(a0, 2) ^ gmul(a1, 3) ^ a2 ^ a3;
-    next[4 * col + 1] = a0 ^ gmul(a1, 2) ^ gmul(a2, 3) ^ a3;
-    next[4 * col + 2] = a0 ^ a1 ^ gmul(a2, 2) ^ gmul(a3, 3);
-    next[4 * col + 3] = gmul(a0, 3) ^ a1 ^ a2 ^ gmul(a3, 2);
+    next.set(mixColumn(state.subarray(4 * col, 4 * col + 4)), 4 * col);
   }
   return next;
 }
@@ -251,33 +271,36 @@ function invSubBytes(state: Uint8Array): Uint8Array {
   return next;
 }
 
-// Row r moves right by r columns, the reverse of ShiftRows. Row 0 stays put.
 function invShiftRows(state: Uint8Array): Uint8Array {
   const next = new Uint8Array(16);
-  for (let row = 0; row < 4; row++) {
-    for (let col = 0; col < 4; col++) {
-      next[row + 4 * col] = at(state, row + 4 * ((col - row + 4) % 4));
-    }
+  for (let target = 0; target < 16; target++) {
+    next[target] = at(state, shiftSourceIndex(target, true));
   }
   return next;
 }
 
-// Each column is multiplied by the inverse matrix [0e 0b 0d 09; 09 0e 0b 0d; 0d 09 0e 0b; 0b 0d 09 0e].
+// One column through the inverse matrix [0e 0b 0d 09; 09 0e 0b 0d; 0d 09 0e 0b; 0b 0d 09 0e].
+// The column holds four bytes, row 0 first.
+export function invMixColumn(column: Uint8Array): Uint8Array {
+  if (column.length !== 4) {
+    throw new RangeError(`a column has 4 bytes, found ${column.length}`);
+  }
+  const a0 = at(column, 0);
+  const a1 = at(column, 1);
+  const a2 = at(column, 2);
+  const a3 = at(column, 3);
+  return Uint8Array.of(
+    gmul(a0, 0x0e) ^ gmul(a1, 0x0b) ^ gmul(a2, 0x0d) ^ gmul(a3, 0x09),
+    gmul(a0, 0x09) ^ gmul(a1, 0x0e) ^ gmul(a2, 0x0b) ^ gmul(a3, 0x0d),
+    gmul(a0, 0x0d) ^ gmul(a1, 0x09) ^ gmul(a2, 0x0e) ^ gmul(a3, 0x0b),
+    gmul(a0, 0x0b) ^ gmul(a1, 0x0d) ^ gmul(a2, 0x09) ^ gmul(a3, 0x0e),
+  );
+}
+
 function invMixColumns(state: Uint8Array): Uint8Array {
   const next = new Uint8Array(16);
   for (let col = 0; col < 4; col++) {
-    const a0 = at(state, 4 * col);
-    const a1 = at(state, 4 * col + 1);
-    const a2 = at(state, 4 * col + 2);
-    const a3 = at(state, 4 * col + 3);
-    next[4 * col] =
-      gmul(a0, 0x0e) ^ gmul(a1, 0x0b) ^ gmul(a2, 0x0d) ^ gmul(a3, 0x09);
-    next[4 * col + 1] =
-      gmul(a0, 0x09) ^ gmul(a1, 0x0e) ^ gmul(a2, 0x0b) ^ gmul(a3, 0x0d);
-    next[4 * col + 2] =
-      gmul(a0, 0x0d) ^ gmul(a1, 0x09) ^ gmul(a2, 0x0e) ^ gmul(a3, 0x0b);
-    next[4 * col + 3] =
-      gmul(a0, 0x0b) ^ gmul(a1, 0x0d) ^ gmul(a2, 0x09) ^ gmul(a3, 0x0e);
+    next.set(invMixColumn(state.subarray(4 * col, 4 * col + 4)), 4 * col);
   }
   return next;
 }
@@ -372,4 +395,146 @@ export function decryptStates(key: Uint8Array, block: Uint8Array): AesRun {
   record("ark-last", 0, addRoundKey(state, words, 0));
 
   return { nr, words, steps, output: state };
+}
+
+// Every operation id, so a listing or a test can check that each id is named.
+export const AES_OP_IDS: readonly AesOpId[] = [
+  "load",
+  "ark0",
+  "sub",
+  "shift",
+  "mix",
+  "ark",
+  "sub-last",
+  "shift-last",
+  "ark-last",
+  "inv-shift",
+  "inv-sub",
+  "inv-mix",
+  "inv-shift-last",
+  "inv-sub-last",
+];
+
+// The two operations that work on whole columns. Every other operation works one byte at a time.
+export function isColumnOperation(id: AesOpId): boolean {
+  return id === "mix" || id === "inv-mix";
+}
+
+// One byte of the S-box, FIPS 197 section 5.1.1.
+export function subByte(value: number): number {
+  return at(SBOX, value);
+}
+
+// One byte of the inverse S-box, FIPS 197 section 5.3.2.
+export function invSubByte(value: number): number {
+  return at(INV_SBOX, value);
+}
+
+// The byte of round key `round` at `index`, using the same layout as AddRoundKey: index is row + 4 * column
+// of the round key, and the column is the word 4 * round + column.
+function roundKeyByte(
+  words: Uint32Array,
+  round: number,
+  index: number,
+): number {
+  const word = at(words, 4 * round + (index >>> 2));
+  return (word >>> (24 - 8 * (index & 3))) & 0xff;
+}
+
+// One unit of a byte-level replay: one byte, or one column for the mix operations.
+export interface AesByteUnit {
+  // Index of the operation in run.steps. The start step has no units.
+  operation: number;
+  // Position inside the operation: the byte index for a byte operation, the column for a mix operation.
+  unit: number;
+  // The state indices this unit writes: one byte, or the four bytes of one column.
+  writes: readonly number[];
+  // The whole 16-byte state after this unit. Bytes the operation has not reached keep their value from
+  // before the operation, so every step holds a complete state.
+  state: Uint8Array;
+}
+
+// The value one byte operation writes to `index`. Every read comes from the operation's before state,
+// so a ShiftRows byte is correct even after an earlier unit has overwritten its source.
+function byteOperationValue(
+  op: AesStateStep,
+  words: Uint32Array,
+  index: number,
+): number {
+  const source = op.before;
+  switch (op.id) {
+    case "sub":
+    case "sub-last":
+      return subByte(at(source, index));
+    case "inv-sub":
+    case "inv-sub-last":
+      return invSubByte(at(source, index));
+    case "shift":
+    case "shift-last":
+      return at(source, shiftSourceIndex(index, false));
+    case "inv-shift":
+    case "inv-shift-last":
+      return at(source, shiftSourceIndex(index, true));
+    case "ark0":
+    case "ark":
+    case "ark-last":
+      return at(source, index) ^ roundKeyByte(words, op.round, index);
+    default:
+      throw new RangeError(`operation ${op.id} is not a byte operation`);
+  }
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  return a.length === b.length && a.every((value, index) => value === b[index]);
+}
+
+// Replays every operation one byte at a time (one column for the mix operations), recording the whole
+// state after each unit. The last unit of each operation must equal that operation's after state, or the
+// replay throws, so a byte trace cannot disagree with the engine without a visible error.
+export function replayStates(run: AesRun): AesByteUnit[] {
+  const units: AesByteUnit[] = [];
+  run.steps.forEach((op, operation) => {
+    if (op.id === "load") {
+      return;
+    }
+    const working = Uint8Array.from(op.before);
+    const column = isColumnOperation(op.id);
+    const count = column ? 4 : 16;
+    for (let unit = 0; unit < count; unit++) {
+      let writes: number[];
+      if (column) {
+        const start = 4 * unit;
+        writes = [start, start + 1, start + 2, start + 3];
+        const source = op.before.subarray(start, start + 4);
+        const out = op.id === "mix" ? mixColumn(source) : invMixColumn(source);
+        out.forEach((value, row) => {
+          working[start + row] = value;
+        });
+      } else {
+        writes = [unit];
+        working[unit] = byteOperationValue(op, run.words, unit);
+      }
+      units.push({ operation, unit, writes, state: Uint8Array.from(working) });
+    }
+    if (!sameBytes(working, op.after)) {
+      throw new Error("byte replay disagrees with operation state");
+    }
+  });
+  return units;
+}
+
+// The 16 bytes of every round key in order, round 0 first. Byte i of round r is at index 16 * r + i,
+// the same index AddRoundKey uses for the state.
+export function roundKeyBytes(words: Uint32Array): number[] {
+  const bytes: number[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const word = at(words, i);
+    bytes.push(
+      (word >>> 24) & 0xff,
+      (word >>> 16) & 0xff,
+      (word >>> 8) & 0xff,
+      word & 0xff,
+    );
+  }
+  return bytes;
 }
