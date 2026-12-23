@@ -258,7 +258,7 @@ function* runSquare(
       if (pacer.due()) {
         yield report(
           plaintexts + passes,
-          `Querying chosen plaintexts for set ${set + 1} of ${SET_COUNT}: ${plaintexts} used`,
+          `Encrypting set ${set + 1} of ${SET_COUNT}: ${plaintexts - set * SET_SIZE} of ${SET_SIZE} plaintexts`,
           candidates,
           plaintexts,
         );
@@ -370,7 +370,7 @@ function* runSquare(
     if (pacer.due()) {
       yield report(
         TOTAL_UNITS,
-        `Checking candidate key ${index + 1} of ${combinations} against the check block`,
+        `Recovering round key 4 from the candidates: ${index + 1} of ${combinations}`,
         candidates,
         plaintexts,
       );

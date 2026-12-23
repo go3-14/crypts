@@ -27,8 +27,7 @@ export const AES_ATTACK_MAP: readonly AttackMapRow[] = [
     needs: "Ciphertext and plaintext pairs, and a way to check a key",
     exploits: "No practical weakness known in the full cipher",
     result: "No key recovered",
-    complexity:
-      "2^128 keys for exhaustive search, the size of the key space",
+    complexity: "2^128 keys for exhaustive search, the size of the key space",
     cause: "none-known",
     causeNote: "",
     feasibility: "none-known",
@@ -41,8 +40,7 @@ export const AES_ATTACK_MAP: readonly AttackMapRow[] = [
     name: "Table-lookup timing (cache)",
     needs:
       "Timing or cache observation on the same machine, and a table-based implementation",
-    exploits:
-      "Secret-dependent table lookups touch different cache lines",
+    exploits: "Secret-dependent table lookups touch different cache lines",
     result: "Key bytes can leak in some implementations",
     complexity: "Depends on the implementation and the measurement",
     cause: "implementation",

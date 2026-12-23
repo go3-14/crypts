@@ -52,7 +52,11 @@ export type Feasibility =
  * not a measurement, and is shown below the map.
  */
 export type DemoKind =
-  "live-above" | "live-below" | "live-below-limited" | "text-only" | "simulated-below";
+  | "live-above"
+  | "live-below"
+  | "live-below-limited"
+  | "text-only"
+  | "simulated-below";
 
 /**
  * One row of the attack map. The columns are the same on every page: what the attack needs,
