@@ -274,18 +274,20 @@ function checkOf(
   };
 }
 
-// Builds one progress report. The snapshot is copied so the page never shares the live array.
+// Builds one progress report. The snapshot is copied so the page never shares the live array. The
+// total is the sets' units unless the run is recovering the key, which has one unit per candidate.
 function report(
   done: number,
   label: string,
   candidates: readonly number[],
   plaintexts: number,
+  total: number = TOTAL_UNITS,
 ): AttackProgress {
   const snapshot: SquareSnapshot = {
     candidates: [...candidates],
     plaintexts,
   };
-  return { done, total: TOTAL_UNITS, label, snapshot };
+  return { done, total, label, snapshot };
 }
 
 // Checks the parameters, then returns the run. Validation happens when the run is created, so a
@@ -463,11 +465,15 @@ function* runSquare(
       };
     }
     if (pacer.due()) {
+      // The sets and the check block are done, so the bar counts the candidates after them. Each
+      // report counts the candidates before this one as done, so it never reads complete while a
+      // candidate is still being tested.
       yield report(
-        TOTAL_UNITS,
+        TOTAL_UNITS + index,
         `Recovering round key 4 from the candidates: ${index + 1} of ${combinations}`,
         candidates,
         plaintexts,
+        TOTAL_UNITS + combinations,
       );
       pacer.restart();
     }

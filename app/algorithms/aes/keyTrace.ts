@@ -40,6 +40,37 @@ export function keyWordKindOf(index: number, nk: number): KeyWordKind {
   return "plain";
 }
 
+// The round constants Rcon[j] for j = 1 to 10 (FIPS 197, Section 5.2). Rcon[j] is x to the power j - 1
+// in GF(2^8), so the list is the powers of 2 from 0x01, and then 0x1b and 0x36 after 0x80.
+const RCON: readonly number[] = [
+  0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36,
+];
+
+// The round-constant word that a generated word i with i a multiple of Nk adds: Rcon[i / Nk] in the top
+// byte, and zero in the other three bytes.
+export function rconWordOf(index: number, nk: number): number {
+  const round = index / nk;
+  const value = Number.isInteger(round) ? RCON[round - 1] : undefined;
+  if (value === undefined) {
+    throw new RangeError(`no round constant for key schedule word ${index}`);
+  }
+  return (value << 24) >>> 0;
+}
+
+// Throws unless the part of temp that SubWord(RotWord(w[i - 1])) does not give is exactly Rcon[i / Nk].
+// The whole word is compared, so a wrong byte in the top position fails as well as a stray low bit.
+export function assertRconPart(
+  index: number,
+  nk: number,
+  rconPart: number,
+): void {
+  if (rconPart !== rconWordOf(index, nk)) {
+    throw new Error(
+      `key schedule word ${index} is not SubWord(RotWord(w${index - 1})) XOR Rcon[${index / nk}]`,
+    );
+  }
+}
+
 // A word as one number. RotWord moves the first byte to the end of the word.
 export function rotWord(word: number): number {
   return ((word << 8) | (word >>> 24)) >>> 0;
@@ -149,12 +180,7 @@ function wordStep(words: Uint32Array, index: number, nk: number): Step {
   if (kind === "rotate") {
     const rot = rotWord(prev);
     const sub = subWord(rot);
-    const rconPart = (sub ^ temp) >>> 0;
-    if ((rconPart & 0x00ffffff) !== 0 || rconPart === 0) {
-      throw new Error(
-        `key schedule word ${index} is not SubWord(RotWord(w${index - 1})) XOR Rcon`,
-      );
-    }
+    assertRconPart(index, nk, (sub ^ temp) >>> 0);
     panes.push(
       wordPane("rot", "RotWord", "state", rot),
       wordPane("sub", "SubWord", "state", sub),

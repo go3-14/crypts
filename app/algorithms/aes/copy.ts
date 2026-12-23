@@ -409,10 +409,14 @@ export function roundKeySentence(round: number): string {
   return `Round key ${round} is used by AddRoundKey in round ${round}.`;
 }
 
+// The Overview summary. The manifest and the Overview read this one constant, so the two cannot differ.
+// Only the worked example can be checked against the standard, so the claim is limited to it.
+export const OVERVIEW_SUMMARY =
+  "AES encrypts one 16-byte block at a time with a 128, 192 or 256-bit key. Each round applies SubBytes, ShiftRows, MixColumns and AddRoundKey, and the key schedule expands the key into one round key for each round. This page shows one block, round by round. For the FIPS 197 Appendix B example, every round value can be checked against the standard.";
+
 // Overview copy for the Overview section.
 export const OVERVIEW = {
-  summary:
-    "AES encrypts one 16-byte block at a time with a 128, 192 or 256-bit key. Each round applies SubBytes, ShiftRows, MixColumns and AddRoundKey, and the key schedule expands the key into one round key for each round. This page shows one block, round by round, so every value can be checked against FIPS 197.",
+  summary: OVERVIEW_SUMMARY,
   facts: [
     { label: "Block size", value: "128 bits (16 bytes)" },
     {

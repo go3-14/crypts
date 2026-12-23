@@ -554,6 +554,29 @@ describe("Trace envelope: curve pane, segments of zero length", () => {
     expect(pointLabel(null)).toBeUndefined();
   });
 
+  it("throws a RangeError from pointLabel for a negative x or a negative y", () => {
+    expect(() => pointLabel({ x: -1n, y: 2n })).toThrow(RangeError);
+    expect(() => pointLabel({ x: 1n, y: -2n })).toThrow(RangeError);
+    expect(() => pointLabel({ x: -1n, y: -2n })).toThrow(RangeError);
+  });
+
+  it("refuses a label with a leading zero, and accepts zero as the single digit 0", () => {
+    expect(() => parsePointLabel("(05,3)")).toThrow(RangeError);
+    expect(() => parsePointLabel("(3,05)")).toThrow(RangeError);
+    expect(() => parsePointLabel("(00,0)")).toThrow(RangeError);
+    expect(parsePointLabel("(0,3)")).toEqual({ x: 0n, y: 3n });
+    expect(pointLabel({ x: 0n, y: 3n })).toBe("(0,3)");
+    expect(parsePointLabel("(0,0)")).toEqual({ x: 0n, y: 0n });
+  });
+
+  it("round-trips a 256-bit coordinate, including the largest 256-bit value, through its label", () => {
+    const largest = (1n << 256n) - 1n;
+    const point = { x: largest, y: P256_3G.y };
+    const label = pointLabel(point);
+    expect(label).toBe(`(${largest.toString()},${P256_3G.y.toString()})`);
+    expect(parsePointLabel(label as string)).toEqual(point);
+  });
+
   it("accepts a trace whose curve pane has no points, with no violations", () => {
     const steps = [
       curveStep("init", "init", [], []),
@@ -845,5 +868,258 @@ describe("Trace checks added before the freeze", () => {
     expect(traceViolations(arrayTrace(steps, outside), CHECK_LINES)).toContain(
       "segment 1 (empty): zero-length start 9 is outside 0 to 3",
     );
+  });
+});
+
+// The checks added to version 1 before any release (FORMAT.md, version history): one link per to cell,
+// a grid order that is row or column, positive whole rows and columns, and a layout that a pane keeps
+// from step to step. Each check has a damaged trace that fails, and a valid trace that passes.
+describe("Trace checks added to version 1 before release", () => {
+  it("accepts a step whose links set different to cells, and reports two links that set the same cell", () => {
+    const valid = [
+      checkStep("a", [tapeOf(["a", "b"])]),
+      checkStep(
+        "b",
+        [tapeOf(["c", "d"])],
+        [
+          { to: { pane: "t", cell: 0 }, from: [] },
+          { to: { pane: "t", cell: 1 }, from: [] },
+        ],
+      ),
+    ];
+    expect(
+      traceViolations(arrayTrace(valid, wholeOf(valid)), CHECK_LINES),
+    ).toEqual([]);
+
+    const doubled = [
+      checkStep("a", [tapeOf(["a", "b"])]),
+      checkStep(
+        "b",
+        [tapeOf(["c", "d"])],
+        [
+          { to: { pane: "t", cell: 1 }, from: [] },
+          { to: { pane: "t", cell: 1 }, from: [{ pane: "t", cell: 0 }] },
+        ],
+      ),
+    ];
+    expect(
+      traceViolations(arrayTrace(doubled, wholeOf(doubled)), CHECK_LINES),
+    ).toContain("step 1 (b): t[1] is the to cell of more than one link");
+  });
+
+  it("reports a grid order that is neither row nor column, and accepts row and column", () => {
+    const gridWith = (order: GridPane["order"]): GridPane => ({
+      kind: "grid",
+      id: "g",
+      label: "g",
+      role: "state",
+      format: "hex",
+      rows: 2,
+      cols: 2,
+      order,
+      cells: [1, 2, 3, 4],
+    });
+    for (const order of ["row", "column"] as const) {
+      const steps = [checkStep("a", [gridWith(order)])];
+      expect(
+        traceViolations(arrayTrace(steps, wholeOf(steps)), CHECK_LINES),
+      ).toEqual([]);
+    }
+    const damaged = [
+      checkStep("a", [gridWith("diagonal" as GridPane["order"])]),
+    ];
+    expect(
+      traceViolations(arrayTrace(damaged, wholeOf(damaged)), CHECK_LINES),
+    ).toContain(
+      'step 0 (a): pane g has order "diagonal", which is not row or column',
+    );
+  });
+
+  it("reports a grid or bits pane whose rows or columns are not positive whole numbers", () => {
+    const emptyGrid: GridPane = {
+      kind: "grid",
+      id: "g",
+      label: "g",
+      role: "state",
+      format: "hex",
+      rows: 0,
+      cols: 0,
+      order: "row",
+      cells: [],
+    };
+    const negativeBits: BitsPane = {
+      kind: "bits",
+      id: "b",
+      label: "b",
+      role: "state",
+      rows: -2,
+      cols: -2,
+      order: "row",
+      cells: [0, 1, null, 0],
+    };
+    const fractionalBits: BitsPane = {
+      kind: "bits",
+      id: "c",
+      label: "c",
+      role: "state",
+      rows: 1.5,
+      cols: 2,
+      order: "row",
+      cells: [0, 1, null],
+    };
+    const steps = [checkStep("a", [emptyGrid, negativeBits, fractionalBits])];
+    const violations = traceViolations(
+      arrayTrace(steps, wholeOf(steps)),
+      CHECK_LINES,
+    );
+    expect(violations).toContain(
+      "step 0 (a): pane g has 0 rows and 0 columns, which must be positive whole numbers",
+    );
+    expect(violations).toContain(
+      "step 0 (a): pane b has -2 rows and -2 columns, which must be positive whole numbers",
+    );
+    expect(violations).toContain(
+      "step 0 (a): pane c has 1.5 rows and 2 columns, which must be positive whole numbers",
+    );
+  });
+
+  it("reports a grid or bits pane that changes its rows, columns or order from one step to the next", () => {
+    const cells = [1, 2, 3, 4];
+    const grid = (
+      rows: number,
+      cols: number,
+      order: GridPane["order"],
+    ): GridPane => ({
+      kind: "grid",
+      id: "g",
+      label: "g",
+      role: "state",
+      format: "hex",
+      rows,
+      cols,
+      order,
+      cells,
+    });
+    const steady = [
+      checkStep("a", [grid(2, 2, "row")]),
+      checkStep("b", [grid(2, 2, "row")]),
+    ];
+    expect(
+      traceViolations(arrayTrace(steady, wholeOf(steady)), CHECK_LINES),
+    ).toEqual([]);
+
+    const reshaped = [
+      checkStep("a", [grid(2, 2, "row")]),
+      checkStep("b", [grid(1, 4, "row")]),
+    ];
+    expect(
+      traceViolations(arrayTrace(reshaped, wholeOf(reshaped)), CHECK_LINES),
+    ).toContain(
+      "step 1 (b): pane g changes its rows, cols or order from the previous step",
+    );
+
+    const reordered = [
+      checkStep("a", [grid(2, 2, "row")]),
+      checkStep("b", [grid(2, 2, "column")]),
+    ];
+    expect(
+      traceViolations(arrayTrace(reordered, wholeOf(reordered)), CHECK_LINES),
+    ).toContain(
+      "step 1 (b): pane g changes its rows, cols or order from the previous step",
+    );
+
+    const bitsA: BitsPane = {
+      kind: "bits",
+      id: "x",
+      label: "x",
+      role: "state",
+      rows: 2,
+      cols: 2,
+      order: "row",
+      cells: [0, 1, 1, 0],
+    };
+    const bitsB: BitsPane = { ...bitsA, rows: 4, cols: 1 };
+    const bitsSteps = [checkStep("a", [bitsA]), checkStep("b", [bitsB])];
+    expect(
+      traceViolations(arrayTrace(bitsSteps, wholeOf(bitsSteps)), CHECK_LINES),
+    ).toContain(
+      "step 1 (b): pane x changes its rows, cols or order from the previous step",
+    );
+  });
+});
+
+describe("Trace checks added to version 1 before release: bits order and negative points", () => {
+  it("reports a bits pane whose order is neither row nor column, and accepts row and column", () => {
+    const bitsWith = (order: BitsPane["order"]): BitsPane => ({
+      kind: "bits",
+      id: "b",
+      label: "b",
+      role: "state",
+      rows: 2,
+      cols: 2,
+      order,
+      cells: [0, 1, 1, 0],
+    });
+    for (const order of ["row", "column"] as const) {
+      const steps = [checkStep("a", [bitsWith(order)])];
+      expect(
+        traceViolations(arrayTrace(steps, wholeOf(steps)), CHECK_LINES),
+      ).toEqual([]);
+    }
+    const damaged = [
+      checkStep("a", [bitsWith("diagonal" as BitsPane["order"])]),
+    ];
+    expect(
+      traceViolations(arrayTrace(damaged, wholeOf(damaged)), CHECK_LINES),
+    ).toContain(
+      'step 0 (a): pane b has order "diagonal", which is not row or column',
+    );
+  });
+
+  it("reports a curve point with a negative coordinate as a message, with another violation in the same trace, and does not throw", () => {
+    const negative = { x: -1n, y: 2n };
+    const plus = { x: 1n, y: 1n };
+    const steps = [
+      curveStep("init", "init", [negative], []),
+      // The new point is not linked, so rule 10 reports it. The negative point stays and is in the
+      // same step, so rule 16 reports it as well.
+      curveStep("add-1", "add", [negative, plus], []),
+    ];
+    const trace = arrayTrace(steps, wholeOf(steps));
+    let violations: string[] = [];
+    expect(() => {
+      violations = traceViolations(trace, CURVE_LINES);
+    }).not.toThrow();
+    expect(violations).toContain(
+      "step 0 (init): curve pane curve point 0 has a negative coordinate",
+    );
+    expect(violations).toContain(
+      "step 1 (add-1): curve pane curve point 0 has a negative coordinate",
+    );
+    expect(violations).toContain(
+      "step 1 (add-1): cell curve[1] changed but is not the to cell of a link",
+    );
+    expect(violations).toHaveLength(3);
+  });
+
+  it("does not read a negative point in a from reference, so rule 9 reports nothing for it", () => {
+    const negative = { x: -1n, y: 2n };
+    const plus = { x: 1n, y: 1n };
+    const linked: Link = {
+      to: { pane: "curve", cell: 1 },
+      from: [{ pane: "curve", cell: 0 }],
+    };
+    const steps = [
+      curveStep("init", "init", [negative], []),
+      curveStep("add-1", "add", [negative, plus], [linked]),
+    ];
+    const violations = traceViolations(
+      arrayTrace(steps, wholeOf(steps)),
+      CURVE_LINES,
+    );
+    expect(violations).toEqual([
+      "step 0 (init): curve pane curve point 0 has a negative coordinate",
+      "step 1 (add-1): curve pane curve point 0 has a negative coordinate",
+    ]);
   });
 });

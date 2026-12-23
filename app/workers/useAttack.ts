@@ -51,13 +51,66 @@ export function useAttack(): {
     preloadedRef.current = false;
   }, []);
 
-  const createWorker = useCallback(
-    (): Worker =>
-      new Worker(new URL("./attack.worker.ts", import.meta.url), {
-        type: "module",
-      }),
-    [],
-  );
+  // Both handlers are attached here, when the worker is made, so a failure that comes before any run
+  // is seen too. A preloaded worker can fail to load while the learner has not pressed Run. That
+  // failure is not shown: the worker is dropped, and the next start makes a new one. A failure after
+  // a run has started stops the run with STOPPED_COPY. Messages from an older job are ignored.
+  const createWorker = useCallback((): Worker => {
+    const worker = new Worker(new URL("./attack.worker.ts", import.meta.url), {
+      type: "module",
+    });
+    worker.onmessage = (event: MessageEvent<FromWorker>) => {
+      const message = event.data;
+      if (message.jobId !== jobIdRef.current) return;
+      switch (message.type) {
+        case "progress":
+          setState((prev) => ({
+            ...prev,
+            status: "running",
+            progress: {
+              done: message.done,
+              total: message.total,
+              label: message.label,
+              snapshot: message.snapshot,
+            },
+          }));
+          return;
+        case "done":
+          terminate();
+          setState((prev) => ({
+            ...prev,
+            status: "done",
+            result: message.result,
+            message: null,
+          }));
+          return;
+        case "error":
+          terminate();
+          setState((prev) => ({
+            ...prev,
+            status: "error",
+            message: message.message,
+          }));
+          return;
+      }
+    };
+    worker.onerror = () => {
+      if (workerRef.current !== worker) return;
+      if (preloadedRef.current) {
+        worker.terminate();
+        workerRef.current = null;
+        preloadedRef.current = false;
+        return;
+      }
+      terminate();
+      setState((prev) => ({
+        ...prev,
+        status: "error",
+        message: STOPPED_COPY,
+      }));
+    };
+    return worker;
+  }, [terminate]);
 
   // Creates the worker before the first run, so Run does not wait for the module to load. It posts
   // nothing and starts nothing. A page calls it from an effect, never during render.
@@ -105,52 +158,6 @@ export function useAttack(): {
       workerRef.current = worker;
       jobIdRef.current += 1;
       const jobId = jobIdRef.current;
-
-      worker.onmessage = (event: MessageEvent<FromWorker>) => {
-        const message = event.data;
-        if (message.jobId !== jobIdRef.current) return;
-        switch (message.type) {
-          case "progress":
-            setState((prev) => ({
-              ...prev,
-              status: "running",
-              progress: {
-                done: message.done,
-                total: message.total,
-                label: message.label,
-                snapshot: message.snapshot,
-              },
-            }));
-            return;
-          case "done":
-            terminate();
-            setState((prev) => ({
-              ...prev,
-              status: "done",
-              result: message.result,
-              message: null,
-            }));
-            return;
-          case "error":
-            terminate();
-            setState((prev) => ({
-              ...prev,
-              status: "error",
-              message: message.message,
-            }));
-            return;
-        }
-      };
-
-      worker.onerror = () => {
-        if (workerRef.current !== worker) return;
-        terminate();
-        setState((prev) => ({
-          ...prev,
-          status: "error",
-          message: STOPPED_COPY,
-        }));
-      };
 
       setState({
         status: "running",

@@ -1,8 +1,9 @@
 import fc from "fast-check";
-import { deflateSync, strToU8 } from "fflate";
+import { deflateSync, inflateSync, strToU8 } from "fflate";
 import { describe, expect, it } from "vitest";
 import { base64urlDecode, base64urlEncode } from "../../../app/share/base64url";
 import {
+  MAX_INFLATED_BYTES,
   MAX_LINK_FRAGMENT_CHARS,
   SHARE_PREFIX,
   decodeShare,
@@ -141,6 +142,19 @@ describe("share link decode rejections", () => {
     const bomb = linkOf(new Uint8Array(20000));
     expect(bomb.length).toBeLessThanOrEqual(MAX_LINK_FRAGMENT_CHARS);
     expect(decodeShare(bomb)).toEqual({ ok: false, reason: "too-large" });
+  });
+
+  it("inflates a large bomb only to one byte over the cap, with no error, and reports too-large", () => {
+    // The decoder relies on this: fflate stops at the fixed buffer and does not throw. The result is
+    // one byte over the cap, so the length check can see it.
+    const deflated = deflateSync(new Uint8Array(1_000_000));
+    const bounded = inflateSync(deflated, {
+      out: new Uint8Array(MAX_INFLATED_BYTES + 1),
+    });
+    expect(bounded.length).toBe(MAX_INFLATED_BYTES + 1);
+    const link = SHARE_PREFIX + base64urlEncode(deflated);
+    expect(link.length).toBeLessThanOrEqual(MAX_LINK_FRAGMENT_CHARS);
+    expect(decodeShare(link)).toEqual({ ok: false, reason: "too-large" });
   });
 
   it("rejects a truncated deflate body with bad-deflate", () => {

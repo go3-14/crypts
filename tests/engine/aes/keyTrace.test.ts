@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   AES_KEY_LISTING,
+  assertRconPart,
   buildAesKeyTrace,
+  rconWordOf,
   subWord,
 } from "../../../app/algorithms/aes/keyTrace";
 import {
@@ -166,6 +168,50 @@ describe("key schedule arithmetic panes", () => {
     expect(paneOf(aes192.at(7), "rot")).toBeDefined();
     expect(paneOf(aes192.at(7), "sub")).toBeDefined();
     expect(paneOf(aes192.at(7), "rcon")).toBeDefined();
+  });
+});
+
+describe("round constants are compared with Rcon[i / Nk] (FIPS 197, Section 5.2)", () => {
+  it("gives the constant in the top byte of each multiple of Nk, from the table", () => {
+    expect(rconWordOf(4, 4)).toBe(0x01000000);
+    expect(rconWordOf(8, 4)).toBe(0x02000000);
+    expect(rconWordOf(12, 4)).toBe(0x04000000);
+    expect(rconWordOf(32, 4)).toBe(0x80000000);
+    expect(rconWordOf(36, 4)).toBe(0x1b000000);
+    expect(rconWordOf(40, 4)).toBe(0x36000000);
+    expect(rconWordOf(8, 8)).toBe(0x01000000);
+    expect(rconWordOf(16, 8)).toBe(0x02000000);
+    expect(rconWordOf(48, 6)).toBe(0x80000000);
+  });
+
+  it("throws for an index that has no round constant", () => {
+    expect(() => rconWordOf(44, 4)).toThrow(RangeError);
+  });
+
+  it("accepts the right constant, and refuses a wrong top byte and a stray low bit", () => {
+    expect(() => assertRconPart(4, 4, 0x01000000)).not.toThrow();
+    expect(() => assertRconPart(4, 4, 0x02000000)).toThrow(/Rcon\[1\]/);
+    expect(() => assertRconPart(4, 4, 0x01000001)).toThrow(/Rcon\[1\]/);
+    expect(() => assertRconPart(4, 4, 0)).toThrow(/Rcon\[1\]/);
+  });
+
+  it("finds the same constant in each real trace: the rcon pane and SubWord differ by Rcon[i / Nk]", () => {
+    for (const key of [keyOf(16), keyOf(24), keyOf(32)]) {
+      const trace = buildAesKeyTrace(key);
+      const nk = key.length / 4;
+      for (let index = 0; index < trace.length; index++) {
+        const step = trace.at(index);
+        const match = /^key\/w(\d+)$/.exec(step.id);
+        if (match === null || match[1] === undefined) continue;
+        const word = Number(match[1]);
+        if (word % nk !== 0) continue;
+        const sub = Number.parseInt(wordOf(step, "sub") ?? "", 16);
+        const rcon = Number.parseInt(wordOf(step, "rcon") ?? "", 16);
+        expect((sub ^ rcon) >>> 0, `word ${word} for ${key.length} bytes`).toBe(
+          rconWordOf(word, nk),
+        );
+      }
+    }
   });
 });
 

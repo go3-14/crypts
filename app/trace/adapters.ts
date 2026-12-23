@@ -49,7 +49,8 @@ export function wordValue(
 export const INFINITY_POINT = "infinity" as const;
 
 // The label of one curve point: "(x,y)" in decimal, or "O" for infinity. Undefined for null,
-// so a point not computed yet never shares a label with infinity (D-40).
+// so a point not computed yet never shares a label with infinity (D-40). Coordinates are field
+// elements, so they are never negative: a negative coordinate throws a RangeError.
 export function pointLabel(point: CurvePoint): string | undefined {
   if (point === null) {
     return undefined;
@@ -57,16 +58,22 @@ export function pointLabel(point: CurvePoint): string | undefined {
   if (point === INFINITY_POINT) {
     return "O";
   }
+  if (point.x < 0n || point.y < 0n) {
+    throw new RangeError(
+      `a curve point coordinate must not be negative: (${point.x.toString()},${point.y.toString()})`,
+    );
+  }
   return `(${point.x.toString()},${point.y.toString()})`;
 }
 
-// The inverse of pointLabel for a label that pointLabel can produce: decimal digits only, with
-// no sign and no spaces. Throws a RangeError for any other text.
+// The inverse of pointLabel for a label that pointLabel can produce. A coordinate is canonical
+// decimal: "0" or a digit string with no leading zero, and no sign and no spaces. So "(05,3)" is
+// refused, and "(0,3)" is accepted. Throws a RangeError for any other text.
 export function parsePointLabel(label: string): Exclude<CurvePoint, null> {
   if (label === "O") {
     return INFINITY_POINT;
   }
-  const match = /^\((\d+),(\d+)\)$/.exec(label);
+  const match = /^\((0|[1-9][0-9]*),(0|[1-9][0-9]*)\)$/.exec(label);
   if (match === null || match[1] === undefined || match[2] === undefined) {
     throw new RangeError(`not a point label: ${label}`);
   }
