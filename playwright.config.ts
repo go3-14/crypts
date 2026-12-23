@@ -1,5 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// perf.spec.ts measures main-thread tasks. It runs as its own project after every other project has
+// finished, so no other test shares the CPU while it measures.
+const PERF_SPEC = /perf\.spec\.ts$/;
+
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
@@ -16,6 +20,13 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      testIgnore: PERF_SPEC,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "perf",
+      testMatch: PERF_SPEC,
+      dependencies: ["chromium"],
       use: { ...devices["Desktop Chrome"] },
     },
   ],
