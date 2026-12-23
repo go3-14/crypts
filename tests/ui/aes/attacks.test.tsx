@@ -384,7 +384,7 @@ describe("How it breaks for AES: the run with a scripted worker", () => {
     await expect
       .element(
         page.getByText(
-          "No key recovered: no guess survives both sets for some byte of round key 4. Not matched to the key you used. The key is shown as a candidate only.",
+          "No key recovered: no guess survives both sets for some byte of round key 4. No key is shown.",
         ),
       )
       .toBeVisible();

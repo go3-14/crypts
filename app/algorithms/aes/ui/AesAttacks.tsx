@@ -30,7 +30,7 @@ import {
 } from "./workedGuesses";
 import { SideChannel } from "./SideChannel";
 import { SumsView } from "./SumsView";
-import { cancelledSentence } from "./attackCopy";
+import { cancelledSentence, noKeyRecoveredSentence } from "./attackCopy";
 import "../../../ui/attacks/attacks.css";
 import "./attacks.css";
 
@@ -450,7 +450,7 @@ export function AesAttacks({
           />
         )}
         {result.error !== undefined ? (
-          <p>{`No key recovered: ${result.error}. ${NOT_MATCHED_COPY}`}</p>
+          <p>{noKeyRecoveredSentence(result.error)}</p>
         ) : (
           <div className="aes-attacks__key">
             <p className="aes-attacks__key-label">Round key 4</p>

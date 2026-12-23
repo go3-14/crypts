@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { cancelledSentence } from "../../../app/algorithms/aes/ui/attackCopy";
+import {
+  cancelledSentence,
+  noKeyRecoveredSentence,
+} from "../../../app/algorithms/aes/ui/attackCopy";
 
 // W-6: the cancel sentence names the set the run was in when it stopped. At exactly 256 plaintexts set 1 is
 // complete, so the run is after set 1, not during it. W-7: a run that recovered no key never says a key is shown.
@@ -36,5 +39,20 @@ describe("the cancel sentence (W-6)", () => {
     expect(cancelledSentence(512)).toBe(
       "Cancelled after set 2 of 2. No key recovered yet.",
     );
+  });
+});
+
+describe("the no-key sentence (W-7)", () => {
+  it("names the reason and says no key is shown, and never that a key is shown", () => {
+    const reasons = [
+      "no guess survives both sets for some byte of round key 4",
+      "no candidate round key 4 reproduced the check block",
+      "4096 combinations is the most the run verifies, and the sets left more",
+    ];
+    for (const reason of reasons) {
+      const sentence = noKeyRecoveredSentence(reason);
+      expect(sentence).toBe(`No key recovered: ${reason}. No key is shown.`);
+      expect(sentence).not.toContain("is shown as a candidate");
+    }
   });
 });

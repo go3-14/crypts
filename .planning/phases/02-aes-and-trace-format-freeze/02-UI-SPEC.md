@@ -824,6 +824,7 @@ Tone: short, direct, technically precise. Audience knows CS basics. No hype, no 
 | Attack partial, cancelled after set 1 (exactly 256 plaintexts) | Cancelled after set 1 of 2. No key recovered yet. |
 | Attack partial, cancelled in set 2 (257 to 511 plaintexts) | Cancelled during set 2 of 2. No key recovered yet. |
 | Attack partial, cancelled after set 2 (512 plaintexts) | Cancelled after set 2 of 2. No key recovered yet. |
+| Attack error, no key recovered (W-7) | No key recovered: {reason}. No key is shown. |
 | Attack failed | The attack stopped: {reason}. Your input is unchanged. Run it again. |
 | Attack disabled, key invalid | Fix the key to run the attack. |
 | Attack disabled, key size | This demo needs an AES-128 key. Choose AES-128 to run it. |

@@ -21,3 +21,8 @@ export function cancelledSentence(plaintexts: number | null): string {
   }
   return "Cancelled after set 2 of 2. No key recovered yet.";
 }
+
+// The sentence for a finished run that reports an error and recovered no key. The reason is the engine's.
+export function noKeyRecoveredSentence(reason: string): string {
+  return `No key recovered: ${reason}. No key is shown.`;
+}
