@@ -1,9 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { performance } from "node:perf_hooks";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   cutEncrypt,
   invertKeySchedule128,
   roundKeys128,
 } from "../../../app/algorithms/aes/attacks/cut";
+import {
+  squareAttack,
+  type SquareOracle,
+  type SquareParams,
+  type SquareResult,
+  type SquareSnapshot,
+} from "../../../app/algorithms/aes/attacks/square";
+import type { AttackProgress, AttackRun } from "../../../app/attacks/types";
 import {
   encryptStates,
   expandKey,
@@ -131,6 +141,46 @@ function referenceCut(
   return state;
 }
 
+// An oracle built from the independent loop. The attack must give the same result with it as with
+// the engine's cut.
+function referenceOracle(key: Uint8Array): SquareOracle {
+  return (block) => Uint8Array.from(referenceCut(key, block));
+}
+
+// Runs a generator to completion. It records the progress reports and the longest stretch of work
+// between two yields, which is the time the generator holds the thread.
+interface Drive {
+  result: SquareResult;
+  progress: AttackProgress[];
+  longestGapMs: number;
+}
+
+function drive(run: AttackRun<SquareResult>): Drive {
+  const progress: AttackProgress[] = [];
+  let longestGapMs = 0;
+  for (;;) {
+    const start = performance.now();
+    const step = run.next();
+    longestGapMs = Math.max(longestGapMs, performance.now() - start);
+    if (step.done) {
+      return { result: step.value, progress, longestGapMs };
+    }
+    progress.push(step.value);
+  }
+}
+
+function recording(inner: SquareOracle): {
+  oracle: SquareOracle;
+  queries: Uint8Array[];
+} {
+  const queries: Uint8Array[] = [];
+  const oracle: SquareOracle = (block) => {
+    queries.push(block.slice());
+    return inner(block);
+  };
+  return { oracle, queries };
+}
+
 describe("cut: the 4-round cut of AES-128", () => {
   it("gives the FIPS 197 Appendix A.1 round key 1 for the Appendix B key", () => {
     const keys = roundKeys128(fromHex(APPENDIX_B_KEY));
@@ -204,5 +254,191 @@ describe("cut: the 4-round cut of AES-128", () => {
       RangeError,
     );
     expect(() => invertKeySchedule128(new Uint8Array(8))).toThrow(RangeError);
+  });
+});
+
+describe("square attack: the run on the 4-round cut", () => {
+  it("takes only an oracle and a seed as parameters", () => {
+    // The attack cannot read key bytes: its parameter type has no key field.
+    expectTypeOf<keyof SquareParams>().toEqualTypeOf<"oracle" | "seed">();
+  });
+
+  it("recovers the round key 4 and the cipher key of the Appendix B key", () => {
+    const key = fromHex(APPENDIX_B_KEY);
+    const { oracle, queries } = recording(referenceOracle(key));
+    const run = drive(squareAttack({ oracle, seed: 1 }));
+    expect(run.result.error).toBeUndefined();
+    expect(run.result.cipherKey).toBe(APPENDIX_B_KEY);
+    expect(run.result.roundKey4).toBe(toHex(referenceRoundKeys(key)[4] ?? []));
+    expect(run.result.chosenPlaintexts).toBe(CHOSEN_PLAINTEXTS);
+    expect(run.result.matched).toBe(false);
+    expect(queries).toHaveLength(CHOSEN_PLAINTEXTS);
+  });
+
+  it("queries two sets of 256 plaintexts that differ only in byte 0, then one check block", () => {
+    const key = fromHex(APPENDIX_B_KEY);
+    const { oracle, queries } = recording(referenceOracle(key));
+    drive(squareAttack({ oracle, seed: 7 }));
+    for (const query of queries) {
+      expect(query).toHaveLength(16);
+    }
+    for (let set = 0; set < 2; set++) {
+      const first = queries[set * SET_SIZE]?.slice(1) ?? new Uint8Array();
+      for (let value = 0; value < SET_SIZE; value++) {
+        const query = queries[set * SET_SIZE + value] ?? new Uint8Array();
+        expect(query[0]).toBe(value);
+        expect(toHex(query.slice(1))).toBe(toHex(first));
+      }
+    }
+    // The two sets use different base blocks, and the check block is the 513th query.
+    expect(toHex((queries[0] ?? new Uint8Array()).slice(1))).not.toBe(
+      toHex((queries[SET_SIZE] ?? new Uint8Array()).slice(1)),
+    );
+    expect(queries[2 * SET_SIZE]).toHaveLength(16);
+    expect(queries).toHaveLength(CHOSEN_PLAINTEXTS);
+  });
+
+  it("gives the same queries and result for the same seed, and other queries for another seed", () => {
+    const key = fromHex(APPENDIX_B_KEY);
+    const first = recording(referenceOracle(key));
+    const second = recording(referenceOracle(key));
+    const other = recording(referenceOracle(key));
+    const a = drive(squareAttack({ oracle: first.oracle, seed: 42 }));
+    const b = drive(squareAttack({ oracle: second.oracle, seed: 42 }));
+    drive(squareAttack({ oracle: other.oracle, seed: 43 }));
+    expect(a.result).toEqual(b.result);
+    expect(first.queries.map(toHex)).toEqual(second.queries.map(toHex));
+    expect(toHex(first.queries[0] ?? [])).not.toBe(
+      toHex(other.queries[0] ?? []),
+    );
+  });
+
+  it("gives the same result with the engine cut as with the independent round loop", () => {
+    const key = fromHex(APPENDIX_B_KEY);
+    const roundKeys = roundKeys128(key);
+    const engine = drive(
+      squareAttack({
+        oracle: (block) => cutEncrypt(roundKeys, block),
+        seed: 9,
+      }),
+    );
+    const reference = drive(
+      squareAttack({ oracle: referenceOracle(key), seed: 9 }),
+    );
+    expect(engine.result).toEqual(reference.result);
+  });
+
+  it("reports the candidate count per byte and the plaintexts used in each progress snapshot", () => {
+    const key = fromHex(APPENDIX_B_KEY);
+    const run = drive(squareAttack({ oracle: referenceOracle(key), seed: 3 }));
+    expect(run.progress.length).toBeGreaterThan(0);
+    let previous = new Array<number>(16).fill(SET_SIZE);
+    let previousPlaintexts = 0;
+    for (const report of run.progress) {
+      const snapshot = report.snapshot as SquareSnapshot;
+      expect(snapshot.candidates).toHaveLength(16);
+      expect(snapshot.plaintexts).toBeGreaterThanOrEqual(previousPlaintexts);
+      expect(snapshot.plaintexts).toBeLessThanOrEqual(CHOSEN_PLAINTEXTS);
+      // A count never rises, because a guess is only ever removed, and the true key always stays.
+      snapshot.candidates.forEach((count, byte) => {
+        expect(count).toBeLessThanOrEqual(previous[byte] ?? 0);
+        expect(count).toBeGreaterThanOrEqual(1);
+      });
+      previous = snapshot.candidates;
+      previousPlaintexts = snapshot.plaintexts;
+      expect(report.done).toBeLessThanOrEqual(report.total);
+    }
+    // The page reads a snapshot after each set: one with 256 plaintexts used and one with 512.
+    const plaintextCounts = new Set(
+      run.progress.map(
+        (report) => (report.snapshot as SquareSnapshot).plaintexts,
+      ),
+    );
+    expect(plaintextCounts.has(SET_SIZE)).toBe(true);
+    expect(plaintextCounts.has(2 * SET_SIZE)).toBe(true);
+  });
+
+  it("returns a failure reason when the candidates exceed 4096, and never verifies them", () => {
+    // A constant oracle makes every guess pass both sets, so the product of counts is 256^16.
+    let calls = 0;
+    const run = drive(
+      squareAttack({
+        oracle: () => {
+          calls++;
+          return new Uint8Array(16);
+        },
+        seed: 5,
+      }),
+    );
+    expect(run.result.error).toContain("4096");
+    expect(run.result.roundKey4).toBe("");
+    expect(run.result.cipherKey).toBe("");
+    expect(run.result.chosenPlaintexts).toBe(2 * SET_SIZE);
+    expect(calls).toBe(2 * SET_SIZE);
+  });
+
+  it("returns a failure reason when the oracle is not the cut and a byte has no candidate left", () => {
+    const next = testStream(404);
+    const run = drive(
+      squareAttack({ oracle: () => randomBytes(next, 16), seed: 6 }),
+    );
+    expect(run.result.error).toBeDefined();
+    expect(run.result.roundKey4).toBe("");
+    expect(run.result.chosenPlaintexts).toBe(2 * SET_SIZE);
+  });
+
+  it("returns a failure when no candidate reproduces the check block, and reports 513 plaintexts", () => {
+    // The check block is the 513th query. Answering it with noise leaves no candidate that
+    // reproduces it, so the run reports the failure after the check.
+    const inner = referenceOracle(fromHex(APPENDIX_B_KEY));
+    let calls = 0;
+    const run = drive(
+      squareAttack({
+        oracle: (block) => {
+          calls++;
+          return calls === CHOSEN_PLAINTEXTS
+            ? new Uint8Array(16).fill(0x5a)
+            : inner(block);
+        },
+        seed: 1,
+      }),
+    );
+    expect(run.result.error).toContain("check block");
+    expect(run.result.chosenPlaintexts).toBe(CHOSEN_PLAINTEXTS);
+    expect(calls).toBe(CHOSEN_PLAINTEXTS);
+  });
+
+  it("throws when an oracle answer is not 16 bytes", () => {
+    const run = squareAttack({ oracle: () => new Uint8Array(8), seed: 1 });
+    expect(() => drive(run)).toThrow(RangeError);
+  });
+
+  it("rejects an oracle that is not a function, and a seed that is not an integer", () => {
+    expect(() =>
+      squareAttack({ oracle: 5 as unknown as SquareOracle, seed: 1 }),
+    ).toThrow(TypeError);
+    expect(() =>
+      squareAttack({
+        oracle: referenceOracle(fromHex(APPENDIX_B_KEY)),
+        seed: 1.5,
+      }),
+    ).toThrow(RangeError);
+  });
+
+  it("names no key input: the attack modules have no keyHex and import nothing from the UI or worker", () => {
+    // Structural check. The factory in index.ts is the only file that reads keyHex, and the attack
+    // modules import nothing from the UI or the worker.
+    const cutSource = readFileSync(
+      new URL("../../../app/algorithms/aes/attacks/cut.ts", import.meta.url),
+      "utf8",
+    );
+    const squareSource = readFileSync(
+      new URL("../../../app/algorithms/aes/attacks/square.ts", import.meta.url),
+      "utf8",
+    );
+    expect(squareSource).not.toContain("keyHex");
+    expect(cutSource).not.toContain("keyHex");
+    expect(squareSource).not.toMatch(/from ["'](\.\.\/)+(ui|workers)\b/);
+    expect(cutSource).not.toMatch(/from ["'](\.\.\/)+(ui|workers)\b/);
   });
 });
