@@ -182,6 +182,43 @@ export function p256MultiplyG(scalar: bigint): { x: bigint; y: bigint } {
   return result;
 }
 
+// The point shape that plan 22 adds to the frozen format (decided by the orchestrator). A point is
+// { x, y } in bigint, the distinct infinity value, or null for a point that is not computed yet.
+// The adapter reads a point as a label string: "(x,y)" in decimal, or "O" for infinity. The
+// trial checks in ecc.test.ts that this shape holds the toy curve and 256-bit P-256 coordinates.
+export const INFINITY_POINT = "infinity" as const;
+
+export type PointValue =
+  { readonly x: bigint; readonly y: bigint } | typeof INFINITY_POINT | null;
+
+export function toPointValue(point: AffinePoint): PointValue {
+  return point === null ? INFINITY_POINT : { x: point.x, y: point.y };
+}
+
+// The label the adapter reads for one cell. Undefined when the point is not computed yet, so
+// "not yet" and infinity ("O") never share a label.
+export function pointLabel(value: PointValue): string | undefined {
+  if (value === null) {
+    return undefined;
+  }
+  if (value === INFINITY_POINT) {
+    return "O";
+  }
+  return `(${value.x.toString()},${value.y.toString()})`;
+}
+
+// The inverse of pointLabel. Throws when the label is not a point label.
+export function parsePointLabel(label: string): Exclude<PointValue, null> {
+  if (label === "O") {
+    return INFINITY_POINT;
+  }
+  const match = /^\((\d+),(\d+)\)$/.exec(label);
+  if (match === null || match[1] === undefined || match[2] === undefined) {
+    throw new RangeError(`not a point label: ${label}`);
+  }
+  return { x: BigInt(match[1]), y: BigInt(match[2]) };
+}
+
 function toCurvePoint(point: AffinePoint): CurvePoint {
   return point === null ? null : [Number(point.x), Number(point.y)];
 }

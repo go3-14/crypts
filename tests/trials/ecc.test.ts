@@ -1,6 +1,11 @@
 import { createECDH } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { arrayTrace, traceViolations } from "../../app/trace/index";
+import {
+  arrayTrace,
+  tapeValue,
+  traceViolations,
+  type TapePane,
+} from "../../app/trace/index";
 import {
   type CurvePane,
   type CurvePoint,
@@ -10,9 +15,14 @@ import {
 import {
   buildToyEccTrace,
   ECC_LINE_IDS,
+  INFINITY_POINT,
   isOnCurve,
+  type PointValue,
   P256,
   p256MultiplyG,
+  parsePointLabel,
+  pointLabel,
+  toPointValue,
 } from "./traces/eccTrace";
 
 const P256_3G_X =
@@ -148,5 +158,53 @@ describe("ECC trial: P-256 3G with node:crypto as the oracle", () => {
 
   it("puts 3G on the P-256 curve", () => {
     expect(isOnCurve(P256, p256MultiplyG(3n))).toBe(true);
+  });
+});
+
+describe("ECC trial: point shape for plan 22 (toy curve and P-256)", () => {
+  it("labels the toy-curve points as (x,y) and infinity as O, and reads them back", () => {
+    const steps = buildToyEccTrace(19);
+    const points = curvePoints(steps[steps.length - 1] as TrialStep);
+    const values: PointValue[] = points.map((point) =>
+      point === null
+        ? INFINITY_POINT
+        : { x: BigInt(point[0]), y: BigInt(point[1]) },
+    );
+    const labels = values.map((value) => pointLabel(value));
+    expect(labels[0]).toBe("(5,1)");
+    expect(labels[1]).toBe("(6,3)");
+    expect(labels[2]).toBe("(10,6)");
+    expect(labels[17]).toBe("(5,16)");
+    expect(labels[18]).toBe("O");
+    labels.forEach((label, index) => {
+      expect(parsePointLabel(label as string)).toEqual(values[index]);
+    });
+  });
+
+  it("keeps not-yet-computed (undefined label) apart from infinity (O)", () => {
+    expect(pointLabel(null)).toBeUndefined();
+    expect(pointLabel(INFINITY_POINT)).toBe("O");
+  });
+
+  it("holds the 256-bit P-256 coordinates as a label in a tape cell and reads them back", () => {
+    const point = p256MultiplyG(3n);
+    const value = toPointValue({ x: point.x, y: point.y });
+    const label = pointLabel(value);
+    expect(label).toBeDefined();
+    const x = point.x.toString();
+    const y = point.y.toString();
+    expect(label).toBe(`(${x},${y})`);
+    expect(x.length).toBeGreaterThanOrEqual(76);
+    const pane: TapePane = {
+      kind: "tape",
+      id: "point",
+      label: "3G on P-256",
+      role: "state",
+      format: "char",
+      cells: [label as string],
+    };
+    const read = tapeValue(pane, 0);
+    expect(typeof read).toBe("string");
+    expect(parsePointLabel(read as string)).toEqual({ x: point.x, y: point.y });
   });
 });
