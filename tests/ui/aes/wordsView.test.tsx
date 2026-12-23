@@ -2,6 +2,7 @@ import "../../../app/ui/tokens.css";
 import "../../../app/ui/base.css";
 import { describe, expect, test } from "vitest";
 import { render } from "vitest-browser-react";
+import { page } from "vitest/browser";
 import type { WordsPane } from "../../../app/trace/types";
 import { WordsView, wordHex } from "../../../app/ui/views/WordsView";
 
@@ -84,5 +85,49 @@ describe("WordsView", () => {
       <WordsView pane={pane([1, 2])} highlight={[7]} label="Key words" />,
     );
     expect(document.querySelector(".words-view__mark")).toBeNull();
+  });
+});
+
+describe("WordsView layout", () => {
+  test("two words sit on each row on a phone", async () => {
+    await page.viewport(375, 800);
+    try {
+      await render(
+        <WordsView pane={pane([1, 2, 3, 4])} label="Key schedule words" />,
+      );
+      const [first, second] = items();
+      expect(first).toBeDefined();
+      expect(second).toBeDefined();
+      expect(second?.getBoundingClientRect().top).toBe(
+        first?.getBoundingClientRect().top,
+      );
+      expect(second?.getBoundingClientRect().left).toBeGreaterThan(
+        first?.getBoundingClientRect().left ?? Number.POSITIVE_INFINITY,
+      );
+    } finally {
+      await page.viewport(1280, 800);
+    }
+  });
+
+  test("a 60-word AES-256 schedule never widens the page at 320 or 1280 pixels", async () => {
+    const cells = Array.from({ length: 60 }, (_, i) => (i * 0x01010101) >>> 0);
+    for (const width of [320, 1280]) {
+      await page.viewport(width, 800);
+      try {
+        await render(
+          <WordsView
+            pane={pane(cells)}
+            highlight={[56, 57, 58, 59]}
+            label="Key schedule words"
+          />,
+        );
+        expect(
+          document.documentElement.scrollWidth,
+          `page width at ${width}`,
+        ).toBeLessThanOrEqual(document.documentElement.clientWidth);
+      } finally {
+        await page.viewport(1280, 800);
+      }
+    }
   });
 });
