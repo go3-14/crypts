@@ -79,15 +79,19 @@ function mismatchesForTape(
 ): string[] {
   const cells = cellsByIndex(label);
   const problems: string[] = [];
-  if (cells.size !== length) {
-    problems.push(
-      `${label}: rendered ${cells.size} cells, the pane has ${length}`,
-    );
+  // A long tape is windowed: only the lines on screen are drawn, so a cell that is not drawn is not checked
+  // here (the scroll test below checks the bytes wherever the window lands). The written cell is always drawn.
+  if (cells.size === 0) {
+    problems.push(`${label}: no cell is drawn`);
   }
-  for (let index = 0; index < length; index++) {
-    const element = cells.get(index);
-    if (element === undefined) {
-      problems.push(`${label}[${index}]: not rendered`);
+  if (current !== null && !cells.has(current)) {
+    problems.push(`${label}: the written cell ${current} is not drawn`);
+  }
+  for (const [index, element] of cells) {
+    if (index >= length) {
+      problems.push(
+        `${label}[${index}]: drawn beyond the pane's ${length} cells`,
+      );
       continue;
     }
     const value = valueAt(index);
@@ -308,6 +312,47 @@ runTrialPlayerTests(rc4Fixture(3000), "RC4, 3000 bytes");
 runTrialPlayerTests(eccFixture(19), "toy curve, 19G");
 
 describe("the trial traces on the real Player, by mouse and by keys", () => {
+  // F2 with windowing: the keystream window draws only the lines on screen, so scrolling it must show the
+  // trace's bytes wherever it lands. The step is the last one, where all 3000 bytes are produced.
+  test("RC4 3000 bytes: scrolling the keystream window shows the trace's bytes where it lands", async () => {
+    const fixture = rc4Fixture(3000);
+    await render(<TrialPlayer fixture={fixture} />);
+    await clickButton("Go to end");
+    await expectStep(fixture, lastOf(fixture));
+    const pane = fixture.trace
+      .at(lastOf(fixture))
+      .panes.find((candidate) => candidate.id === "keystream");
+    if (pane === undefined || pane.kind !== "tape")
+      throw new Error("no keystream pane");
+    const root = document.querySelector<HTMLElement>(
+      '[role="group"][aria-label="keystream bytes"]',
+    );
+    if (root === null) throw new Error("the keystream window is not rendered");
+    const problems: string[] = [];
+    for (const fraction of [0, 0.2, 0.4, 0.6, 0.8, 1, 0.5, 0]) {
+      root.scrollTop = Math.round(fraction * root.scrollHeight);
+      await new Promise((resolve) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => setTimeout(resolve, 0)),
+        ),
+      );
+      const drawn = root.querySelectorAll<HTMLElement>("[data-cell-index]");
+      if (drawn.length === 0) problems.push(`at ${fraction}: no byte drawn`);
+      for (const element of drawn) {
+        const index = Number(element.dataset.cellIndex);
+        const value = tapeValue(pane, index);
+        const expected =
+          value === undefined ? DOT : tapeCellText(value, pane.format);
+        if (element.textContent !== expected) {
+          problems.push(
+            `at ${fraction}: byte ${index} shows "${element.textContent}", trace says "${expected}"`,
+          );
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
   // F4: the RC4 trace has a write mark on each keystream step, so the player follows the byte the step
   // writes. The check runs on the long trace, at its last step and one step back.
   test("RC4 3000 bytes: the keystream byte a step writes is the one marked current, at the end and one step back", async () => {
