@@ -28,7 +28,7 @@ function median(values: readonly number[]): number {
 }
 
 describe("WhatItLeaks", () => {
-  test("pre-rendered markup shows the pending line and no chart", () => {
+  test("status line while pending: pre-rendered markup shows Computing the sample and no chart", () => {
     const html = renderToStaticMarkup(
       <WhatItLeaks keyBytes={APPENDIX_B_KEY} keySize={128} />,
     );
@@ -47,7 +47,7 @@ describe("WhatItLeaks", () => {
     expect(container.querySelector("h2")?.textContent).toBe("What it leaks");
   });
 
-  test("the summary and the limits sentence are shown", async () => {
+  test("summary text and limits text are shown", async () => {
     const { container } = await render(
       <WhatItLeaks keyBytes={APPENDIX_B_KEY} keySize={128} />,
     );
@@ -62,7 +62,7 @@ describe("WhatItLeaks", () => {
     expect(text).not.toMatch(/AES is secure|is proven secure/i);
   });
 
-  test("the output chart names the 1.2 percent scale and the input chart names the 100 percent scale", async () => {
+  test("reference label, and the output and input scale labels (1.2 and 100 percent)", async () => {
     const { container } = await render(
       <WhatItLeaks keyBytes={APPENDIX_B_KEY} keySize={128} />,
     );
@@ -87,7 +87,7 @@ describe("WhatItLeaks", () => {
     ]);
   });
 
-  test("the reading shows the chi-squared value computed from the sample", async () => {
+  test("chi-squared line with 255 degrees of freedom and the average sentence are computed from the sample", async () => {
     const { container } = await render(
       <WhatItLeaks keyBytes={APPENDIX_B_KEY} keySize={128} />,
     );
@@ -98,6 +98,7 @@ describe("WhatItLeaks", () => {
     expect(text).toContain(
       `Output bytes: chi-squared against uniform is ${expected} with 255 degrees of freedom.`,
     );
+    expect(text).toContain("For uniform random bytes the average is 255.");
     expect(text).toContain("It does not show that the cipher is secure.");
   });
 
