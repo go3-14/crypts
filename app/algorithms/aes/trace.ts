@@ -35,6 +35,16 @@ const NOTES: Record<AesOpId, (round: number) => string> = {
     `Round ${round}, the last round: ShiftRows moves the rows as before, and MixColumns is left out.`,
   "ark-last": (round) =>
     `Round ${round}, the last round: AddRoundKey XORs the state with round key ${round}, and the result is the ciphertext.`,
+  "inv-shift": (round) =>
+    `Round ${round}: InvShiftRows moves row 1 right by 1 byte, row 2 by 2 bytes and row 3 by 3 bytes. This undoes ShiftRows.`,
+  "inv-sub": (round) =>
+    `Round ${round}: InvSubBytes replaces each byte with its inverse S-box value. This undoes SubBytes.`,
+  "inv-mix": (round) =>
+    `Round ${round}: InvMixColumns multiplies each column by the inverse matrix over GF(2^8). This undoes MixColumns.`,
+  "inv-shift-last": (round) =>
+    `Round ${round}, the last round: InvShiftRows moves the rows right. Round 0 has no InvMixColumns.`,
+  "inv-sub-last": (round) =>
+    `Round ${round}, the last round: InvSubBytes replaces each byte with its inverse S-box value.`,
 };
 
 // The step id of the start is enc/start. Every operation is enc/r{round}/{op}, where the op is
