@@ -4,7 +4,17 @@ import { expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import AesPage from "../../../app/algorithms/aes/page";
+import { MemoryRouter } from "react-router";
 import { ThemeSwitch } from "../../../app/ui/ThemeSwitch";
+
+// The page sits inside a router, as it does on the site: How it breaks uses a router link.
+function PageInRouter() {
+  return (
+    <MemoryRouter>
+      <AesPage />
+    </MemoryRouter>
+  );
+}
 
 // The header line and the counter of the cipher player, as two spans.
 // The cipher player is the first player on the page. The key schedule is a second player below it, so
@@ -60,7 +70,7 @@ test.beforeEach(async () => {
 });
 
 test("the sections are in order, and each id matches its nav entry", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   const ids = Array.from(
     document.querySelectorAll<HTMLElement>("section.aes-section"),
   ).map((section) => section.id);
@@ -82,7 +92,7 @@ test("the sections are in order, and each id matches its nav entry", async () =>
 });
 
 test("the Overview shows the formulas in KaTeX, the key and block size facts, and the dated status", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   const overview = document.getElementById("overview");
   if (overview === null) {
     throw new Error("the Overview section is not rendered");
@@ -104,7 +114,7 @@ test("the Overview shows the formulas in KaTeX, the key and block size facts, an
 });
 
 test("the Round structure and Finite field arithmetic notes are closed by default", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   const triggers = Array.from(
     document.querySelectorAll<HTMLElement>("#overview .aes-note__trigger"),
   );
@@ -118,7 +128,7 @@ test("the Round structure and Finite field arithmetic notes are closed by defaul
 });
 
 test("the player header reads Encrypt, start at step 0 and the explanation names the input", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   expect(headerSpans()).toEqual(["Encrypt, start", "Step 0 of 40"]);
   // What happens is said once, in the picture beside the grids (the cipher player has no side box for it).
   expect(document.querySelector(".op-stage__happens")?.textContent ?? "").toBe(
@@ -134,7 +144,7 @@ test("the player header reads Encrypt, start at step 0 and the explanation names
 });
 
 test("the round strip has 11 chips for AES-128, and names the current operation", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   expect(roundChips()).toHaveLength(11);
   const start = document.querySelector('.round-strip [aria-current="true"]');
   expect(start?.getAttribute("aria-label") ?? "").toContain("Start");
@@ -153,13 +163,13 @@ test("the round strip has 11 chips for AES-128, and names the current operation"
 });
 
 test("the cipher player has no tape window", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   await expect.element(cipherButton("Step forward")).toBeVisible();
   expect(document.querySelector(".tape-window")).toBeNull();
 });
 
 test("the keyboard map lists the AES rows", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   await cipherButton("Keyboard keys").click();
   await expect
     .element(page.getByText("Shift + Right arrow", { exact: true }))
@@ -170,7 +180,7 @@ test("the keyboard map lists the AES rows", async () => {
 });
 
 test("the Decrypt toggle carries the Appendix B ciphertext into the field and labels it Ciphertext", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   await cipherButton("Decrypt", true).click();
   await expect
     .element(page.getByText("Ciphertext", { exact: true }))
@@ -183,7 +193,7 @@ test("the Decrypt toggle carries the Appendix B ciphertext into the field and la
 });
 
 test("the key size switch to AES-192 loads the 24-byte Appendix C key and 48 operation steps", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   await page.getByRole("combobox", { name: "Key size" }).click();
   await page.getByRole("option", { name: "AES-192, 12 rounds" }).click();
   await expect.poll(headerSpans).toContain("Step 0 of 48");
@@ -194,7 +204,7 @@ test("the key size switch to AES-192 loads the 24-byte Appendix C key and 48 ope
 });
 
 test("the AES-256 example has 56 operation steps and reports that it matches the published result", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   await page.getByRole("combobox", { name: "Example" }).click();
   await page
     .getByRole("option", { name: "FIPS 197 (2001) Appendix C.3, AES-256" })
@@ -209,7 +219,7 @@ test("the AES-256 example has 56 operation steps and reports that it matches the
 });
 
 test("an invalid plaintext shows its message and keeps the last valid results and the source line hidden", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   await page
     .getByRole("textbox", { name: "Plaintext", exact: true })
     .fill("abc");
@@ -219,7 +229,7 @@ test("an invalid plaintext shows its message and keeps the last valid results an
 });
 
 test("nothing scrolls sideways at 320, 375, 768, 1024 and 1280 px", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   for (const width of [320, 375, 768, 1024, 1280]) {
     await page.viewport(width, 900);
     await nextFrames();
@@ -240,7 +250,7 @@ function playerNoteCount(): number {
 }
 
 test("the player names each operation beside its pseudocode line", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   await cipherButton("Step forward").click();
   await cipherButton("Step forward").click();
   await expect
@@ -259,7 +269,7 @@ test("the player names each operation beside its pseudocode line", async () => {
 });
 
 test("the finite field note appears in the explanation only on MixColumns steps", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   expect(playerNoteCount()).toBe(0);
   for (let step = 0; step < 4; step++) {
     await cipherButton("Step forward").click();
@@ -273,7 +283,7 @@ test("the finite field note appears in the explanation only on MixColumns steps"
 });
 
 test("the last round's step shows the round-level pair that explains the missing MixColumns", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   await cipherButton("Go to end").click();
   await expect
     .poll(() => document.querySelector(".aes-round-pair")?.textContent ?? "")
@@ -283,7 +293,7 @@ test("the last round's step shows the round-level pair that explains the missing
 });
 
 test("the start picture names its input and its state, with the arrow between", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   // The page draws each state once, in its picture (UI spec: one before and after pair per step).
   const picture = document.querySelector<HTMLElement>(".op-picture");
   expect(picture?.querySelector(".op-picture__title")?.textContent).toBe(
@@ -332,7 +342,7 @@ test("the header stays one row at 320 px, with its options at 44 px or more", as
 
 test("the pseudocode wraps at 320 px, so no line is cut off", async () => {
   await page.viewport(320, 900);
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   await nextTick();
   const panel = document.querySelector<HTMLElement>(".pseudocode");
   if (panel === null) {
@@ -357,7 +367,7 @@ const KEY_SAMPLES: readonly string[] = [
 ];
 
 test("the key shows every character at 320 and 1280 px, for each size and format", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   for (const width of [320, 1280]) {
     await page.viewport(width, 900);
     for (const sample of KEY_SAMPLES) {

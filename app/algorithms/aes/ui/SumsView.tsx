@@ -50,7 +50,7 @@ function roundSentence(
     case 3:
       return `After round 3, ${counts.mixed} bytes are mixed, yet they still sum to 00, because MixColumns only XORs multiples of balanced bytes.`;
     case 4:
-      return "After full round 4, the sums are no longer 00 in general, because round 4's S-box breaks the balance. That is why more rounds stop this attack. A single byte can be 00 by chance.";
+      return "After full round 4, the sums are no longer 00 in general, because round 4's S-box breaks the balance. That is why more rounds stop this version of the attack. A single byte can be 00 by chance.";
   }
 }
 

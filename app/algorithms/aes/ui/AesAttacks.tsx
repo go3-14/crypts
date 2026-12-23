@@ -2,7 +2,7 @@
 // stages, the balanced-sum view, the demo box and the simulated side-channel block (D-14, D-15, D-16,
 // D-44). The attack runs in the worker through useAttack. The page compares the recovered key with its
 // own key afterwards, because the attack never receives the key.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
@@ -38,6 +38,12 @@ const COLUMN_MAJOR: readonly number[] = [
   0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15,
 ];
 const CANDIDATE_CAPTION = "Possible values left for each byte of round key 4";
+const IDLE_ATTACK: AttackState = {
+  status: "idle",
+  progress: null,
+  result: null,
+  message: null,
+};
 
 const STAGE_TITLES: Readonly<Record<SquareStage["id"], string>> = {
   start: "Before any set",
@@ -143,7 +149,7 @@ function stageSentence(
     case "start":
       return "Before any set, each byte of round key 4 could be any of the 256 values, so every count is 256. No plaintext has been sent yet.";
     case "set-1":
-      return `After set 1, 256 plaintexts that differ only in byte 0 have been sent. For each byte, a guess stays only when the XOR of its 256 results is 00, because a wrong guess almost always gives another sum. The counts are now between ${low} and ${high}.`;
+      return `After set 1, 256 plaintexts that differ only in byte 0 have been sent. For each byte, a guess stays only when the XOR of its 256 results is 00. A wrong guess can also stay by chance, and set 2 removes most of those. The counts are now between ${low} and ${high}.`;
     case "set-2": {
       const before =
         previous === undefined ? TOTAL_GUESSES : remaining(previous.candidates);
@@ -325,24 +331,38 @@ export function AesAttacks({
   const [notice, setNotice] = useState<string | null>(null);
   const [checkByte, setCheckByte] = useState(0);
   const attack = useAttack();
-  const { state, preload, start, reset } = attack;
+  const { preload, start, reset } = attack;
+  // The input the current run started on. Stepping the player, hovering and the Encrypt or Decrypt
+  // toggle do not change it, so they never cancel a run.
+  const [runInput, setRunInput] = useState<string | null>(null);
 
   // Creates the worker before Run is pressed (D-22). The page calls it from an effect, never in render.
   useEffect(() => {
     preload();
   }, [preload]);
 
-  // Any change of key, key size or block drops a finished or cancelled result, so a result is never
-  // shown for an old input (CR-02). A run in progress is cancelled and says so.
   const inputKey = `${keyHex.toLowerCase()}|${keySize}|${toHex(block)}`;
-  const seenInput = useRef(inputKey);
-  useEffect(() => {
-    if (seenInput.current === inputKey) return;
-    seenInput.current = inputKey;
-    setNotice(state.status === "running" ? INPUT_CHANGED : null);
+  // A result belongs to the input it was run on. For any other input the runner shows idle, even in
+  // the render before the effect below clears the hook, so an old key's result never reads as new.
+  const state: AttackState = runInput === inputKey ? attack.state : IDLE_ATTACK;
+
+  // Any change of key, key size or block drops a finished or cancelled result, so a result is never
+  // shown for an old input (CR-02). A run in progress is cancelled and says so. The state changes are
+  // made during render, when the input differs from the one last seen; the worker is terminated in an
+  // effect, because it is an outside system. The next Run gets a fresh worker from preload.
+  const [seenInput, setSeenInput] = useState(inputKey);
+  if (seenInput !== inputKey) {
+    setSeenInput(inputKey);
     setStageIndex(0);
-    reset();
-  }, [inputKey, state.status, reset]);
+    if (attack.state.status === "running") setNotice(INPUT_CHANGED);
+  }
+  const hookStatus = attack.state.status;
+  useEffect(() => {
+    if (runInput !== null && runInput !== inputKey && hookStatus !== "idle") {
+      reset();
+      preload();
+    }
+  }, [runInput, inputKey, hookStatus, reset, preload]);
 
   const keyValid = keyBytes.length === 16 && /^[0-9a-fA-F]{32}$/.test(keyHex);
   const sizeIsAes128 = keySize === 128;
@@ -357,6 +377,7 @@ export function AesAttacks({
   function runAttack() {
     setNotice(null);
     setStageIndex(0);
+    setRunInput(inputKey);
     start(ATTACK_NAME, {
       keyHex,
       seed: Date.now() % MAX_SEED,
@@ -505,10 +526,16 @@ export function AesAttacks({
       <h2 id="aes-attacks-heading" className="heading">
         How it breaks
       </h2>
-      <AttackMap rows={AES_ATTACK_MAP} />
+      <p className="aes-attacks__intro">
+        Each attack lists what it needs, what it exploits, the result and its
+        complexity. Cause and feasibility are separate.
+      </p>
       <p className="aes-attacks__legend">
+        Demo legend: Live means the page runs it on the current input. Text only
+        means the page explains the attack and links to its planned page.
         Simulated means the page runs a model, not a measurement.
       </p>
+      <AttackMap rows={AES_ATTACK_MAP} />
       <p className="aes-attacks__link">
         Most real AES failures come from how blocks are chained, which the{" "}
         <Link to="/ciphers/ecb">ECB page</Link> will cover.

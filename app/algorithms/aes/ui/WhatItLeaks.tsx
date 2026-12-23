@@ -15,14 +15,20 @@ const SAMPLE_BLOCKS = 4096;
 const NARROW_QUERY = "(max-width: 640px)";
 
 // Each chart is drawn in its own coordinate space and scaled into its box, so bar heights and
-// the reference line keep their true proportions at every width.
+// the reference line keep their true proportions at every width. Labels are 13 px, the scale's
+// label size, in that space.
 const VIEW_WIDTH = 480;
+// On phones the view box is as wide as the chart box (about 280 px at 320 px), so one unit is one pixel
+// and the 13 px labels render at 13 px. A wider box would shrink them below 11 px.
+const VIEW_WIDTH_NARROW = 280;
 const HEIGHT_WIDE = 240;
 const HEIGHT_NARROW = 200;
 const MARGIN = { top: 40, right: 16, bottom: 44, left: 48 };
 const X_TICKS = [0, 64, 128, 192, 255];
 const BYTE_MAX = 255;
 const BAR_FILL = 0.8;
+// The label size of the chart text, the Label role of the UI spec (13 px).
+const LABEL_SIZE = 13;
 
 const OUTPUT_SCALE_MAX = 1.2;
 const OUTPUT_TICKS = [0, 0.3, 0.6, 0.9, 1.2];
@@ -105,6 +111,7 @@ export function WhatItLeaks({ keyBytes, keySize }: WhatItLeaksProps) {
   }, []);
 
   const height = narrow ? HEIGHT_NARROW : HEIGHT_WIDE;
+  const viewWidth = narrow ? VIEW_WIDTH_NARROW : VIEW_WIDTH;
 
   return (
     <section
@@ -113,10 +120,7 @@ export function WhatItLeaks({ keyBytes, keySize }: WhatItLeaksProps) {
       data-key-size={keySize}
       style={{ display: "grid", gap: 24, minWidth: 0 }}
     >
-      <h2
-        id="aes-leak-heading"
-        style={{ margin: 0, fontSize: 20, fontWeight: 600 }}
-      >
+      <h2 id="aes-leak-heading" className="heading" style={{ margin: 0 }}>
         What it leaks
       </h2>
       <p style={{ margin: 0 }}>
@@ -148,6 +152,7 @@ export function WhatItLeaks({ keyBytes, keySize }: WhatItLeaksProps) {
               scaleMax={OUTPUT_SCALE_MAX}
               ticks={OUTPUT_TICKS}
               fillVar="var(--cipher-graphic)"
+              viewWidth={viewWidth}
               height={height}
               reference
               summary={outputSummary(sample.outputCounts)}
@@ -159,6 +164,7 @@ export function WhatItLeaks({ keyBytes, keySize }: WhatItLeaksProps) {
               scaleMax={INPUT_SCALE_MAX}
               ticks={INPUT_TICKS}
               fillVar="var(--plain-graphic)"
+              viewWidth={viewWidth}
               height={height}
               reference={false}
               summary={inputSummary(sample.inputCounts)}
@@ -220,6 +226,7 @@ type HistogramProps = {
   scaleMax: number;
   ticks: readonly number[];
   fillVar: string;
+  viewWidth: number;
   height: number;
   reference: boolean;
   summary: string;
@@ -233,6 +240,7 @@ function Histogram({
   scaleMax,
   ticks,
   fillVar,
+  viewWidth,
   height,
   reference,
   summary,
@@ -242,7 +250,7 @@ function Histogram({
   const summaryId = `${rawId}-summary`;
 
   const plotLeft = MARGIN.left;
-  const plotRight = VIEW_WIDTH - MARGIN.right;
+  const plotRight = viewWidth - MARGIN.right;
   const plotTop = MARGIN.top;
   const plotBottom = height - MARGIN.bottom;
 
@@ -264,7 +272,7 @@ function Histogram({
         role="img"
         aria-labelledby={titleId}
         aria-describedby={summaryId}
-        viewBox={`0 0 ${VIEW_WIDTH} ${height}`}
+        viewBox={`0 0 ${viewWidth} ${height}`}
         preserveAspectRatio="xMidYMid meet"
         style={{ width: "100%", height, display: "block" }}
       >
@@ -282,7 +290,7 @@ function Histogram({
               x={plotLeft - 6}
               y={yOf(tick) + 4}
               textAnchor="end"
-              fontSize={11}
+              fontSize={LABEL_SIZE}
               fill="var(--text-3)"
             >
               {`${tick}%`}
@@ -290,7 +298,12 @@ function Histogram({
           </g>
         ))}
 
-        <text x={plotLeft} y={plotTop - 14} fontSize={11} fill="var(--text-3)">
+        <text
+          x={plotLeft}
+          y={plotTop - 14}
+          fontSize={LABEL_SIZE}
+          fill="var(--text-3)"
+        >
           {scaleLabel}
         </text>
 
@@ -324,7 +337,7 @@ function Histogram({
             textAnchor={
               tick === BYTE_MAX ? "end" : tick === 0 ? "start" : "middle"
             }
-            fontSize={11}
+            fontSize={LABEL_SIZE}
             fill="var(--text-3)"
           >
             {tick}
@@ -334,7 +347,7 @@ function Histogram({
           x={(plotLeft + plotRight) / 2}
           y={height - 8}
           textAnchor="middle"
-          fontSize={11}
+          fontSize={LABEL_SIZE}
           fill="var(--text-3)"
         >
           Byte value (0 to 255)
@@ -355,7 +368,7 @@ function Histogram({
               x={plotRight}
               y={yOf(UNIFORM_PERCENT) - 6}
               textAnchor="end"
-              fontSize={11}
+              fontSize={LABEL_SIZE}
               fill="var(--text)"
             >
               {`Uniform, ${UNIFORM_PERCENT.toFixed(2)}% per value`}

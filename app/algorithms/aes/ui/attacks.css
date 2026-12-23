@@ -8,10 +8,13 @@
   min-width: 0;
 }
 
+.aes-attacks__intro,
 .aes-attacks__legend {
-  color: var(--text-3);
-  font-size: 13px;
-  line-height: 1.4;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1.5;
+  max-width: 68ch;
 }
 
 .aes-attacks__view {
@@ -77,7 +80,7 @@
   max-width: 100%;
   padding: 6px 8px;
   overflow-wrap: anywhere;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
 }
 
@@ -129,7 +132,7 @@
 
 .candidate-grid__caption {
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.4;
 }
 
@@ -160,7 +163,7 @@
 
 .candidate-grid__index {
   color: var(--state-cell-text);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1;
   font-weight: 400;
 }
@@ -200,7 +203,7 @@
 
 .sums-view__caption {
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .sums-view__count {
@@ -212,10 +215,12 @@
   margin: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 72px));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   padding: 8px;
-  max-width: 100%;
+  justify-self: start;
+  width: min(100%, 300px);
+  box-sizing: border-box;
   border: 1px solid var(--hair);
   border-radius: 16px;
   background: var(--bg);
@@ -239,14 +244,14 @@
 }
 
 .sums-cell__class {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.1;
   text-align: center;
 }
 
 .sums-cell__index {
   color: var(--text-3);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1;
 }
 
@@ -300,7 +305,7 @@
 
 .side-channel__rule {
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .side-channel__conclusion {
@@ -327,7 +332,7 @@
 }
 
 .aes-attacks__worked-label {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-2);
 }
 
@@ -345,7 +350,7 @@
   font-family:
     "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
   font-variant-ligatures: none;
-  font-size: 14px;
+  font-size: 16px;
   overflow-wrap: anywhere;
 }
 
@@ -394,7 +399,7 @@
 }
 
 .side-channel__tag-touched {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.2;
 }
 
@@ -425,7 +430,7 @@
 .demo-box__table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1.4;
 }
 
@@ -452,7 +457,7 @@
 
 .demo-box__footer {
   color: var(--text-2);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
 }
 
@@ -468,16 +473,13 @@
 @media (max-width: 639px) {
   .aes-attacks .attack-toggle {
     width: 100%;
+    box-sizing: border-box;
     justify-self: stretch;
   }
 
   .side-channel__lines {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
-  }
-
-  .sums-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .candidate-grid {
