@@ -243,6 +243,12 @@ test("start picture labels", async () => {
 
   // The 4 by 4 state they fill: each cell holds its value and its small index.
   expect(gridValues("after")).toEqual(Array.from(BLOCK, (v) => hexByte(v)));
+  // The After state has the same heading and grid look as the operation pairs: the state marker, the
+  // state role and no panel frame of its own.
+  expect(query('[data-part="after"] .ba-pair__marker').textContent).toBe(
+    "\u25a1",
+  );
+  expect(query('[data-part="after"] .state-grid--state')).toBeTruthy();
   const indexText = queryAll('[data-part="after"] .state-grid__index').map(
     (cell) => cell.textContent,
   );
@@ -903,6 +909,56 @@ test("nothing widens the page at 320, 375, 768, 1024 and 1280 px", async () => {
         ["auto", "scroll", "hidden"],
         `${scroller.className} overflow`,
       ).toContain(overflowX);
+    }
+  }
+  await page.viewport(1280, 900);
+});
+
+// Each grid of an operation picture, including the ones with axis labels, fits the panel's content box.
+test("every grid of an operation picture fits the panel's content box at 320 and 375 px", async () => {
+  const sub = stepOf(encryptRun, "sub", 1);
+  const shift = stepOf(encryptRun, "shift", 1);
+  const mix = stepOf(encryptRun, "mix", 1);
+  const cases = [
+    { op: "load", before: Array.from(BLOCK), after: Array.from(BLOCK) },
+    { op: "sub", before: sub.before, after: sub.after },
+    { op: "shift", before: shift.before, after: shift.after },
+    { op: "mix", before: mix.before, after: mix.after },
+  ];
+  for (const width of [320, 375]) {
+    await page.viewport(width, 900);
+    for (const item of cases) {
+      const screen = await render(
+        <div style={{ padding: 16, boxSizing: "border-box" }}>
+          <OperationPicture
+            op={item.op}
+            direction="encrypt"
+            before={item.before}
+            after={item.after}
+            byteIndex={5}
+            column={1}
+          />
+        </div>,
+      );
+      const panel = document.querySelector<HTMLElement>(".op-picture");
+      expect(panel, `${item.op} picture at ${width}px`).not.toBeNull();
+      const style = getComputedStyle(panel as HTMLElement);
+      const panelBox = (panel as HTMLElement).getBoundingClientRect();
+      const contentRight =
+        panelBox.right -
+        parseFloat(style.borderRightWidth) -
+        parseFloat(style.paddingRight);
+      const grids = document.querySelectorAll<HTMLElement>(
+        ".op-picture .state-grid",
+      );
+      expect(grids.length, `${item.op} grids at ${width}px`).toBeGreaterThan(0);
+      for (const grid of grids) {
+        expect(
+          grid.getBoundingClientRect().right,
+          `${item.op} grid right edge at ${width}px`,
+        ).toBeLessThanOrEqual(contentRight + 0.5);
+      }
+      await screen.unmount();
     }
   }
   await page.viewport(1280, 900);

@@ -3,6 +3,7 @@ import { Collapsible } from "@base-ui/react/collapsible";
 import { invSubByte, shiftSourceIndex, subByte } from "../../../engine/aes";
 import { Icon } from "../../../ui/Icon";
 import {
+  ROLE_MARKER,
   StateGrid,
   type CellNote,
   type StateGridCell,
@@ -220,18 +221,27 @@ function StartPicture(props: {
           <p className="op-picture__note">{PICTURE.start}</p>
         </div>
         <p className="op-stage__happens">{props.happens}</p>
-        <div className="op-stage__panel" data-part="after">
-          <p className="op-stage__name">After</p>
+        <section
+          className="ba-pair__side ba-pair__side--after"
+          data-part="after"
+        >
+          <div className="ba-pair__head">
+            <span className="ba-pair__marker" aria-hidden="true">
+              {ROLE_MARKER.state}
+            </span>
+            <p className="op-stage__name">After</p>
+          </div>
           <StateGrid
             label={`State after Start${roundText}, 4 by 4. Column 0 is the first four bytes.`}
             cells={afterCells}
+            role="state"
             size={48}
             showIndex
             axisLabels
             interactive={false}
           />
           <p className="op-picture__note">{PICTURE.startExample}</p>
-        </div>
+        </section>
       </div>
     </div>
   );

@@ -34,6 +34,8 @@ export interface BeforeAfterPairProps {
   interactive?: boolean;
 }
 
+// "Changed" belongs to the After grid only: it names what the step changed. The Before grid never
+// shows it, so its cells carry no bold weight, no bottom bar and no "changed in this step" name.
 function cellsOf(
   side: PairSide,
   values: readonly (number | null | undefined)[],
@@ -45,7 +47,8 @@ function cellsOf(
     const note: CellNote = annotate?.(side, index) ?? {};
     return {
       value,
-      changed: value !== null && value !== (other[index] ?? null),
+      changed:
+        side === "after" && value !== null && value !== (other[index] ?? null),
       filler: false,
       tags: note.tags ?? [],
       marked: note.marked === true,

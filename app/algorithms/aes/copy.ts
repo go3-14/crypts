@@ -323,3 +323,21 @@ export const OVERVIEW = {
     },
   ],
 } as const;
+
+// What AddRoundKey does in one step, for its picture. Encrypt round 0 uses the cipher key sentence,
+// and every other step uses the sentence for its direction and round key. The round names the round
+// key. The sentence for a non-final step depends only on the round, so the round also stands in for
+// the round count that explanationFor takes.
+export function addRoundKeyHappens(
+  direction: AesDirection,
+  round: number,
+): string {
+  const id = direction === "encrypt" && round === 0 ? "ark0" : "ark";
+  return explanationFor(direction, id, round, round)?.happens ?? "";
+}
+
+// The bit picture under the AddRoundKey grids: how XOR acts on one bit, and what the filled bits mean.
+export const ADD_ROUND_KEY_BITS = {
+  xor: "XOR compares two bits: the result is 1 when they differ and 0 when they match. Where the key bit is 1, the state bit flips.",
+  flipped: "The filled bits in the result are the ones that flipped.",
+} as const;

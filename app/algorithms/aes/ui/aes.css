@@ -92,6 +92,7 @@
 .op-picture {
   box-sizing: border-box;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   min-width: 0;
   max-width: 100%;
@@ -110,6 +111,7 @@
 
 .op-picture__body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   min-width: 0;
 }
@@ -131,6 +133,7 @@
 /* The Before name over a panel, used by the Start picture and the MixColumns column values. */
 .op-stage {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   min-width: 0;
 }
@@ -277,10 +280,12 @@
   border: 3px double var(--cipher-graphic);
 }
 
+/* Ordinary state cells have a 1px hairline, so the outlines that mean something (example, wraps, could
+   affect, pinned) stand out. The state role is named by its marker and label in the caption, not here. */
 .state-grid--state .state-grid__cell {
   background: var(--state-tint);
   color: var(--state-cell-text);
-  border: 2px dotted var(--state-graphic);
+  border: 1px solid var(--hair);
 }
 
 .state-grid--recovered .state-grid__cell {
@@ -372,6 +377,7 @@
 
 .ba-pair__side {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
   max-width: 100%;
@@ -716,6 +722,7 @@
    stacked on phone, two rows from 640px, one row from 1280px. */
 .ark {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
 }
@@ -737,6 +744,7 @@
 
 .ark__item {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
   max-width: 100%;
@@ -799,10 +807,56 @@
   }
 }
 
-/* The bit picture under the grids: one row of eight bits for each of the three values. */
+/* The bit picture under the grids. Phone: each row is its sign, label and hex value on one line, with the
+   eight bits on the line below. From 640px each row is part of one grid, so the bit columns line up,
+   the label and hex value sit next to their bits, and the XOR and equals signs sit beside the rows. */
 .ark__bits {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  min-width: 0;
+}
+
+.ark-bits {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.ark-bits__row {
+  display: grid;
+  grid-template-columns: 1.25em max-content max-content;
+  gap: 4px 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.ark-bits__sign {
+  width: 1.25em;
+  font-size: 16px;
+  line-height: 1;
+  text-align: center;
+  color: var(--text);
+}
+
+.ark-bits__label {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.ark-bits__value {
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.ark-bits__cells {
+  grid-column: 1 / -1;
   min-width: 0;
 }
 
@@ -819,29 +873,6 @@
   line-height: 1;
 }
 
-.ark-bits__row {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-
-.ark-bits__label {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--text-2);
-  overflow-wrap: anywhere;
-}
-
-.ark-bits__value {
-  font-size: 16px;
-  color: var(--text);
-}
-
 /* The round key byte is in the key role: amber tint, and a 2px dashed border on every bit. */
 .ark-bits--key .bits-view__cell.bits-view__cell--unchanged {
   background: var(--key-tint);
@@ -850,21 +881,25 @@
 }
 
 @media (min-width: 640px) {
+  .ark-bits {
+    grid-template-columns: 1.25em max-content max-content max-content;
+    gap: 8px;
+    align-items: center;
+  }
+
+  /* The row is no box of its own, so its parts line up in the grid of .ark-bits. */
+  .ark-bits__row {
+    display: contents;
+  }
+
+  .ark-bits__cells {
+    grid-column: auto;
+  }
+
   .ark-bits__row .bits-view .bits-view__cell {
     width: 26px;
     height: 26px;
     font-size: 16px;
-  }
-
-  .ark-bits__row {
-    grid-template-columns: minmax(0, 200px) max-content;
-    align-items: center;
-  }
-
-  .ark-bits__label {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
   }
 }
 

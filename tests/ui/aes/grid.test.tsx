@@ -3,7 +3,7 @@ import "../../../app/ui/base.css";
 import "../../../app/algorithms/aes/ui/aes.css";
 import { useState } from "react";
 import { expect, test, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { StateGrid, type StateGridCell } from "../../../app/ui/views/StateGrid";
 import {
@@ -332,7 +332,7 @@ test("each data role has its own border style, so no role depends on colour alon
     ["plain", "solid"],
     ["key", "dashed"],
     ["cipher", "double"],
-    ["state", "dotted"],
+    ["state", "solid"],
     ["recovered", "solid"],
   ] as const;
   for (const [role, style] of expected) {
@@ -379,4 +379,33 @@ test("a picture grid takes no tab stop and shows its index and axis labels", asy
   ).toEqual(["Col 0", "Col 1", "Col 2", "Col 3"]);
   // The picture has no pointer cue: its cells keep the default cursor.
   expect(getComputedStyle(cellAt(0, 0)).cursor).toBe("default");
+});
+
+// The pinned word sits inside its cell, clear of the 2px outline on each side, at 320 px.
+test("the pinned tag fits inside its cell, clear of the outline, at 320 px", async () => {
+  await page.viewport(320, 900);
+  const screen = await render(
+    <StateGrid
+      label="Pinned fit"
+      cells={CELLS}
+      role="state"
+      size={48}
+      pinned={5}
+      showIndex
+      axisLabels
+      interactive={false}
+    />,
+  );
+  const cell = document.querySelector<HTMLElement>(
+    '[aria-label="Pinned fit"] [data-pinned="true"]',
+  );
+  const tag = cell?.querySelector<HTMLElement>(".state-grid__tag");
+  expect(cell).not.toBeNull();
+  expect(tag?.textContent).toBe("pinned");
+  const cellBox = (cell as HTMLElement).getBoundingClientRect();
+  const tagBox = (tag as HTMLElement).getBoundingClientRect();
+  expect(tagBox.left).toBeGreaterThanOrEqual(cellBox.left + 2);
+  expect(tagBox.right).toBeLessThanOrEqual(cellBox.right - 2);
+  await screen.unmount();
+  await page.viewport(1280, 900);
 });

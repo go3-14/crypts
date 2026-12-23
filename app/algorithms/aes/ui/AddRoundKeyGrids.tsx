@@ -4,10 +4,17 @@ import {
   StateGrid,
   type StateGridCell,
 } from "../../../ui/views/StateGrid";
-import { hexByte } from "../copy";
+import {
+  ADD_ROUND_KEY_BITS,
+  addRoundKeyHappens,
+  hexByte,
+  type AesDirection,
+} from "../copy";
 import "./aes.css";
 
 export interface AddRoundKeyGridsProps {
+  // The direction of the step. Encrypt and decrypt use different sentences for the same XOR.
+  direction: AesDirection;
   // The 16 bytes of the state before and after this AddRoundKey, in state order. Null is not yet produced.
   before: readonly (number | null | undefined)[];
   after: readonly (number | null | undefined)[];
@@ -22,8 +29,10 @@ export interface AddRoundKeyGridsProps {
 }
 
 const SIDE = 4;
+const XOR_SIGN = "\u2295";
 
-// The cells of one 4 by 4 grid. A byte is changed when the other side of the step has a different value.
+// The cells of one 4 by 4 grid. Only the After grid shows what the step changed: a byte is changed when
+// the Before value differs. The Before and key grids pass no other side, so they show no change.
 function cellsOf(
   values: readonly (number | null | undefined)[],
   other: readonly (number | null | undefined)[] | null,
@@ -48,40 +57,46 @@ function bitsOf(value: number | null | undefined): (0 | 1 | null)[] {
 
 interface BitRowProps {
   label: string;
-  tag: string;
+  // The sign beside the row: the XOR sign for the key, equals for the result, nothing for the state.
+  sign: string;
   value: number | null | undefined;
-  // The changed flags of the eight bits, or none for a row with no change to show.
+  // The changed flags of the eight bits. The filled bits are the ones that flipped.
   changed?: boolean[];
   keyRole?: boolean;
 }
 
-// One byte as a row of eight bits, with its label and hex value above or beside them.
-function BitRow({ label, tag, value, changed, keyRole = false }: BitRowProps) {
+// One byte as a row of eight bits. The sign, the label and the hex value sit beside the bits, so the
+// three rows read as one sum. Desktop lines the rows up in one grid (see aes.css).
+function BitRow({ label, sign, value, changed, keyRole = false }: BitRowProps) {
   const hex = value === null || value === undefined ? "--" : hexByte(value);
   return (
     <div className={keyRole ? "ark-bits__row ark-bits--key" : "ark-bits__row"}>
-      <p className="ark-bits__label">
-        <span>{label}</span>
-        <span className="ark-bits__value mono">{`0x${hex}`}</span>
-        <span>{`(${tag})`}</span>
-      </p>
-      <BitsView
-        rows={1}
-        cols={8}
-        cells={bitsOf(value)}
-        changed={changed}
-        label={`${label} ${hex} as bits`}
-        size="large"
-      />
+      <span className="ark-bits__sign" aria-hidden="true">
+        {sign}
+      </span>
+      <p className="ark-bits__label">{label}</p>
+      <span className="ark-bits__value mono">{`0x${hex}`}</span>
+      <div className="ark-bits__cells">
+        <BitsView
+          rows={1}
+          cols={8}
+          cells={bitsOf(value)}
+          changed={changed}
+          label={`${label} ${hex} as bits`}
+          size="large"
+        />
+      </div>
     </div>
   );
 }
 
-// The AddRoundKey picture: Before AddRoundKey, the XOR sign, Round key r, the equals sign and After
-// AddRoundKey, then the example byte as bits and the link to the key schedule. The cells are 48px at
-// every width. The arrangement follows the UI spec: one row from 1280px, two rows from 640px, and
-// stacked on phone. Every value on screen comes from the values passed in.
+// The AddRoundKey picture, in one panel with the same heading as the other pictures. In reading order:
+// what the step does, the Before state, the XOR sign, the round key, the equals sign and the After
+// state; then how XOR acts on one bit, the example byte as bits and the link to the key schedule. The
+// cells are 48px at every width. The arrangement follows the UI spec: one row from 1280px, two rows
+// from 640px, and stacked on phone. Every value on screen comes from the values passed in.
 export function AddRoundKeyGrids({
+  direction,
   before,
   after,
   roundKey,
@@ -107,84 +122,93 @@ export function AddRoundKeyGrids({
     (bit, index) => bit !== null && bit !== bitsBefore[index],
   );
   const noChange = Array.from({ length: 8 }, () => false);
+  const happens = addRoundKeyHappens(direction, round);
 
   return (
-    <section className="ark" aria-label={`AddRoundKey, round ${round}`}>
-      <div className="ark__grids">
-        <figure className="ark__item ark__item--before">
-          <figcaption className="ark__caption">
-            <span aria-hidden="true">{ROLE_MARKER.state} </span>
-            Before AddRoundKey
-          </figcaption>
-          <StateGrid
-            role="state"
-            size={48}
-            label={`State before AddRoundKey, round ${round}, 4 by 4. Column 0 is the first four bytes.`}
-            cells={cellsOf(beforeBytes, afterBytes)}
-            byteOutline={example}
-            showIndex
-          />
-        </figure>
-        <span className="ark__op" role="img" aria-label="XOR">
-          {"\u2295"}
-        </span>
-        <figure className="ark__item ark__item--key">
-          <figcaption className="ark__caption">
-            <span aria-hidden="true">{ROLE_MARKER.key} </span>
-            {`Round key ${round}`}
-          </figcaption>
-          <StateGrid
-            role="key"
-            size={48}
-            label={`Round key ${round}, 4 by 4. Column 0 is the first four bytes.`}
-            cells={cellsOf(keyBytes, null)}
-            byteOutline={example}
-            showIndex
-          />
-        </figure>
-        <span
-          className="ark__op ark__op--equals"
-          role="img"
-          aria-label="equals"
-        >
-          =
-        </span>
-        <figure className="ark__item ark__item--after">
-          <figcaption className="ark__caption">
-            <span aria-hidden="true">{ROLE_MARKER.state} </span>
-            After AddRoundKey
-          </figcaption>
-          <StateGrid
-            role="state"
-            size={48}
-            label={`State after AddRoundKey, round ${round}, 4 by 4. Column 0 is the first four bytes.`}
-            cells={cellsOf(afterBytes, beforeBytes)}
-            byteOutline={example}
-            showIndex
-          />
-        </figure>
-      </div>
+    <section className="op-picture" aria-label="AddRoundKey picture">
+      <p className="op-picture__title">AddRoundKey</p>
+      <p className="op-picture__label">{happens}</p>
+      <section className="ark" aria-label={`AddRoundKey, round ${round}`}>
+        <div className="ark__grids">
+          <figure className="ark__item ark__item--before">
+            <figcaption className="ark__caption">
+              <span aria-hidden="true">{ROLE_MARKER.state} </span>
+              Before AddRoundKey
+            </figcaption>
+            <StateGrid
+              role="state"
+              size={48}
+              label={`State before AddRoundKey, round ${round}, 4 by 4. Column 0 is the first four bytes.`}
+              cells={cellsOf(beforeBytes, null)}
+              byteOutline={example}
+              showIndex
+            />
+          </figure>
+          <span className="ark__op" role="img" aria-label="XOR">
+            {XOR_SIGN}
+          </span>
+          <figure className="ark__item ark__item--key">
+            <figcaption className="ark__caption">
+              <span aria-hidden="true">{ROLE_MARKER.key} </span>
+              {`Round key ${round}`}
+            </figcaption>
+            <StateGrid
+              role="key"
+              size={48}
+              label={`Round key ${round}, 4 by 4. Column 0 is the first four bytes.`}
+              cells={cellsOf(keyBytes, null)}
+              byteOutline={example}
+              showIndex
+            />
+          </figure>
+          <span
+            className="ark__op ark__op--equals"
+            role="img"
+            aria-label="equals"
+          >
+            =
+          </span>
+          <figure className="ark__item ark__item--after">
+            <figcaption className="ark__caption">
+              <span aria-hidden="true">{ROLE_MARKER.state} </span>
+              After AddRoundKey
+            </figcaption>
+            <StateGrid
+              role="state"
+              size={48}
+              label={`State after AddRoundKey, round ${round}, 4 by 4. Column 0 is the first four bytes.`}
+              cells={cellsOf(afterBytes, beforeBytes)}
+              byteOutline={example}
+              showIndex
+            />
+          </figure>
+        </div>
+      </section>
       <div className="ark__bits">
+        <p className="op-picture__note">{ADD_ROUND_KEY_BITS.xor}</p>
+        <p className="op-picture__note">{ADD_ROUND_KEY_BITS.flipped}</p>
         <p className="ark__caption">{`Example byte ${example}, ${example + 1} of 16, as bits`}</p>
-        <BitRow
-          label="State byte"
-          tag="intermediate"
-          value={exampleBefore}
-          changed={noChange}
-        />
-        <BitRow
-          label="Round key"
-          tag="key"
-          value={exampleKey}
-          changed={noChange}
-          keyRole
-        />
-        <BitRow
-          label="Result"
-          tag="intermediate"
-          value={exampleAfter}
-          changed={resultChanged}
-        />
+        <div className="ark-bits">
+          <BitRow
+            label="State byte"
+            sign=""
+            value={exampleBefore}
+            changed={noChange}
+          />
+          <BitRow
+            label="Round key"
+            sign={XOR_SIGN}
+            value={exampleKey}
+            changed={noChange}
+            keyRole
+          />
+          <BitRow
+            label="Result"
+            sign="="
+            value={exampleAfter}
+            changed={resultChanged}
+          />
+        </div>
       </div>
       <p className="ark__link">
         <button

@@ -41,6 +41,7 @@ function leftOf(selector: string): number {
 test("the three grids are labelled and the XOR and equals signs sit between them", async () => {
   await render(
     <AddRoundKeyGrids
+      direction="encrypt"
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
@@ -84,6 +85,7 @@ test("the cells are 48px at every width", async () => {
     const screen = await render(
       <div style={{ padding: 16, boxSizing: "border-box" }}>
         <AddRoundKeyGrids
+          direction="encrypt"
           before={BEFORE}
           after={AFTER}
           roundKey={ROUND_KEY}
@@ -109,6 +111,7 @@ test("one row at 1280px, two rows at 900px, and one column at 375px", async () =
   await page.viewport(1280, 900);
   const first = await render(
     <AddRoundKeyGrids
+      direction="encrypt"
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
@@ -127,6 +130,7 @@ test("one row at 1280px, two rows at 900px, and one column at 375px", async () =
   await page.viewport(900, 900);
   const middle = await render(
     <AddRoundKeyGrids
+      direction="encrypt"
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
@@ -147,6 +151,7 @@ test("one row at 1280px, two rows at 900px, and one column at 375px", async () =
   await page.viewport(375, 900);
   const phone = await render(
     <AddRoundKeyGrids
+      direction="encrypt"
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
@@ -170,6 +175,7 @@ test("one row at 1280px, two rows at 900px, and one column at 375px", async () =
 test("the bit picture shows eight bits for the state byte, the round key byte and the result", async () => {
   await render(
     <AddRoundKeyGrids
+      direction="encrypt"
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
@@ -228,6 +234,7 @@ test("the bit picture shows eight bits for the state byte, the round key byte an
 test("the example byte is outlined in all three grids", async () => {
   await render(
     <AddRoundKeyGrids
+      direction="encrypt"
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
@@ -248,6 +255,7 @@ test("the round key link calls onOpenKeySchedule with the round and does not cha
   const onOpen = vi.fn();
   await render(
     <AddRoundKeyGrids
+      direction="encrypt"
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
@@ -269,6 +277,7 @@ test("the round key link calls onOpenKeySchedule with the round and does not cha
 test("round 0 link reads Open words 0 to 3", async () => {
   await render(
     <AddRoundKeyGrids
+      direction="encrypt"
       before={BEFORE}
       after={AFTER}
       roundKey={ROUND_KEY}
@@ -285,6 +294,7 @@ test("a null value renders the pending cell, and an empty value array renders no
   const pending = BEFORE.map((value, index) => (index === 1 ? null : value));
   const pendingScreen = await render(
     <AddRoundKeyGrids
+      direction="encrypt"
       before={pending}
       after={AFTER}
       roundKey={ROUND_KEY}
@@ -298,6 +308,7 @@ test("a null value renders the pending cell, and an empty value array renders no
   await pendingScreen.unmount();
   await render(
     <AddRoundKeyGrids
+      direction="encrypt"
       before={[]}
       after={AFTER}
       roundKey={ROUND_KEY}
@@ -368,6 +379,7 @@ test("nothing widens the page at 320, 375, 768, 1024 and 1280 px", async () => {
     const screen = await render(
       <div style={{ padding: 16, boxSizing: "border-box" }}>
         <AddRoundKeyGrids
+          direction="encrypt"
           before={BEFORE}
           after={AFTER}
           roundKey={ROUND_KEY}
@@ -380,6 +392,198 @@ test("nothing widens the page at 320, 375, 768, 1024 and 1280 px", async () => {
     expect(root.scrollWidth, `page width at ${width}px`).toBeLessThanOrEqual(
       root.clientWidth,
     );
+    await screen.unmount();
+  }
+  await page.viewport(1280, 900);
+});
+
+const SENTENCE_ENCRYPT_1 =
+  "Each state byte is XORed with the matching byte of round key 1.";
+
+test("the picture has the AddRoundKey panel and heading, and the step's sentence before the grids", async () => {
+  await render(
+    <AddRoundKeyGrids
+      direction="encrypt"
+      before={BEFORE}
+      after={AFTER}
+      roundKey={ROUND_KEY}
+      round={1}
+      onOpenKeySchedule={() => {}}
+    />,
+  );
+  const panel = queryOne(".op-picture");
+  expect(panel.getAttribute("aria-label")).toBe("AddRoundKey picture");
+  expect(queryOne(".op-picture__title").textContent).toBe("AddRoundKey");
+  const sentence = queryOne(".op-picture__label");
+  expect(sentence.textContent).toBe(SENTENCE_ENCRYPT_1);
+  // Reading order: the sentence comes before the operands.
+  expect(
+    sentence.compareDocumentPosition(queryOne(".ark__grids")) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
+
+test("decrypt uses the decrypt sentence, and encrypt round 0 uses the cipher key sentence", async () => {
+  const decrypt = await render(
+    <AddRoundKeyGrids
+      direction="decrypt"
+      before={BEFORE}
+      after={AFTER}
+      roundKey={ROUND_KEY}
+      round={1}
+      onOpenKeySchedule={() => {}}
+    />,
+  );
+  expect(queryOne(".op-picture__label").textContent).toBe(
+    "Each state byte is XORed with round key 1, the same key used for that round in encryption.",
+  );
+  await decrypt.unmount();
+  await render(
+    <AddRoundKeyGrids
+      direction="encrypt"
+      before={BEFORE}
+      after={AFTER}
+      roundKey={ROUND_KEY}
+      round={0}
+      onOpenKeySchedule={() => {}}
+    />,
+  );
+  expect(queryOne(".op-picture__label").textContent).toBe(
+    "Each state byte is XORed with the matching byte of round key 0.",
+  );
+});
+
+test("only the After grid marks what the step changed, in the AddRoundKey picture", async () => {
+  await render(
+    <AddRoundKeyGrids
+      direction="encrypt"
+      before={BEFORE}
+      after={AFTER}
+      roundKey={ROUND_KEY}
+      round={1}
+      onOpenKeySchedule={() => {}}
+    />,
+  );
+  const beforeCells = queryAll(".ark__item--before .state-grid__cell");
+  expect(beforeCells).toHaveLength(16);
+  expect(
+    beforeCells.every((cell) => cell.getAttribute("data-changed") === "false"),
+  ).toBe(true);
+  expect(
+    beforeCells.some((cell) =>
+      (cell.getAttribute("aria-label") ?? "").includes("changed in this step"),
+    ),
+  ).toBe(false);
+  const afterChanged = queryAll(
+    '.ark__item--after .state-grid__cell[data-changed="true"]',
+  );
+  expect(afterChanged.length).toBeGreaterThan(0);
+  expect(
+    afterChanged.every((cell) =>
+      (cell.getAttribute("aria-label") ?? "").includes("changed in this step"),
+    ),
+  ).toBe(true);
+});
+
+test("the before grid of the pair never shows a change, and the after grid does", async () => {
+  await render(
+    <BeforeAfterPair
+      before={BEFORE}
+      after={AFTER}
+      opName="AddRoundKey"
+      round={1}
+    />,
+  );
+  expect(
+    queryAll('[data-part="before"] .state-grid__cell--changed'),
+  ).toHaveLength(0);
+  const beforeCells = queryAll('[data-part="before"] [role="gridcell"]');
+  expect(beforeCells).toHaveLength(16);
+  expect(
+    beforeCells.some((cell) =>
+      (cell.getAttribute("aria-label") ?? "").includes("changed in this step"),
+    ),
+  ).toBe(false);
+  expect(
+    queryAll('[data-part="after"] [data-changed="true"]').length,
+  ).toBeGreaterThan(0);
+});
+
+test("the XOR sentence and the flipped note sit above the bits, and the bit rows carry no tags", async () => {
+  await page.viewport(1024, 900);
+  await render(
+    <AddRoundKeyGrids
+      direction="encrypt"
+      before={BEFORE}
+      after={AFTER}
+      roundKey={ROUND_KEY}
+      round={1}
+      onOpenKeySchedule={() => {}}
+    />,
+  );
+  const notes = queryAll(".ark__bits .op-picture__note").map(
+    (note) => note.textContent,
+  );
+  expect(notes).toEqual([
+    "XOR compares two bits: the result is 1 when they differ and 0 when they match. Where the key bit is 1, the state bit flips.",
+    "The filled bits in the result are the ones that flipped.",
+  ]);
+  const bitsText = queryOne(".ark__bits").textContent ?? "";
+  expect(bitsText).not.toContain("(intermediate)");
+  expect(bitsText).not.toContain("(key)");
+  // The signs beside the three rows read as one sum: nothing, XOR, equals.
+  expect(queryAll(".ark-bits__sign").map((sign) => sign.textContent)).toEqual([
+    "",
+    "\u2295",
+    "=",
+  ]);
+  // Desktop: the bit columns line up, and each label and hex value sits left of its bits.
+  const bitLefts = queryAll(".ark-bits__row .bits-view").map((bits) =>
+    Math.round(bits.getBoundingClientRect().left),
+  );
+  expect(new Set(bitLefts).size).toBe(1);
+  const valueRights = queryAll(".ark-bits__value").map(
+    (value) => value.getBoundingClientRect().right,
+  );
+  valueRights.forEach((right, index) => {
+    expect(right).toBeLessThanOrEqual(
+      (
+        queryAll(".ark-bits__row .bits-view")[index] as Element
+      ).getBoundingClientRect().left + 0.5,
+    );
+  });
+  await page.viewport(1280, 900);
+});
+
+test("at 320 and 375 px every card of the picture fits the panel's content box", async () => {
+  for (const width of [320, 375]) {
+    await page.viewport(width, 900);
+    const screen = await render(
+      <div style={{ padding: 16, boxSizing: "border-box" }}>
+        <AddRoundKeyGrids
+          direction="encrypt"
+          before={BEFORE}
+          after={AFTER}
+          roundKey={ROUND_KEY}
+          round={1}
+          onOpenKeySchedule={() => {}}
+        />
+      </div>,
+    );
+    const panel = queryOne(".op-picture");
+    const style = getComputedStyle(panel);
+    const contentRight =
+      panel.getBoundingClientRect().right -
+      parseFloat(style.borderRightWidth) -
+      parseFloat(style.paddingRight);
+    const cards = queryAll(".op-picture .state-grid, .op-picture .bits-view");
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) {
+      expect(
+        card.getBoundingClientRect().right,
+        `card right edge at ${width}px`,
+      ).toBeLessThanOrEqual(contentRight + 0.5);
+    }
     await screen.unmount();
   }
   await page.viewport(1280, 900);
