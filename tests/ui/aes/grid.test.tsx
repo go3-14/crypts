@@ -4,14 +4,18 @@ import { useState } from "react";
 import { expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { StateGrid } from "../../../app/ui/views/StateGrid";
+import { StateGrid, type StateGridCell } from "../../../app/ui/views/StateGrid";
 import {
   PlayerProvider,
   usePlayer,
 } from "../../../app/ui/player/PlayerProvider";
 
 // Sixteen distinct bytes, column-major: index is row + 4 * column.
-const CELLS: readonly number[] = Array.from({ length: 16 }, (_, i) => i * 17);
+const CELLS: readonly StateGridCell[] = Array.from({ length: 16 }, (_, i) => ({
+  value: i * 17,
+  changed: false,
+  filler: false,
+}));
 
 // The grid cells in document order: row by row, so cell (row, col) is at row * 4 + col.
 function gridCells(): HTMLElement[] {
@@ -240,4 +244,27 @@ test("PLAY-04: Space and arrow keys inside a grid do not change the player", asy
   outside?.focus();
   await userEvent.keyboard("{ArrowRight}");
   expect(readout()).toBe("index 1 playing false");
+});
+
+test("cell names follow D-35: index and position counter, with the changed, filler and pending forms", async () => {
+  const cells: StateGridCell[] = CELLS.map((cell) => ({ ...cell }));
+  // Flat index 4 is row 0, column 1: a changed byte with value 0x13 (19).
+  cells[4] = { value: 0x13, changed: true, filler: false };
+  // Flat index 3 is row 3, column 0: a filler byte.
+  cells[3] = { value: 0, changed: false, filler: true };
+  // Flat index 15 is row 3, column 3: not computed yet.
+  cells[15] = { value: null, changed: false, filler: false };
+  await render(<StateGrid label="Names" cells={cells} />);
+  expect(cellAt(0, 1).getAttribute("aria-label")).toBe(
+    "row 0, 1 of 4, column 1, 2 of 4, byte 4, 5 of 16, value 13, changed in this step",
+  );
+  expect(cellAt(3, 0).getAttribute("aria-label")).toBe(
+    "row 3, 4 of 4, column 0, 1 of 4, filler byte, value 00",
+  );
+  expect(cellAt(3, 3).getAttribute("aria-label")).toBe(
+    "row 3, 4 of 4, column 3, 4 of 4, not yet computed",
+  );
+  expect(cellAt(0, 0).getAttribute("aria-label")).toBe(
+    "row 0, 1 of 4, column 0, 1 of 4, byte 0, 1 of 16, value 00",
+  );
 });

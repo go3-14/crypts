@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Player } from "../../ui/player/Player";
-import { StateGrid } from "../../ui/views/StateGrid";
+import { StateGrid, type StateGridCell } from "../../ui/views/StateGrid";
 import type { Step } from "../../trace/types";
 import { AES_DEFAULT_EXAMPLE, type AesExample } from "./examples";
 import { AES_ENCRYPT_LISTING } from "./listing";
@@ -48,13 +48,26 @@ function gridBytes(step: Step, paneId: "before" | "after"): number[] {
   });
 }
 
+// The cells of one grid pane. A byte is changed when this step moved it, which the page works out
+// from the before and after values of the step. The AES state has no filler bytes.
+function gridCells(step: Step, paneId: "before" | "after"): StateGridCell[] {
+  const before = gridBytes(step, "before");
+  const after = gridBytes(step, "after");
+  const shown = paneId === "before" ? before : after;
+  return shown.map((value, index) => ({
+    value,
+    changed: before[index] !== after[index],
+    filler: false,
+  }));
+}
+
 // The before and after states of the current operation, each a 4 by 4 grid.
 function renderStates(step: Step) {
   const name = OPERATION_NAMES[step.line.id] ?? step.line.id;
   return (
     <>
-      <StateGrid label={`Before ${name}`} cells={gridBytes(step, "before")} />
-      <StateGrid label={`After ${name}`} cells={gridBytes(step, "after")} />
+      <StateGrid label={`Before ${name}`} cells={gridCells(step, "before")} />
+      <StateGrid label={`After ${name}`} cells={gridCells(step, "after")} />
     </>
   );
 }

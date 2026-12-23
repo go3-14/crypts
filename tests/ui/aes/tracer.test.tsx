@@ -16,11 +16,19 @@ function gridNamed(label: string): HTMLElement {
   return grid;
 }
 
-// The cell of a grid with this accessible name, for example "Row 0, column 0, value 32".
-function cellNamed(grid: HTMLElement, name: string): HTMLElement | null {
-  return grid.querySelector<HTMLElement>(
-    `[role="gridcell"][aria-label="${name}"]`,
+// The cell at a row and column of a grid. Its accessible name starts with its place, and the byte
+// is named by index (D-35): index row + 4 * column, counted as "byte N, N+1 of 16". The value is
+// read from the cell text, so the checks stay on values.
+function cellAt(grid: HTMLElement, row: number, col: number): HTMLElement {
+  const index = row + 4 * col;
+  const place = `row ${row}, ${row + 1} of 4, column ${col}, ${col + 1} of 4, byte ${index}, ${index + 1} of 16, value `;
+  const cell = grid.querySelector<HTMLElement>(
+    `[role="gridcell"][aria-label^="${place}"]`,
   );
+  if (cell === null) {
+    throw new Error(`no cell at row ${row}, column ${col}`);
+  }
+  return cell;
 }
 
 test.beforeEach(async () => {
@@ -46,8 +54,8 @@ test("the start step shows the Appendix B input block in its state grid", async 
   await expect.element(page.getByText("Encrypt, step 0 of 40")).toBeVisible();
   const start = gridNamed("After Start");
   // Byte 0 of the input block, FIPS 197 Appendix B: 32 43 f6 a8 ... read column by column.
-  expect(cellNamed(start, "Row 0, column 0, value 32")?.textContent).toBe("32");
-  expect(cellNamed(start, "Row 3, column 3, value 34")?.textContent).toBe("34");
+  expect(cellAt(start, 0, 0).textContent).toBe("32");
+  expect(cellAt(start, 3, 3).textContent).toBe("34");
 });
 
 test("the last step's after grid shows the Appendix B ciphertext, starting with 39", async () => {
@@ -55,7 +63,20 @@ test("the last step's after grid shows the Appendix B ciphertext, starting with 
   await page.getByRole("button", { name: "Go to end" }).click();
   await expect.element(page.getByText("Encrypt, step 40 of 40")).toBeVisible();
   const last = gridNamed("After AddRoundKey");
-  expect(cellNamed(last, "Row 0, column 0, value 39")?.textContent).toBe("39");
+  expect(cellAt(last, 0, 0).textContent).toBe("39");
+});
+
+test("the after grid names the bytes the step changed, from the before and after values", async () => {
+  await render(<AesPage />);
+  await page.getByRole("button", { name: "Step forward" }).click();
+  await expect.element(page.getByText("Encrypt, step 1 of 40")).toBeVisible();
+  const after = gridNamed("After AddRoundKey");
+  const changed = after.querySelectorAll(
+    '[role="gridcell"][aria-label$="changed in this step"]',
+  );
+  // AddRoundKey XORs the round key into every byte, so the step changes some bytes and the names say so.
+  expect(changed.length).toBeGreaterThan(0);
+  expect(changed.length).toBeLessThanOrEqual(16);
 });
 
 test("AES page renders no empty focusable group", async () => {
