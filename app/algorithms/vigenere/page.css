@@ -45,7 +45,7 @@
 
 .facts dt {
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .facts dd {
@@ -107,13 +107,13 @@
 
 .attack-controls__note {
   margin: 0;
-  font-size: 14px;
+  font-size: 16px;
   color: var(--text-2);
 }
 
 .attack-controls__warn {
   margin: 0;
-  font-size: 14px;
+  font-size: 16px;
   color: var(--danger);
 }
 

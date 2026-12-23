@@ -2,7 +2,7 @@
 // stages, the balanced-sum view, the demo box and the simulated side-channel block (D-14, D-15, D-16,
 // D-44). The attack runs in the worker through useAttack. The page compares the recovered key with its
 // own key afterwards, because the attack never receives the key.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
@@ -22,6 +22,12 @@ import type {
 } from "../attacks/square";
 import { AES_ATTACK_MAP } from "../attack-map";
 import { DemoBox } from "./DemoBox";
+import {
+  chanceLines,
+  recoveredByte,
+  stayingGuess,
+  timeLabel,
+} from "./workedGuesses";
 import { SideChannel } from "./SideChannel";
 import { SumsView } from "./SumsView";
 import "../../../ui/attacks/attacks.css";
@@ -38,6 +44,12 @@ const COLUMN_MAJOR: readonly number[] = [
   0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15,
 ];
 const CANDIDATE_CAPTION = "Possible values left for each byte of round key 4";
+const IDLE_ATTACK: AttackState = {
+  status: "idle",
+  progress: null,
+  result: null,
+  message: null,
+};
 
 const STAGE_TITLES: Readonly<Record<SquareStage["id"], string>> = {
   start: "Before any set",
@@ -78,12 +90,6 @@ export interface AesAttacksProps {
 }
 
 type AesView = "run" | "sums";
-
-function toHex(bytes: ArrayLike<number>): string {
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
-    "",
-  );
-}
 
 // The worker sends plain data. These checks keep a malformed message from reaching the render.
 function isSquareSnapshot(value: unknown): value is SquareSnapshot {
@@ -143,7 +149,7 @@ function stageSentence(
     case "start":
       return "Before any set, each byte of round key 4 could be any of the 256 values, so every count is 256. No plaintext has been sent yet.";
     case "set-1":
-      return `After set 1, 256 plaintexts that differ only in byte 0 have been sent. For each byte, a guess stays only when the XOR of its 256 results is 00, because a wrong guess almost always gives another sum. The counts are now between ${low} and ${high}.`;
+      return `After set 1, 256 plaintexts that differ only in byte 0 have been sent. For each byte, a guess stays only when the XOR of its 256 results is 00. A wrong guess can also stay by chance, and set 2 removes most of those. The counts are now between ${low} and ${high}.`;
     case "set-2": {
       const before =
         previous === undefined ? TOTAL_GUESSES : remaining(previous.candidates);
@@ -199,13 +205,16 @@ function CandidateGrid({
 function WorkedGuesses({
   check,
   byte,
+  recovered,
   onByteChange,
 }: {
   check: SquareByteCheck | undefined;
   byte: number;
+  recovered: number | null;
   onByteChange: (next: number) => void;
 }) {
   const steps = `Take byte ${byte} of the 256 ciphertexts, XOR the guess, undo the S-box, then XOR all 256 results`;
+  const staying = check === undefined ? null : stayingGuess(check, recovered);
   return (
     <div className="aes-attacks__worked">
       <p className="aes-attacks__worked-intro">
@@ -227,11 +236,17 @@ function WorkedGuesses({
           </option>
         ))}
       </select>
-      {check?.stays && (
+      {staying !== null && (
         <p className="aes-attacks__worked-line">
-          {`Guess ${hexByte(check.stays.guess)} stays. ${steps} = ${hexByte(check.stays.sum)}.`}
+          {`Guess ${hexByte(staying)} stays. ${steps} = 00.`}
         </p>
       )}
+      {check !== undefined &&
+        chanceLines(check, staying).map((line) => (
+          <p key={line} className="aes-attacks__worked-line">
+            {line}
+          </p>
+        ))}
       {check?.ruledOut && (
         <p className="aes-attacks__worked-line">
           {`Guess ${hexByte(check.ruledOut.guess)} is ruled out. ${steps} = ${hexByte(check.ruledOut.sum)}, not 00.`}
@@ -248,6 +263,7 @@ function StageStepper({
   onIndexChange,
   checks,
   checkByte,
+  roundKey4,
   onCheckByteChange,
 }: {
   stages: readonly SquareStage[];
@@ -255,6 +271,7 @@ function StageStepper({
   onIndexChange: (next: number) => void;
   checks: readonly SquareByteCheck[];
   checkByte: number;
+  roundKey4: string;
   onCheckByteChange: (next: number) => void;
 }) {
   const stage = stages[index];
@@ -281,6 +298,7 @@ function StageStepper({
         <WorkedGuesses
           check={checks[checkByte]}
           byte={checkByte}
+          recovered={recoveredByte(roundKey4, checkByte)}
           onByteChange={onCheckByteChange}
         />
       )}
@@ -325,38 +343,62 @@ export function AesAttacks({
   const [notice, setNotice] = useState<string | null>(null);
   const [checkByte, setCheckByte] = useState(0);
   const attack = useAttack();
-  const { state, preload, start, reset } = attack;
+  const { preload, start, reset } = attack;
+  // The input the current run started on. Stepping the player, hovering and the Encrypt or Decrypt
+  // toggle do not change it, so they never cancel a run.
+  const [runInput, setRunInput] = useState<string | null>(null);
 
   // Creates the worker before Run is pressed (D-22). The page calls it from an effect, never in render.
   useEffect(() => {
     preload();
   }, [preload]);
 
-  // Any change of key, key size or block drops a finished or cancelled result, so a result is never
-  // shown for an old input (CR-02). A run in progress is cancelled and says so.
-  const inputKey = `${keyHex.toLowerCase()}|${keySize}|${toHex(block)}`;
-  const seenInput = useRef(inputKey);
-  useEffect(() => {
-    if (seenInput.current === inputKey) return;
-    seenInput.current = inputKey;
-    setNotice(state.status === "running" ? INPUT_CHANGED : null);
+  // The attack makes its own plaintexts and never reads the page block, so only the key and the key
+  // size are the input of a run. A block change or an Encrypt/Decrypt switch leaves a run and its
+  // result as they are. "Why the sums balance" reads the block itself and recalculates.
+  const inputKey = `${keyHex.toLowerCase()}|${keySize}`;
+  // A result belongs to the input it was run on. For any other input the runner shows idle, even in
+  // the render before the effect below clears the hook, so an old key's result never reads as new.
+  const state: AttackState = runInput === inputKey ? attack.state : IDLE_ATTACK;
+
+  // Any change of key or key size drops a finished or cancelled result, so a result is never shown for
+  // an old key (CR-02). A run in progress is cancelled and says so. The state changes are
+  // made during render, when the input differs from the one last seen; the worker is terminated in an
+  // effect, because it is an outside system. The next Run gets a fresh worker from preload.
+  const [seenInput, setSeenInput] = useState(inputKey);
+  if (seenInput !== inputKey) {
+    setSeenInput(inputKey);
     setStageIndex(0);
-    reset();
-  }, [inputKey, state.status, reset]);
+    if (attack.state.status === "running") setNotice(INPUT_CHANGED);
+  }
+  const hookStatus = attack.state.status;
+  useEffect(() => {
+    if (runInput !== null && runInput !== inputKey && hookStatus !== "idle") {
+      reset();
+      preload();
+    }
+  }, [runInput, inputKey, hookStatus, reset, preload]);
 
   const keyValid = keyBytes.length === 16 && /^[0-9a-fA-F]{32}$/.test(keyHex);
   const sizeIsAes128 = keySize === 128;
   const runnable = keyValid && sizeIsAes128;
-  const disabledReason = !keyValid
-    ? DISABLED_KEY
-    : !sizeIsAes128
-      ? DISABLED_SIZE
+  // The key size is named first: a 192 or 256 bit key is a size the demo does not run, whatever its length.
+  const disabledReason = !sizeIsAes128
+    ? DISABLED_SIZE
+    : !keyValid
+      ? DISABLED_KEY
       : null;
   const running = state.status === "running";
+  // The time of the finished run on this input, shown in the demo table too. Cleared with the result.
+  const measuredMs =
+    state.status === "done" && isSquareResult(state.result)
+      ? state.result.elapsedMs
+      : null;
 
   function runAttack() {
     setNotice(null);
     setStageIndex(0);
+    setRunInput(inputKey);
     start(ATTACK_NAME, {
       keyHex,
       seed: Date.now() % MAX_SEED,
@@ -401,7 +443,7 @@ export function AesAttacks({
       : [];
     return (
       <div className="aes-attacks__outcome">
-        <p>{`The attack used ${result.chosenPlaintexts} chosen plaintexts.`}</p>
+        <p>{`The attack used ${result.chosenPlaintexts} chosen plaintexts and took ${timeLabel(result.elapsedMs)} in this browser.`}</p>
         {stages.length > 0 && (
           <StageStepper
             stages={stages}
@@ -409,6 +451,7 @@ export function AesAttacks({
             onIndexChange={setStageIndex}
             checks={checks}
             checkByte={checkByte}
+            roundKey4={result.roundKey4}
             onCheckByteChange={setCheckByte}
           />
         )}
@@ -417,15 +460,17 @@ export function AesAttacks({
         ) : (
           <div className="aes-attacks__key">
             <p className="aes-attacks__key-label">Round key 4</p>
-            <code
-              className={
-                matched
-                  ? "role-cell role-cell--recovered"
-                  : "role-cell role-cell--state"
-              }
-            >
-              {result.roundKey4}
-            </code>
+            <p>
+              <code
+                className={
+                  matched
+                    ? "role-cell role-cell--recovered"
+                    : "role-cell role-cell--state"
+                }
+              >
+                {result.roundKey4}
+              </code>
+            </p>
             <p className="aes-attacks__key-label">Cipher key</p>
             <p>
               <code
@@ -506,7 +551,7 @@ export function AesAttacks({
         How it breaks
       </h2>
       <AttackMap rows={AES_ATTACK_MAP} />
-      <p className="aes-attacks__legend">
+      <p className="attack-map__legend">
         Simulated means the page runs a model, not a measurement.
       </p>
       <p className="aes-attacks__link">
@@ -541,7 +586,7 @@ export function AesAttacks({
             <SumsView keyBytes={keyBytes} block={block} />
           )}
         </div>
-        <DemoBox />
+        <DemoBox measuredMs={measuredMs} />
       </div>
 
       <SideChannel keyBytes={keyBytes} block={block} />

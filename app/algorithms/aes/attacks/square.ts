@@ -70,6 +70,10 @@ export interface SquareByteCheck {
   stays: SquareGuessCheck | null;
   /** The lowest guess that set 1 rules out, or null when every guess stayed. Its sum is not 00. */
   ruledOut: SquareGuessCheck | null;
+  /** Every guess that set 1 keeps, lowest first. The true byte is one of them, and any other is a chance survivor. */
+  setOneKept: number[];
+  /** Every guess that both sets keep, lowest first. Empty until set 2 has run. */
+  setTwoKept: number[];
 }
 
 export interface SquareResult {
@@ -87,12 +91,15 @@ export interface SquareResult {
   stages: SquareStage[];
   /** For each byte of round key 4, one guess that stays and one that set 1 rules out. */
   setOneChecks: SquareByteCheck[];
+  /** Milliseconds from the start of the run to its end, on the run's own clock. */
+  elapsedMs: number;
 }
 
 // What a run records as it goes, so a failure and a success both return it.
 interface RunTrail {
   stages: SquareStage[];
   setOneChecks: SquareByteCheck[];
+  startedAt: number;
 }
 
 // The stage ids of the two sets, in order. The run has exactly SET_COUNT sets.
@@ -208,6 +215,7 @@ function failure(
     error: reason,
     stages: trail.stages,
     setOneChecks: trail.setOneChecks,
+    elapsedMs: clockNow() - trail.startedAt,
   };
 }
 
@@ -229,7 +237,16 @@ function balancedSum(column: Uint8Array, guess: number): number {
   return sum;
 }
 
-// The lowest kept guess and the lowest ruled-out guess for one byte, with their sums.
+// Every guess whose flag is 1, lowest first.
+function keptOf(flags: Uint8Array): number[] {
+  const kept: number[] = [];
+  for (let guess = 0; guess < SET_SIZE; guess++) {
+    if (flags[guess] === 1) kept.push(guess);
+  }
+  return kept;
+}
+
+// The lowest kept guess and the lowest ruled-out guess for one byte, with their sums, and every kept guess.
 function checkOf(
   byte: number,
   column: Uint8Array,
@@ -252,6 +269,8 @@ function checkOf(
       ruledOut === null
         ? null
         : { guess: ruledOut, sum: balancedSum(column, ruledOut) },
+    setOneKept: keptOf(pass),
+    setTwoKept: [],
   };
 }
 
@@ -298,6 +317,7 @@ function* runSquare(
   const trail: RunTrail = {
     stages: [stageOf("start", 0, candidates)],
     setOneChecks: [],
+    startedAt: clockNow(),
   };
   let plaintexts = 0;
   let passes = 0;
@@ -365,6 +385,12 @@ function* runSquare(
         left += current[guess] ?? 0;
       }
       candidates[byte] = left;
+      if (set === 1) {
+        const check = trail.setOneChecks[byte];
+        if (check !== undefined) {
+          check.setTwoKept = keptOf(current);
+        }
+      }
       passes++;
       yield report(
         plaintexts + passes,
@@ -433,6 +459,7 @@ function* runSquare(
         matched: false,
         stages: trail.stages,
         setOneChecks: trail.setOneChecks,
+        elapsedMs: clockNow() - trail.startedAt,
       };
     }
     if (pacer.due()) {

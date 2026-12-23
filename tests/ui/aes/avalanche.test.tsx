@@ -434,7 +434,24 @@ test("the fill does not transition while the bit field is stepped quickly, and t
 });
 
 test("a pending scrub timer is cleared when the panel unmounts", async () => {
-  const setSpy = vi.spyOn(window, "setTimeout");
+  // Only the 300 ms timers that the two clicks create are watched. Each one is recorded with a flag
+  // that its callback has run, so the test never picks a timer made by something else.
+  const realSetTimeout = window.setTimeout.bind(window);
+  const watched: { id: number; fired: boolean }[] = [];
+  let armed = false;
+  const setSpy = vi.spyOn(window, "setTimeout").mockImplementation(((
+    handler: TimerHandler,
+    delay?: number,
+  ) => {
+    const timer = { id: 0, fired: false };
+    const id = realSetTimeout(() => {
+      timer.fired = true;
+      if (typeof handler === "function") handler();
+    }, delay);
+    timer.id = id;
+    if (armed && delay === 300) watched.push(timer);
+    return id;
+  }) as typeof window.setTimeout);
   const clearSpy = vi.spyOn(window, "clearTimeout");
   try {
     const screen = await render(
@@ -446,20 +463,24 @@ test("a pending scrub timer is cleared when the panel unmounts", async () => {
     const increase = element<HTMLButtonElement>(
       'button[aria-label="Increase bit"]',
     );
+    armed = true;
     await userEvent.click(increase);
     await userEvent.click(increase);
+    armed = false;
 
-    // The panel's own timer is the last setTimeout call with the 300ms scrub window.
-    let index = -1;
-    setSpy.mock.calls.forEach((args, i) => {
-      if (args[1] === 300) {
-        index = i;
-      }
-    });
-    const pending = setSpy.mock.results[index]?.value;
-    expect(pending).toBeDefined();
+    // The second click's timer is still running, so it is the one unmount must clear.
+    const pending = watched.filter((timer) => !timer.fired);
+    expect(pending.length).toBeGreaterThan(0);
     await screen.unmount();
-    expect(clearSpy.mock.calls.map((args) => args[0])).toContain(pending);
+    const cleared = clearSpy.mock.calls.map((args) => args[0]);
+    for (const timer of pending) {
+      expect(cleared).toContain(timer.id);
+    }
+    // Nothing a pending timer would run may run after the panel has gone.
+    await new Promise((resolve) => realSetTimeout(resolve, 350));
+    expect(
+      watched.some((timer) => timer.fired && pending.includes(timer)),
+    ).toBe(false);
   } finally {
     setSpy.mockRestore();
     clearSpy.mockRestore();

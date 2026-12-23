@@ -8,6 +8,15 @@ import AesPage from "../../../app/algorithms/aes/page";
 import { AlgorithmHeader } from "../../../app/ui/algorithm/AlgorithmPage";
 import { findEntry } from "../../../app/catalogue/catalogue";
 
+// The page sits inside a router, as it does on the site: How it breaks uses a router link.
+function PageInRouter() {
+  return (
+    <MemoryRouter>
+      <AesPage />
+    </MemoryRouter>
+  );
+}
+
 // The grid whose accessible name starts with this text, for example "State after Start, round 0".
 function gridNamed(label: string): HTMLElement {
   const grid = document.querySelector<HTMLElement>(
@@ -83,7 +92,7 @@ test("the AES page shows its title in the algorithm header and the FIPS 197 Appe
 });
 
 test("the start step shows the Appendix B input block in its state grid", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   expect(headerSpans()).toEqual(["Encrypt, start", "Step 0 of 40"]);
   const start = gridNamed("State after Start, round 0");
   // Byte 0 of the input block, FIPS 197 Appendix B: 32 43 f6 a8 ... read column by column.
@@ -92,7 +101,7 @@ test("the start step shows the Appendix B input block in its state grid", async 
 });
 
 test("the last step's after grid shows the Appendix B ciphertext, starting with 39", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   await cipherButton("Go to end").click();
   await expect.poll(headerSpans).toContain("Step 40 of 40");
   expect(headerSpans()).toEqual([
@@ -104,7 +113,7 @@ test("the last step's after grid shows the Appendix B ciphertext, starting with 
 });
 
 test("the after grid names the bytes the step changed, from the before and after values", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   await cipherButton("Step forward").click();
   await expect.poll(headerSpans).toContain("Step 1 of 40");
   const after = gridNamed("State after AddRoundKey, round 0");
@@ -117,7 +126,7 @@ test("the after grid names the bytes the step changed, from the before and after
 });
 
 test("AES page renders no empty focusable group", async () => {
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   await expect.element(cipherButton("Step forward")).toBeVisible();
   const emptyFocusable = Array.from(
     document.querySelectorAll<HTMLElement>('[tabindex="0"]'),

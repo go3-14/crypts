@@ -4,12 +4,22 @@ import { afterEach, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import AesPage from "../../../app/algorithms/aes/page";
+import { MemoryRouter } from "react-router";
 import {
   SelectionHarness,
   afterCell,
   stepIndex,
   traceAt,
 } from "./selectionHarness";
+
+// The page sits inside a router, as it does on the site: How it breaks uses a router link.
+function PageInRouter() {
+  return (
+    <MemoryRouter>
+      <AesPage />
+    </MemoryRouter>
+  );
+}
 
 // Layout of the picture, the S-box row, MixColumns, the pseudocode, the phone transport and the key schedule
 // (plan 02-25, fixes 5 to 10). Each check reads the real layout in Chromium.
@@ -184,7 +194,7 @@ test("MixColumns is one equation: a row with the matrix, the column before and t
 
 test("every pseudocode line has its number and code in fixed columns, and any name under the code", async () => {
   await page.viewport(320, 900);
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   await userEvent.click(
     page.getByRole("button", { name: "Step forward", exact: true }).first(),
   );
@@ -226,7 +236,7 @@ test("every pseudocode line has its number and code in fixed columns, and any na
 
 test("on phone the transport is two rows, and the slider thumb stays inside the box at step 0", async () => {
   await page.viewport(320, 640);
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   const transport = document.querySelector<HTMLElement>(
     ".aes-page .player-visual > .transport",
   );
@@ -253,7 +263,7 @@ test("on phone the transport is two rows, and the slider thumb stays inside the 
 
 test("the current round key box stays inside its column at 320 px", async () => {
   await page.viewport(320, 900);
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   const current = document.querySelector<HTMLElement>(".key-group--current");
   expect(current).not.toBeNull();
   const column = current!.parentElement!.getBoundingClientRect();
@@ -267,7 +277,7 @@ test("the current round key box stays inside its column at 320 px", async () => 
 test("the AddRoundKey grids stay inside the picture on the full page at 768, 1024 and 1280 px", async () => {
   for (const width of [768, 1024, 1280] as const) {
     await page.viewport(width, 900);
-    const screen = await render(<AesPage />);
+    const screen = await render(<PageInRouter />);
     for (let i = 0; i < 5; i += 1) {
       await userEvent.click(
         page.getByRole("button", { name: "Step forward", exact: true }).first(),
@@ -287,7 +297,7 @@ test("the AddRoundKey grids stay inside the picture on the full page at 768, 102
 
 test("on phone at the last step the slider thumb stays clear of the step counter", async () => {
   await page.viewport(320, 640);
-  const screen = await render(<AesPage />);
+  const screen = await render(<PageInRouter />);
   for (let i = 0; i < 40; i += 1) {
     await userEvent.click(
       page.getByRole("button", { name: "Step forward", exact: true }).first(),
@@ -335,7 +345,7 @@ for (const width of [320, 375, 640, 768, 1024, 1280, 1440] as const) {
   test(`every cell of every picture is whole inside its grid at ${width} px`, async () => {
     await page.viewport(width, 900);
     for (const clicks of CLICK_STEPS) {
-      const screen = await render(<AesPage />);
+      const screen = await render(<PageInRouter />);
       for (let i = 0; i < clicks; i += 1) {
         await userEvent.click(
           page
@@ -373,7 +383,7 @@ for (const width of [320, 375, 640, 768, 1024, 1280, 1440] as const) {
 test("the pseudocode name and the current tag never overlap, and the tag lines up with its code", async () => {
   for (const width of [320, 1280] as const) {
     await page.viewport(width, 900);
-    const screen = await render(<AesPage />);
+    const screen = await render(<PageInRouter />);
     for (let i = 0; i < 7; i += 1) {
       await userEvent.click(
         page.getByRole("button", { name: "Step forward", exact: true }).first(),
@@ -419,7 +429,7 @@ test("the pseudocode name and the current tag never overlap, and the tag lines u
 test("at 1280 by 800 the status line is under the grids, the operation sentence after it, and both are visible", async () => {
   await page.viewport(1280, 800);
   for (const clicks of [2, 3, 4] as const) {
-    const screen = await render(<AesPage />);
+    const screen = await render(<PageInRouter />);
     for (let i = 0; i < clicks; i += 1) {
       await userEvent.click(
         page.getByRole("button", { name: "Step forward", exact: true }).first(),
@@ -471,7 +481,7 @@ test("at 1280 by 800 the status line is under the grids, the operation sentence 
 
 test("a wrapping source and its target keep a solid outline, and carry the tags from and to", async () => {
   await page.viewport(1280, 900);
-  const screen = await render(<AesPage />);
+  const screen = await render(<PageInRouter />);
   for (let i = 0; i < 3; i += 1) {
     await userEvent.click(
       page.getByRole("button", { name: "Step forward", exact: true }).first(),
@@ -505,7 +515,7 @@ test("a wrapping source and its target keep a solid outline, and carry the tags 
 
 test("MixColumns shows the state byte numbers of its column, not 0 to 3", async () => {
   await page.viewport(1280, 900);
-  const screen = await render(<AesPage />);
+  const screen = await render(<PageInRouter />);
   for (let i = 0; i < 4; i += 1) {
     await userEvent.click(
       page.getByRole("button", { name: "Step forward", exact: true }).first(),
@@ -537,7 +547,7 @@ test("MixColumns shows the state byte numbers of its column, not 0 to 3", async 
 
 test("on phone MixColumns: the matrix has its own row, then the two columns side by side with = between them", async () => {
   await page.viewport(320, 640);
-  const screen = await render(<AesPage />);
+  const screen = await render(<PageInRouter />);
   for (let i = 0; i < 4; i += 1) {
     await userEvent.click(
       page.getByRole("button", { name: "Step forward", exact: true }).first(),

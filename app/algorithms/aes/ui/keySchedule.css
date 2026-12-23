@@ -42,7 +42,7 @@
   color: var(--text-2);
   font-family:
     "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.4;
   font-variant-ligatures: none;
   overflow-wrap: anywhere;
@@ -111,7 +111,7 @@
 
 .key-row__label {
   color: var(--text);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -136,7 +136,7 @@
 .key-row__text {
   margin: 4px 0 0;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -169,7 +169,7 @@
 .key-group__title {
   margin: 0 0 8px;
   color: var(--text);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -179,7 +179,7 @@
 .key-group__sentence {
   margin: 8px 0 0;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -187,14 +187,14 @@
 .key-group__hex {
   font-family:
     "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
-  font-size: 14px;
+  font-size: 16px;
   font-variant-ligatures: none;
 }
 
 .key-groups__more {
   margin: 0;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
 }
 

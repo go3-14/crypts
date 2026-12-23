@@ -4,6 +4,16 @@ import { afterEach, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import AesPage from "../../../app/algorithms/aes/page";
+import { MemoryRouter } from "react-router";
+
+// The page sits inside a router, as it does on the site: How it breaks uses a router link.
+function PageInRouter() {
+  return (
+    <MemoryRouter>
+      <AesPage />
+    </MemoryRouter>
+  );
+}
 
 // The mounted AES page (plan 02-25). Each test checks one thing a learner would see or do on the page as it
 // is mounted, in a real browser, with the real trace.
@@ -54,7 +64,7 @@ function isInView(element: Element): boolean {
 
 test("every mounted element is visible on the page at 1280 by 800", async () => {
   await page.viewport(1280, 800);
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   // The Show each byte control and its helper, with the step counts of both traces.
   await expect.element(cipherButton("Show each byte", true)).toBeVisible();
   expect(pageText()).toContain(
@@ -78,7 +88,7 @@ test("every mounted element is visible on the page at 1280 by 800", async () => 
 
 test("the key schedule closes its earlier groups behind a visible trigger once it has built them", async () => {
   await page.viewport(1280, 900);
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   // The key schedule is the second player. Its own Go to end builds all the round keys, so the earlier
   // groups 0 to 8 sit behind the trigger.
   await page
@@ -99,7 +109,7 @@ test("the key schedule closes its earlier groups behind a visible trigger once i
 
 test("the SubBytes picture offers the full S-box, closed", async () => {
   await page.viewport(1280, 900);
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   await cipherButton("Step forward").click();
   await cipherButton("Step forward").click();
   await expect
@@ -114,7 +124,7 @@ test("the SubBytes picture offers the full S-box, closed", async () => {
 
 test("the AddRoundKey link names the round key and its words", async () => {
   await page.viewport(1280, 900);
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   // Step 1 is AddRoundKey for round 0, where the round key is the cipher key.
   await cipherButton("Step forward").click();
   await expect
@@ -127,7 +137,7 @@ test("the AddRoundKey link names the round key and its words", async () => {
 
 test("the last round says there is no MixColumns in round 10", async () => {
   await page.viewport(1280, 900);
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   await cipherButton("Go to end").click();
   await expect.poll(() => headerSpans()[1]).toBe("Step 40 of 40");
   expect(pageText()).toContain("No MixColumns in round 10");
@@ -135,7 +145,7 @@ test("the last round says there is no MixColumns in round 10", async () => {
 
 test("Show each byte keeps the learner on the same operation and says so in the notice", async () => {
   await page.viewport(1280, 900);
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   await cipherButton("Step forward").click();
   await cipherButton("Step forward").click();
   await expect
@@ -157,7 +167,7 @@ test("Show each byte keeps the learner on the same operation and says so in the 
 
 test("the arrow and Home keys do not move the step while focus is in a grid", async () => {
   await page.viewport(1280, 900);
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   // The start picture's After grid is the interactive grid here.
   const counter = (): string | undefined => headerSpans()[1];
   const before = counter();
@@ -170,7 +180,7 @@ test("the arrow and Home keys do not move the step while focus is in a grid", as
 
 test("Escape clears a pinned byte and does not move the step", async () => {
   await page.viewport(1280, 900);
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   await cipherButton("Step forward").click();
   await cipherButton("Step forward").click();
   const counter = (): string | undefined => headerSpans()[1];
@@ -191,7 +201,7 @@ test("Escape clears a pinned byte and does not move the step", async () => {
 
 test("at 1280 by 800 the transport is sticky and Next works without scrolling once the player is in view", async () => {
   await page.viewport(1280, 800);
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   const transport = document.querySelector<HTMLElement>(
     ".aes-page .player-visual > .transport",
   );
@@ -210,7 +220,7 @@ test("at 1280 by 800 the transport is sticky and Next works without scrolling on
 
 test("at 320 pixels the transport fits the width and nothing scrolls sideways", async () => {
   await page.viewport(320, 700);
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
     document.documentElement.clientWidth,
   );
@@ -225,7 +235,7 @@ test("at 320 pixels the transport fits the width and nothing scrolls sideways", 
 // page is the real page, so this is the check the built site runs too.
 test("a real pointer hover on a byte highlights its sources in the Before grid", async () => {
   await page.viewport(1280, 900);
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   for (let i = 0; i < 4; i += 1) {
     await cipherButton("Step forward").click();
   }
@@ -248,7 +258,7 @@ test("a real pointer hover on a byte highlights its sources in the Before grid",
 // A pin stays on its byte across steps. The line then describes the byte at the new step.
 test("a pinned byte stays pinned when the learner steps, and the line follows the new step", async () => {
   await page.viewport(1280, 900);
-  await render(<AesPage />);
+  await render(<PageInRouter />);
   for (let i = 0; i < 4; i += 1) {
     await cipherButton("Step forward").click();
   }

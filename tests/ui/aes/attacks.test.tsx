@@ -51,8 +51,10 @@ const SCRIPT_CHECKS: SquareByteCheck[] = Array.from(
   { length: 16 },
   (_, byte) => ({
     byte,
-    stays: { guess: byte, sum: 0 },
+    stays: { guess: byte * 17, sum: 0 },
     ruledOut: { guess: (byte + 1) % 256, sum: 0x7b },
+    setOneKept: [byte * 17],
+    setTwoKept: [byte * 17],
   }),
 );
 
@@ -64,6 +66,7 @@ function scriptedResult(overrides: Partial<SquareResult> = {}): SquareResult {
     matched: false,
     stages: SCRIPT_STAGES,
     setOneChecks: SCRIPT_CHECKS,
+    elapsedMs: 12.4,
     ...overrides,
   };
 }
@@ -256,9 +259,12 @@ describe("How it breaks for AES: the key size and the key", () => {
     await render(<Attacks />);
     await page.getByRole("button", { name: "Run attack" }).click();
     await expect
-      .element(page.getByText("The attack used 513 chosen plaintexts."), {
-        timeout: 20_000,
-      })
+      .element(
+        page.getByText(
+          /^The attack used 513 chosen plaintexts and took (under 1 ms|\d+ ms) in this browser\.$/,
+        ),
+        { timeout: 20_000 },
+      )
       .toBeVisible();
     await expect
       .poll(() => bodyText())
@@ -358,7 +364,7 @@ describe("How it breaks for AES: the run with a scripted worker", () => {
       .toBeVisible();
     await expect
       .poll(() => bodyText())
-      .toContain("The attack used 512 chosen plaintexts.");
+      .toContain("The attack used 512 chosen plaintexts and took");
   });
 
   test("a worker error shows the failure copy and keeps the input", async () => {
@@ -453,14 +459,16 @@ describe("How it breaks for AES: the run with a scripted worker", () => {
     await page.getByRole("button", { name: "Run attack" }).click();
     await expect
       .poll(() => bodyText())
-      .toContain("The attack used 513 chosen plaintexts.");
+      .toContain("The attack used 513 chosen plaintexts and took");
     await screen.rerender(
       <Attacks keyBytes={fromHex(OTHER_KEY)} keyHex={OTHER_KEY} />,
     );
     await expect
       .element(page.getByRole("heading", { name: "No attack run yet" }))
       .toBeVisible();
-    expect(bodyText()).not.toContain("The attack used 513 chosen plaintexts.");
+    expect(bodyText()).not.toContain(
+      "The attack used 513 chosen plaintexts and took",
+    );
   });
 });
 
@@ -622,7 +630,7 @@ describe("How it breaks for AES: the sums classes, the worked guess and the stor
       .selectOptions("Byte 3, 4 of 16");
     await expect
       .poll(() => bodyText())
-      .toContain("Guess 03 stays. Take byte 3 of the 256 ciphertexts");
+      .toContain("Guess 33 stays. Take byte 3 of the 256 ciphertexts");
     await expect
       .poll(() => bodyText())
       .toContain("Guess 04 is ruled out. Take byte 3 of the 256 ciphertexts");
@@ -696,5 +704,114 @@ describe("How it breaks for AES: the sums classes, the worked guess and the stor
     expect(bodyText()).not.toContain(
       "No work figure is shown without a cited source",
     );
+  });
+});
+
+describe("How it breaks for AES: the copy of set 1", () => {
+  test("set 1 says a wrong guess can also stay by chance, and set 2 removes most of those", async () => {
+    useScriptedWorker((jobId) => [
+      { type: "done", jobId, result: scriptedResult() },
+    ]);
+    await render(<Attacks />);
+    await page.getByRole("button", { name: "Run attack" }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect
+      .poll(() => bodyText())
+      .toContain(
+        "A wrong guess can also stay by chance, and set 2 removes most of those.",
+      );
+  });
+});
+
+describe("How it breaks for AES: the worked stage, the time and the block", () => {
+  test("after set 1, the guess that stays is the byte the run recovered, and a chance survivor set 2 rules out is named", async () => {
+    const checks = SCRIPT_CHECKS.map((check, index) =>
+      index === 0
+        ? { ...check, setOneKept: [0x00, 0x53], setTwoKept: [0x00] }
+        : check,
+    );
+    useScriptedWorker((jobId) => [
+      { type: "done", jobId, result: scriptedResult({ setOneChecks: checks }) },
+    ]);
+    await render(<Attacks />);
+    await page.getByRole("button", { name: "Run attack" }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect
+      .poll(() => bodyText())
+      .toContain("Guess 00 stays. Take byte 0 of the 256 ciphertexts");
+    await expect
+      .poll(() => bodyText())
+      .toContain(
+        "Guess 53 also stays, but only by chance. Set 2 rules it out.",
+      );
+  });
+
+  test("a run that took 12.4 ms shows 12 ms in the sentence and in the demo table", async () => {
+    useScriptedWorker((jobId) => [
+      { type: "done", jobId, result: scriptedResult({ elapsedMs: 12.4 }) },
+    ]);
+    await render(<Attacks />);
+    await page.getByRole("button", { name: "Run attack" }).click();
+    await expect
+      .poll(() => bodyText())
+      .toContain(
+        "The attack used 513 chosen plaintexts and took 12 ms in this browser.",
+      );
+    await expect
+      .poll(() => bodyText())
+      .toContain("12 ms in this browser, for the last run");
+  });
+
+  test("a run under 1 ms says under 1 ms in both places", async () => {
+    useScriptedWorker((jobId) => [
+      { type: "done", jobId, result: scriptedResult({ elapsedMs: 0.2 }) },
+    ]);
+    await render(<Attacks />);
+    await page.getByRole("button", { name: "Run attack" }).click();
+    await expect
+      .poll(() => bodyText())
+      .toContain("took under 1 ms in this browser.");
+    await expect
+      .poll(() => bodyText())
+      .toContain("Under 1 ms in this browser, for the last run");
+  });
+
+  test("a block change keeps a finished result on screen and does not run the attack again", async () => {
+    useScriptedWorker((jobId) => [
+      { type: "done", jobId, result: scriptedResult({ elapsedMs: 12.4 }) },
+    ]);
+    const screen = await render(<Attacks />);
+    await page.getByRole("button", { name: "Run attack" }).click();
+    await expect
+      .poll(() => bodyText())
+      .toContain("took 12 ms in this browser.");
+    const other = Uint8Array.from({ length: 16 }, (_, index) => index);
+    await screen.rerender(<Attacks block={other} />);
+    expect(bodyText()).toContain("took 12 ms in this browser.");
+    expect(created).toHaveLength(1);
+  });
+
+  test("the sums body says how the sums are taken, with byte 0 varied (AES-146)", async () => {
+    await render(<Attacks />);
+    await page.getByRole("button", { name: "Why the sums balance" }).click();
+    await expect
+      .poll(() => bodyText())
+      .toContain(
+        "Fix every byte of the input except byte 0. Let byte 0 take all 256 values. For each byte of the state, look at the 256 values it takes, and XOR them together to get its sum.",
+      );
+  });
+
+  test("the side channel says that real table layouts differ (AES-155)", async () => {
+    await render(<Attacks />);
+    expect(bodyText()).toContain("Real table layouts differ.");
+  });
+
+  test("the attack map shows 2 to the 128 as a superscript in the full AES row (AES-127 copy)", async () => {
+    await render(<Attacks />);
+    const cell = Array.from(document.querySelectorAll("td")).find((td) =>
+      td.textContent?.includes("keys for exhaustive search"),
+    );
+    expect(cell?.querySelector("sup")?.textContent).toBe("128");
+    expect(cell?.textContent?.startsWith("2128 keys")).toBe(true);
   });
 });

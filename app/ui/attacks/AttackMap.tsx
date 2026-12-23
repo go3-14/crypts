@@ -1,6 +1,7 @@
 // The attack map table. Every page shows the same eight columns. Cause and feasibility are separate
 // columns. On phone widths the CSS turns each row into a stacked block: the name as a heading line,
 // then each other field as a label and value pair (the data-label attribute supplies the label).
+import { Fragment } from "react";
 import { Link } from "react-router";
 import type {
   AttackCause,
@@ -94,7 +95,22 @@ export function AttackMap({ rows }: { rows: readonly AttackMapRow[] }) {
                 <td data-label="Attacker needs">{row.needs}</td>
                 <td data-label="Exploits">{row.exploits}</td>
                 <td data-label="Result">{row.result}</td>
-                <td data-label="Complexity">{row.complexity}</td>
+                <td data-label="Complexity">
+                  {row.complexityParts === undefined ? (
+                    row.complexity
+                  ) : (
+                    // One inline run, so the phone grid cell keeps the power on the same line.
+                    <span>
+                      {row.complexityParts.map((part, index) =>
+                        typeof part === "string" ? (
+                          <Fragment key={index}>{part}</Fragment>
+                        ) : (
+                          <sup key={index}>{part.sup}</sup>
+                        ),
+                      )}
+                    </span>
+                  )}
+                </td>
                 <td data-label="Cause">{causeText(row)}</td>
                 <td data-label="Feasibility">{feasibilityText(row)}</td>
                 <td data-label="Demo">

@@ -153,6 +153,27 @@ function referenceOracle(key: Uint8Array): SquareOracle {
   return (block) => Uint8Array.from(referenceCut(key, block));
 }
 
+// The run's own elapsed time differs between two runs, so whole-result comparisons leave it out.
+function withoutTiming(result: SquareResult): SquareResult {
+  return { ...result, elapsedMs: 0 };
+}
+
+// Every guess for one byte whose balanced sum over a set of outputs is 00, counted by this test.
+function keptByReference(
+  outputs: readonly Uint8Array[],
+  byte: number,
+): number[] {
+  const kept: number[] = [];
+  for (let guess = 0; guess < SET_SIZE; guess++) {
+    let sum = 0;
+    for (const output of outputs) {
+      sum ^= invSubByte((output[byte] ?? 0) ^ guess);
+    }
+    if (sum === 0) kept.push(guess);
+  }
+  return kept;
+}
+
 // Runs a generator to completion. It records one progress report per yield.
 interface Drive {
   result: SquareResult;
@@ -349,6 +370,71 @@ describe("square attack: the run on the 4-round cut", () => {
     });
   });
 
+  it("keeps, for each byte, exactly the guesses that the two sets keep, counted here from the oracle's answers", () => {
+    const key = fromHex(APPENDIX_B_KEY);
+    const reference = referenceOracle(key);
+    // The first 512 queries are set 1 then set 2, each over 256 plaintexts.
+    const asked: Uint8Array[] = [];
+    const oracle = (block: Uint8Array): Uint8Array => {
+      if (asked.length < 2 * SET_SIZE) asked.push(block.slice());
+      return reference(block);
+    };
+    const run = drive(squareAttack({ oracle, seed: 11 }));
+    const setOne = asked.slice(0, SET_SIZE).map((block) => reference(block));
+    const setTwo = asked.slice(SET_SIZE).map((block) => reference(block));
+    run.result.setOneChecks.forEach((check, byte) => {
+      const keptOne = keptByReference(setOne, byte);
+      const keptAfterTwo = keptByReference(setTwo, byte);
+      const keptTwo = keptOne.filter((guess) => keptAfterTwo.includes(guess));
+      const recovered = parseInt(
+        run.result.roundKey4.slice(2 * byte, 2 * byte + 2),
+        16,
+      );
+      expect(check.setOneKept).toEqual(keptOne);
+      expect(check.setTwoKept).toEqual(keptTwo);
+      expect(keptTwo).toContain(recovered);
+    });
+  });
+
+  it("gives a seed where set 1 leaves a chance survivor for byte 0, and a seed where it leaves none, both checked here", () => {
+    const key = fromHex(APPENDIX_B_KEY);
+    const reference = referenceOracle(key);
+    let withSurvivor: number | null = null;
+    let withoutSurvivor: number | null = null;
+    for (
+      let seed = 1;
+      seed <= 60 && (withSurvivor === null || withoutSurvivor === null);
+      seed++
+    ) {
+      const asked: Uint8Array[] = [];
+      const oracle = (block: Uint8Array): Uint8Array => {
+        if (asked.length < SET_SIZE) asked.push(block.slice());
+        return reference(block);
+      };
+      const run = drive(squareAttack({ oracle, seed }));
+      const setOne = asked.map((block) => reference(block));
+      const kept = keptByReference(setOne, 0);
+      const truth = parseInt(run.result.roundKey4.slice(0, 2), 16);
+      expect(run.result.setOneChecks[0]?.setOneKept).toEqual(kept);
+      expect(kept).toContain(truth);
+      if (kept.length > 1 && withSurvivor === null) withSurvivor = seed;
+      if (kept.length === 1 && withoutSurvivor === null) withoutSurvivor = seed;
+    }
+    expect(withSurvivor).not.toBeNull();
+    expect(withoutSurvivor).not.toBeNull();
+  });
+
+  it("reports the elapsed time of the run, never negative", () => {
+    const run = drive(
+      squareAttack({
+        oracle: referenceOracle(fromHex(APPENDIX_B_KEY)),
+        seed: 3,
+      }),
+    );
+    expect(run.result.elapsedMs).toBeGreaterThanOrEqual(0);
+    expect(Number.isFinite(run.result.elapsedMs)).toBe(true);
+  });
+
   it("queries two sets of 256 plaintexts that differ only in byte 0, then one check block", () => {
     const key = fromHex(APPENDIX_B_KEY);
     const { oracle, queries } = recording(referenceOracle(key));
@@ -380,7 +466,7 @@ describe("square attack: the run on the 4-round cut", () => {
     const a = drive(squareAttack({ oracle: first.oracle, seed: 42 }));
     const b = drive(squareAttack({ oracle: second.oracle, seed: 42 }));
     drive(squareAttack({ oracle: other.oracle, seed: 43 }));
-    expect(a.result).toEqual(b.result);
+    expect(withoutTiming(a.result)).toEqual(withoutTiming(b.result));
     expect(first.queries.map(toHex)).toEqual(second.queries.map(toHex));
     expect(toHex(first.queries[0] ?? [])).not.toBe(
       toHex(other.queries[0] ?? []),
@@ -399,7 +485,9 @@ describe("square attack: the run on the 4-round cut", () => {
     const reference = drive(
       squareAttack({ oracle: referenceOracle(key), seed: 9 }),
     );
-    expect(engine.result).toEqual(reference.result);
+    expect(withoutTiming(engine.result)).toEqual(
+      withoutTiming(reference.result),
+    );
   });
 
   it("reports the candidate count per byte and the plaintexts used in each progress snapshot", () => {

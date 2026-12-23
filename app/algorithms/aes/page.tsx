@@ -1,6 +1,7 @@
 // The AES page: the Overview, the input panel, the cipher player (round strip, Show each byte, operations,
-// picture, transport and the dependency card), the key schedule and the flip one bit panel. The What it
-// leaks and How it breaks sections keep their headings here, and their content is added by plans 27.
+// picture, transport and the dependency card), the key schedule, the flip one bit panel, and the last two
+// sections: What it leaks (the counter sample, plan 14) and How it breaks (the attacks, plan 19). The
+// page passes values only; it computes no leak sample and runs no attack itself.
 import {
   Fragment,
   useCallback,
@@ -11,7 +12,7 @@ import {
 } from "react";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
-import { NR_BY_KEY_SIZE } from "../../engine/aes";
+import { NR_BY_KEY_SIZE, type AesKeySize } from "../../engine/aes";
 import { findEntry } from "../../catalogue/catalogue";
 import { Player, type StepExplanation } from "../../ui/player/Player";
 import { SectionNav, type SectionItem } from "../../ui/algorithm/SectionNav";
@@ -40,6 +41,7 @@ import {
 import { AFTER_PANE, BEFORE_PANE } from "./links";
 import { AesInputPanel, type AesSourceLine } from "./ui/AesInputPanel";
 import {
+  changeKeySize,
   checkPlaintext,
   displayBytes,
   exampleById,
@@ -48,6 +50,7 @@ import {
   type AesMode,
   type LastValidKey,
 } from "./ui/aesInputState";
+import { AesAttacks } from "./ui/AesAttacks";
 import { Avalanche } from "./ui/Avalanche";
 import { ByteSelectionProvider } from "./ui/byteSelection";
 import {
@@ -59,6 +62,7 @@ import { columnOf, rowOf } from "./ui/example";
 import { FiniteFieldNote } from "./ui/FiniteFieldNote";
 import { KeySchedule, type KeyJumpRequest } from "./ui/KeySchedule";
 import { RoundStructureNote } from "./ui/RoundStructureNote";
+import { WhatItLeaks } from "./ui/WhatItLeaks";
 import "./ui/aes.css";
 import "./ui/page.css";
 
@@ -214,6 +218,13 @@ export default function AesPage() {
   const { mode, block, key } = session;
   const direction: AesDirection = mode;
   const nr = NR_BY_KEY_SIZE[key.keySize];
+  // The key as hex, and the key bytes rebuilt from that hex. A key that is typed again with the same value
+  // keeps the same bytes object, so the leak sample is not recomputed and the attacks see no new input.
+  const keyHex = useMemo(
+    () => Array.from(key.keyBytes, hexByte).join(""),
+    [key.keyBytes],
+  );
+  const sectionKeyBytes = useMemo(() => hexToBytes(keyHex), [keyHex]);
   const operationTrace = useMemo(
     () => traceOf(mode, key.keyBytes, block, "operation"),
     [mode, key, block],
@@ -289,6 +300,10 @@ export default function AesPage() {
       nonce: (previous?.nonce ?? 0) + 1,
     }));
   }, []);
+  // The How it breaks switch to AES-128 follows the same key size rule as the input panel (changeKeySize).
+  const onAttackKeySize = (size: AesKeySize) => {
+    onInputChange(changeKeySize(session.input, size, mode).state);
+  };
 
   const example = exampleById(session.input.exampleId);
   const output = outputOf(operationTrace);
@@ -488,24 +503,18 @@ export default function AesPage() {
         />
       </section>
 
-      <section
-        id="what-it-leaks"
-        className="page-section aes-section"
-        aria-labelledby={`${idBase}-leaks`}
-      >
-        <h2 id={`${idBase}-leaks`} className="heading">
-          What it leaks
-        </h2>
+      <section id="what-it-leaks" className="page-section aes-section">
+        <WhatItLeaks keyBytes={sectionKeyBytes} keySize={key.keySize} />
       </section>
 
-      <section
-        id="how-it-breaks"
-        className="page-section aes-section"
-        aria-labelledby={`${idBase}-breaks`}
-      >
-        <h2 id={`${idBase}-breaks`} className="heading">
-          How it breaks
-        </h2>
+      <section id="how-it-breaks" className="page-section aes-section">
+        <AesAttacks
+          keyBytes={sectionKeyBytes}
+          keyHex={keyHex}
+          keySize={key.keySize}
+          block={block}
+          onKeySizeChange={onAttackKeySize}
+        />
       </section>
     </div>
   );
