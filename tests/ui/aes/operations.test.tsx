@@ -957,6 +957,11 @@ test("every grid of an operation picture fits the panel's content box at 320 and
           grid.getBoundingClientRect().right,
           `${item.op} grid right edge at ${width}px`,
         ).toBeLessThanOrEqual(contentRight + 0.5);
+        // No cell is clipped inside the grid's own scroll box.
+        expect(
+          grid.scrollWidth,
+          `${item.op} grid content width at ${width}px`,
+        ).toBeLessThanOrEqual(grid.clientWidth + 0.5);
       }
       await screen.unmount();
     }

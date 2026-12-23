@@ -583,6 +583,10 @@ test("at 320 and 375 px every card of the picture fits the panel's content box",
         card.getBoundingClientRect().right,
         `card right edge at ${width}px`,
       ).toBeLessThanOrEqual(contentRight + 0.5);
+      expect(
+        card.scrollWidth,
+        `card content width at ${width}px`,
+      ).toBeLessThanOrEqual(card.clientWidth + 0.5);
     }
     await screen.unmount();
   }

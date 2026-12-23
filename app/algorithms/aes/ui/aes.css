@@ -103,6 +103,12 @@
   background: var(--surface-1);
 }
 
+@media (max-width: 399px) {
+  .op-picture {
+    padding: 12px;
+  }
+}
+
 .op-picture__title {
   font-size: 16px;
   font-weight: 600;
@@ -195,6 +201,13 @@
 
 .state-grid--axes {
   --state-cols: 40px repeat(4, var(--state-cell));
+}
+
+/* The axis grids are 258px wide with 48px cells, so they fit a 320px phone picture: the columns of a row
+   sit 2px apart, and the picture panel uses 12px padding below 400px. Without these the last column is
+   clipped inside the grid's own scroll box. */
+.state-grid--axes .state-grid__row {
+  column-gap: 2px;
 }
 
 .state-grid__row {
