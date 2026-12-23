@@ -53,6 +53,15 @@ The user set the direction: step-by-step visuals in an easy format, not a copy o
 - **D-23:** Move InputPanel, RankedTable and ReliabilityHint back to shared components where AES needs them, with wording passed in
 - **D-24:** Fix the flaky section navigation test and the "nearest measured length" wording for key lengths 9 and 11
 
+### Resolved after research
+- **D-25:** Write the 4x4 grid keyboard behaviour by hand as one tab stop with arrow keys inside. No new component library. Player step keys must not fire while focus is inside the grid
+- **D-26:** One AES trace builder with a detail argument. An operation's step id is the prefix of its byte step ids, so switching detail keeps the place
+- **D-27:** The curve pane starts as a trial-only kind. It joins the frozen format only if the ECC trial passes with it
+- **D-28:** A share link restores the exact input or is not created. If the text does not fit the length cap, the button says so and creates nothing. It never shares part of the text silently. This replaces the 400-letter recommendation in 02-RESEARCH.md
+- **D-29:** Building each trace in full up front is acceptable at the sizes measured. The written contract describes what the code does
+- **D-30:** fflate and valibot need the user's approval before they become direct dependencies. Pin exact versions
+- **D-31:** Work figures for real AES attacks need a cited source, or the number is left out. AES-192 test values must be checked against the NIST document before use
+
 ### Claude's Discretion
 - Exact wording, spacing, icons, component structure and animation within the design direction in PROJECT.md
 
@@ -91,7 +100,7 @@ The user set the direction: step-by-step visuals in an easy format, not a copy o
 - `app/ui/algorithm/` and `app/ui/attacks/AttackMap.tsx`: page frame and attack map
 
 ### Established Patterns
-- Traces are lazy: `at(index)` builds a full snapshot. Step ids are stable
+- Traces are arrays of full snapshots built up front, read through `at(index)`. Step ids are stable
 - Engine code imports nothing from the UI, enforced by lint
 - Visual views exist only for tape panes and the Vigenère views. A grid view has to be built
 
