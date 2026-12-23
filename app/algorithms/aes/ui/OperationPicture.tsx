@@ -4,7 +4,6 @@ import { invSubByte, shiftSourceIndex, subByte } from "../../../engine/aes";
 import { Icon } from "../../../ui/Icon";
 import {
   ROLE_MARKER,
-  StateGrid,
   type CellNote,
   type StateGridCell,
 } from "../../../ui/views/StateGrid";
@@ -20,7 +19,13 @@ import {
   type AesDirection,
 } from "../copy";
 import { mixMatrix, mixRowTerms } from "../formula";
-import { BeforeAfterPair, type PairSide } from "./BeforeAfterPair";
+import {
+  AfterGrid,
+  BeforeAfterPair,
+  type PairSide,
+  type PictureSelection,
+} from "./BeforeAfterPair";
+import type { AfterGridControl } from "./byteSelection";
 import { SboxTable } from "./SboxTable";
 import "./aes.css";
 
@@ -31,8 +36,17 @@ export interface OperationPictureProps {
   op: string;
   direction: AesDirection;
   // The 16 bytes before the operation, and after it. Empty arrays show the picture with no values.
-  before: readonly number[];
-  after: readonly number[];
+  before: readonly (number | null | undefined)[];
+  after: readonly (number | null | undefined)[];
+  // The After bytes not produced yet (byte mode, from pendingCells). They show a middle dot.
+  pending?: readonly number[];
+  // The bytes this step writes. The After grid marks them as changed (the step's write marks).
+  changed?: readonly number[];
+  // The Before bytes the learner's byte came from, one step back, and the pinned After byte.
+  couldAffect?: readonly number[];
+  pinned?: number | null;
+  // The After grid's pointer, focus and key control. Absent, the After grid is read-only.
+  afterControl?: AfterGridControl;
   // The byte the step is on, 0 to 15. It is the example byte in operation mode and the step's byte in
   // byte mode.
   byteIndex?: number;
@@ -56,8 +70,8 @@ function indexOr0(value: number | undefined, limit: number): number {
 }
 
 // A byte as hex, or an empty string when the state holds no value at that index.
-function hexOrBlank(value: number | undefined): string {
-  return value === undefined ? "" : hexByte(value);
+function hexOrBlank(value: number | null | undefined): string {
+  return typeof value === "number" ? hexByte(value) : "";
 }
 
 // The picture for one operation. Every picture reads in the same order: the Before state, what
@@ -72,6 +86,13 @@ export function OperationPicture(props: OperationPictureProps) {
   const inverse = base.startsWith("inv-");
   const name = operationNameFor(direction, base);
   const happens = happensFor(direction, base);
+  const after = withPending(props.after, props.pending ?? []);
+  const sel: PictureSelection = {
+    couldAffect: props.couldAffect ?? [],
+    pinned: props.pinned ?? null,
+    changed: props.changed ?? [],
+    afterControl: props.afterControl,
+  };
 
   let body: ReactNode;
   switch (base) {
@@ -79,7 +100,7 @@ export function OperationPicture(props: OperationPictureProps) {
       body = (
         <StartPicture
           before={props.before}
-          after={props.after}
+          after={after} sel={sel}
           happens={happens}
           round={props.round}
         />
@@ -91,7 +112,7 @@ export function OperationPicture(props: OperationPictureProps) {
         <SubPicture
           inverse={inverse}
           before={props.before}
-          after={props.after}
+          after={after} sel={sel}
           byteIndex={byteIndex}
           happens={happens}
           name={name}
@@ -105,7 +126,7 @@ export function OperationPicture(props: OperationPictureProps) {
         <ShiftPicture
           inverse={inverse}
           before={props.before}
-          after={props.after}
+          after={after} sel={sel}
           mode={mode}
           byteIndex={byteIndex}
           happens={happens}
@@ -120,7 +141,7 @@ export function OperationPicture(props: OperationPictureProps) {
         <MixPicture
           inverse={inverse}
           before={props.before}
-          after={props.after}
+          after={after} sel={sel}
           column={column}
           happens={happens}
           name={name}
@@ -138,6 +159,14 @@ export function OperationPicture(props: OperationPictureProps) {
       {body}
     </section>
   );
+}
+
+// The After bytes with the pending ones blanked, so a pending byte shows a middle dot in every picture.
+function withPending(
+  values: readonly (number | null | undefined)[],
+  pending: readonly number[],
+): (number | null | undefined)[] {
+  return values.map((value, index) => (pending.includes(index) ? null : value));
 }
 
 // What happens in the operation, in one sentence. The shift sentence names the amounts. Start uses the
@@ -161,13 +190,17 @@ const NO_CELL: CellSpec = {};
 // One input byte of the Start picture: the index in small text and the value in mono.
 function InputCell(props: {
   index: number;
-  value: number | undefined;
+  value: number | null | undefined;
   spec: CellSpec;
+  could: boolean;
 }) {
-  const { index, value, spec } = props;
+  const { index, value, spec, could } = props;
   const classes = ["op-cell"];
   if (spec.role !== undefined) {
     classes.push(`op-cell--${spec.role}`);
+  }
+  if (could) {
+    classes.push("op-cell--could");
   }
   return (
     <span
@@ -175,6 +208,7 @@ function InputCell(props: {
       data-grid="input"
       data-index={index}
       data-role={spec.role ?? ""}
+      data-could-affect={could ? "true" : "false"}
     >
       <span className="op-cell__index">{index}</span>
       <span className="op-cell__value mono">{hexOrBlank(value)}</span>
@@ -185,8 +219,9 @@ function InputCell(props: {
 // Start: the 16 input bytes in order, with column 0 marked, then the state they fill. The input is a
 // list in order, not a grid, so this picture keeps its own stage.
 function StartPicture(props: {
-  before: readonly number[];
-  after: readonly number[];
+  sel: PictureSelection;
+  before: readonly (number | null | undefined)[];
+  after: readonly (number | null | undefined)[];
   happens: string;
   round?: number;
 }) {
@@ -196,7 +231,7 @@ function StartPicture(props: {
     { length: 16 },
     (_, index) => ({
       value: props.after[index] ?? null,
-      changed: false,
+      changed: props.sel.changed.includes(index),
       filler: false,
       marked: index < 4,
     }),
@@ -214,6 +249,7 @@ function StartPicture(props: {
                   index={index}
                   value={props.before[index]}
                   spec={mark(index)}
+                  could={props.sel.couldAffect.includes(index)}
                 />
               </li>
             ))}
@@ -231,14 +267,13 @@ function StartPicture(props: {
             </span>
             <p className="op-stage__name">After</p>
           </div>
-          <StateGrid
+          <AfterGrid
             label={`State after Start${roundText}, 4 by 4. Column 0 is the first four bytes.`}
             cells={afterCells}
             role="state"
-            size={48}
-            showIndex
-            axisLabels
-            interactive={false}
+            byteOutline={null}
+            pinned={props.sel.pinned}
+            control={props.sel.afterControl}
           />
           <p className="op-picture__note">{PICTURE.startExample}</p>
         </section>
@@ -253,8 +288,9 @@ function StartPicture(props: {
 // The full table sits in a closed Collapsible, with the same row and column marked.
 function SubPicture(props: {
   inverse: boolean;
-  before: readonly number[];
-  after: readonly number[];
+  sel: PictureSelection;
+  before: readonly (number | null | undefined)[];
+  after: readonly (number | null | undefined)[];
   byteIndex: number;
   happens: string;
   name: string;
@@ -264,9 +300,9 @@ function SubPicture(props: {
   const input = before[byteIndex];
   const output = after[byteIndex];
   const lookup = inverse ? invSubByte : subByte;
-  const hasExample = input !== undefined && output !== undefined;
-  const high = input === undefined ? 0 : input >>> 4;
-  const low = input === undefined ? 0 : input & 0x0f;
+  const hasExample = typeof input === "number" && typeof output === "number";
+  const high = typeof input === "number" ? input >>> 4 : 0;
+  const low = typeof input === "number" ? input & 0x0f : 0;
   const annotate = (side: PairSide, index: number): CellNote => {
     if (index !== byteIndex) {
       return {};
@@ -285,6 +321,10 @@ function SubPicture(props: {
         round={props.round}
         happens={props.happens}
         annotate={annotate}
+        couldAffect={props.sel.couldAffect}
+        pinned={props.sel.pinned}
+        changed={props.sel.changed}
+        afterControl={props.sel.afterControl}
       />
       {hasExample ? (
         <div className="op-lookup">
@@ -386,8 +426,9 @@ function SboxRow(props: {
 // dashed outline and the tag "wraps". In byte mode the source is marked in Before and the target in After.
 function ShiftPicture(props: {
   inverse: boolean;
-  before: readonly number[];
-  after: readonly number[];
+  sel: PictureSelection;
+  before: readonly (number | null | undefined)[];
+  after: readonly (number | null | undefined)[];
   mode: PictureMode;
   byteIndex: number;
   happens: string;
@@ -427,6 +468,10 @@ function ShiftPicture(props: {
         round={props.round}
         happens={props.happens}
         annotate={annotate}
+        couldAffect={props.sel.couldAffect}
+        pinned={props.sel.pinned}
+        changed={props.sel.changed}
+        afterControl={props.sel.afterControl}
       />
       <div className="op-legend">
         <p>
@@ -454,8 +499,9 @@ function ShiftPicture(props: {
 // Collapsible, and each shows its four products and the XOR of them.
 function MixPicture(props: {
   inverse: boolean;
-  before: readonly number[];
-  after: readonly number[];
+  sel: PictureSelection;
+  before: readonly (number | null | undefined)[];
+  after: readonly (number | null | undefined)[];
   column: number;
   happens: string;
   name: string;
@@ -469,8 +515,8 @@ function MixPicture(props: {
   const columnBefore = [0, 1, 2, 3].map((i) => before[start + i]);
   const columnAfter = [0, 1, 2, 3].map((i) => after[start + i]);
   const complete = (
-    values: readonly (number | undefined)[],
-  ): values is number[] => values.every((value) => value !== undefined);
+    values: readonly (number | null | undefined)[],
+  ): values is number[] => values.every((value) => typeof value === "number");
   const beforeBytes = complete(columnBefore) ? columnBefore : null;
   const afterBytes = complete(columnAfter) ? columnAfter : null;
   const haveColumn = beforeBytes !== null;
@@ -514,6 +560,10 @@ function MixPicture(props: {
         round={props.round}
         happens={happens}
         annotate={annotate}
+        couldAffect={props.sel.couldAffect}
+        pinned={props.sel.pinned}
+        changed={props.sel.changed}
+        afterControl={props.sel.afterControl}
       />
       <div className="op-mix">
         <div className="op-mix__matrix">
@@ -575,7 +625,9 @@ function MixPicture(props: {
 }
 
 // One column of four bytes, top to bottom, with each byte's index in small text.
-function ColumnCells(props: { values: readonly (number | undefined)[] }) {
+function ColumnCells(props: {
+  values: readonly (number | null | undefined)[];
+}) {
   return (
     <span className="op-mix__cells">
       {props.values.map((value, row) => (

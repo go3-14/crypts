@@ -6,9 +6,30 @@ import {
   type StateGridCell,
   type StateGridRole,
 } from "../../../ui/views/StateGrid";
+import type { AfterGridControl } from "./byteSelection";
 import "./aes.css";
 
 export type PairSide = "before" | "after";
+
+// What the learner's byte selection does to one picture (PLAY-04). The picture draws it and never reads
+// the trace: the dependency view computes the cells and passes them in.
+export interface PictureSelection {
+  // The Before cells the learner's byte came from, one step back. Drawn with the could-affect outline.
+  couldAffect: readonly number[];
+  // The pinned After cell, or null.
+  pinned: number | null;
+  // The cells this step writes. The After grid marks them as changed.
+  changed: readonly number[];
+  // The After grid's control. Absent, the After grid is read-only.
+  afterControl: AfterGridControl | undefined;
+}
+
+export const NO_SELECTION: PictureSelection = {
+  couldAffect: [],
+  pinned: null,
+  changed: [],
+  afterControl: undefined,
+};
 
 export interface BeforeAfterPairProps {
   // The 16 bytes before the operation and after it, in state order. A null or a missing byte is not
@@ -23,23 +44,27 @@ export interface BeforeAfterPairProps {
   role?: StateGridRole;
   // What the operation does to the bytes, in one sentence. It sits between the two grids in reading order.
   happens?: string;
-  // The current byte in byte mode, drawn with the accent outline.
+  // The current byte in byte mode, drawn with the accent outline on both grids.
   byteOutline?: number | null;
-  // Dependency highlight on the before grid: the cells that could affect the shown byte, and the pin.
+  // Dependency highlight on the Before grid: the cells the learner's byte came from, one step back.
   couldAffect?: readonly number[];
+  // The pinned byte of the After grid, drawn with the dashed outline and the word pinned.
   pinned?: number | null;
+  // The bytes this step writes. Only the After grid marks them as changed (UI spec, Cues).
+  changed?: readonly number[];
   // Adds the picture's own cell marks, tags and wraps for each side and index.
   annotate?: (side: PairSide, index: number) => CellNote;
-  // Pictures are read-only by default and take no tab stop. A grid that handles keys passes true.
-  interactive?: boolean;
+  // The After grid's pointer, focus and key control. Absent, the After grid is read-only, so a picture
+  // without a selection (or in a test) takes no tab stop.
+  afterControl?: AfterGridControl;
 }
 
-// "Changed" belongs to the After grid only: it names what the step changed. The Before grid never
-// shows it, so its cells carry no bold weight, no bottom bar and no "changed in this step" name.
+// The cells of one side. Only the After grid marks changed cells, so the Before grid carries no bold
+// weight, no bottom bar and no "changed in this step" name.
 function cellsOf(
   side: PairSide,
   values: readonly (number | null | undefined)[],
-  other: readonly (number | null | undefined)[],
+  changed: ReadonlySet<number>,
   annotate: BeforeAfterPairProps["annotate"],
 ): StateGridCell[] {
   return Array.from({ length: 16 }, (_, index) => {
@@ -47,8 +72,7 @@ function cellsOf(
     const note: CellNote = annotate?.(side, index) ?? {};
     return {
       value,
-      changed:
-        side === "after" && value !== null && value !== (other[index] ?? null),
+      changed: side === "after" && value !== null && changed.has(index),
       filler: false,
       tags: note.tags ?? [],
       marked: note.marked === true,
@@ -71,15 +95,17 @@ export function BeforeAfterPair({
   byteOutline = null,
   couldAffect = [],
   pinned = null,
+  changed = [],
   annotate,
-  interactive = false,
+  afterControl,
 }: BeforeAfterPairProps) {
   // With no values there is nothing to picture, so no grid and no error.
   if (before.length === 0 || after.length === 0) {
     return null;
   }
-  const beforeCells = cellsOf("before", before, after, annotate);
-  const afterCells = cellsOf("after", after, before, annotate);
+  const changedSet = new Set(changed);
+  const beforeCells = cellsOf("before", before, changedSet, annotate);
+  const afterCells = cellsOf("after", after, changedSet, annotate);
   const marker = ROLE_MARKER[role];
   const roundText = round === undefined ? "" : `, round ${round}`;
   return (
@@ -102,10 +128,9 @@ export function BeforeAfterPair({
             size={48}
             showIndex
             axisLabels
-            interactive={interactive}
+            interactive={false}
             byteOutline={byteOutline}
             couldAffect={couldAffect}
-            pinned={pinned}
           />
         </section>
         <span className="ba-pair__arrow" aria-hidden="true">
@@ -129,18 +154,74 @@ export function BeforeAfterPair({
             </span>
             <p className="op-stage__name">{`After ${opName}`}</p>
           </div>
-          <StateGrid
+          <AfterGrid
             label={`State after ${opName}${roundText}, 4 by 4. Column 0 is the first four bytes.`}
             cells={afterCells}
             role={role}
-            size={48}
-            showIndex
-            axisLabels
-            interactive={interactive}
             byteOutline={byteOutline}
+            pinned={pinned}
+            control={afterControl}
           />
         </section>
       </div>
     </div>
+  );
+}
+
+// The After grid. With a control it is the interactive grid of the selection: one tab stop, arrow
+// keys, click, Enter and Space to pin, and pointer and focus reports. Without one it is read-only.
+export function AfterGrid({
+  label,
+  cells,
+  role,
+  byteOutline,
+  pinned,
+  control,
+  axisLabels = true,
+}: {
+  label: string;
+  cells: readonly StateGridCell[];
+  role: StateGridRole;
+  byteOutline: number | null;
+  pinned: number | null;
+  control: AfterGridControl | undefined;
+  // Row and column labels. A picture with its own labels passes false.
+  axisLabels?: boolean;
+}) {
+  if (control === undefined) {
+    return (
+      <StateGrid
+        label={label}
+        cells={cells}
+        role={role}
+        size={48}
+        showIndex
+        axisLabels={axisLabels}
+        interactive={false}
+        byteOutline={byteOutline}
+      />
+    );
+  }
+  return (
+    <StateGrid
+      label={label}
+      cells={cells}
+      role={role}
+      size={48}
+      showIndex
+      axisLabels={axisLabels}
+      interactive
+      byteOutline={byteOutline}
+      pinned={pinned}
+      current={control.current}
+      onCurrentChange={control.onCurrentChange}
+      onActivate={control.onPick}
+      onEscape={control.onEscape}
+      pointer={{
+        onHover: control.onHover,
+        onFocusCell: control.onFocusCell,
+        onPick: control.onPick,
+      }}
+    />
   );
 }

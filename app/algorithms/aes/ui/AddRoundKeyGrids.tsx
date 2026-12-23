@@ -10,6 +10,11 @@ import {
   hexByte,
   type AesDirection,
 } from "../copy";
+import {
+  AfterGrid,
+  NO_SELECTION,
+  type PictureSelection,
+} from "./BeforeAfterPair";
 import "./aes.css";
 
 export interface AddRoundKeyGridsProps {
@@ -24,6 +29,11 @@ export interface AddRoundKeyGridsProps {
   round: number;
   // The example byte, 0 to 15. It is outlined in all three grids and shown in the bit picture.
   byteIndex?: number;
+  // The After bytes not produced yet (byte mode). They show a middle dot.
+  pending?: readonly number[];
+  // The learner's byte selection (PLAY-04): the Before byte and the round key byte it came from, the
+  // pinned After byte, the bytes this step writes and the After grid's control.
+  selection?: PictureSelection;
   // Called with the round when the learner opens its key schedule words. The URL is not changed here.
   onOpenKeySchedule: (round: number) => void;
 }
@@ -31,17 +41,19 @@ export interface AddRoundKeyGridsProps {
 const SIDE = 4;
 const XOR_SIGN = "\u2295";
 
-// The cells of one 4 by 4 grid. Only the After grid shows what the step changed: a byte is changed when
-// the Before value differs. The Before and key grids pass no other side, so they show no change.
+// The cells of one 4 by 4 grid. Only the After grid shows what the step changed, from the step's write
+// marks (UI spec, Cues). The Before and key grids pass no changed bytes.
 function cellsOf(
   values: readonly (number | null | undefined)[],
-  other: readonly (number | null | undefined)[] | null,
+  changed: readonly number[],
 ): StateGridCell[] {
   return Array.from({ length: SIDE * SIDE }, (_, index) => {
     const value = values[index] ?? null;
-    const changed =
-      other !== null && value !== null && value !== (other[index] ?? null);
-    return { value, changed, filler: false };
+    return {
+      value,
+      changed: value !== null && changed.includes(index),
+      filler: false,
+    };
   });
 }
 
@@ -102,6 +114,8 @@ export function AddRoundKeyGrids({
   roundKey,
   round,
   byteIndex = 0,
+  pending = [],
+  selection = NO_SELECTION,
   onOpenKeySchedule,
 }: AddRoundKeyGridsProps) {
   // With no values there is no picture to draw, so no grid and no error.
@@ -110,7 +124,9 @@ export function AddRoundKeyGrids({
   }
   const example = byteIndex >= 0 && byteIndex < SIDE * SIDE ? byteIndex : 0;
   const beforeBytes = Array.from({ length: SIDE * SIDE }, (_, i) => before[i]);
-  const afterBytes = Array.from({ length: SIDE * SIDE }, (_, i) => after[i]);
+  const afterBytes = Array.from({ length: SIDE * SIDE }, (_, i) =>
+    pending.includes(i) ? null : after[i],
+  );
   const keyBytes = Array.from({ length: SIDE * SIDE }, (_, i) => roundKey[i]);
   const exampleBefore = beforeBytes[example];
   const exampleAfter = afterBytes[example];
@@ -139,8 +155,9 @@ export function AddRoundKeyGrids({
               role="state"
               size={48}
               label={`State before AddRoundKey, round ${round}, 4 by 4. Column 0 is the first four bytes.`}
-              cells={cellsOf(beforeBytes, null)}
+              cells={cellsOf(beforeBytes, [])}
               byteOutline={example}
+              couldAffect={selection.couldAffect}
               showIndex
             />
           </figure>
@@ -156,8 +173,9 @@ export function AddRoundKeyGrids({
               role="key"
               size={48}
               label={`Round key ${round}, 4 by 4. Column 0 is the first four bytes.`}
-              cells={cellsOf(keyBytes, null)}
+              cells={cellsOf(keyBytes, [])}
               byteOutline={example}
+              couldAffect={selection.couldAffect}
               showIndex
             />
           </figure>
@@ -173,13 +191,14 @@ export function AddRoundKeyGrids({
               <span aria-hidden="true">{ROLE_MARKER.state} </span>
               After AddRoundKey
             </figcaption>
-            <StateGrid
+            <AfterGrid
               role="state"
-              size={48}
               label={`State after AddRoundKey, round ${round}, 4 by 4. Column 0 is the first four bytes.`}
-              cells={cellsOf(afterBytes, beforeBytes)}
+              cells={cellsOf(afterBytes, selection.changed)}
               byteOutline={example}
-              showIndex
+              pinned={selection.pinned}
+              control={selection.afterControl}
+              axisLabels={false}
             />
           </figure>
         </div>
