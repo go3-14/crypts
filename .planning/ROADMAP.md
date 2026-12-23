@@ -94,13 +94,13 @@ Plans:
   3. User can run the reduced-round square attack with its demo parameters shown beside real AES, and can read a side-channel overview that is clearly separate from breaks of the algorithm.
   4. User can share a link from the Vigenère or AES page that restores the exact input, settings and step, without that data being sent to the server.
   5. Throwaway trials of SHA-256, ECC, RC4 and a streaming attack all work with the shared trace format, step player and attack runner, and long traces stay responsive. Only then is the format frozen.
-**Plans**: 27 plans in 10 waves
+**Plans**: 5/27 plans executed in 10 waves
 Plans:
-- [ ] 02-01-PLAN.md - Wave 1: tracer, FIPS 197 Appendix B encrypted on the AES page (tracer first)
-- [ ] 02-02-PLAN.md - Wave 1: share link codec, with fflate 0.8.4 and valibot 1.6.0 (approved 2026-12-23)
-- [ ] 02-03-PLAN.md - Wave 1: Phase 1 carry-overs (section navigation test, reliability wording, worker preload)
-- [ ] 02-04-PLAN.md - Wave 1: text, hex, binary and Base64 codec and the 16-byte block fit
-- [ ] 02-05-PLAN.md - Wave 1: trace envelope gains words and bits panes, from-reference check, segment helpers
+- [x] 02-01-PLAN.md - Wave 1: tracer, FIPS 197 Appendix B encrypted on the AES page (tracer first)
+- [x] 02-02-PLAN.md - Wave 1: share link codec, with fflate 0.8.4 and valibot 1.6.0 (approved 2026-12-23)
+- [x] 02-03-PLAN.md - Wave 1: Phase 1 carry-overs (section navigation test, reliability wording, worker preload)
+- [x] 02-04-PLAN.md - Wave 1: text, hex, binary and Base64 codec and the 16-byte block fit
+- [x] 02-05-PLAN.md - Wave 1: trace envelope gains words and bits panes, from-reference check, segment helpers
 - [ ] 02-06-PLAN.md - Wave 2: complete AES engine (decrypt, AES-192, AES-256) with vector and node:crypto tests
 - [ ] 02-07-PLAN.md - Wave 2: four trace-format trials (SHA-256, RC4, ECC, streaming), outside the shipped site
 - [ ] 02-08-PLAN.md - Wave 2: shared roving grid hook, StateGrid, Vigenere tabula recta migration
@@ -268,7 +268,7 @@ Numeric order, with the parallel options listed in the Overview.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Live Site and First Cipher | 12/12 | Complete    | 2026-12-23 |
-| 2. AES and Trace Format Freeze | 0/27 | Not started | - |
+| 2. AES and Trace Format Freeze | 5/27 | In Progress | - |
 | 3. Monoalphabetic Ciphers and Analysis Lab | 0/TBD | Not started | - |
 | 4. Remaining Classical Ciphers | 0/TBD | Not started | - |
 | 5. Stream Ciphers | 0/TBD | Not started | - |
