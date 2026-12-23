@@ -1,0 +1,142 @@
+/* The dependency card and the Show each byte control (UI spec, Dependency highlighting and Show each
+   byte). Existing tokens only. The grids themselves are styled by aes.css and the cue classes of StateGrid. */
+
+.byte-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.byte-toggle__control {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--surface-1);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.byte-toggle__control[data-pressed] {
+  border-color: var(--ink);
+  background: var(--surface-2);
+}
+
+.byte-toggle__help {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* The status sits directly under the picture's grids. Its line always has room for two lines, so a
+   longer sentence or the detail never moves the grids above it. */
+.dependency {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 8px;
+}
+
+.dependency__line {
+  min-height: calc(2 * 1.5em);
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.dependency__source {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  justify-items: start;
+}
+
+.dependency__caption {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+/* The source background changes over 200 ms (UI spec Animation), and is instant for reduced motion. */
+.dependency .state-grid__cell {
+  transition: background-color 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dependency .state-grid__cell {
+    transition: none;
+  }
+}
+
+/* The detail shows only while a byte is pinned. It is a text block with its source grid under it. */
+.dependency__detail {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--surface-1);
+  overflow-wrap: anywhere;
+}
+
+.dependency__detail p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.dependency__quiet,
+.dependency__meaning,
+.dependency__note {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.dependency__pin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.dependency__badge {
+  padding: 0 6px;
+  border: 2px dashed var(--ink);
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+/* Three choices on one row at 320px. Each is 44px high, and the row wraps only if the labels cannot fit. */
+.dependency__control {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dependency__choice {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--surface-1);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.dependency__choice[data-pressed] {
+  border-color: var(--ink);
+  background: var(--surface-2);
+}

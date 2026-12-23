@@ -50,7 +50,7 @@
   cursor: pointer;
 }
 
-.leak-button:disabled {
+.leak-button[disabled] {
   border-color: var(--hair);
   color: var(--text-3);
   cursor: default;
@@ -149,7 +149,7 @@
 .leak-ioc__tick,
 .leak-ioc__axis-label {
   fill: var(--text-2);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .leak-ioc__tick--end {
@@ -200,12 +200,12 @@
 
 .leak-ioc__ref-label {
   fill: var(--text-2);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .leak-ioc__flag {
   fill: var(--text);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -276,7 +276,7 @@
   background: var(--surface-1);
   color: var(--text);
   font: inherit;
-  font-size: 18px;
+  font-size: 16px;
   cursor: pointer;
 }
 
@@ -285,7 +285,7 @@
   align-items: center;
   gap: 8px;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .leak-legend svg {
@@ -314,7 +314,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -348,7 +348,7 @@
 .leak-hist__label {
   margin: 0;
   color: var(--text);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -415,14 +415,14 @@
 .leak-hist__summary {
   margin: 0;
   color: var(--text);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .leak-hist__readout {
   margin: 0;
   min-height: 1.4em;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .leak-hist__diamond {
@@ -436,7 +436,7 @@
 
 .leak-hist__tick {
   fill: var(--text-3);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .leak-hist__empty {
@@ -447,7 +447,7 @@
   justify-content: center;
   margin: 0;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 16px;
   text-align: center;
   pointer-events: none;
 }
@@ -464,13 +464,13 @@
 .leak-hist__fit {
   margin: 0;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .leak-hist__note {
   margin: 0;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .leak-slider {

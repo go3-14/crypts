@@ -11,10 +11,18 @@ import { ReliabilityHint } from "../../app/algorithms/vigenere/ui/ReliabilityHin
 import {
   RankedTable,
   type RankedCandidate,
-} from "../../app/algorithms/vigenere/ui/RankedTable";
+  type RankedTableCopy,
+} from "../../app/ui/attacks/RankedTable";
 import { KnownPlaintextView } from "../../app/algorithms/vigenere/ui/KnownPlaintextView";
 
 const LIMITS = VIGENERE_RELIABILITY_LIMITS;
+// The same wording the Vigenere page passes to the shared table.
+const RANKED_COPY: RankedTableCopy = {
+  keyColumn: "Key candidate",
+  matchedLabel: "Matches the key you used",
+  noMatchText: (closestRank, closestCorrect, keyLength) =>
+    `None of these is the key you used. Closest: rank ${closestRank}, with ${closestCorrect} of ${keyLength} letters correct.`,
+};
 
 // Runs a generator attack to its return value, as the worker does.
 function runToEnd(
@@ -67,6 +75,44 @@ test("ReliabilityHint quotes the tabulated cell for 300 letters and key length 6
     )
     .toBeVisible();
   await expect.element(page.getByText("Usually works.")).toBeVisible();
+});
+
+test("ReliabilityHint for key length 9 names the next longer measured length, 10", async () => {
+  await render(
+    <ReliabilityHint
+      reliability={reliabilityFor(300, 9)}
+      letterCount={300}
+      limits={LIMITS}
+    />,
+  );
+  await expect
+    .element(
+      page.getByText(
+        "The table has no column for 9, so the next longer measured length, 10, is used.",
+        { exact: false },
+      ),
+    )
+    .toBeVisible();
+  expect(document.body.textContent).not.toContain("nearest");
+});
+
+test("ReliabilityHint for key length 11 names the next longer measured length, 12", async () => {
+  await render(
+    <ReliabilityHint
+      reliability={reliabilityFor(300, 11)}
+      letterCount={300}
+      limits={LIMITS}
+    />,
+  );
+  await expect
+    .element(
+      page.getByText(
+        "The table has no column for 11, so the next longer measured length, 12, is used.",
+        { exact: false },
+      ),
+    )
+    .toBeVisible();
+  expect(document.body.textContent).not.toContain("nearest");
 });
 
 test("ReliabilityHint for key length 13 says not measured and gives no rate", async () => {
@@ -145,6 +191,7 @@ test("RankedTable shows the gap between rank 1 and rank 2", async () => {
       closestRank={null}
       closestCorrect={null}
       keyLength={6}
+      copy={RANKED_COPY}
       onUseKey={() => {}}
     />,
   );
@@ -163,6 +210,7 @@ test("Use this key passes the row's key to onUseKey", async () => {
       closestRank={null}
       closestCorrect={null}
       keyLength={6}
+      copy={RANKED_COPY}
       onUseKey={onUseKey}
     />,
   );
@@ -179,6 +227,7 @@ test("a matching candidate is labelled Matches the key you used", async () => {
       closestRank={null}
       closestCorrect={null}
       keyLength={6}
+      copy={RANKED_COPY}
       onUseKey={() => {}}
     />,
   );
@@ -196,6 +245,7 @@ test("when no candidate matches, the closest rank and its letters are shown", as
       closestRank={2}
       closestCorrect={4}
       keyLength={6}
+      copy={RANKED_COPY}
       onUseKey={() => {}}
     />,
   );

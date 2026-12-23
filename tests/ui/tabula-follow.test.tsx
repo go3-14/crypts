@@ -36,10 +36,20 @@ function readout(): string {
   return document.querySelector(".tabula__readout")?.textContent ?? "";
 }
 
+// The one cell in the tab order: the roving grid puts tabindex 0 on the current cell only.
+function currentCell(): HTMLElement {
+  const cell = document.querySelector<HTMLElement>(
+    '.tabula__grid td[tabindex="0"]',
+  );
+  if (cell === null) {
+    throw new Error("the tabula has no tab stop");
+  }
+  return cell;
+}
+
 test("WR-12: the tabula readout follows the step again after the grid was moved", async () => {
   await render(<Harness />);
-  const grid = page.getByRole("grid", { name: "Tabula recta" });
-  grid.element().focus();
+  currentCell().focus();
   await userEvent.keyboard("{ArrowDown}{ArrowDown}");
   expect(readout()).toContain("Key K (10)");
 

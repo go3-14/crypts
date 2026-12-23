@@ -1,0 +1,148 @@
+/* Round strip (RoundStrip). The chips scroll inside their own box, so the strip never widens the
+   page. Colours come from the tokens in app/ui/tokens.css only, with no raw hex. Chips are 40px high
+   and at least 40px wide, with 4px between them. On phone (0 to 639px) they are 44px, the name after
+   the round number is hidden, and the operation line below the strip is shown. The current chip is
+   filled with the accent and grows to fit its name. */
+
+.round-strip {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.round-strip-track {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  /* The focus ring is 2px wide and sits 2px outside the chip, so 4px of padding keeps it inside the box. */
+  padding: 4px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.round-strip-item {
+  display: flex;
+  flex: none;
+  margin: 0;
+  padding: 0;
+}
+
+.round-strip-chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.round-strip-chip:hover {
+  background: var(--surface-1);
+}
+
+.round-strip-chip--current,
+.round-strip-chip--current:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.round-strip-name {
+  font-size: 13px;
+  line-height: 1.4;
+  font-variant-ligatures: none;
+}
+
+/* The frame holds the track and its edge cues. A cue shows only on a side that has chips hidden
+   (data-more-left or data-more-right on the frame, set after each scroll and resize). It is an edge fade
+   with an arrow, so the cue does not rely on colour. Cues never take pointer events. */
+.round-strip__frame {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.round-strip__cue {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  display: none;
+  align-items: center;
+  width: 28px;
+  pointer-events: none;
+}
+
+.round-strip__cue--left {
+  left: 0;
+  justify-content: flex-start;
+  background: linear-gradient(to right, var(--bg), transparent);
+}
+
+.round-strip__cue--right {
+  right: 0;
+  justify-content: flex-end;
+  background: linear-gradient(to left, var(--bg), transparent);
+}
+
+.round-strip__cue svg {
+  display: block;
+  width: 8px;
+  height: 12px;
+  margin: 0 6px;
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.round-strip__frame[data-more-left="true"] .round-strip__cue--left,
+.round-strip__frame[data-more-right="true"] .round-strip__cue--right {
+  display: flex;
+}
+
+.round-strip-operation {
+  display: none;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+@media (max-width: 639px) {
+  .round-strip-chip {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .round-strip-name {
+    display: none;
+  }
+
+  .round-strip-operation {
+    display: block;
+  }
+}

@@ -17,6 +17,7 @@ export default defineConfig({
         test: {
           name: "ui",
           include: ["tests/ui/**/*.test.tsx"],
+          setupFiles: ["tests/ui/setup.ts"],
           browser: {
             enabled: true,
             headless: true,
@@ -27,6 +28,13 @@ export default defineConfig({
             }),
             instances: [{ browser: "chromium" }],
           },
+        },
+      },
+      {
+        test: {
+          name: "trials",
+          environment: "node",
+          include: ["tests/trials/**/*.test.ts"],
         },
       },
     ],

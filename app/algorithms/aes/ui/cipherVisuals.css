@@ -1,0 +1,224 @@
+/* The visual column of the AES cipher player (CipherVisuals, the Start picture and the transport). Existing
+   tokens only. Scoped to .aes-page, so the shared player on other pages keeps its layout. */
+
+.cipher-visuals__toggle {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* The notice reserves its line even when it is empty, so the picture below does not move when it appears. */
+.cipher-visuals__notice {
+  min-height: 1.5em;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+/* The transport stays at the bottom of the viewport while the player is in view, so a learner can press
+   Next without scrolling to it (a tall picture would otherwise push it below the fold). The card follows it
+   in the column and scrolls beneath it. */
+.aes-page .player-visual > .transport {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 8px 0;
+  border-top: 1px solid var(--hair);
+  background: var(--bg);
+}
+
+/* The pinned word is in the card, and the dashed outline stays on the cell. The in-cell word would clip in
+   a 48px cell at 320px (02-18 deviation 3). */
+.aes-page .state-grid__tag--pinned {
+  display: none;
+}
+
+/* A byte of the Start input list that the learner's byte came from (the same dashed outline as the grids). */
+.aes-page .op-cell--could {
+  outline: 2px dashed var(--ink);
+  outline-offset: -4px;
+}
+
+/* The input list stays at the 48px grid size from 640px, so it never stretches across the picture. */
+@media (min-width: 640px) {
+  .aes-page .op-input {
+    grid-template-columns: repeat(4, 48px);
+    justify-content: start;
+  }
+
+  .aes-page .op-input .op-cell {
+    min-height: 48px;
+    width: 48px;
+  }
+}
+
+/* The Start picture puts the input list beside the After grid when the picture itself is wide enough. The
+   test is the picture box (a container query), not the viewport, so a narrow picture stacks and nothing
+   runs out of its panel. */
+.aes-page .op-picture__body {
+  container: aes-picture / inline-size;
+}
+
+@container aes-picture (min-width: 640px) {
+  .aes-page .op-stage {
+    /* The after side takes the rest of the row and wraps its notes, so a long note cannot push past its panel. */
+    grid-template-columns: max-content auto minmax(0, 1fr);
+    grid-template-areas:
+      "before arrow after"
+      "happens happens happens";
+    justify-content: start;
+    align-items: start;
+  }
+
+  .aes-page .op-stage > .op-stage__panel {
+    grid-area: before;
+  }
+
+  .aes-page .op-stage > .op-stage__arrow {
+    grid-area: arrow;
+    align-self: center;
+  }
+
+  .aes-page .op-stage > .op-stage__happens {
+    grid-area: happens;
+  }
+
+  .aes-page .op-stage > .ba-pair__side--after {
+    grid-area: after;
+  }
+}
+
+/* A chip sizes to its text, and a note wraps inside its panel. Nothing runs out of the panel it is in. */
+.aes-page .op-chip {
+  justify-self: start;
+}
+
+.aes-page .op-picture__note {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.aes-page .op-stage__panel,
+.aes-page .op-stage__happens,
+.aes-page .ba-pair__side {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* The arrow from the input list to the state it becomes. Down on phone, across on desktop. */
+.aes-page .op-stage__arrow {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--text-2);
+  text-align: center;
+  transform: rotate(90deg);
+}
+
+/* MixColumns is one equation: the matrix times the column before is the column after. Phone: the matrix has
+   its own row, and the column before and the column after sit side by side at the normal cell size, with
+   the signs between them. From 640px they are one row. */
+.aes-page .op-mix {
+  display: grid;
+  grid-template-columns: auto minmax(0, 96px) auto minmax(0, 96px);
+  align-items: start;
+  justify-content: start;
+  gap: 12px 8px;
+  min-width: 0;
+}
+
+.aes-page .op-mix__matrix {
+  grid-column: 1 / -1;
+}
+
+.aes-page .op-mix__times {
+  align-self: center;
+  font-size: 20px;
+  color: var(--text-2);
+}
+
+.aes-page .op-mix__cell {
+  width: 56px;
+}
+
+@media (min-width: 640px) {
+  .aes-page .op-mix {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .aes-page .op-mix__cell {
+    width: auto;
+  }
+
+  .aes-page .op-mix__matrix,
+  .aes-page .op-mix__column {
+    min-width: 0;
+  }
+
+  .aes-page .op-stage__arrow {
+    transform: none;
+  }
+}
+
+/* Phone transport: two rows. Row one holds the five step buttons and the keyboard button. Row two holds
+   the slider, the counter and the speed. The sticky part is the transport alone, so it stays short. */
+@media (max-width: 639px) {
+  .aes-page .player-visual > .transport {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 4px;
+    row-gap: 8px;
+  }
+
+  .aes-page .player-visual > .transport > .transport__buttons {
+    display: contents;
+  }
+
+  .aes-page
+    .player-visual
+    > .transport
+    > .transport__buttons
+    > .transport__button,
+  .aes-page .player-visual > .transport > .transport__button {
+    order: 0;
+  }
+
+  .aes-page .player-visual > .transport > .transport__slider,
+  .aes-page .player-visual > .transport > .transport__counter,
+  .aes-page .player-visual > .transport > .transport__select {
+    order: 1;
+  }
+
+  /* The thumb at step 0 sits half over the slider's start, so the slider starts inside the box. The thumb at the
+     last step sits half over its end, so a gap keeps it clear of the step counter after it. */
+  .aes-page .player-visual > .transport > .transport__slider {
+    flex: 1 1 0;
+    min-width: 60px;
+    margin-left: 12px;
+    margin-right: 14px;
+  }
+
+  .aes-page .player-visual > .transport > .transport__select {
+    min-width: 72px;
+  }
+}
+
+/* A cell that gets keyboard focus is scrolled clear of the sticky transport at the bottom of the screen. The
+   margin is the transport's height plus a little room: about 72px on desktop and 128px on phone. */
+.aes-page .state-grid__cell {
+  scroll-margin-bottom: 72px;
+}
+
+@media (max-width: 639px) {
+  .aes-page .state-grid__cell {
+    scroll-margin-bottom: 128px;
+  }
+}

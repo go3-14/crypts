@@ -1,0 +1,238 @@
+/* Key schedule view (KeySchedule). Colours come from the tokens in app/ui/tokens.css only, with no raw
+   hex. The word picture and the round key groups never widen the page: every block has min-width 0,
+   and long values wrap. Roles keep their marker and border, so colour is not the only cue:
+   key words have a filled diamond and a 2px dashed border, generated words a hollow square and a 2px
+   dotted border. */
+
+.key-schedule {
+  box-sizing: border-box;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.key-schedule__note {
+  margin: 0 0 8px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.key-picture {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: var(--surface-1);
+}
+
+.key-picture__title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.key-picture__formula {
+  margin: 0;
+  color: var(--text-2);
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 16px;
+  line-height: 1.4;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+.key-picture__rows {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.key-row {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--hair);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.key-row--key {
+  border: 2px dashed var(--key-graphic);
+  background: var(--key-tint);
+}
+
+.key-row--state {
+  border: 2px dotted var(--text-2);
+  background: var(--bg);
+}
+
+.key-row__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 4px;
+  min-width: 0;
+}
+
+/* The marker is a shape, not a colour: a filled diamond for key words, a hollow square for the rest. */
+.key-row__marker {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  align-self: center;
+  border: 1px solid var(--text-2);
+}
+
+.key-row--key .key-row__marker {
+  border-color: var(--key-graphic);
+  background: var(--key-graphic);
+  transform: rotate(45deg);
+}
+
+.key-row__tag {
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.key-row__label {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.key-row__value {
+  color: var(--text);
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 20px;
+  line-height: 1;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+.key-row__extra {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.key-row__text {
+  margin: 4px 0 0;
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.key-groups {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 12px 0 0;
+}
+
+.key-group {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+
+/* The round key being built is outlined the same way as the current byte in a state grid. The outline is
+   an inset shadow, so it stays inside the column and does not stick out past its edges. */
+.key-group--current {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+.key-group__title {
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.key-group__words,
+.key-group__sentence {
+  margin: 8px 0 0;
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.key-group__hex {
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 16px;
+  font-variant-ligatures: none;
+}
+
+.key-groups__more {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* The earlier round keys sit in a closed Collapsible. Its trigger is one control, so the closed view is short. */
+.key-earlier {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* The same toggle style as the other disclosure buttons (aes-note__trigger): 40px high, 44px on phone. */
+.key-earlier__trigger {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--ctrl);
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+@media (max-width: 639px) {
+  .key-earlier__trigger {
+    min-height: 44px;
+  }
+}
+
+.key-earlier__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}

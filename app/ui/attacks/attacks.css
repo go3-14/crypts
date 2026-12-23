@@ -410,7 +410,7 @@
   border-color: var(--ctrl);
 }
 
-.attack-btn:disabled {
+.attack-btn[disabled] {
   background: var(--surface-2);
   color: var(--text-3);
   border-color: var(--ctrl);

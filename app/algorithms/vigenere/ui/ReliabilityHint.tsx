@@ -2,8 +2,7 @@
 // from (rowN and columnM), never from the current text. A band is always named in words, and a
 // reading the page did not measure says so and shows no percentage.
 import type { Reliability, ReliabilityBand } from "../attacks/reliability";
-import { Icon } from "../../../ui/Icon";
-import "../../../ui/attacks/attacks.css";
+import { ReliabilityNote } from "../../../ui/attacks/ReliabilityNote";
 
 export type ReliabilityLimits = {
   // Texts with fewer letters than this were not measured.
@@ -34,7 +33,7 @@ function measuredSentence(reliability: Reliability): string {
   const stand =
     reliability.keyLength === reliability.columnM
       ? ""
-      : ` The table has no column for ${reliability.keyLength}, so the nearest measured length, ${reliability.columnM}, is used.`;
+      : ` The table has no column for ${reliability.keyLength}, so the next longer measured length, ${reliability.columnM}, is used.`;
   return `In our tests, texts of ${reliability.rowN} letters with a ${reliability.columnM}-letter key were fully recovered in ${successes} of ${reliability.trials} runs. The key length here is estimated from the text, so this rate only applies if the estimate is right.${stand}`;
 }
 
@@ -75,14 +74,9 @@ function bodyText(
 
 export function ReliabilityHint({ reliability, letterCount, limits }: Props) {
   return (
-    <div className="reliability-hint" role="note">
-      <span className="reliability-hint__icon">
-        <Icon name="info" size={16} />
-      </span>
-      <p>
-        <strong>{LEAD[reliability.band]}.</strong>{" "}
-        {bodyText(reliability, letterCount, limits)}
-      </p>
-    </div>
+    <ReliabilityNote
+      lead={LEAD[reliability.band]}
+      body={bodyText(reliability, letterCount, limits)}
+    />
   );
 }

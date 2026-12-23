@@ -29,6 +29,7 @@ function IconButton({ label, icon, onClick }: IconButtonProps) {
       <Tooltip.Trigger
         className="transport__button"
         aria-label={label}
+        data-transport-button=""
         onClick={onClick}
       >
         <Icon name={icon} size={20} />
@@ -145,6 +146,7 @@ export function Transport({ onOpenKeys }: TransportProps) {
         type="button"
         className="transport__button"
         aria-label="Keyboard keys"
+        data-transport-button=""
         onClick={() => onOpenKeys?.()}
       >
         <Icon name="keyboard" size={20} />

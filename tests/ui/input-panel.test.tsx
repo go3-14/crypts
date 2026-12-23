@@ -6,11 +6,13 @@ import {
   EXAMPLES,
   WORKED_EXAMPLE,
 } from "../../app/algorithms/vigenere/examples";
+import { InputPanel, type InputMode } from "../../app/ui/input/InputPanel";
 import {
-  InputPanel,
-  type Mode,
-} from "../../app/algorithms/vigenere/ui/InputPanel";
-import { checkKey } from "../../app/engine/vigenere";
+  keyErrorMessage,
+  textLimitMessage,
+} from "../../app/algorithms/vigenere/inputRules";
+import { ANALYSIS_CHAR_LIMIT } from "../../app/engine/limits";
+import { checkKey, lettersOf } from "../../app/engine/vigenere";
 
 type HarnessProps = {
   text?: string;
@@ -31,7 +33,13 @@ function Harness({
   onConfirmReset = () => {},
 }: HarnessProps) {
   const [resetOpen, setResetOpen] = useState(false);
-  const [mode, setMode] = useState<Mode>("encrypt");
+  const [mode, setMode] = useState<InputMode>("encrypt");
+  // The algorithm page computes these messages and counts with the same helpers.
+  const keyCheck = checkKey(keyRaw);
+  const keyMessage = keyCheck.ok
+    ? null
+    : keyErrorMessage(keyCheck.error, lastValidKey);
+  const characters = Array.from(text);
   return (
     <InputPanel
       mode={mode}
@@ -40,11 +48,15 @@ function Harness({
       onTextChange={() => {}}
       keyRaw={keyRaw}
       onKeyChange={() => {}}
-      keyCheck={checkKey(keyRaw)}
-      lastValidKey={lastValidKey}
-      examples={EXAMPLES}
+      keyMessage={keyMessage}
+      keyLetterCount={keyCheck.ok ? keyCheck.key.length : lastValidKey.length}
+      analysedLetters={
+        lettersOf(characters.slice(0, ANALYSIS_CHAR_LIMIT).join("")).length
+      }
+      limitMessage={textLimitMessage(characters.length)}
+      examples={EXAMPLES.map(({ id, label }) => ({ id, label }))}
       selectedExampleId={WORKED_EXAMPLE.id}
-      exampleSource={null}
+      exampleSourceNote={null}
       onSelectExample={() => {}}
       differsFromExample={differsFromExample}
       onConfirmReset={onConfirmReset}

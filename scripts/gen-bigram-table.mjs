@@ -4,8 +4,8 @@
 // Usage: node scripts/gen-bigram-table.mjs <path-to-local-pg2701.txt> <output.json>
 //
 // The source text is read from the path given on the command line. It is never copied into
-// the repository. The letters between the *** START and *** END markers are uppercased and
-// reduced to one stream of A to Z, and every consecutive pair is counted into a 26 by 26 matrix.
+// the repository. The letters between the *** START and *** END markers are reduced to one stream
+// of ASCII letters, uppercased, and every consecutive pair is counted into a 26 by 26 matrix.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const [, , inputPath, outputPath] = process.argv;
@@ -31,16 +31,16 @@ if (startLineEnd < 0 || startLineEnd >= endIndex) {
   process.exit(1);
 }
 
-const body = text.slice(startLineEnd + 1, endIndex).toUpperCase();
+const body = text.slice(startLineEnd + 1, endIndex);
+// The filter runs before the uppercasing. Some non-ASCII letters uppercase to ASCII, for example
+// U+0131 (dotless i) to I and U+017F (long s) to S, so uppercasing first would count them.
+const stream = body.replace(/[^A-Za-z]/g, "").toUpperCase();
 
 const counts = Array.from({ length: 26 }, () => new Array(26).fill(0));
 let letters = 0;
 let previous = -1;
-for (let i = 0; i < body.length; i++) {
-  const code = body.charCodeAt(i) - 65;
-  if (code < 0 || code > 25) {
-    continue;
-  }
+for (let i = 0; i < stream.length; i++) {
+  const code = stream.charCodeAt(i) - 65;
   letters += 1;
   if (previous >= 0) {
     counts[previous][code] += 1;

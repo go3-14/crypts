@@ -41,20 +41,53 @@ import {
   EXAMPLES,
   SHORT_EXAMPLE,
   type Example,
+  type ExampleSource,
 } from "./examples";
 import { VIGENERE_ATTACK_MAP, VIGENERE_RELIABILITY_LIMITS } from "./attack-map";
 import { bruteTimeCopy, formatKeyCount } from "./bruteTime";
-import { textLimitMessage } from "./inputRules";
+import { keyErrorMessage, textLimitMessage } from "./inputRules";
+import {
+  applyVigenerePayload,
+  buildVigenerePayload,
+  VIGENERE_SHARE_TEXT_LIMIT,
+  type VigenereApplyResult,
+} from "./share";
+import type { SharePayloadV1 } from "../../share/codec";
+import {
+  BadLinkBanner,
+  bannerOf,
+  type BannerState,
+} from "../../share/BadLinkBanner";
+import { CopyLink } from "../../share/CopyLink";
+import { COPY_LINK_COPY, fillCopy } from "../../share/copyLinkCopy";
+import { PlayerStepBridge } from "../../share/PlayerStepBridge";
+import { readLink, sectionInHash } from "../../share/readLink";
+import { resolveStep } from "../../share/resolveStep";
+import {
+  SHARE_PARAM,
+  readShareParam,
+  useFragmentState,
+  writeFragmentParams,
+} from "../../share/useFragmentState";
+import { useAddressLink } from "../../share/useAddressLink";
 import { VIGENERE_MANIFEST } from "./manifest";
 import { readLetter, TabulaRecta } from "./views/TabulaRecta";
 import { ShiftView } from "./views/ShiftView";
 import { LeakSection } from "./leak/LeakSection";
 import { Player } from "../../ui/player/Player";
-import { InputPanel, type Mode } from "./ui/InputPanel";
+import {
+  InputPanel,
+  type ExampleOption,
+  type InputMode,
+} from "../../ui/input/InputPanel";
 import { SectionNav, type SectionItem } from "../../ui/algorithm/SectionNav";
 import { AttackMap } from "../../ui/attacks/AttackMap";
 import { AttackRunner, type AttackMode } from "../../ui/attacks/AttackRunner";
-import { RankedTable, type RankedCandidate } from "./ui/RankedTable";
+import {
+  RankedTable,
+  type RankedCandidate,
+  type RankedTableCopy,
+} from "../../ui/attacks/RankedTable";
 import { ReliabilityHint } from "./ui/ReliabilityHint";
 import { KnownPlaintextView } from "./ui/KnownPlaintextView";
 import { StatusBadge } from "../../ui/StatusBadge";
@@ -70,6 +103,24 @@ const SECTIONS: readonly SectionItem[] = [
   { id: "what-it-leaks", label: "What it leaks" },
   { id: "how-it-breaks", label: "How it breaks" },
 ];
+const SECTION_IDS: readonly string[] = SECTIONS.map((section) => section.id);
+const AES_PAGE_NAME = "AES";
+const AES_ROUTE = "/ciphers/aes";
+
+// The banner state the page shows above How it works.
+// The step id prefix of this page's trace: "enc" or "dec" (trace.ts).
+function defaultStepId(mode: InputMode): string {
+  return mode === "decrypt" ? "dec/start" : "enc/start";
+}
+
+// The section a link scrolls to. The first section is the top of the page, so it is not scrolled to.
+function scrollTargetOf(...candidates: (string | null)[]): string | null {
+  for (const id of candidates) {
+    if (id !== null && id !== SECTION_IDS[0] && SECTION_IDS.includes(id))
+      return id;
+  }
+  return null;
+}
 
 const DEFAULT_KEY = "CIPHER";
 // The tapes the player shows, in row order: input, key, output.
@@ -97,6 +148,35 @@ const ATTACK_KEYS = {
   knownPlaintext: "known-plaintext",
   bruteForce: "brute-force",
 } as const;
+
+// The example selector needs only an id and a label for each example.
+const EXAMPLE_OPTIONS: readonly ExampleOption[] = EXAMPLES.map((item) => ({
+  id: item.id,
+  label: item.label,
+}));
+
+// The source line under the text field, for an example that quotes a public text.
+function exampleSourceLine(source: ExampleSource) {
+  return (
+    <>
+      Source: {source.title} by {source.author}, {source.publisher}.{" "}
+      {source.note}. {source.licence}. Retrieved {source.retrieved}.{" "}
+      {source.url !== null ? (
+        <a href={source.url} rel="noreferrer">
+          Read the source
+        </a>
+      ) : null}
+    </>
+  );
+}
+
+// The words the ranked table shows on this page. The table itself is shared.
+const RANKED_TABLE_COPY: RankedTableCopy = {
+  keyColumn: "Key candidate",
+  matchedLabel: "Matches the key you used",
+  noMatchText: (closestRank, closestCorrect, keyLength) =>
+    `None of these is the key you used. Closest: rank ${closestRank}, with ${closestCorrect} of ${keyLength} letters correct.`,
+};
 
 const ATTACK_MODES: readonly AttackMode[] = [
   {
@@ -191,7 +271,7 @@ function roleFormula(step: Step): Step["formula"] {
 
 export default function VigenerePage() {
   const idBase = useId();
-  const [mode, setMode] = useState<Mode>("encrypt");
+  const [mode, setMode] = useState<InputMode>("encrypt");
   const [text, setText] = useState(ANALYSIS_EXAMPLE.plaintext);
   const [keyRaw, setKeyRaw] = useState(DEFAULT_KEY);
   const [exampleId, setExampleId] = useState(ANALYSIS_EXAMPLE.id);
@@ -211,6 +291,20 @@ export default function VigenerePage() {
   const [attackNotice, setAttackNotice] = useState<string | null>(null);
   const [acceptedUnverified, setAcceptedUnverified] = useState(false);
   const [view, setView] = useState<"tabula" | "shift">("tabula");
+  // Share link (SITE-04). The fragment is read after mount; a restored link replaces the input once.
+  const { ready, setValue: setFragment } = useFragmentState();
+  const [banner, setBanner] = useState<BannerState | null>(null);
+  // Bumped on each restore, so the player mounts on the restored trace.
+  const [playerNonce, setPlayerNonce] = useState(0);
+  // The step a restored link moves the player to, until the player has moved.
+  const [jumpTo, setJumpTo] = useState<number | null>(null);
+  // The section a link names, scrolled to once the restored page is shown.
+  const [scrollTo, setScrollTo] = useState<string | null>(null);
+  // The step the player is on, kept for Copy link without re-rendering the page on each step.
+  const stepRef = useRef("");
+  // The step a restored link names, and whether the address still carries a link.
+  const linkStepRef = useRef<string | null>(null);
+  const linkInAddressRef = useRef(false);
   const [measuredKeysPerSecond, setMeasuredKeysPerSecond] = useState<
     number | null
   >(null);
@@ -272,6 +366,137 @@ export default function VigenerePage() {
     setAttackNotice(null);
   }, [attack]);
 
+  // Opens the link in the address, or reads a plain section id. A payload that does not check keeps the
+  // page's example and says why. A link that arrives after the page has loaded replaces the learner's
+  // edits, as opening it in a new tab would. A section the link names is scrolled to, unless a banner is
+  // shown, in which case the banner is scrolled to first.
+  const resetToExample = () => {
+    setMode("encrypt");
+    setText(ANALYSIS_EXAMPLE.plaintext);
+    setKeyRaw(DEFAULT_KEY);
+    setExampleId(ANALYSIS_EXAMPLE.id);
+    setLastValidKey(DEFAULT_KEY);
+    setPendingExampleId(null);
+    setAcceptedUnverified(false);
+    setJumpTo(null);
+    setPlayerNonce((previous) => previous + 1);
+  };
+  const applyAddress = (fromNavigation: boolean) => {
+    const read = readLink(readShareParam(window.location.hash));
+    linkInAddressRef.current = read.kind !== "none";
+    const addressSection = sectionInHash(window.location.hash, SECTION_IDS);
+    if (read.kind === "none") {
+      linkStepRef.current = null;
+      const target = scrollTargetOf(addressSection);
+      if (target !== null) setScrollTo(target);
+      return;
+    }
+    linkStepRef.current = null;
+    if (read.kind === "bad") {
+      if (fromNavigation) resetToExample();
+      setBanner(bannerOf(read.reason));
+      return;
+    }
+    const applied: VigenereApplyResult = applyVigenerePayload(read.payload);
+    if (!applied.ok) {
+      if (fromNavigation) resetToExample();
+      if (applied.reason === "wrong-cipher") {
+        const href = `${AES_ROUTE}#${writeFragmentParams(new Map([[SHARE_PARAM, read.fragment]]))}`;
+        setBanner(bannerOf("wrong-cipher", { page: AES_PAGE_NAME, href }));
+      } else {
+        setBanner(bannerOf("cannot-read"));
+      }
+      return;
+    }
+    const { state, key: restoredKey } = applied;
+    const lookup = resolveStep(
+      buildVigenereTrace({
+        mode: state.mode,
+        text: state.text,
+        key: restoredKey,
+      }),
+      state.stepId,
+    );
+    setMode(state.mode);
+    setText(state.text);
+    setKeyRaw(state.key);
+    setLastValidKey(restoredKey);
+    setAcceptedUnverified(false);
+    setPlayerNonce((previous) => previous + 1);
+    setJumpTo(lookup.index);
+    stepRef.current = lookup.id;
+    linkStepRef.current = lookup.id;
+    if (lookup.exact) {
+      setBanner(null);
+      const target = scrollTargetOf(addressSection);
+      if (target !== null) setScrollTo(target);
+    } else {
+      setBanner(bannerOf("step-not-found"));
+    }
+  };
+  // Reads the address on load, on hashchange, and on router navigation. The page's own dropLink writes
+  // are excluded through noteOwnWrite, so dropping s1 never restores anything.
+  // Copy link waits until this page has handled the address, so a copy never takes the example's link
+  // before a shared link is restored. Pending stays true until the first address check has run.
+  const [addressHandled, setAddressHandled] = useState(false);
+  const { noteOwnWrite } = useAddressLink(ready, (fromNavigation) => {
+    applyAddress(fromNavigation);
+    setAddressHandled(true);
+  });
+
+  // The learner has changed what the page shows. A link in the address no longer describes it, so the
+  // address drops s1, and a reload shows the page as it is now.
+  const dropLink = useCallback(() => {
+    if (!linkInAddressRef.current) return;
+    linkInAddressRef.current = false;
+    linkStepRef.current = null;
+    setFragment(null);
+    noteOwnWrite();
+  }, [setFragment, noteOwnWrite]);
+
+  // A change to the text, key, mode or example also clears the banner for a link.
+  function learnerChanged() {
+    dropLink();
+    setBanner(null);
+  }
+
+  // The player reports each step. A step other than the one a link named is a change the learner made.
+  const onStep = useCallback(
+    (stepId: string) => {
+      stepRef.current = stepId;
+      if (linkStepRef.current !== null && stepId !== linkStepRef.current) {
+        dropLink();
+      }
+    },
+    [dropLink],
+  );
+  const onJumped = useCallback(() => setJumpTo(null), []);
+
+  // Scrolls to a section a link named, in code, once. The section buttons never write the address.
+  useEffect(() => {
+    if (scrollTo === null) return;
+    setScrollTo(null);
+    document.getElementById(scrollTo)?.scrollIntoView({ block: "start" });
+  }, [scrollTo]);
+
+  // The payload for Copy link. It is null while the key does not check, and a text longer than the
+  // schema allows never reaches encodeShare, so the control says why.
+  const buildShare = (): SharePayloadV1 | null => {
+    if (!keyCheck.ok) return null;
+    return buildVigenerePayload({
+      mode,
+      stepId: stepRef.current || defaultStepId(mode),
+      text,
+      key: keyRaw,
+    });
+  };
+  const shareBlockedReason =
+    text.length > VIGENERE_SHARE_TEXT_LIMIT
+      ? fillCopy(COPY_LINK_COPY.overShareLimit, {
+          limit: VIGENERE_SHARE_TEXT_LIMIT,
+        })
+      : COPY_LINK_COPY.blocked;
+
   // The dialog closes without a pending example, so a later Reset applies the current example.
   function setResetOpen(open: boolean) {
     setResetOpenState(open);
@@ -282,10 +507,11 @@ export default function VigenerePage() {
 
   // Switching mode carries the current output across as the new input. Encrypt then decrypt is then
   // a round trip: the ciphertext of the text becomes the text to decrypt.
-  function onModeChange(next: Mode) {
+  function onModeChange(next: InputMode) {
     if (next === mode) {
       return;
     }
+    learnerChanged();
     invalidateRun();
     const output =
       mode === "encrypt"
@@ -296,11 +522,13 @@ export default function VigenerePage() {
   }
 
   function onTextChange(next: string) {
+    learnerChanged();
     invalidateRun();
     setText(next);
   }
 
   function onKeyChange(next: string) {
+    learnerChanged();
     invalidateRun();
     setKeyRaw(next);
     setAcceptedUnverified(false);
@@ -311,6 +539,7 @@ export default function VigenerePage() {
   }
 
   function applyExample(item: Example) {
+    learnerChanged();
     invalidateRun();
     setExampleId(item.id);
     setText(
@@ -350,6 +579,7 @@ export default function VigenerePage() {
   // Use this key: the candidate becomes the key. It counts as verified only when encrypt mode
   // finds it equal to the key used.
   function useCandidate(candidate: string) {
+    learnerChanged();
     invalidateRun();
     const matched = mode === "encrypt" && candidate === reducedKey;
     setKeyRaw(candidate);
@@ -519,6 +749,7 @@ export default function VigenerePage() {
             closestRank={closest?.rank ?? null}
             closestCorrect={closest?.correct ?? null}
             keyLength={effectiveKey.length}
+            copy={RANKED_TABLE_COPY}
             onUseKey={useCandidate}
           />
         </>
@@ -532,6 +763,7 @@ export default function VigenerePage() {
           closestRank={null}
           closestCorrect={null}
           keyLength={effectiveKey.length}
+          copy={RANKED_TABLE_COPY}
           onUseKey={useCandidate}
         />
       );
@@ -549,6 +781,7 @@ export default function VigenerePage() {
             closestRank={null}
             closestCorrect={null}
             keyLength={effectiveKey.length}
+            copy={RANKED_TABLE_COPY}
             onUseKey={useCandidate}
           />
         </>
@@ -676,11 +909,17 @@ export default function VigenerePage() {
         onTextChange={onTextChange}
         keyRaw={keyRaw}
         onKeyChange={onKeyChange}
-        keyCheck={keyCheck}
-        lastValidKey={lastValidKey}
-        examples={EXAMPLES}
+        keyMessage={
+          keyCheck.ok ? null : keyErrorMessage(keyCheck.error, lastValidKey)
+        }
+        keyLetterCount={keyCheck.ok ? keyCheck.key.length : lastValidKey.length}
+        analysedLetters={lettersOf(limitText(text)).length}
+        limitMessage={lengthMessage}
+        examples={EXAMPLE_OPTIONS}
         selectedExampleId={exampleId}
-        exampleSource={example.source.url !== null ? example.source : null}
+        exampleSourceNote={
+          example.source.url !== null ? exampleSourceLine(example.source) : null
+        }
         onSelectExample={requestExample}
         differsFromExample={differsFromExample}
         onConfirmReset={onConfirmReset}
@@ -691,6 +930,12 @@ export default function VigenerePage() {
       {lengthMessage !== null ? (
         <p className="vigenere-page__notice">{lengthMessage}</p>
       ) : null}
+      <CopyLink
+        buildPayload={buildShare}
+        pending={!addressHandled}
+        blockedReason={shareBlockedReason}
+        blockedTooLong={text.length > VIGENERE_SHARE_TEXT_LIMIT}
+      />
 
       <SectionNav sections={SECTIONS} />
 
@@ -751,12 +996,20 @@ export default function VigenerePage() {
         <h2 id={`${idBase}-how`} className="heading">
           How it works
         </h2>
+        {banner === null ? null : (
+          <BadLinkBanner
+            key={banner.serial}
+            kind={banner.kind}
+            target={banner.target}
+          />
+        )}
         {keyOk ? null : (
           <output className="vigenere-page__banner">
             {`Showing results for the last valid key: ${lastValidKey}`}
           </output>
         )}
         <Player
+          key={playerNonce}
           trace={trace}
           listing={listing}
           modeLabel={mode === "encrypt" ? "Encrypt" : "Decrypt"}
@@ -766,34 +1019,42 @@ export default function VigenerePage() {
           lineSize={16}
           workedFormula={roleFormula}
           renderViews={(step, _index, letterStep) => (
-            <div className={`views views--${view}`}>
-              <div className="views__control">
-                <ToggleGroup
-                  aria-label="View"
-                  className="control-group"
-                  value={[view]}
-                  onValueChange={(values) => {
-                    const next = values[0];
-                    if (next === "tabula" || next === "shift") {
-                      setView(next);
-                    }
-                  }}
-                >
-                  <Toggle value="tabula" className="control-group__item">
-                    Tabula recta
-                  </Toggle>
-                  <Toggle value="shift" className="control-group__item">
-                    Shift view
-                  </Toggle>
-                </ToggleGroup>
+            <>
+              <PlayerStepBridge
+                step={step}
+                jumpTo={jumpTo}
+                onJumped={onJumped}
+                onStep={onStep}
+              />
+              <div className={`views views--${view}`}>
+                <div className="views__control">
+                  <ToggleGroup
+                    aria-label="View"
+                    className="control-group"
+                    value={[view]}
+                    onValueChange={(values) => {
+                      const next = values[0];
+                      if (next === "tabula" || next === "shift") {
+                        setView(next);
+                      }
+                    }}
+                  >
+                    <Toggle value="tabula" className="control-group__item">
+                      Tabula recta
+                    </Toggle>
+                    <Toggle value="shift" className="control-group__item">
+                      Shift view
+                    </Toggle>
+                  </ToggleGroup>
+                </div>
+                <div className="views__tabula">
+                  <TabulaRecta step={step} letterStep={letterStep} />
+                </div>
+                <div className="views__shift">
+                  <ShiftView step={step} letterStep={letterStep} />
+                </div>
               </div>
-              <div className="views__tabula">
-                <TabulaRecta step={step} letterStep={letterStep} />
-              </div>
-              <div className="views__shift">
-                <ShiftView step={step} letterStep={letterStep} />
-              </div>
-            </div>
+            </>
           )}
         />
       </section>

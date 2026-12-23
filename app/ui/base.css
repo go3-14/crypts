@@ -178,6 +178,31 @@ p {
   color: var(--on-accent);
 }
 
+/* The theme switch stays on one row in the sticky header. On phone it shows its icons, and each
+   option keeps its name for screen readers in a visually hidden label. */
+.theme-switch {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 639px) {
+  .theme-switch__item {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+  }
+
+  .theme-switch__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* Status and availability */
 
 .status-group {

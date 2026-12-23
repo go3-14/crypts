@@ -16,7 +16,13 @@ export interface AttackProgress {
   snapshot: unknown;
 }
 
-/** An attack is a generator: it yields progress and returns its final result. */
+/**
+ * An attack is a generator: it yields progress and returns its final result.
+ *
+ * Yield contract: an attack must yield often, with at most a few milliseconds of work between
+ * two yields. The harness cannot split one step of work, and it posts progress only at a yield,
+ * so a longer step makes the gap between progress messages longer by the same amount.
+ */
 export type AttackRun<R> = Generator<AttackProgress, R, void>;
 
 /** Builds a run from parameters that arrived over the worker message channel. */
@@ -27,10 +33,11 @@ export type AttackRegistry = Record<string, AttackFactory>;
 
 /**
  * Why a scheme is weak. The attack map shows cause and feasibility as separate columns,
- * and these values are the same on every page.
+ * and these values are the same on every page. "none-known" is for an attack on a full scheme
+ * where no weakness is known, so the row names no cause.
  */
 export type AttackCause =
-  "algorithm" | "parameters" | "misuse" | "implementation";
+  "algorithm" | "parameters" | "misuse" | "implementation" | "none-known";
 
 /**
  * How practical an attack is. The attack map shows this as its own column, and these values
@@ -41,10 +48,15 @@ export type Feasibility =
 
 /**
  * How an attack is demonstrated on the page. Live kinds run in the attack runner or the charts;
- * text-only rows are explained without a run.
+ * text-only rows are explained without a run. "simulated-below" is a model of the attack,
+ * not a measurement, and is shown below the map.
  */
 export type DemoKind =
-  "live-above" | "live-below" | "live-below-limited" | "text-only";
+  | "live-above"
+  | "live-below"
+  | "live-below-limited"
+  | "text-only"
+  | "simulated-below";
 
 /**
  * One row of the attack map. The columns are the same on every page: what the attack needs,
@@ -58,6 +70,11 @@ export interface AttackMapRow {
   exploits: string;
   result: string;
   complexity: string;
+  /**
+   * The complexity as parts, when a power needs a real superscript. A string part is text and a
+   * { sup } part is set as a superscript. It must read the same as `complexity`.
+   */
+  complexityParts?: readonly (string | { sup: string })[];
   cause: AttackCause;
   causeNote: string;
   feasibility: Feasibility;

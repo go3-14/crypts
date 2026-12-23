@@ -1,0 +1,88 @@
+/* Bit grid (BitsView). Colours come from the tokens in app/ui/tokens.css only, with no raw hex.
+   Large cells are 16px with a 4px gap, so 16 columns are 316px wide. Below 640px they are 12px,
+   so 16 columns are 252px wide. Small cells are 8px with no gap, so 16 columns are 128px wide.
+   Changed bits take the intermediate fill. Unchanged bits keep a dotted outline and no fill. */
+
+.bits-view {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.bits-view__row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.bits-view--small,
+.bits-view--small .bits-view__row {
+  gap: 0;
+}
+
+.bits-view__cell {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 2px dotted var(--state-graphic);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-2);
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 13px;
+  line-height: 1;
+  font-variant-ligatures: none;
+  transition: background-color 250ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.bits-view__cell--changed {
+  border: 2px solid var(--state-graphic);
+  background: var(--state-graphic);
+  color: var(--on-accent);
+}
+
+.bits-view__cell--unchanged {
+  border-color: var(--state-graphic);
+}
+
+.bits-view__cell--pending {
+  color: var(--text-3);
+}
+
+.bits-view--small .bits-view__cell {
+  width: 8px;
+  height: 8px;
+  border-width: 1px;
+  color: transparent;
+}
+
+.bits-view--small .bits-view__cell--changed {
+  border-width: 1px;
+}
+
+@media (max-width: 639px) {
+  .bits-view--large .bits-view__cell {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* On phone the dotted outline around each 0 hides the digit at 12px. Changed and unchanged
+     bits are then told apart by the fill and the digit, not by the outline. */
+  .bits-view--large .bits-view__cell--unchanged {
+    border: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bits-view__cell {
+    transition: none;
+  }
+}

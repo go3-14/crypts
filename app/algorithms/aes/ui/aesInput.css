@@ -1,0 +1,115 @@
+/* AES input panel: layout and the state banner. Colours come from the tokens in app/ui/tokens.css
+   only. The shared controls are styled in app/ui/input/input.css. Nothing here may make the page
+   scroll sideways at 320, 375, 768, 1024 or 1280 px, so every flex and grid child can shrink. */
+
+.aes-input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.aes-input > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* The controls wrap onto as many lines as the width needs. */
+.aes-input__controls {
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* The label sits above its control. The selects are a fixed width, so a long example name is cut
+   with an ellipsis instead of narrowing the control until it is unreadable. */
+.aes-picker {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 280px);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.aes-picker--compact {
+  width: min(100%, 160px);
+}
+
+.aes-picker .select-trigger {
+  width: 100%;
+  min-width: 0;
+}
+
+/* A zero basis keeps the long example label out of the minimum width, so the control can shrink
+   to the line it is on and the text is cut with an ellipsis. */
+.aes-picker .select-trigger__value {
+  flex: 1 1 auto;
+  width: 0;
+  text-align: left;
+}
+
+.aes-picker .select-trigger__value > * {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aes-input .input-field,
+.aes-input .field-head {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.aes-input .text-field,
+.aes-input .key-field {
+  max-width: 100%;
+}
+
+.aes-input .field-message span,
+.aes-input .label-muted,
+.aes-input .input-source {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Two columns from 1024 px, as the shared input stylesheet does. The minmax(0, ...) tracks stop a
+   long line from widening a column. */
+.aes-input .input-panel__fields {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+@media (max-width: 1023px) {
+  .aes-input .input-panel__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.aes-input__banner {
+  display: block;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--state-tint);
+  color: var(--state-text);
+  overflow-wrap: anywhere;
+}
+
+/* An invalid plaintext or ciphertext field has the same 2px danger border as the key field, so
+   the error is not shown by its message alone. */
+.aes-input .text-field--invalid {
+  border: 2px solid var(--danger);
+  padding: 7px 11px;
+}
+
+/* The key wraps onto as many lines as it needs, so no key is cut off at any key size or format. The
+   field grows with its text where the browser supports field-sizing, and otherwise shows two lines and
+   scrolls. Long runs with no space, such as Base64, break anywhere. */
+.aes-input .key-field {
+  field-sizing: content;
+  min-height: 44px;
+  resize: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

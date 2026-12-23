@@ -18,10 +18,12 @@
     "app/analysis/**/*.ts",
     "app/attacks/**/*.ts",
     "app/player/**/*.ts",
+    "app/share/**/*.ts",
     "app/algorithms/*/trace.ts",
     "app/algorithms/*/listing.ts",
     "app/algorithms/*/examples.ts",
     "app/algorithms/*/attacks/**/*.ts",
+    "app/algorithms/*/analysis/**/*.ts",
     "tests/engine/**/*.ts"
   ]
 }
