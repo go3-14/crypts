@@ -6,8 +6,20 @@ import {
   vigenereLines,
 } from "../../app/algorithms/vigenere/listing";
 import { encrypt } from "../../app/engine/vigenere";
-import { arrayTrace, tapeValue, traceViolations } from "../../app/trace/index";
-import type { Step, TapePane, Trace } from "../../app/trace/types";
+import {
+  arrayTrace,
+  cellsOf,
+  readCell,
+  tapeValue,
+  traceViolations,
+} from "../../app/trace/index";
+import type {
+  BitsPane,
+  Step,
+  TapePane,
+  Trace,
+  WordsPane,
+} from "../../app/trace/types";
 
 const encryptIds = new Set(vigenereLines("encrypt").map((line) => line.id));
 const decryptIds = new Set(vigenereLines("decrypt").map((line) => line.id));
@@ -328,5 +340,133 @@ describe("Vigenere trace: invariants and published values", () => {
         },
       ),
     );
+  });
+});
+
+describe("Trace envelope: from references, words and bits panes", () => {
+  it("reports a from reference that names a pane missing from the previous step", () => {
+    const trace = buildVigenereTrace({
+      mode: "encrypt",
+      text: "ATTACKATDAWN",
+      key: "LEMON",
+    });
+    const steps = stepsOf(trace);
+    const broken = steps[1];
+    if (broken === undefined) {
+      throw new Error("expected a step at index 1");
+    }
+    steps[1] = {
+      ...broken,
+      links: broken.links.map((link) => ({
+        ...link,
+        from: [{ pane: "missing", cell: 0 }],
+      })),
+    };
+    const violations = traceViolations(
+      arrayTrace(steps, trace.segments),
+      encryptIds,
+    );
+    expect(
+      violations.some(
+        (message) =>
+          message.startsWith("step 1 (enc/c1): link 0 from missing[0]") &&
+          message.includes("names a pane that is not in the previous step"),
+      ),
+    ).toBe(true);
+  });
+
+  it("reports a from reference whose cell is outside the pane of the previous step", () => {
+    const trace = buildVigenereTrace({
+      mode: "encrypt",
+      text: "ATTACKATDAWN",
+      key: "LEMON",
+    });
+    const steps = stepsOf(trace);
+    const broken = steps[1];
+    if (broken === undefined) {
+      throw new Error("expected a step at index 1");
+    }
+    steps[1] = {
+      ...broken,
+      links: broken.links.map((link) => ({
+        ...link,
+        from: [{ pane: "in", cell: 999 }],
+      })),
+    };
+    const violations = traceViolations(
+      arrayTrace(steps, trace.segments),
+      encryptIds,
+    );
+    expect(
+      violations.some(
+        (message) =>
+          message.startsWith("step 1 (enc/c1): link 0 from in[999]") &&
+          message.includes("names a cell that is not in pane in"),
+      ),
+    ).toBe(true);
+  });
+
+  it("reports a from reference on step 0, which has no previous step", () => {
+    const trace = buildVigenereTrace({
+      mode: "encrypt",
+      text: "ATTACKATDAWN",
+      key: "LEMON",
+    });
+    const steps = stepsOf(trace);
+    const first = steps[0];
+    if (first === undefined) {
+      throw new Error("expected a step at index 0");
+    }
+    steps[0] = {
+      ...first,
+      links: [
+        { to: { pane: "out", cell: 0 }, from: [{ pane: "in", cell: 0 }] },
+      ],
+    };
+    const violations = traceViolations(
+      arrayTrace(steps, trace.segments),
+      encryptIds,
+    );
+    expect(
+      violations.some(
+        (message) =>
+          message.startsWith("step 0 (enc/start): link 0 from in[0]") &&
+          message.includes("has no previous step"),
+      ),
+    ).toBe(true);
+  });
+
+  it("reads a bits pane back as the values written into it", () => {
+    const written: (0 | 1 | null)[] = [0, 1, 1, 0];
+    const pane: BitsPane = {
+      kind: "bits",
+      id: "avalanche",
+      label: "Avalanche difference",
+      role: "state",
+      rows: 2,
+      cols: 2,
+      order: "row",
+      cells: written,
+    };
+    expect(cellsOf(pane)).toEqual([0, 1, 2, 3]);
+    expect(cellsOf(pane).map((cell) => readCell(pane, cell))).toEqual(written);
+    expect(readCell(pane, 4)).toBeUndefined();
+  });
+
+  it("reads a words pane with null for an empty word and undefined past filled", () => {
+    const pane: WordsPane = {
+      kind: "words",
+      id: "w",
+      label: "Schedule",
+      role: "key",
+      format: "hex",
+      cells: [0xdeadbeef, null, 7],
+      filled: 2,
+    };
+    expect(cellsOf(pane)).toEqual([0, 1, 2]);
+    expect(readCell(pane, 0)).toBe(0xdeadbeef);
+    expect(readCell(pane, 1)).toBeNull();
+    expect(readCell(pane, 2)).toBeUndefined();
+    expect(readCell(pane, 9)).toBeUndefined();
   });
 });
