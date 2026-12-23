@@ -85,14 +85,19 @@ export function sourceLeaves(
   return result;
 }
 
-// The step a walk stops at. One step stops at the step before. Input stops at the start. Start of round
-// stops at the step before the first step of the segment that holds this step, which is the state at
-// the start of the round (segments are r0 to rNr, so the start belongs to the first segment).
-function stopIndexFor(
+// The step an option reaches from a step, which is where the walk stops. One step reaches the step
+// before. Input reaches the start. Start of round reaches the step before the first step of the segment
+// that holds this step, which is the state at the start of the round (segments are r0 to rNr, so the
+// start belongs to the first segment). The start step reaches itself.
+export function reachIndex(
   trace: Trace,
   index: number,
   option: TraceBackOption,
 ): number {
+  checkIndex(trace, index);
+  if (index === 0) {
+    return 0;
+  }
   if (option === "one-step") {
     return index - 1;
   }
@@ -121,7 +126,7 @@ export function sourcesOf(
     // The start step has no earlier step. Its own cell is the only source.
     return [cell];
   }
-  const stop = stopIndexFor(trace, index, option);
+  const stop = reachIndex(trace, index, option);
   type Ref = { pane: string; cell: number };
   const keyOfRef = (ref: Ref): string => `${ref.pane}|${ref.cell}`;
   let frontier = new Map<string, Ref>([

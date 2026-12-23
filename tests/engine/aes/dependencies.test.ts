@@ -21,6 +21,7 @@ import {
   couldAffectLine,
   operationToByte,
   pendingCells,
+  reachIndex,
   sourceLeaves,
   sourceSentence,
   sourcesOf,
@@ -107,6 +108,29 @@ describe("structural counts for an interior MixColumns output", () => {
   it("a MixColumns output of round 2 reaches all 16 input bytes", () => {
     const round2 = stepIndex(trace, "enc/r2/mix/c2");
     expect(couldAffectCount(trace, round2, 9, "input")).toBe(16);
+  });
+});
+
+describe("the step each option reaches", () => {
+  const trace = buildAesEncryptTrace({
+    key: FIPS_KEY,
+    block: FIPS_BLOCK,
+    granularity: "byte",
+  });
+  const mixStep = stepIndex(trace, "enc/r3/mix/c2");
+  const roundStart =
+    trace.segments.find((segment) => segment.id === "r3")?.start ?? -1;
+
+  it("one step reaches the step before, start of round reaches the last step of the previous round, and input reaches the start", () => {
+    expect(reachIndex(trace, mixStep, "one-step")).toBe(mixStep - 1);
+    expect(reachIndex(trace, mixStep, "start-of-round")).toBe(roundStart - 1);
+    expect(reachIndex(trace, mixStep, "input")).toBe(0);
+  });
+
+  it("the start step reaches itself for every option", () => {
+    for (const option of OPTIONS) {
+      expect(reachIndex(trace, 0, option)).toBe(0);
+    }
   });
 });
 
