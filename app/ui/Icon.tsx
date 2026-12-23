@@ -4,6 +4,9 @@ import chevronRight from "@material-symbols/svg-400/outlined/chevron_right.svg?r
 import checkCircle from "@material-symbols/svg-400/outlined/check_circle.svg?raw";
 import darkMode from "@material-symbols/svg-400/outlined/dark_mode.svg?raw";
 import desktopWindows from "@material-symbols/svg-400/outlined/desktop_windows.svg?raw";
+import arrowDownward from "@material-symbols/svg-400/outlined/arrow_downward.svg?raw";
+import arrowForward from "@material-symbols/svg-400/outlined/arrow_forward.svg?raw";
+import check from "@material-symbols/svg-400/outlined/check.svg?raw";
 import error from "@material-symbols/svg-400/outlined/error.svg?raw";
 import firstPage from "@material-symbols/svg-400/outlined/first_page.svg?raw";
 import history from "@material-symbols/svg-400/outlined/history.svg?raw";
@@ -20,6 +23,9 @@ import report from "@material-symbols/svg-400/outlined/report.svg?raw";
 
 // Constant SVG markup from the build. Inserted only through dangerouslySetInnerHTML below.
 const ICONS = {
+  arrow_downward: arrowDownward,
+  arrow_forward: arrowForward,
+  check,
   chevron_left: chevronLeft,
   chevron_right: chevronRight,
   check_circle: checkCircle,

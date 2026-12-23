@@ -1,0 +1,509 @@
+/* AES operation pictures, round list, S-box table and notes. Colours come from the tokens in
+   app/ui/tokens.css only. No rule targets the root element. Every wide item (the S-box table, the
+   matrices, the S-box row, KaTeX displays and the pseudocode) scrolls inside its own box, so none of
+   them widens the page at 320 pixels. */
+
+.aes-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Notes and the picture's S-box table: a closed Collapsible with a full-width panel. */
+.aes-note {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.aes-note__trigger {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--ctrl);
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.aes-note__panel {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.aes-note__panel[hidden] {
+  display: none;
+}
+
+/* KaTeX display inside a note or a worked line: scrolls inside its box. */
+.aes-formula {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* S-box table. Its own scroll box takes focus, so a keyboard user can scroll it. */
+.sbox-table__scroll {
+  max-width: 100%;
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+}
+
+.sbox-table {
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.sbox-table__caption {
+  margin: 0 0 8px;
+  font-family: "Inter Variable", Inter, system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+
+.sbox-table th,
+.sbox-table td {
+  min-width: 32px;
+  padding: 4px 6px;
+  text-align: center;
+  border: 1px solid var(--hair);
+  font-weight: 400;
+}
+
+.sbox-table thead th,
+.sbox-table tbody th {
+  color: var(--text-3);
+  background: var(--surface-1);
+}
+
+/* The operation picture block: Before, what happens, After, in that reading order. */
+.op-picture {
+  box-sizing: border-box;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+  background: var(--surface-1);
+}
+
+.op-picture__title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.op-picture__body {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.op-picture__label {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.op-picture__note {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+/* Stage: Before panel, the happens sentence, then the After panel. Stacked on phone, side by side on a
+   wide box. The reading order is the same in both. */
+.op-stage {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.op-stage__panel {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 12px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.op-stage__name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.op-stage__happens {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .op-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 14rem) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+/* State grids: a 4 by 4 grid with row and column labels. Each cell holds the index in small text, the
+   value in mono and any tags. */
+.op-grid {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.op-grid__head,
+.op-grid__row {
+  display: grid;
+  grid-template-columns: minmax(48px, auto) repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  align-items: stretch;
+}
+
+.op-grid__label {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--text-3);
+  align-self: center;
+}
+
+.op-cell {
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 4px 2px;
+  border: 1px solid var(--hair);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: center;
+}
+
+.op-cell__index {
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-3);
+}
+
+.op-cell__value {
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.op-cell__tag {
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+/* Roles are shown by the outline and the tag, not by colour alone. "from" and "input" are the bold
+   solid outline of the source. "to" and "result" are the same bold outline on the target. */
+.op-cell--mark,
+.op-cell--from,
+.op-cell--to {
+  border: 2px solid var(--text);
+  font-weight: 700;
+}
+
+.op-cell--wraps {
+  outline: 2px dashed var(--text-2);
+  outline-offset: -5px;
+}
+
+/* Input bytes in order for the Start picture: four to a line, each with its index. */
+.op-input {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.op-input__item {
+  min-width: 0;
+}
+
+/* Lookup chain for SubBytes: the input byte, its row digit, its column digit and the result. */
+.op-lookup {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.op-chain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.op-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  max-width: 100%;
+  padding: 4px 12px;
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* One S-box row with its column headers 0 to f. Two lines of eight, so each cell fits a phone box. */
+.sbox-row {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sbox-row__label {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.sbox-row__group {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sbox-row__heads,
+.sbox-row__cells {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.sbox-row__head {
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--text-3);
+}
+
+.sbox-row__cell {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 4px 0;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: center;
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+  overflow-wrap: normal;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sbox-row__head--mark,
+.sbox-row__cell--mark {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.sbox-row__cell--mark {
+  border: 2px solid var(--text);
+}
+
+/* Full S-box table: the marked row header, column header and cell are bold and outlined. The selectors
+   carry the table prefix so they beat the header rule above them. */
+.sbox-table .sbox-table__mark {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.sbox-table th.sbox-table__mark,
+.sbox-table td.sbox-table__cell {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+/* ShiftRows legend, under the stage. */
+.op-legend {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.op-legend p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+/* MixColumns: the matrix above the column values, which sit side by side with the arrow between. */
+.op-mix {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.op-mix__matrix {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.op-picture__matrix {
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.op-picture__matrix td {
+  min-width: 36px;
+  padding: 4px 6px;
+  text-align: center;
+  border: 1px solid var(--hair);
+}
+
+.op-mix__values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.op-mix__column {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.op-mix__cells {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.op-mix__cell {
+  min-height: 40px;
+}
+
+.op-mix__arrow {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  color: var(--text-2);
+}
+
+.op-mix__sums {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.op-mix__row {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--hair);
+}
+
+.op-mix__name {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.op-mix__sum,
+.op-mix__products {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* Round operation list: one chip per operation, the current one outlined and bold. */
+.round-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.round-ops__item,
+.round-ops__missing {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 16px;
+  font-size: 16px;
+}
+
+.round-ops__item {
+  border: 1px solid var(--ctrl);
+  background: var(--bg);
+}
+
+.round-ops__item--current {
+  border: 2px solid var(--text);
+  font-weight: 600;
+}
+
+.round-ops__missing {
+  border: 1px dashed var(--ctrl);
+  color: var(--text-3);
+}
+
+/* Pseudocode name beside a line. The listing text is unchanged. */
+.pseudocode__name {
+  flex: none;
+  margin-left: 24px;
+  padding-top: 2px;
+  font-family: "Inter Variable", Inter, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-2);
+}
