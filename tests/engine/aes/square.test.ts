@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { performance } from "node:perf_hooks";
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   cutEncrypt,
   invertKeySchedule128,
@@ -35,9 +35,8 @@ const RANDOM_CUT_CASES = 50;
 const SQUARE_RUNS = 300;
 const CHOSEN_PLAINTEXTS = 513;
 const SET_SIZE = 256;
-// The attack yields about every 2 ms. The bound is far above that, so a loaded machine does not
-// fail the test. The measured figure is printed by the 300-key test.
-const MAX_GAP_MS = 20;
+// The attack yields after each of the 16 bytes of both sets, whatever the clock says.
+const FIXED_YIELDS = 32;
 
 // A seeded generator for the test's own keys and blocks. It is not the attack's generator.
 function testStream(seed: number): () => number {
@@ -154,23 +153,18 @@ function referenceOracle(key: Uint8Array): SquareOracle {
   return (block) => Uint8Array.from(referenceCut(key, block));
 }
 
-// Runs a generator to completion. It records the progress reports and the longest stretch of work
-// between two yields, which is the time the generator holds the thread.
+// Runs a generator to completion. It records one progress report per yield.
 interface Drive {
   result: SquareResult;
   progress: AttackProgress[];
-  longestGapMs: number;
 }
 
 function drive(run: AttackRun<SquareResult>): Drive {
   const progress: AttackProgress[] = [];
-  let longestGapMs = 0;
   for (;;) {
-    const start = performance.now();
     const step = run.next();
-    longestGapMs = Math.max(longestGapMs, performance.now() - start);
     if (step.done) {
-      return { result: step.value, progress, longestGapMs };
+      return { result: step.value, progress };
     }
     progress.push(step.value);
   }
@@ -560,13 +554,13 @@ describe("square attack: 300 random AES-128 keys", () => {
     const next = testStream(2026);
     let successes = 0;
     const times: number[] = [];
-    let longestGapMs = 0;
+    let fewestYields = Infinity;
     for (let i = 0; i < SQUARE_RUNS; i++) {
       const key = randomBytes(next, 16);
       const start = performance.now();
       const run = drive(startRegistered({ keyHex: toHex(key), seed: i }));
       times.push(performance.now() - start);
-      longestGapMs = Math.max(longestGapMs, run.longestGapMs);
+      fewestYields = Math.min(fewestYields, run.progress.length);
       const expectedRoundKey4 = toHex(referenceRoundKeys(key)[4] ?? []);
       if (
         run.result.error === undefined &&
@@ -579,12 +573,25 @@ describe("square attack: 300 random AES-128 keys", () => {
     }
     const sorted = [...times].sort((a, b) => a - b);
     const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
-    // The figures reported for this machine: successes, median time per run, and the longest
-    // stretch the generator ran between two yields.
+    // The figures reported for this machine: successes and the median time per run.
     console.info(
-      `square attack: ${successes} of ${SQUARE_RUNS} runs recovered both keys; median ${median.toFixed(2)} ms per run; longest stretch between yields ${longestGapMs.toFixed(2)} ms`,
+      `square attack: ${successes} of ${SQUARE_RUNS} runs recovered both keys; median ${median.toFixed(2)} ms per run`,
     );
     expect(successes).toBe(SQUARE_RUNS);
-    expect(longestGapMs).toBeLessThan(MAX_GAP_MS);
+    expect(fewestYields).toBeGreaterThanOrEqual(FIXED_YIELDS);
   }, 120_000);
+
+  // The clock is faked, so the check does not depend on the speed of the machine. Each reading is
+  // 1 ms later, so the 2 ms pace is due after every 16 units of work, about 540 times in a run.
+  it("yields on its 2 ms pace, not only after each byte", () => {
+    let now = 0;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => ++now);
+    try {
+      const run = drive(startRegistered({ keyHex: APPENDIX_B_KEY, seed: 11 }));
+      expect(run.result.cipherKey).toBe(APPENDIX_B_KEY);
+      expect(run.progress.length).toBeGreaterThan(400);
+    } finally {
+      clock.mockRestore();
+    }
+  });
 });
