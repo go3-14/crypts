@@ -29,7 +29,7 @@ Base: 98b4aa5. The review found no critical findings, four warnings (W) and eigh
 
 ## Gates on the combined code
 
-Run on the branch after the merge of 8b82d08 and the follow-ups (HEAD 4180abe, with the code at ca0a51b).
+Run on the code at ca0a51b, which holds the merge of 8b82d08 (4c3b6cf) and the follow-up fixes. The two later commits only change this review file.
 
 - typecheck (both tsconfigs): exit 0
 - lint: exit 0, no errors, 30 warnings, none in a file changed by the review fixes
