@@ -111,14 +111,20 @@
   transform: rotate(90deg);
 }
 
-/* MixColumns is one equation: the matrix times the column before is the column after. Side by side when
-   the width allows, and stacked on phone. */
+/* MixColumns is one equation: the matrix times the column before is the column after. Phone: the matrix has
+   its own row, and the column before and the column after sit side by side at the normal cell size, with
+   the signs between them. From 640px they are one row. */
 .aes-page .op-mix {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 96px) auto minmax(0, 96px);
+  align-items: start;
+  justify-content: start;
+  gap: 12px 8px;
   min-width: 0;
+}
+
+.aes-page .op-mix__matrix {
+  grid-column: 1 / -1;
 }
 
 .aes-page .op-mix__times {
@@ -127,12 +133,21 @@
   color: var(--text-2);
 }
 
+.aes-page .op-mix__cell {
+  width: 56px;
+}
+
 @media (min-width: 640px) {
   .aes-page .op-mix {
+    display: flex;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
     gap: 16px;
+  }
+
+  .aes-page .op-mix__cell {
+    width: auto;
   }
 
   .aes-page .op-mix__matrix,
@@ -186,5 +201,17 @@
 
   .aes-page .player-visual > .transport > .transport__select {
     min-width: 72px;
+  }
+}
+
+/* A cell that gets keyboard focus is scrolled clear of the sticky transport at the bottom of the screen. The
+   margin is the transport's height plus a little room: about 72px on desktop and 128px on phone. */
+.aes-page .state-grid__cell {
+  scroll-margin-bottom: 72px;
+}
+
+@media (max-width: 639px) {
+  .aes-page .state-grid__cell {
+    scroll-margin-bottom: 128px;
   }
 }

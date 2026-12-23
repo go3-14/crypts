@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { invSubByte, shiftSourceIndex, subByte } from "../../../engine/aes";
-import { Icon } from "../../../ui/Icon";
 import {
   ROLE_MARKER,
   type CellNote,
@@ -345,8 +344,8 @@ function SubPicture(props: {
         pinned={props.sel.pinned}
         changed={props.sel.changed}
         afterControl={props.sel.afterControl}
+        statusBelow={props.belowGrids}
       />
-      {props.belowGrids}
       {hasExample ? (
         <div className="op-lookup">
           <p className="op-picture__label">
@@ -433,7 +432,7 @@ function SboxRow(props: {
 
 // ShiftRows and InvShiftRows. A byte wraps round when it moves past the edge of its row: left past
 // column 0 in encrypt, right past column 3 in decrypt. Wrapping bytes are marked in both grids with a
-// dashed outline and the tag "wraps". In byte mode the source is marked in Before and the target in After.
+// dashed outline and the tag "wraps". The source is marked from in Before and the target to in After, in both modes.
 function ShiftPicture(props: {
   inverse: boolean;
   sel: PictureSelection;
@@ -446,9 +445,10 @@ function ShiftPicture(props: {
   name: string;
   round?: number;
 }) {
-  const { inverse, before, after, mode, byteIndex } = props;
-  const target = mode === "byte" ? byteIndex : null;
-  const source = target === null ? null : shiftSourceIndex(target, inverse);
+  const { inverse, before, after, byteIndex } = props;
+  // The example byte is the target in both modes: its source and its result are marked from and to.
+  const target = byteIndex;
+  const source = shiftSourceIndex(target, inverse);
 
   const wrapsFrom = (index: number): boolean => {
     const row = index & 3;
@@ -483,8 +483,8 @@ function ShiftPicture(props: {
         pinned={props.sel.pinned}
         changed={props.sel.changed}
         afterControl={props.sel.afterControl}
+        statusBelow={props.belowGrids}
       />
-      {props.belowGrids}
       <div className="op-legend">
         <p>
           Dashed outline, tag wraps: the byte moves round to the other end of
@@ -580,8 +580,8 @@ function MixPicture(props: {
         pinned={props.sel.pinned}
         changed={props.sel.changed}
         afterControl={props.sel.afterControl}
+        statusBelow={props.belowGrids}
       />
-      {props.belowGrids}
       {/* One equation: the matrix times the column before is the column after. Stacked on phone. */}
       <div className="op-mix">
         <div className="op-mix__matrix">
@@ -614,14 +614,14 @@ function MixPicture(props: {
             </span>
             <div className="op-mix__column">
               <p className="op-stage__name">Column before</p>
-              <ColumnCells values={columnBefore} />
+              <ColumnCells values={columnBefore} first={start} />
             </div>
             <span className="op-mix__times" aria-hidden="true">
               =
             </span>
             <div className="op-mix__column">
               <p className="op-stage__name">Column after</p>
-              <ColumnCells values={columnAfter} />
+              <ColumnCells values={columnAfter} first={start} />
             </div>
           </>
         ) : null}
@@ -648,12 +648,14 @@ function MixPicture(props: {
 // One column of four bytes, top to bottom, with each byte's index in small text.
 function ColumnCells(props: {
   values: readonly (number | null | undefined)[];
+  // The state index of the column's first byte, so each cell shows its byte number in the grids above.
+  first: number;
 }) {
   return (
     <span className="op-mix__cells">
       {props.values.map((value, row) => (
         <span key={row} className="op-cell op-cell--mark op-mix__cell">
-          <span className="op-cell__index">{row}</span>
+          <span className="op-cell__index">{props.first + row}</span>
           <span className="op-cell__value mono">{hexOrBlank(value)}</span>
         </span>
       ))}

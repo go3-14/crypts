@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Icon } from "../../../ui/Icon";
 import {
   ROLE_MARKER,
@@ -42,8 +43,11 @@ export interface BeforeAfterPairProps {
   round?: number;
   // The data role of both grids. Defaults to the intermediate role.
   role?: StateGridRole;
-  // What the operation does to the bytes, in one sentence. It sits between the two grids in reading order.
+  // What the operation does to the bytes, in one sentence. It sits after the grids and the status line below
+  // them, so the learner reads the grids, then where the byte came from, then what the operation does.
   happens?: string;
+  // The status line under the grids (where the example byte came from). It sits directly under the grids.
+  statusBelow?: ReactNode;
   // The current byte in byte mode, drawn with the accent outline on both grids.
   byteOutline?: number | null;
   // Dependency highlight on the Before grid: the cells the learner's byte came from, one step back.
@@ -92,6 +96,7 @@ export function BeforeAfterPair({
   round,
   role = "state",
   happens,
+  statusBelow,
   byteOutline = null,
   couldAffect = [],
   pinned = null,
@@ -141,9 +146,6 @@ export function BeforeAfterPair({
             <Icon name="arrow_downward" />
           </span>
         </span>
-        {happens !== undefined ? (
-          <p className="op-stage__happens ba-pair__happens">{happens}</p>
-        ) : null}
         <section
           className="ba-pair__side ba-pair__side--after"
           data-part="after"
@@ -164,6 +166,12 @@ export function BeforeAfterPair({
           />
         </section>
       </div>
+      {statusBelow !== undefined && statusBelow !== null ? (
+        <div className="ba-pair__status">{statusBelow}</div>
+      ) : null}
+      {happens !== undefined ? (
+        <p className="op-stage__happens ba-pair__happens">{happens}</p>
+      ) : null}
     </div>
   );
 }
