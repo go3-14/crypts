@@ -33,10 +33,11 @@ export type AttackRegistry = Record<string, AttackFactory>;
 
 /**
  * Why a scheme is weak. The attack map shows cause and feasibility as separate columns,
- * and these values are the same on every page.
+ * and these values are the same on every page. "none-known" is for an attack on a full scheme
+ * where no weakness is known, so the row names no cause.
  */
 export type AttackCause =
-  "algorithm" | "parameters" | "misuse" | "implementation";
+  "algorithm" | "parameters" | "misuse" | "implementation" | "none-known";
 
 /**
  * How practical an attack is. The attack map shows this as its own column, and these values
@@ -47,10 +48,15 @@ export type Feasibility =
 
 /**
  * How an attack is demonstrated on the page. Live kinds run in the attack runner or the charts;
- * text-only rows are explained without a run.
+ * text-only rows are explained without a run. "simulated-below" is a model of the attack,
+ * not a measurement, and is shown below the map.
  */
 export type DemoKind =
-  "live-above" | "live-below" | "live-below-limited" | "text-only";
+  | "live-above"
+  | "live-below"
+  | "live-below-limited"
+  | "text-only"
+  | "simulated-below";
 
 /**
  * One row of the attack map. The columns are the same on every page: what the attack needs,

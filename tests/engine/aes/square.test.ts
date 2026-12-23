@@ -18,6 +18,7 @@ import type { AttackProgress, AttackRun } from "../../../app/attacks/types";
 import {
   encryptStates,
   expandKey,
+  invSubByte,
   roundKeyBytes,
   subByte,
 } from "../../../app/engine/aes";
@@ -290,6 +291,70 @@ describe("square attack: the run on the 4-round cut", () => {
     expect(queries).toHaveLength(CHOSEN_PLAINTEXTS);
   });
 
+  it("records the start, both sets and the check block as stages, with counts that only fall", () => {
+    const key = fromHex(APPENDIX_B_KEY);
+    const { oracle } = recording(referenceOracle(key));
+    const run = drive(squareAttack({ oracle, seed: 3 }));
+    const stages = run.result.stages;
+    expect(stages.map((stage) => stage.id)).toEqual([
+      "start",
+      "set-1",
+      "set-2",
+      "check",
+    ]);
+    expect(stages.map((stage) => stage.plaintexts)).toEqual([
+      0,
+      SET_SIZE,
+      2 * SET_SIZE,
+      CHOSEN_PLAINTEXTS,
+    ]);
+    for (const stage of stages) {
+      expect(stage.candidates).toHaveLength(16);
+    }
+    expect(stages[0]?.candidates).toEqual(new Array<number>(16).fill(SET_SIZE));
+    const setOne = stages[1]?.candidates ?? [];
+    const setTwo = stages[2]?.candidates ?? [];
+    const check = stages[3]?.candidates ?? [];
+    for (let byte = 0; byte < 16; byte++) {
+      expect(setTwo[byte]).toBeLessThanOrEqual(setOne[byte] ?? -1);
+      expect(setTwo[byte]).toBeGreaterThanOrEqual(1);
+    }
+    expect(check).toEqual(setTwo);
+  });
+
+  it("reports, for each byte, a guess that stays after set 1 and one it rules out, with sums that recompute", () => {
+    const key = fromHex(APPENDIX_B_KEY);
+    const reference = referenceOracle(key);
+    // Record the first 256 queries: set 1 varies byte 0 over every value from one base block.
+    const asked: Uint8Array[] = [];
+    const oracle = (block: Uint8Array): Uint8Array => {
+      if (asked.length < SET_SIZE) asked.push(block.slice());
+      return reference(block);
+    };
+    const run = drive(squareAttack({ oracle, seed: 5 }));
+    const checks = run.result.setOneChecks;
+    expect(checks).toHaveLength(16);
+    const outputs = asked.map((block) => reference(block));
+    const sumFor = (byte: number, guess: number): number => {
+      let sum = 0;
+      for (let value = 0; value < SET_SIZE; value++) {
+        sum ^= invSubByte((outputs[value]?.[byte] ?? 0) ^ guess);
+      }
+      return sum;
+    };
+    checks.forEach((check, byte) => {
+      expect(check.byte).toBe(byte);
+      expect(check.stays).not.toBeNull();
+      expect(check.ruledOut).not.toBeNull();
+      expect(check.stays?.sum).toBe(0);
+      expect(check.ruledOut?.sum).not.toBe(0);
+      expect(sumFor(byte, check.stays?.guess ?? -1)).toBe(0);
+      expect(sumFor(byte, check.ruledOut?.guess ?? -1)).toBe(
+        check.ruledOut?.sum,
+      );
+    });
+  });
+
   it("queries two sets of 256 plaintexts that differ only in byte 0, then one check block", () => {
     const key = fromHex(APPENDIX_B_KEY);
     const { oracle, queries } = recording(referenceOracle(key));
@@ -386,6 +451,11 @@ describe("square attack: the run on the 4-round cut", () => {
       }),
     );
     expect(run.result.error).toContain("4096");
+    expect(run.result.stages.map((stage) => stage.id)).toEqual([
+      "start",
+      "set-1",
+      "set-2",
+    ]);
     expect(run.result.roundKey4).toBe("");
     expect(run.result.cipherKey).toBe("");
     expect(run.result.chosenPlaintexts).toBe(2 * SET_SIZE);

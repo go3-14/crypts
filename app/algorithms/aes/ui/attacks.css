@@ -1,0 +1,486 @@
+/* How it breaks for AES: the view switch, the attack body with the demo box beside it, the stages of a
+   run, the balanced-sum grid, the candidate grid and the simulated side-channel block. Colours come from
+   the tokens in app/ui/tokens.css only. Corners: 16px on panels, 12px on controls, 4px on cells. */
+
+.aes-attacks {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.aes-attacks__legend {
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.aes-attacks__view {
+  display: grid;
+  min-width: 0;
+}
+
+.aes-attacks .attack-toggle {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.aes-attacks .attack-toggle__item {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 0;
+  padding: 8px 12px;
+  text-align: center;
+  white-space: normal;
+}
+
+.aes-attacks__body {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+  align-items: start;
+}
+
+.aes-attacks__main {
+  min-width: 0;
+}
+
+.aes-attacks__note {
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1.5;
+  max-width: 68ch;
+}
+
+.aes-attacks__outcome {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.aes-attacks__key {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.aes-attacks__key-label {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.aes-attacks__key code {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.aes-attacks__subhead {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.aes-attacks__stages {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  min-width: 0;
+  background: var(--surface-1);
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+}
+
+.aes-attacks__stage-text,
+.aes-attacks__stage-count {
+  font-size: 16px;
+  line-height: 1.5;
+  max-width: 68ch;
+}
+
+.aes-attacks__stage-count {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.aes-attacks__stage-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Candidate counts: sixteen cells by byte index, laid out down the columns. The card is only as wide
+   as its grid. */
+
+.candidate-grid-figure {
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.candidate-grid__caption {
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.candidate-grid {
+  margin: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px;
+  width: min(100%, 300px);
+  box-sizing: border-box;
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+  background: var(--bg);
+}
+
+.candidate-grid__cell {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 4px;
+  box-sizing: border-box;
+  font-size: 16px;
+}
+
+.candidate-grid__index {
+  color: var(--state-cell-text);
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 400;
+}
+
+.candidate-grid__count {
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+/* The balanced sums of the three-round view. */
+
+.sums-view {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  min-width: 0;
+  background: var(--surface-1);
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+}
+
+.sums-view > * {
+  min-width: 0;
+}
+
+.sums-view__heading {
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.sums-view__body,
+.sums-view__caption {
+  font-size: 16px;
+  line-height: 1.5;
+  max-width: 68ch;
+}
+
+.sums-view__caption {
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.sums-view__count {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.sums-grid {
+  margin: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 72px));
+  gap: 4px;
+  padding: 8px;
+  max-width: 100%;
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+  background: var(--bg);
+}
+
+.sums-cell {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-variant-ligatures: none;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.sums-cell__class {
+  font-size: 12px;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.sums-cell__index {
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.sums-cell__value {
+  line-height: 1.2;
+}
+
+/* Side-channel block: a simulated model. */
+
+.side-channel {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  min-width: 0;
+  background: var(--surface-1);
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+}
+
+.side-channel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.side-channel__heading {
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.side-channel__tag,
+.demo-box__tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--text-2);
+  border-radius: 12px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.side-channel__body,
+.side-channel__rule {
+  font-size: 16px;
+  line-height: 1.5;
+  max-width: 68ch;
+}
+
+.side-channel__rule {
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.side-channel__conclusion {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  max-width: 68ch;
+}
+
+/* Worked test of one guess for one byte, from set 1. */
+
+.aes-attacks__worked {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  max-width: 68ch;
+}
+
+.aes-attacks__worked-intro,
+.aes-attacks__worked-line {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.aes-attacks__worked-label {
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.aes-attacks__worked-select {
+  min-height: 44px;
+  padding: 0 8px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+}
+
+.aes-attacks__worked-line {
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-variant-ligatures: none;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.aes-attacks__link {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  max-width: 68ch;
+}
+
+.side-channel__lines {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.side-channel__line {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-variant-ligatures: none;
+  background: var(--bg);
+  color: var(--text-2);
+}
+
+.side-channel__line--touched {
+  border: 2px dotted var(--state-graphic);
+  background: var(--state-tint);
+  color: var(--state-cell-text);
+}
+
+.side-channel__name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.side-channel__tag-touched {
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+/* Demo box beside the runner. */
+
+.demo-box {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  min-width: 0;
+  background: var(--surface-1);
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+}
+
+.demo-box__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.demo-box__heading {
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.demo-box__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.demo-box__table th,
+.demo-box__table td {
+  padding: 8px 4px;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--hair);
+  overflow-wrap: anywhere;
+}
+
+.demo-box__table thead th {
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  border-top: 0;
+}
+
+.demo-box__table tbody th {
+  font-weight: 600;
+  width: 34%;
+}
+
+.demo-box__footer {
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Layout. Phone and tablet stack the attack body; desktop puts the demo box beside the runner. */
+
+@media (min-width: 1024px) {
+  .aes-attacks__body {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 32px;
+  }
+}
+
+@media (max-width: 639px) {
+  .aes-attacks .attack-toggle {
+    width: 100%;
+    justify-self: stretch;
+  }
+
+  .side-channel__lines {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .sums-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .candidate-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

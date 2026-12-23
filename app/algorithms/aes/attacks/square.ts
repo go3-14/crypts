@@ -41,6 +41,37 @@ export interface SquareSnapshot {
   plaintexts: number;
 }
 
+/**
+ * One stage of the run, recorded when the stage ends. The page steps through these after the run
+ * (D-44), because the harness posts progress at most once every 50 ms and a run that finishes in a
+ * few milliseconds can leave only one progress report behind.
+ */
+export interface SquareStage {
+  /** "start" is before any set, "set-1" and "set-2" are after that set, "check" is after the check block. */
+  id: "start" | "set-1" | "set-2" | "check";
+  /** Chosen plaintexts sent to the oracle when the stage was recorded. */
+  plaintexts: number;
+  /** For each byte of round key 4 (0 to 15), the number of values still possible at this stage. */
+  candidates: number[];
+}
+
+/** One guess for one byte of round key 4, as set 1 tested it. */
+export interface SquareGuessCheck {
+  /** The guess for the byte, 0 to 255. */
+  guess: number;
+  /** The XOR over set 1 of InvSubBytes(ciphertext byte XOR guess). 00 means the guess stays. */
+  sum: number;
+}
+
+/** The worked guesses for one byte of round key 4 in set 1, taken from the run. */
+export interface SquareByteCheck {
+  byte: number;
+  /** The lowest guess that stays after set 1, or null when no guess stayed. Its sum is 00. */
+  stays: SquareGuessCheck | null;
+  /** The lowest guess that set 1 rules out, or null when every guess stayed. Its sum is not 00. */
+  ruledOut: SquareGuessCheck | null;
+}
+
 export interface SquareResult {
   /** Round key 4 in hex, or "" when the run failed. */
   roundKey4: string;
@@ -52,7 +83,20 @@ export interface SquareResult {
   matched: boolean;
   /** The reason the run did not recover a key. Absent on success. */
   error?: string;
+  /** The stages in order: start, set-1, set-2, and check when the check block was queried. */
+  stages: SquareStage[];
+  /** For each byte of round key 4, one guess that stays and one that set 1 rules out. */
+  setOneChecks: SquareByteCheck[];
 }
+
+// What a run records as it goes, so a failure and a success both return it.
+interface RunTrail {
+  stages: SquareStage[];
+  setOneChecks: SquareByteCheck[];
+}
+
+// The stage ids of the two sets, in order. The run has exactly SET_COUNT sets.
+const SET_STAGE_IDS = ["set-1", "set-2"] as const;
 
 // A clock that uses performance.now when the realm has it. The engine is typed without DOM
 // or Node globals, so the clock is read through globalThis.
@@ -151,13 +195,63 @@ function checkedOutput(output: Uint8Array): Uint8Array {
   return output;
 }
 
-function failure(chosenPlaintexts: number, reason: string): SquareResult {
+function failure(
+  chosenPlaintexts: number,
+  reason: string,
+  trail: RunTrail,
+): SquareResult {
   return {
     roundKey4: "",
     cipherKey: "",
     chosenPlaintexts,
     matched: false,
     error: reason,
+    stages: trail.stages,
+    setOneChecks: trail.setOneChecks,
+  };
+}
+
+// Copies the candidate counts into a stage, so later eliminations do not change a recorded stage.
+function stageOf(
+  id: SquareStage["id"],
+  plaintexts: number,
+  candidates: readonly number[],
+): SquareStage {
+  return { id, plaintexts, candidates: [...candidates] };
+}
+
+// The balanced sum of one byte over the set: the XOR of InvSubBytes(ciphertext byte XOR guess).
+function balancedSum(column: Uint8Array, guess: number): number {
+  let sum = 0;
+  for (let value = 0; value < SET_SIZE; value++) {
+    sum ^= INV_SBOX[(column[value] ?? 0) ^ guess] ?? 0;
+  }
+  return sum;
+}
+
+// The lowest kept guess and the lowest ruled-out guess for one byte, with their sums.
+function checkOf(
+  byte: number,
+  column: Uint8Array,
+  pass: Uint8Array,
+): SquareByteCheck {
+  let stays: number | null = null;
+  let ruledOut: number | null = null;
+  for (let guess = 0; guess < SET_SIZE; guess++) {
+    if (pass[guess] === 1) {
+      stays ??= guess;
+    } else {
+      ruledOut ??= guess;
+    }
+  }
+  return {
+    byte,
+    stays:
+      stays === null ? null : { guess: stays, sum: balancedSum(column, stays) },
+    ruledOut:
+      ruledOut === null
+        ? null
+        : { guess: ruledOut, sum: balancedSum(column, ruledOut) },
   };
 }
 
@@ -201,6 +295,10 @@ function* runSquare(
     new Uint8Array(SET_SIZE).fill(1),
   );
   const candidates: number[] = new Array<number>(BLOCK_BYTES).fill(SET_SIZE);
+  const trail: RunTrail = {
+    stages: [stageOf("start", 0, candidates)],
+    setOneChecks: [],
+  };
   let plaintexts = 0;
   let passes = 0;
 
@@ -208,6 +306,10 @@ function* runSquare(
     const base = set === 0 ? bases[0] : bases[1];
     if (base === undefined) {
       throw new RangeError("square attack lost its base block");
+    }
+    const setStageId = SET_STAGE_IDS[set];
+    if (setStageId === undefined) {
+      throw new RangeError(`square attack has no stage for set ${set + 1}`);
     }
 
     // Query the 256 plaintexts of this set. Byte 0 takes every value and the rest stay fixed.
@@ -220,7 +322,7 @@ function* runSquare(
       if (pacer.due()) {
         yield report(
           plaintexts + passes,
-          `Querying chosen plaintexts for set ${set + 1} of ${SET_COUNT}: ${plaintexts} used`,
+          `Encrypting set ${set + 1} of ${SET_COUNT}: ${plaintexts - set * SET_SIZE} of ${SET_SIZE} plaintexts`,
           candidates,
           plaintexts,
         );
@@ -243,12 +345,15 @@ function* runSquare(
         if (pacer.due()) {
           yield report(
             plaintexts + passes,
-            `Testing guesses for round key byte ${byte} of ${BLOCK_BYTES}, set ${set + 1} of ${SET_COUNT}`,
+            `Testing guesses for round key 4, byte ${byte}, ${byte + 1} of ${BLOCK_BYTES}, set ${set + 1} of ${SET_COUNT}`,
             candidates,
             plaintexts,
           );
           pacer.restart();
         }
+      }
+      if (set === 0) {
+        trail.setOneChecks.push(checkOf(byte, column, pass));
       }
       const current = alive[byte];
       if (current === undefined) {
@@ -263,12 +368,13 @@ function* runSquare(
       passes++;
       yield report(
         plaintexts + passes,
-        `Eliminating candidates for round key byte ${byte} of ${BLOCK_BYTES}: ${left} left`,
+        `Eliminating candidates for round key 4, byte ${byte}, ${byte + 1} of ${BLOCK_BYTES}: ${left} left`,
         candidates,
         plaintexts,
       );
       pacer.restart();
     }
+    trail.stages.push(stageOf(setStageId, plaintexts, candidates));
   }
 
   // A byte with no guess left means the oracle is not the cut, so stop before querying again.
@@ -276,6 +382,7 @@ function* runSquare(
     return failure(
       plaintexts,
       "no guess survives both sets for some byte of round key 4",
+      trail,
     );
   }
   // The number of combinations is the product of the per-byte counts. The product is capped, so the
@@ -287,6 +394,7 @@ function* runSquare(
       return failure(
         plaintexts,
         `${MAX_COMBINATIONS} combinations is the most the run verifies, and the sets left more`,
+        trail,
       );
     }
   }
@@ -294,6 +402,7 @@ function* runSquare(
   // The check block is always queried once, so a run that reaches verification uses 513 plaintexts.
   const checkOutput = checkedOutput(oracle(checkBlock));
   plaintexts++;
+  trail.stages.push(stageOf("check", plaintexts, candidates));
 
   const options: number[][] = alive.map((flags) => {
     const values: number[] = [];
@@ -322,12 +431,14 @@ function* runSquare(
         cipherKey: toHex(cipherKey),
         chosenPlaintexts: plaintexts,
         matched: false,
+        stages: trail.stages,
+        setOneChecks: trail.setOneChecks,
       };
     }
     if (pacer.due()) {
       yield report(
         TOTAL_UNITS,
-        `Checking candidate key ${index + 1} of ${combinations} against the check block`,
+        `Recovering round key 4 from the candidates: ${index + 1} of ${combinations}`,
         candidates,
         plaintexts,
       );
@@ -338,5 +449,6 @@ function* runSquare(
   return failure(
     plaintexts,
     "no candidate round key 4 reproduced the check block",
+    trail,
   );
 }
