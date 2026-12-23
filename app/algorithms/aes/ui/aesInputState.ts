@@ -253,29 +253,12 @@ export function differsFromExample(
 
 export interface FieldChange {
   state: AesFieldState;
+  // A plaintext result carries the block and filler, and a key result carries the key bytes.
   result: PlaintextCheck | KeyCheck;
 }
 
 // Applies a text change to one field and checks it. A valid key becomes the last valid key. An
 // invalid key leaves the last valid key as it was.
-export function resolveFieldState(
-  state: AesFieldState,
-  field: "plaintext",
-  nextText: string,
-  nextFormat: ByteFormat,
-): { state: AesFieldState; result: PlaintextCheck };
-export function resolveFieldState(
-  state: AesFieldState,
-  field: "key",
-  nextText: string,
-  nextFormat: ByteFormat,
-): { state: AesFieldState; result: KeyCheck };
-export function resolveFieldState(
-  state: AesFieldState,
-  field: FieldName,
-  nextText: string,
-  nextFormat: ByteFormat,
-): FieldChange;
 export function resolveFieldState(
   state: AesFieldState,
   field: FieldName,
