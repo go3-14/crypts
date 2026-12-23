@@ -6,11 +6,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { Step, Trace } from "../../../trace/types";
 import { usePlayer } from "../../../ui/player/PlayerProvider";
 import type { AesGranularity } from "../trace";
-import {
-  baseOperationId,
-  operationNameFor,
-  type AesDirection,
-} from "../copy";
+import { baseOperationId, operationNameFor, type AesDirection } from "../copy";
 import { AFTER_PANE, BEFORE_PANE, KEY_PANE } from "../links";
 import {
   byteToOperation,
@@ -262,7 +258,10 @@ export function CipherVisuals({
           direction={direction}
           before={before}
           after={after}
-          roundKey={paneValues(step, KEY_PANE).slice(16 * round, 16 * round + 16)}
+          roundKey={paneValues(step, KEY_PANE).slice(
+            16 * round,
+            16 * round + 16,
+          )}
           round={round}
           byteIndex={unit ?? 0}
           pending={[...pending]}

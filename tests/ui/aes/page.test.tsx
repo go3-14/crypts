@@ -25,7 +25,9 @@ function cipherButton(name: string, exact = false) {
 // The round strip chips of the cipher player.
 function roundChips(): Element[] {
   return Array.from(
-    document.querySelector(".round-strip")?.querySelectorAll(".round-strip-item") ?? [],
+    document
+      .querySelector(".round-strip")
+      ?.querySelectorAll(".round-strip-item") ?? [],
   );
 }
 
@@ -119,9 +121,9 @@ test("the player header reads Encrypt, start at step 0 and the explanation names
   await render(<AesPage />);
   expect(headerSpans()).toEqual(["Encrypt, start", "Step 0 of 40"]);
   // The sentence is in the picture and in the What happens panel. The panel is the one checked here.
-  expect(
-    document.querySelector(".what-happens")?.textContent ?? "",
-  ).toContain("The 16 input bytes are loaded into the state, one column at a time.");
+  expect(document.querySelector(".what-happens")?.textContent ?? "").toContain(
+    "The 16 input bytes are loaded into the state, one column at a time.",
+  );
   await expect
     .element(
       page.getByText(
@@ -152,9 +154,7 @@ test("the round strip has 11 chips for AES-128, and names the current operation"
 
 test("the cipher player has no tape window", async () => {
   await render(<AesPage />);
-  await expect
-    .element(cipherButton("Step forward"))
-    .toBeVisible();
+  await expect.element(cipherButton("Step forward")).toBeVisible();
   expect(document.querySelector(".tape-window")).toBeNull();
 });
 

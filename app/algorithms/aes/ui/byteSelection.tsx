@@ -95,7 +95,9 @@ export function ByteSelectionProvider({ children }: { children: ReactNode }) {
 export function useByteSelection(): ByteSelectionValue {
   const value = useContext(ByteSelectionContext);
   if (value === null) {
-    throw new Error("useByteSelection must be used inside ByteSelectionProvider");
+    throw new Error(
+      "useByteSelection must be used inside ByteSelectionProvider",
+    );
   }
   return value;
 }

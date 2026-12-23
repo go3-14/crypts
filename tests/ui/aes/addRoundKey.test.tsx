@@ -99,7 +99,7 @@ test("the cells are 48px at every width", async () => {
           before={BEFORE}
           after={AFTER}
           roundKey={ROUND_KEY}
-      selection={{ ...NO_SELECTION, changed: CHANGED }}
+          selection={{ ...NO_SELECTION, changed: CHANGED }}
           round={1}
           onOpenKeySchedule={() => {}}
         />
@@ -403,7 +403,7 @@ test("nothing widens the page at 320, 375, 768, 1024 and 1280 px", async () => {
           before={BEFORE}
           after={AFTER}
           roundKey={ROUND_KEY}
-      selection={{ ...NO_SELECTION, changed: CHANGED }}
+          selection={{ ...NO_SELECTION, changed: CHANGED }}
           round={1}
           onOpenKeySchedule={() => {}}
         />
@@ -592,7 +592,7 @@ test("at 320 and 375 px every card of the picture fits the panel's content box",
           before={BEFORE}
           after={AFTER}
           roundKey={ROUND_KEY}
-      selection={{ ...NO_SELECTION, changed: CHANGED }}
+          selection={{ ...NO_SELECTION, changed: CHANGED }}
           round={1}
           onOpenKeySchedule={() => {}}
         />

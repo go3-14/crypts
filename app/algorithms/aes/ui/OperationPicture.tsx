@@ -100,7 +100,8 @@ export function OperationPicture(props: OperationPictureProps) {
       body = (
         <StartPicture
           before={props.before}
-          after={after} sel={sel}
+          after={after}
+          sel={sel}
           happens={happens}
           round={props.round}
         />
@@ -112,7 +113,8 @@ export function OperationPicture(props: OperationPictureProps) {
         <SubPicture
           inverse={inverse}
           before={props.before}
-          after={after} sel={sel}
+          after={after}
+          sel={sel}
           byteIndex={byteIndex}
           happens={happens}
           name={name}
@@ -126,7 +128,8 @@ export function OperationPicture(props: OperationPictureProps) {
         <ShiftPicture
           inverse={inverse}
           before={props.before}
-          after={after} sel={sel}
+          after={after}
+          sel={sel}
           mode={mode}
           byteIndex={byteIndex}
           happens={happens}
@@ -141,7 +144,8 @@ export function OperationPicture(props: OperationPictureProps) {
         <MixPicture
           inverse={inverse}
           before={props.before}
-          after={after} sel={sel}
+          after={after}
+          sel={sel}
           column={column}
           happens={happens}
           name={name}

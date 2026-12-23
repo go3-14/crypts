@@ -1,7 +1,14 @@
 // The AES page: the Overview, the input panel, the cipher player (round strip, Show each byte, operations,
 // picture, transport and the dependency card), the key schedule and the flip one bit panel. The What it
 // leaks and How it breaks sections keep their headings here, and their content is added by plans 27.
-import { Fragment, useCallback, useId, useMemo, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useCallback,
+  useId,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { NR_BY_KEY_SIZE } from "../../engine/aes";
@@ -43,7 +50,11 @@ import {
 } from "./ui/aesInputState";
 import { Avalanche } from "./ui/Avalanche";
 import { ByteSelectionProvider } from "./ui/byteSelection";
-import { CipherVisuals, unitOf, type GranularityResume } from "./ui/CipherVisuals";
+import {
+  CipherVisuals,
+  unitOf,
+  type GranularityResume,
+} from "./ui/CipherVisuals";
 import { DependencyCard } from "./ui/DependencyCard";
 import { FiniteFieldNote } from "./ui/FiniteFieldNote";
 import { KeySchedule, type KeyJumpRequest } from "./ui/KeySchedule";

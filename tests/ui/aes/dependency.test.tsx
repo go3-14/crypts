@@ -105,9 +105,9 @@ test("a click pins the byte, shows the pin line and the three trace back choices
     "Select the byte again, or press Escape, to clear it.",
   );
   expect(document.querySelectorAll(".dependency__choice")).toHaveLength(3);
-  expect(
-    afterCell(9).classList.contains("state-grid__cell--pinned"),
-  ).toBe(true);
+  expect(afterCell(9).classList.contains("state-grid__cell--pinned")).toBe(
+    true,
+  );
 });
 
 test("a second click on the pinned byte clears the pin", async () => {
@@ -163,14 +163,14 @@ test("the trace back choices give the start of round and the input, and choosing
   choices[1]?.click();
   await nextFrames();
   expect(document.querySelector(".dependency__source")).not.toBeNull();
-  expect(
-    document.querySelector(".dependency__caption")?.textContent,
-  ).toContain("Start of round 3");
+  expect(document.querySelector(".dependency__caption")?.textContent).toContain(
+    "Start of round 3",
+  );
   choices[2]?.click();
   await nextFrames();
-  expect(
-    document.querySelector(".dependency__caption")?.textContent,
-  ).toContain("Input");
+  expect(document.querySelector(".dependency__caption")?.textContent).toContain(
+    "Input",
+  );
   // The picture stays on the same step: its Before grid is still the one-step state.
   expect(afterCell(9).getAttribute("data-pinned")).toBe("true");
 });
@@ -217,7 +217,11 @@ test("the AddRoundKey picture highlights the state byte and the round key byte i
   await page.viewport(1280, 900);
   const ark = stepIndex(TRACE, "enc/r1/ark/b5");
   await render(<SelectionHarness trace={TRACE} index={ark} />);
-  hover(document.querySelector<HTMLElement>('.ark__item--after [data-index="5"]') as HTMLElement);
+  hover(
+    document.querySelector<HTMLElement>(
+      '.ark__item--after [data-index="5"]',
+    ) as HTMLElement,
+  );
   await nextFrames();
   expect(couldAffectIn(".ark__item--before")).toEqual([5]);
   expect(couldAffectIn(".ark__item--key")).toEqual([5]);
@@ -229,7 +233,9 @@ test("a Start of round source grid is drawn only for that choice, and the card s
   afterCell(0).click();
   await nextFrames();
   expect(document.querySelector(".dependency__source")).toBeNull();
-  Array.from(document.querySelectorAll<HTMLElement>(".dependency__choice"))[1]?.click();
+  Array.from(
+    document.querySelectorAll<HTMLElement>(".dependency__choice"),
+  )[1]?.click();
   await nextFrames();
   expect(document.querySelector(".dependency__source")).not.toBeNull();
 });
@@ -240,12 +246,16 @@ for (const width of [320, 375, 768, 1024, 1280]) {
     await render(<SelectionHarness trace={TRACE} index={MIX_STEP} />);
     afterCell(9).click();
     await nextFrames();
-    Array.from(document.querySelectorAll<HTMLElement>(".dependency__choice"))[1]?.click();
+    Array.from(
+      document.querySelectorAll<HTMLElement>(".dependency__choice"),
+    )[1]?.click();
     await nextFrames();
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       document.documentElement.clientWidth,
     );
-    const card = document.querySelector(".dependency__card")?.getBoundingClientRect();
+    const card = document
+      .querySelector(".dependency__card")
+      ?.getBoundingClientRect();
     expect(card?.right ?? 0).toBeLessThanOrEqual(
       document.documentElement.clientWidth,
     );
@@ -261,7 +271,9 @@ test("the three trace back choices fit one row at 320px, each 44px high or more"
     document.querySelectorAll<HTMLElement>(".dependency__choice"),
   );
   expect(choices).toHaveLength(3);
-  const tops = new Set(choices.map((choice) => choice.getBoundingClientRect().top));
+  const tops = new Set(
+    choices.map((choice) => choice.getBoundingClientRect().top),
+  );
   expect(tops.size).toBe(1);
   for (const choice of choices) {
     expect(choice.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);

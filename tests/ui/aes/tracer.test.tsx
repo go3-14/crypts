@@ -118,9 +118,7 @@ test("the after grid names the bytes the step changed, from the before and after
 
 test("AES page renders no empty focusable group", async () => {
   await render(<AesPage />);
-  await expect
-    .element(cipherButton("Step forward"))
-    .toBeVisible();
+  await expect.element(cipherButton("Step forward")).toBeVisible();
   const emptyFocusable = Array.from(
     document.querySelectorAll<HTMLElement>('[tabindex="0"]'),
   ).filter(

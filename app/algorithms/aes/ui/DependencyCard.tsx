@@ -5,7 +5,11 @@ import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { Toggle } from "@base-ui/react/toggle";
 import { clampToTrace, segmentAt } from "../../../trace/segments";
 import type { Trace } from "../../../trace/types";
-import { ROLE_MARKER, StateGrid, type StateGridCell } from "../../../ui/views/StateGrid";
+import {
+  ROLE_MARKER,
+  StateGrid,
+  type StateGridCell,
+} from "../../../ui/views/StateGrid";
 import { usePlayer } from "../../../ui/player/PlayerProvider";
 import {
   TRACE_BACK_LABELS,
@@ -38,7 +42,13 @@ function plainCells(values: readonly (number | null)[]): StateGridCell[] {
 // shows the bytes it came from. The card draws one more grid only for Start of round and Input, because
 // those states are not on screen. It sits below the transport, so it never moves the picture under the
 // pointer. The sources come from sourcesOf, through highlightOf, never from a table.
-export function DependencyCard({ trace, index }: { trace: Trace; index: number }) {
+export function DependencyCard({
+  trace,
+  index,
+}: {
+  trace: Trace;
+  index: number;
+}) {
   const selection = useByteSelection();
   const playing = usePlayer((state) => state.playing);
   const current = clampToTrace(index, trace.length);
