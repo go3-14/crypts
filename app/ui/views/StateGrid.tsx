@@ -1,4 +1,9 @@
-import { useState } from "react";
+import {
+  useState,
+  type FocusEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
 import { useRovingGrid } from "./useRovingGrid";
 
 // The data role of a grid (UI spec, Data roles in AES). The role sets the tint, border and marker of
@@ -38,6 +43,17 @@ export interface CellNote {
   wraps?: boolean;
 }
 
+// Pointer and focus reports from an interactive grid, for the dependency highlight (PLAY-04). The grid
+// reads the cell from its data-index, so the caller gets a flat index and never a DOM node.
+export interface GridPointerHandlers {
+  // The cell under the pointer, or null when the pointer is over no cell of the grid.
+  onHover?: (index: number | null) => void;
+  // The cell that now has focus, or null when focus leaves the grid.
+  onFocusCell?: (index: number | null) => void;
+  // A click on a cell. A tap on touch is a click too.
+  onPick?: (index: number) => void;
+}
+
 export interface StateGridProps {
   // The accessible name of the grid, for example "State after SubBytes, round 1, 4 by 4".
   label: string;
@@ -67,10 +83,25 @@ export interface StateGridProps {
   onActivate?: (index: number) => void;
   // Return true to consume Escape. A false return lets the event reach the player.
   onEscape?: () => boolean;
+  // Hover, focus and click reports for the dependency highlight. Used only when interactive.
+  pointer?: GridPointerHandlers;
 }
 
 const SIDE = 4;
 const INDEXES: readonly number[] = [0, 1, 2, 3];
+
+// The flat index of the cell an event came from, or null when it came from outside any cell.
+function cellIndexOf(target: EventTarget | null): number | null {
+  if (!(target instanceof Element)) {
+    return null;
+  }
+  const cell = target.closest(".state-grid__cell");
+  if (cell === null) {
+    return null;
+  }
+  const value = Number(cell.getAttribute("data-index"));
+  return Number.isInteger(value) ? value : null;
+}
 
 function hexByte(value: number): string {
   return value.toString(16).padStart(2, "0");
@@ -139,6 +170,7 @@ export function StateGrid({
   onCurrentChange,
   onActivate,
   onEscape,
+  pointer,
 }: StateGridProps) {
   const [ownCurrent, setOwnCurrent] = useState(0);
   const flat = current ?? ownCurrent;
@@ -167,6 +199,29 @@ export function StateGrid({
   const frameProps = interactive
     ? grid.frameProps
     : { role: "grid" as const, "aria-readonly": "true" as const };
+  // The handlers sit on the grid frame, which already handles keys, so a click or pointer report does
+  // not need a second interaction model. Each handler reads the cell from the event target.
+  const pointerProps =
+    interactive && pointer !== undefined
+      ? {
+          onPointerOver: (event: PointerEvent<HTMLDivElement>) =>
+            pointer.onHover?.(cellIndexOf(event.target)),
+          onPointerLeave: () => pointer.onHover?.(null),
+          onFocus: (event: FocusEvent<HTMLDivElement>) =>
+            pointer.onFocusCell?.(cellIndexOf(event.target)),
+          onBlur: (event: FocusEvent<HTMLDivElement>) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              pointer.onFocusCell?.(null);
+            }
+          },
+          onClick: (event: MouseEvent<HTMLDivElement>) => {
+            const index = cellIndexOf(event.target);
+            if (index !== null) {
+              pointer.onPick?.(index);
+            }
+          },
+        }
+      : {};
   const couldSet = new Set(couldAffect);
   const classes = [
     "state-grid",
@@ -177,7 +232,12 @@ export function StateGrid({
   ].filter((name) => name !== "");
 
   return (
-    <div {...frameProps} aria-label={label} className={classes.join(" ")}>
+    <div
+      {...frameProps}
+      {...pointerProps}
+      aria-label={label}
+      className={classes.join(" ")}
+    >
       {axisLabels ? (
         <div role="row" className="state-grid__row state-grid__row--head">
           <span className="state-grid__axis" aria-hidden="true" />
@@ -257,7 +317,10 @@ export function StateGrid({
                   </span>
                 ))}
                 {isPinned ? (
-                  <span className="state-grid__tag" aria-hidden="true">
+                  <span
+                    className="state-grid__tag state-grid__tag--pinned"
+                    aria-hidden="true"
+                  >
                     pinned
                   </span>
                 ) : null}
