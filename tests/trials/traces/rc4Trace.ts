@@ -4,8 +4,9 @@
 // `filled`, so the output shows only the bytes produced so far.
 //
 // Every link reads cells of the previous step. A swap writes two cells, so each swap step cites
-// the cells it read before the swap. The output step cites the three cells it read, which are
-// the pre-swap cells i, j and (S[i] + S[j]) mod 256.
+// the cells it read before the swap. When i equals j the swap writes one cell, so that step has one
+// link for it, and never two links to the same cell (invariant 12). The output step cites the three
+// cells it read, which are the pre-swap cells i, j and (S[i] + S[j]) mod 256.
 import {
   arrayTrace,
   type CellRef,
@@ -151,12 +152,14 @@ export function buildRc4Trace(key: Uint8Array, length: number): Rc4Built {
         from: [cell("state", j), cell("state", i)],
         worked: "S[i] takes the old S[j]",
       },
-      {
+    ];
+    if (j !== i) {
+      links.push({
         to: cell("state", j),
         from: [cell("state", i), cell("state", j)],
         worked: "S[j] takes the old S[i]",
-      },
-    ];
+      });
+    }
     state[i] = sj;
     state[j] = before;
     pushStep(
@@ -208,12 +211,14 @@ export function buildRc4Trace(key: Uint8Array, length: number): Rc4Built {
         from: [cell("state", j), cell("state", i)],
         worked: "S[i] takes the old S[j]",
       },
-      {
+    ];
+    if (j !== i) {
+      links.push({
         to: cell("state", j),
         from: [cell("state", i), cell("state", j)],
         worked: "S[j] takes the old S[i]",
-      },
-    ];
+      });
+    }
     state[i] = preJ;
     state[j] = preI;
     const output = state[t] ?? 0;

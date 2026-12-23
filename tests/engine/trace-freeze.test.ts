@@ -467,6 +467,10 @@ describe("trace format freeze: FORMAT.md agrees with the code", () => {
       "zero-length start",
       "segments cover",
       "must not be negative",
+      "is the to cell of more than one link",
+      "is not row or column",
+      "must be positive whole numbers",
+      "changes its rows, cols or order from the previous step",
     ];
     for (const fragment of quoted) {
       expect(FORMAT, fragment).toContain(fragment);

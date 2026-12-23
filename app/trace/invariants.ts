@@ -11,6 +11,22 @@ function hasCell(pane: Pane, cell: CellId): boolean {
   return Number.isInteger(cell) && cell >= 0 && cell < cellCount(pane);
 }
 
+// A positive whole number, such as a row or column count.
+function isPositiveWhole(value: number): boolean {
+  return Number.isInteger(value) && value > 0;
+}
+
+// The layout of a grid or bits pane: its rows, its columns and how cells map onto them. Other kinds
+// have no layout, so they return undefined.
+function layoutOf(
+  pane: Pane,
+): { rows: number; cols: number; order: string } | undefined {
+  if (pane.kind === "grid" || pane.kind === "bits") {
+    return { rows: pane.rows, cols: pane.cols, order: pane.order };
+  }
+  return undefined;
+}
+
 // The shape of each pane of one step: pane ids are unique, a grid or bits pane has rows times cols
 // cells, and a filled count is a whole number from 0 to the number of cells.
 function paneShapeViolations(step: Step, label: string, out: string[]): void {
@@ -28,6 +44,20 @@ function paneShapeViolations(step: Step, label: string, out: string[]): void {
           `${label}: pane ${pane.id} is ${pane.rows} by ${pane.cols}, so it needs ${size} cells, but it has ${pane.cells.length}`,
         );
       }
+      if (!isPositiveWhole(pane.rows) || !isPositiveWhole(pane.cols)) {
+        out.push(
+          `${label}: pane ${pane.id} has ${pane.rows} rows and ${pane.cols} columns, which must be positive whole numbers`,
+        );
+      }
+    }
+    if (
+      pane.kind === "grid" &&
+      pane.order !== "row" &&
+      pane.order !== "column"
+    ) {
+      out.push(
+        `${label}: pane ${pane.id} has order "${String(pane.order)}", which is not row or column`,
+      );
     }
     if (
       (pane.kind === "tape" || pane.kind === "words") &&
@@ -148,6 +178,8 @@ export function traceViolations(
     // Every to cell is a cell of this step. A from reference names a cell of the previous
     // step that has a value. Step 0 has no previous step, so any from reference there is a
     // violation (Pitfall 15). A from with an empty list is allowed for an input or a constant.
+    // At most one link sets each to cell of a step (rule 12).
+    const toCells = new Set<string>();
     step.links.forEach((link, linkIndex) => {
       const target = step.panes.find(
         (candidate) => candidate.id === link.to.pane,
@@ -157,6 +189,13 @@ export function traceViolations(
           `${label}: link ${linkIndex} to ${link.to.pane}[${String(link.to.cell)}] is not a cell of this step`,
         );
       }
+      const toKey = `${link.to.pane}[${String(link.to.cell)}]`;
+      if (toCells.has(toKey)) {
+        violations.push(
+          `${label}: ${toKey} is the to cell of more than one link`,
+        );
+      }
+      toCells.add(toKey);
       for (const ref of link.from) {
         const where = `link ${linkIndex} from ${ref.pane}[${String(ref.cell)}]`;
         if (index === 0) {
@@ -193,6 +232,23 @@ export function traceViolations(
       const before = previous.panes.find(
         (candidate) => candidate.id === pane.id,
       );
+      // A pane keeps its layout from one step to the next (rule 15).
+      const layout = layoutOf(pane);
+      const was =
+        before !== undefined && before.kind === pane.kind
+          ? layoutOf(before)
+          : undefined;
+      if (
+        layout !== undefined &&
+        was !== undefined &&
+        (layout.rows !== was.rows ||
+          layout.cols !== was.cols ||
+          layout.order !== was.order)
+      ) {
+        violations.push(
+          `${label}: pane ${pane.id} changes its rows, cols or order from the previous step`,
+        );
+      }
       for (const cell of cellsOf(pane)) {
         const now = readCell(pane, cell);
         const was =
