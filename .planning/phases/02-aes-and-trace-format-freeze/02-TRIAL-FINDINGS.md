@@ -189,3 +189,4 @@ Recorded by plan 02-22, Task 3, on 2026-12-23.
 - Curve pane: in the frozen envelope. The ECC trial passed (D-27), and the point shape of D-40 is in `app/trace/types.ts`, with its label adapter in `app/trace/adapters.ts`.
 - Decisions D-37 to D-41 are written into FORMAT.md. D-37 and D-38 are in the Links and Shared arrays sections, D-39 is in Shared arrays, D-40 is in the curve section, and D-41 is in Attack progress.
 - Any change to the envelope after this date needs a new TRACE_FORMAT_VERSION and a new section in FORMAT.md, as FORMAT.md states.
+- Amending version 1 in place before its first release is accepted (orchestrator decision, 2026-12-24, gap W-2). From the first public release on, any change needs version 2.
