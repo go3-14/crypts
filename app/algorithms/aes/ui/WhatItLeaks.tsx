@@ -370,6 +370,9 @@ function Histogram({
               textAnchor="end"
               fontSize={LABEL_SIZE}
               fill="var(--text)"
+              stroke="var(--bg)"
+              strokeWidth={4}
+              paintOrder="stroke"
             >
               {`Uniform, ${UNIFORM_PERCENT.toFixed(2)}% per value`}
             </text>
