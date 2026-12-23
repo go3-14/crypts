@@ -1,6 +1,6 @@
-// Trace envelope shared by every algorithm. Phase 1 defines two pane kinds (tape and
-// grid); the Vigenere trace uses only tapes. The format is provisional until Phase 2
-// freezes it. Trace values are plain data: no JSX, no colours and no closures over UI state.
+// Trace envelope shared by every algorithm. The envelope has four pane kinds (tape, grid,
+// words and bits); the Vigenere trace uses only tapes. The format is provisional until the
+// Phase 2 freeze. Trace values are plain data: no JSX, no colours and no closures over UI state.
 
 export type Role = "plain" | "key" | "cipher" | "state" | "recovered";
 
@@ -44,9 +44,30 @@ export interface GridPane extends PaneBase {
   colLabels?: string[];
 }
 
-// Phase 1 defines no other pane kinds. Add one here, and the Adapters type below
-// forces an adapter for it.
-export type Pane = TapePane | GridPane;
+// A linear list of 32-bit words, for the key schedule and the SHA-256 registers.
+export interface WordsPane extends PaneBase {
+  kind: "words";
+  format: Format;
+  // Unsigned 32-bit values. null marks a word with no value yet.
+  cells: readonly (number | null)[];
+  // Output produced so far. Cells at or beyond this index have no value yet.
+  filled?: number;
+}
+
+// A rows-by-columns grid of single bits, for the avalanche difference.
+export interface BitsPane extends PaneBase {
+  kind: "bits";
+  rows: number;
+  cols: number;
+  // How the cells array maps onto rows and columns, as for GridPane.
+  order: "row" | "column";
+  // null marks a bit with no value yet.
+  cells: readonly (0 | 1 | null)[];
+}
+
+// The curve pane is deliberately absent. It is a trial-only kind until the ECC trial
+// passes (D-27). Add a kind here, and the Adapters type below forces an adapter for it.
+export type Pane = TapePane | GridPane | WordsPane | BitsPane;
 
 // `to` is a cell in this step. `from` are cells in the previous step.
 export interface Link {

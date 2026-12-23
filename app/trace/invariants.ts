@@ -40,6 +40,30 @@ export function traceViolations(
       );
     }
 
+    // Every from reference names a cell of the previous step. Step 0 has no previous
+    // step, so any from reference there is a violation (Pitfall 15).
+    step.links.forEach((link, linkIndex) => {
+      for (const ref of link.from) {
+        const where = `link ${linkIndex} from ${ref.pane}[${String(ref.cell)}]`;
+        if (index === 0) {
+          violations.push(`${label}: ${where} has no previous step`);
+          continue;
+        }
+        const before = trace
+          .at(index - 1)
+          .panes.find((candidate) => candidate.id === ref.pane);
+        if (before === undefined) {
+          violations.push(
+            `${label}: ${where} names a pane that is not in the previous step`,
+          );
+        } else if (!cellsOf(before).includes(ref.cell)) {
+          violations.push(
+            `${label}: ${where} names a cell that is not in pane ${ref.pane} of the previous step`,
+          );
+        }
+      }
+    });
+
     if (index === 0) {
       continue;
     }
