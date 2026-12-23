@@ -289,3 +289,35 @@ describe("Fragment state with section links", () => {
       .toBeVisible();
   });
 });
+
+describe("Copy link while the page restores its address and while the section changes", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
+
+  it("stays disabled while the page has not handled the address, and enables once it has", async () => {
+    stubClipboard(async () => {});
+    const screen = await render(
+      <CopyLink buildPayload={() => SHORT} pending />,
+    );
+    await expect.element(copyButton()).toBeDisabled();
+    await screen.rerender(
+      <CopyLink buildPayload={() => SHORT} pending={false} />,
+    );
+    await expect.element(copyButton()).toBeEnabled();
+  });
+
+  it("keeps Link copied when the section in view changes after the copy", async () => {
+    let section = "how-it-works";
+    stubClipboard(async () => {});
+    const buildPayload = (): SharePayloadV1 => ({ ...SHORT, sec: section });
+    const screen = await render(<CopyLink buildPayload={buildPayload} />);
+    await copyButton().click();
+    await expect.poll(() => statusText()).toBe(COPY_LINK_COPY.copied);
+
+    // A scroll changes the section in view. The copied link is the same share state, so the status stays.
+    section = "what-it-leaks";
+    await screen.rerender(<CopyLink buildPayload={buildPayload} />);
+    await expect.poll(() => statusText()).toBe(COPY_LINK_COPY.copied);
+  });
+});
