@@ -27,12 +27,12 @@ affects: [plan 26 (AES page composition), plan 22 (trace freeze), /gsd-verify-wo
 actuals:
   tokens: 17980
   tasks: 3
-  commits: 4
+  commits: 5
 
 # Commit ledger (#3968): base and head measured from git after the task commits.
-commits: 4
+commits: 5
 plan_head_before: 759b03a273a815958758b600ad8f763df8b84e53
-plan_head_after: 5711179edab1b8a0d1db7fca49b87fc34fc3938b
+plan_head_after: b96d296c71cb40be49b64a2dc12375fd6bda329b
 
 # Tech tracking
 tech-stack:
@@ -204,7 +204,7 @@ Plan metadata: this SUMMARY is committed separately.
 - **Committed in:** `8e11d7c` (caption), `8e11d7c` (test)
 
 **3. [Prohibition in the plan and an overstatement in the UI spec] Full AES column of the demo box**
-- The UI spec's Work cell for full AES says "2^128 keys for exhaustive search". The plan prohibits literature work figures in the demo box, so the cell says "No work figure is shown without a cited source".
+- The UI spec's Work cell for full AES says "2^128 keys for exhaustive search". The plan prohibits literature work figures in the demo box. The cell now says "Not applicable" (orchestrator decision, see the follow-up section).
 - The UI spec's Status cell says "Secure, as of 2026-12-23". The page cannot assert security, so the cell says "No practical attack known, as of 2026-12-23".
 
 **4. [Plan text vs UI spec] Cause note for the full-AES row**
@@ -216,12 +216,24 @@ Plan metadata: this SUMMARY is committed separately.
 **6. [Brief direction] Progress labels**
 - The plan said to choose the progress copy from four Copywriting Contract rows. The labels now come from the engine, which was changed to match those rows and D-35. The page passes the worker label straight to the shared runner.
 
-**Total deviations:** 1 auto-fixed (Rule 2 for D-44), 5 copy or plan corrections.
+### Orchestrator decisions (follow-up, commit `b96d296`)
+
+After the first report, the orchestrator asked for seven changes. Each is recorded here with where it lives.
+
+1. **Why the sums balance (`app/algorithms/aes/attacks/sums.ts`, `SumsView.tsx`).** The view offers After round 1, 2, 3 and 4. `sumsForRound` now accepts rounds 1 to 4 and returns a class for each byte over the 256 values: "same" (one value), "all 256" (every value once) or "mixed". Each cell shows its class word above the XOR sum. The small square glyphs are dropped. One sentence per round is computed from the class counts. Round 4 says "in general", since a single byte can be 00 by chance. The engine test that required round 4 to throw now tests the new contract (round 0 and round 5 still throw). Measured for Appendix B: round 1 has 4 "all 256" and 12 "same", round 2 has 16 "all 256", round 3 has 16 "mixed" with 16 of 16 sums at 00, and after full round 4 the sums are not 00.
+2. **One guess tested (`square.ts`, `AesAttacks.tsx`).** The run records, for set 1 and each byte, the lowest guess that stays and the lowest guess that is ruled out, with their sums (`setOneChecks` in the result). The stage after set 1 shows a byte selector (default byte 0, "Byte 0, 1 of 16") and two lines from that data: the staying guess with sum 00, and the ruled-out guess with its sum (for Appendix B byte 0, the ruled-out line shows a non-zero sum, not 00). The page reads only these bounded values from the run. The attack still never receives the key. An engine test recomputes both sums from the oracle's own answers.
+3. **Grid order and caption (`AesAttacks.tsx`, `attacks.css`).** The candidate grid lays out byte indexes down the columns (0 4 8 12 across), matching the sums grid and the state grids. It carries the caption "Possible values left for each byte of round key 4". The grid is 300 px at most and its cards are a quarter of that width, so the card is only as wide as its grid.
+4. **Story order.** After a run the stepper opens at stage 1 ("Before any set") and sits above the round key and cipher key. The finished line "The attack used 513 chosen plaintexts." stays first. The live announcement from the shared runner is unchanged.
+5. **Copy.** The check sentence reads "The 1 combination left is run" for one combination and "The N combinations left are run" for more. The demo box full-AES Work cell reads "Not applicable".
+6. **Side channel.** The block ends with "An attacker who knows the plaintext byte and sees which line one lookup touched learns the first hex digit of that key byte."
+7. **ECB link.** Under the attack map: "Most real AES failures come from how blocks are chained, which the ECB page will cover." The link goes to `/ciphers/ecb`, the same way Vigenere links its planned one-time-pad page through `demoLink`. This resolves WR-16 below.
+
+**Total deviations:** 1 auto-fixed (Rule 2 for D-44), 5 copy or plan corrections, plus the seven orchestrator decisions above.
 **Impact on plan:** All must-haves hold. The stage data comes from the run's own reported result, and no value is invented.
 
 ## Open Issues
 
-- **WR-16 link:** the UI spec says the AES attack map links to the planned ECB page, but it does not say which row carries the link. The full-AES row is text only and has no link in this plan. The orchestrator should decide where the link goes.
+- **WR-16 link:** resolved by the orchestrator's decision 7. The sentence under the attack map links to the planned ECB page at `/ciphers/ecb`. The full-AES row stays text only.
 - **Runner copy:** the shared runner's own "Finished." and "Partial. Cancelled after N of 545 units of work." lines appear above the page's sentences. The combined text is not one line as the copy table gives it. Changing the shared runner would touch Vigenere, so it is left as is.
 - **Not matched branch:** through the page, a successful run always matches, because the oracle is built from the page key. The branch is tested only with a scripted worker.
 - **Cancel with the real worker:** a real cancel cannot be timed reliably in a 30 ms run, so the cancel test uses a scripted worker that reports progress and never finishes.
@@ -240,19 +252,22 @@ Plan metadata: this SUMMARY is committed separately.
 - `npm run typecheck`: exit 0.
 - `npm run lint`: exit 0 with no errors (existing warnings in other files). Lint for the changed files gave no new warnings.
 - `npx prettier --check` on the changed files: clean.
-- Focused UI run: `tests/ui/aes/attacks.test.tsx` (22 of 22), `tests/ui/attack-map.test.tsx`, `tests/ui/attack-runner.test.tsx`, `tests/ui/vigenere-regression.test.tsx`: 47 of 47.
-- Engine AES run: `tests/engine/aes` (10 files, 208 tests).
-- Full UI project: 24 files, 314 tests, all passed.
-- Full engine project: 28 files, 480 tests, all passed.
+- Follow-up run (after commit `b96d296`):
+- `npm run typecheck`: exit 0.
+- `npm run lint`: exit 0. The warnings are in `AttackRunner.tsx` and `SboxTable.tsx`, which this plan does not change.
+- `npx prettier --check` on the changed files: clean.
+- `tests/engine/aes`: 10 files, 213 tests, all passed (includes the new square and sums tests).
+- `tests/ui/aes`: 188 tests, all passed (the count after the seven new tests). `tests/ui/aes/attacks.test.tsx` has 29 tests, including the new sums, worked-guess, order, grammar, side-channel, ECB and demo-box tests.
+- Full UI project: 24 files, 321 tests, all passed. The Vigenere files (`tests/ui/attack-map.test.tsx`, `tests/ui/attack-runner.test.tsx`, `tests/ui/vigenere-regression.test.tsx`) are unchanged and pass.
 - Not run: the Playwright end-to-end suite, and the production build.
 
 ## Visual check
 
-Full-height screenshots were taken at 320 and 1280 px, in light and dark: the map before a run, each of the four stages after a run, the sums view, and the wrong key size. They are in `/tmp/claude-1000/s/459737508419/scratchpad/attack-shots/` (28 files, not committed). Fixes made after looking at them: the view switch overflowed at 320 px (now wraps and stretches on phone), the side-channel cells were cramped at 320 px (now four to a row on phone), and the stage stepper had a large default heading margin.
+Full-height screenshots were taken again after the follow-up changes, at 320 and 1280 px, in light and dark. The old set was deleted first. Each set has the map before a run, each of the four stages after a run (stage 2 shows the worked guess lines), the sums view for each of rounds 1 to 4, and the wrong key size. The 40 files are in `/tmp/claude-1000/s/459737508419/scratchpad/attack-shots/`, not committed. The sums view at 320 px fits without sideways scroll for all four rounds. The stage 2 worked lines wrap inside the card at 320 px. Fixes made after looking at them: the view switch overflowed at 320 px (now wraps and stretches on phone), the side-channel cells were cramped at 320 px (now four to a row on phone), and the stage stepper had a large default heading margin.
 
 ## Self-Check
 
-- Commits `37d6cea`, `3fb21bb`, `8e11d7c`, `5711179` are ancestors of HEAD, and the base is `759b03a`.
+- Commits `37d6cea`, `3fb21bb`, `8e11d7c`, `5711179`, `b96d296` are ancestors of HEAD, and the base is `759b03a`.
 - Temporary tests and temporary screenshot files were removed from the repository before the commits. The screenshots are outside it.
 - No em dashes, home paths or personal details are in the committed files.
 - STATE.md, ROADMAP.md, REQUIREMENTS.md and state.json were not touched.
