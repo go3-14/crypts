@@ -828,7 +828,7 @@ Tone: short, direct, technically precise. Audience knows CS basics. No hype, no 
 | Side-channel body | These attacks target how AES is run, such as its timing or its memory access, not the algorithm. This block is a simulated model. It does not measure real timing and does not describe your browser or any real system. |
 | Side-channel rule | Line = high nibble of the byte entering the first SubBytes, which is plaintext byte XOR key byte. Real table layouts differ. |
 | Side-channel tag | Simulated |
-| Overview summary | AES encrypts one 16-byte block at a time with a 128, 192 or 256-bit key. Each round applies SubBytes, ShiftRows, MixColumns and AddRoundKey, and the key schedule expands the key into one round key for each round. This page shows one block, round by round, so every value can be checked against FIPS 197. |
+| Overview summary | AES encrypts one 16-byte block at a time with a 128, 192 or 256-bit key. Each round applies SubBytes, ShiftRows, MixColumns and AddRoundKey, and the key schedule expands the key into one round key for each round. This page shows one block, round by round. For the FIPS 197 Appendix B example, every round value can be checked against the standard. |
 | Overview fact: block size | 128 bits (16 bytes) |
 | Overview fact: key size | 128, 192 or 256 bits: 16, 24 or 32 bytes, with exactly that many bytes. No padding. |
 | Overview fact: rounds | 10, 12 or 14 |

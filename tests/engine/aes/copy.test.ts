@@ -12,8 +12,10 @@ import {
   missingOperationLabel,
   mixColumnLine,
   operationNameFor,
+  OVERVIEW_SUMMARY,
   sboxExample,
 } from "../../../app/algorithms/aes/copy";
+import { AES_MANIFEST } from "../../../app/algorithms/aes/manifest";
 import {
   mixMatrix,
   mixRowTerms,
@@ -279,6 +281,37 @@ describe("byte formatting and labels", () => {
       "Rounds 1 to 9 have four operations",
     );
     expect(OVERVIEW.facts[2]?.value).toBe("10, 12 or 14");
+  });
+});
+
+describe("the Overview summary claims the standard check only for the worked example", () => {
+  const CLAIM =
+    "For the FIPS 197 Appendix B example, every round value can be checked against the standard.";
+  const UI_SPEC = readFileSync(
+    new URL(
+      "../../../.planning/phases/02-aes-and-trace-format-freeze/02-UI-SPEC.md",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+
+  it("has one summary constant, read by both the manifest and the Overview", () => {
+    expect(OVERVIEW.summary).toBe(OVERVIEW_SUMMARY);
+    expect(AES_MANIFEST.summary).toEqual([OVERVIEW_SUMMARY]);
+  });
+
+  it("ends with the worked-example claim, and no longer claims that every value of a learner's input can be checked", () => {
+    expect(OVERVIEW_SUMMARY).toContain(
+      "This page shows one block, round by round. " + CLAIM,
+    );
+    expect(OVERVIEW_SUMMARY).not.toContain("so every value can be checked");
+    expect(OVERVIEW_SUMMARY).not.toMatch(
+      /every value can be checked against FIPS 197/,
+    );
+  });
+
+  it("matches the Overview summary row of the UI spec", () => {
+    expect(UI_SPEC).toContain(`| Overview summary | ${OVERVIEW_SUMMARY} |`);
   });
 });
 
