@@ -683,3 +683,47 @@ describe("square attack: 300 random AES-128 keys", () => {
     }
   });
 });
+
+// The engine's cut with output byte 0 forced to 0. Every guess for round key 4 byte 0 then survives
+// both sets, so 256 candidates reach the recovery stage, which runs one check per candidate.
+function zeroFirstByteOracle(key: Uint8Array): SquareOracle {
+  const keys = roundKeys128(key);
+  return (block) => {
+    const out = Uint8Array.from(cutEncrypt(keys, block));
+    out[0] = 0;
+    return out;
+  };
+}
+
+describe("square attack: progress while the candidates are checked", () => {
+  it("reports the recovery stage below its total, because the stage still has candidates to test", () => {
+    let now = 0;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => ++now);
+    try {
+      const run = drive(
+        squareAttack({
+          oracle: zeroFirstByteOracle(fromHex(APPENDIX_B_KEY)),
+          seed: 3,
+        }),
+      );
+      const recovering = run.progress.filter((report) =>
+        report.label.startsWith("Recovering round key 4"),
+      );
+      expect(recovering.length).toBeGreaterThan(0);
+      for (const report of recovering) {
+        expect(report.done).toBeLessThan(report.total);
+      }
+      // The sets used 512 plaintexts and the check block one more, so the run reached recovery.
+      expect(run.result.chosenPlaintexts).toBe(CHOSEN_PLAINTEXTS);
+      expect(run.result.matched).toBe(false);
+      expect(run.result.stages.map((stage) => stage.id)).toEqual([
+        "start",
+        "set-1",
+        "set-2",
+        "check",
+      ]);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+});
