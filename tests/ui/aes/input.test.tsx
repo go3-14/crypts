@@ -575,6 +575,67 @@ describe("AES input panel", () => {
 });
 
 // Decrypt, typed-key announcements, the surrogate copy and the layout at five widths.
+// The Example select trigger. Its accessible name is the select name, and its text is the value shown.
+function exampleTrigger(): HTMLElement {
+  const trigger = document.querySelector<HTMLElement>(
+    'button[aria-label="Example"]',
+  );
+  if (trigger === null) {
+    throw new Error("the Example select is not rendered");
+  }
+  return trigger;
+}
+
+describe("AES input panel, example select, invalid borders and source line", () => {
+  it("the Example select shows the loaded example, then Custom input once the input differs", async () => {
+    await render(<Harness />);
+    await expect
+      .poll(() => exampleTrigger().textContent ?? "")
+      .toContain("FIPS 197 Appendix B, AES-128 (default)");
+    await plaintextBox().fill("3243f6a8885a308d313198a2e0370735");
+    await expect
+      .poll(() => exampleTrigger().textContent ?? "")
+      .toContain("Custom input");
+  });
+
+  it("an invalid plaintext field has the same 2px danger border as an invalid key", async () => {
+    await render(<Harness />);
+    await plaintextBox().fill("abc");
+    const field = plaintextBox().element() as HTMLElement;
+    expect(field.classList.contains("text-field--invalid")).toBe(true);
+    expect(getComputedStyle(field).borderTopWidth).toBe("2px");
+
+    await keyBox().fill("00 11");
+    const key = keyBox().element() as HTMLElement;
+    expect(getComputedStyle(key).borderTopWidth).toBe("2px");
+  });
+
+  it("the source line is hidden while a field is invalid or the input is not the example", async () => {
+    await render(
+      <Harness
+        sourceLine={{
+          text: "Source: FIPS 197, Appendix B.",
+          matches: true,
+        }}
+      />,
+    );
+    await expectText(
+      page.getByTestId("aes-source"),
+      "Matches the published result.",
+    );
+
+    await plaintextBox().fill("abc");
+    await expect
+      .poll(() => document.querySelector('[data-testid="aes-source"]'))
+      .toBeNull();
+
+    await plaintextBox().fill("00112233445566778899aabbccddeeff");
+    await expect
+      .poll(() => document.querySelector('[data-testid="aes-source"]'))
+      .toBeNull();
+  });
+});
+
 describe("Decrypt and announcements (pure rules)", () => {
   it("refuses a Decrypt block that is not exactly 16 bytes, and never fills it", () => {
     expect(checkPlaintext("", "hex", "decrypt")).toMatchObject({

@@ -95,3 +95,10 @@
   color: var(--state-text);
   overflow-wrap: anywhere;
 }
+
+/* An invalid plaintext or ciphertext field has the same 2px danger border as the key field, so
+   the error is not shown by its message alone. */
+.aes-input .text-field--invalid {
+  border: 2px solid var(--danger);
+  padding: 7px 11px;
+}
