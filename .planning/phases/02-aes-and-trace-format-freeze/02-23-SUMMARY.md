@@ -120,7 +120,7 @@ Base 98b4aa5. Commits in order:
 11. `54164cc` test: hold the scrub timers in the avalanche unmount test
 12. `a41e62d` test: audit rows match the page; test five matches whole elements
 13. `f095ac3` perf: measure the AES page in its own serial project
-14. `1f7d153` test: await unmount in the avalanche and leak tests (lint)
+14. `5ddf868` test: await unmount in the avalanche and leak tests (lint)
 
 No commit carries a co-author or attribution line. The WIP commit made during the interruption (3e926f3) was undone on this branch with `git reset --soft` and its contents committed as cf341c2 and 5f101ad. Nothing was pushed or merged.
 
