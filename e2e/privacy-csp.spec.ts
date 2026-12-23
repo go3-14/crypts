@@ -141,6 +141,8 @@ test("privacy: opening and copying a Vigenere link sends no request that carries
   await expect(page.locator("#text-input")).toHaveValue(VIGENERE_TEXT);
   await expect(page.locator("#key-input")).toHaveValue(VIGENERE_KEY);
 
+  // Some browsers refuse clipboard writes until the page is allowed to. The refused case has its own ui tests.
+  await page.context().grantPermissions(["clipboard-write"]);
   await page.getByRole("button", { name: "Copy link" }).click();
   await expect(page.getByText("Link copied.")).toBeVisible();
 

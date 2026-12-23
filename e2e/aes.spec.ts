@@ -318,6 +318,8 @@ test("privacy: opening and copying an AES link sends no request with the payload
     `ciphers/aes#${writeFragmentParams(new Map([[SHARE_PARAM, fragment]]))}`,
   );
   await expect(page.locator("#aes-key")).toHaveValue(/^00 00 00 00/);
+  // Some browsers refuse clipboard writes until the page is allowed to. The refused case has its own ui tests.
+  await page.context().grantPermissions(["clipboard-write"]);
   await page.getByRole("button", { name: "Copy link" }).click();
   await expect(page.getByText("Link copied.")).toBeVisible();
   const offOrigin = requestUrls.filter((url) => {
@@ -522,6 +524,8 @@ test("privacy: the key and the text reach no console output, storage or page tit
     new RegExp(`^${spaced(KEY).slice(0, 11)}`),
   );
   await expect(page.locator("#aes-plaintext")).toHaveValue(TEXT);
+  // Some browsers refuse clipboard writes until the page is allowed to. The refused case has its own ui tests.
+  await page.context().grantPermissions(["clipboard-write"]);
   await page.getByRole("button", { name: "Copy link" }).click();
   await expect(page.getByText("Link copied.")).toBeVisible();
   await cipherTransport(page, "Go to end").click();
