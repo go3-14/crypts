@@ -30,9 +30,11 @@ export const DEFAULT_HARNESS_OPTIONS: HarnessOptions = {
 };
 
 /**
- * Drives one attack to completion. Posts at most one progress message per interval, each with
- * the latest progress value. Posts exactly one done message with the return value, or exactly
- * one error message when the generator throws. After a cancel it posts nothing further.
+ * Drives one attack to completion. Posts a progress message at the first yield after each
+ * progress interval has passed, so it can post inside a slice and not only at a slice end. The
+ * gap between two progress messages is therefore at most the interval plus the time of one
+ * yield (see AttackRun). Posts exactly one done message with the return value, or exactly one
+ * error message when the generator throws. Once a cancel is seen it posts nothing further.
  */
 export async function runAttackJob(
   jobId: number,
@@ -41,38 +43,28 @@ export async function runAttackJob(
   options: HarnessOptions = DEFAULT_HARNESS_OPTIONS,
 ): Promise<void> {
   let lastPost = -Infinity;
-  let latest: {
-    done: number;
-    total: number;
-    label: string;
-    snapshot: unknown;
-  } | null = null;
   try {
     for (;;) {
       if (hooks.isCancelled(jobId)) return;
       const sliceStart = hooks.now();
       while (hooks.now() - sliceStart < options.sliceMs) {
         const step = run.next();
+        if (hooks.isCancelled(jobId)) return;
         if (step.done) {
           hooks.post({ type: "done", jobId, result: step.value });
           return;
         }
-        latest = step.value;
-      }
-      if (
-        latest !== null &&
-        hooks.now() - lastPost >= options.progressIntervalMs
-      ) {
-        hooks.post({
-          type: "progress",
-          jobId,
-          done: latest.done,
-          total: latest.total,
-          label: latest.label,
-          snapshot: latest.snapshot,
-        });
-        lastPost = hooks.now();
-        latest = null;
+        if (hooks.now() - lastPost >= options.progressIntervalMs) {
+          hooks.post({
+            type: "progress",
+            jobId,
+            done: step.value.done,
+            total: step.value.total,
+            label: step.value.label,
+            snapshot: step.value.snapshot,
+          });
+          lastPost = hooks.now();
+        }
       }
       await hooks.yieldToEventLoop();
     }

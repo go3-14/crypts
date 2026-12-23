@@ -29,6 +29,13 @@ export default defineConfig({
           },
         },
       },
+      {
+        test: {
+          name: "trials",
+          environment: "node",
+          include: ["tests/trials/**/*.test.ts"],
+        },
+      },
     ],
   },
 });
