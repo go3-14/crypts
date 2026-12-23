@@ -55,11 +55,15 @@ describe("operation names", () => {
 });
 
 describe("explanations per direction", () => {
-  it("gives the start sentences from the copy contract", () => {
+  it("start sentence", () => {
     const start = explanationFor("encrypt", "load", 0, 10);
     expect(start?.happens).toBe(
       "The 16 input bytes are loaded into the state, one column at a time.",
     );
+  });
+
+  it("start purpose sentence", () => {
+    const start = explanationFor("encrypt", "load", 0, 10);
     expect(start?.purpose).toBe(
       "The state at step 0 is the input, so each later value can be checked against it.",
     );
@@ -120,7 +124,7 @@ describe("explanations per direction", () => {
 });
 
 describe("worked formulas", () => {
-  it("builds the SubBytes worked line from the step values", () => {
+  it("workedFormulaFor returns the SubBytes formula", () => {
     const formula = workedFormulaFor(
       "sub",
       { input: 0x19, key: null, output: 0xd4 },

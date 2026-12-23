@@ -75,7 +75,7 @@ async function nextFrames(): Promise<void> {
   await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
 }
 
-test("RoundOperationList shows three items and a dashed box in encrypt round 10", async () => {
+test("dashed Not in round 10 box and three items", async () => {
   await render(<RoundOperationList direction="encrypt" round={10} nr={10} />);
   const items = queryAll(".round-ops__item");
   expect(items.map((item) => item.textContent)).toEqual([
@@ -86,8 +86,8 @@ test("RoundOperationList shows three items and a dashed box in encrypt round 10"
   expect(textOf(".round-ops__missing")).toBe("Not in round 10");
 });
 
-test("RoundOperationList lists four operations in encrypt round 5, with no dashed box", async () => {
-  await render(<RoundOperationList direction="encrypt" round={5} nr={10} />);
+test("round 1 lists four operations", async () => {
+  await render(<RoundOperationList direction="encrypt" round={1} nr={10} />);
   const items = queryAll(".round-ops__item");
   expect(items.map((item) => item.textContent)).toEqual([
     "SubBytes",
@@ -117,7 +117,7 @@ test("RoundOperationList marks the current operation", async () => {
   expect(current.getAttribute("aria-current")).toBe("step");
 });
 
-test("the start picture numbers the 16 bytes by row and column and shows the label", async () => {
+test("start picture labels", async () => {
   await render(
     <OperationPicture
       op="load"
@@ -137,7 +137,7 @@ test("the start picture numbers the 16 bytes by row and column and shows the lab
   expect(cells).toHaveLength(16);
 });
 
-test("the SubBytes picture shows the example sentence with the real S-box row and result", async () => {
+test("SubBytes picture label", async () => {
   const step = stepOf(encryptRun, "sub", 1);
   expect(step.before[0]).toBe(0x19);
   expect(step.after[0]).toBe(0xd4);
@@ -163,7 +163,7 @@ test("the SubBytes picture shows the example sentence with the real S-box row an
   expect(rowCells[0]).toBe(hexByte(subByte(0x10)));
 });
 
-test("the S-box table is closed by default and opens to show the full table", async () => {
+test("S-box collapsible closed by default", async () => {
   const step = stepOf(encryptRun, "sub", 1);
   await render(
     <OperationPicture
@@ -231,7 +231,7 @@ test("the InvSubBytes picture names the inverse S-box in decrypt", async () => {
   expect(label).toContain(`The result is ${hexByte(step.after[0] ?? -1)}.`);
 });
 
-test("the ShiftRows picture shows the four rows and the 1, 2 and 3 byte moves", async () => {
+test("ShiftRows labels", async () => {
   const step = stepOf(encryptRun, "shift", 1);
   await render(
     <OperationPicture
@@ -281,7 +281,7 @@ test("the ShiftRows byte mode outlines the source and the destination of one byt
   expect(textOf(".op-picture__note")).toBe("Byte 5 takes the value of byte 9.");
 });
 
-test("the MixColumns picture shows the column before and after from the step", async () => {
+test("MixColumns before and after text", async () => {
   const step = stepOf(encryptRun, "mix", 1);
   await render(
     <OperationPicture
@@ -347,7 +347,7 @@ test("an unknown operation id and empty arrays render without an error", async (
   expect(document.querySelector(".op-picture__sbox-row")).toBeNull();
 });
 
-test("the finite field note is closed by default and shows 02 times 87 as 15", async () => {
+test("FiniteFieldNote closed by default", async () => {
   await render(<FiniteFieldNote />);
   const trigger = page.getByRole("button", { name: FINITE_FIELD_NOTE.title });
   await expect.element(trigger).toBeVisible();
@@ -364,7 +364,7 @@ test("the finite field note is closed by default and shows 02 times 87 as 15", a
   expect(textOf(".aes-formula")).toContain("15");
 });
 
-test("the round structure note is closed by default and names nine rounds of four", async () => {
+test("RoundStructureNote closed by default", async () => {
   await render(<RoundStructureNote nr={10} />);
   const trigger = page.getByRole("button", {
     name: ROUND_STRUCTURE_NOTE.title,
