@@ -23,39 +23,87 @@ export interface LeakSample {
 const BLOCK_BYTES = 16;
 const VALUES = 256;
 
-// Encrypts the counter blocks 0 to blocks minus 1 under the key. Each counter is 16 bytes,
-// big-endian, so byte 15 holds the least significant part of the number.
-export function leakSample(key: Uint8Array, blocks: number): LeakSample {
+// A sample built in slices. Each slice encrypts the next blocks in order and adds them to the same
+// histograms, so the finished result is the same whether it was built at once or in slices. The page
+// runs one slice per timer task so no single task holds the main thread for the whole sample.
+export interface LeakAccumulator {
+  readonly key: Uint8Array;
+  readonly blocks: number;
+  // The number of blocks encrypted so far. The next block is this block number.
+  next: number;
+  readonly outputCounts: number[];
+  readonly inputCounts: number[];
+}
+
+// Starts a sample of the counter blocks 0 to blocks minus 1 under the key. Nothing is encrypted yet.
+export function startLeakSample(
+  key: Uint8Array,
+  blocks: number,
+): LeakAccumulator {
   if (!Number.isInteger(blocks) || blocks < 0) {
     throw new RangeError(
       `block count must be a non-negative integer, found ${blocks}`,
     );
   }
-  const outputCounts: number[] = new Array<number>(VALUES).fill(0);
-  const inputCounts: number[] = new Array<number>(VALUES).fill(0);
-  const counter = new Uint8Array(BLOCK_BYTES);
+  return {
+    key,
+    blocks,
+    next: 0,
+    outputCounts: new Array<number>(VALUES).fill(0),
+    inputCounts: new Array<number>(VALUES).fill(0),
+  };
+}
 
-  for (let block = 0; block < blocks; block++) {
+// Encrypts up to maxBlocks more counter blocks (at least one). Returns true once every block is done.
+export function advanceLeakSample(
+  accumulator: LeakAccumulator,
+  maxBlocks: number,
+): boolean {
+  const end = Math.min(
+    accumulator.blocks,
+    accumulator.next + Math.max(1, Math.floor(maxBlocks)),
+  );
+  const counter = new Uint8Array(BLOCK_BYTES);
+  for (let block = accumulator.next; block < end; block++) {
     let remaining = block;
     for (let position = BLOCK_BYTES - 1; position >= 0; position--) {
       counter[position] = remaining % VALUES;
       remaining = Math.floor(remaining / VALUES);
     }
     for (const byte of counter) {
-      inputCounts[byte] = (inputCounts[byte] ?? 0) + 1;
+      accumulator.inputCounts[byte] = (accumulator.inputCounts[byte] ?? 0) + 1;
     }
-    const { output } = encryptStates(key, counter);
+    const { output } = encryptStates(accumulator.key, counter);
     for (const byte of output) {
-      outputCounts[byte] = (outputCounts[byte] ?? 0) + 1;
+      accumulator.outputCounts[byte] =
+        (accumulator.outputCounts[byte] ?? 0) + 1;
     }
   }
+  accumulator.next = end;
+  return accumulator.next >= accumulator.blocks;
+}
 
+// The finished sample. Only call it after advanceLeakSample has returned true.
+export function finishLeakSample(accumulator: LeakAccumulator): LeakSample {
+  if (accumulator.next < accumulator.blocks) {
+    throw new RangeError(
+      `the sample has ${accumulator.blocks - accumulator.next} blocks left`,
+    );
+  }
   return {
-    outputCounts,
-    inputCounts,
-    blocks,
-    bytes: blocks * BLOCK_BYTES,
+    outputCounts: accumulator.outputCounts,
+    inputCounts: accumulator.inputCounts,
+    blocks: accumulator.blocks,
+    bytes: accumulator.blocks * BLOCK_BYTES,
   };
+}
+
+// Encrypts the counter blocks 0 to blocks minus 1 under the key, all at once. Each counter is 16 bytes,
+// big-endian, so byte 15 holds the least significant part of the number.
+export function leakSample(key: Uint8Array, blocks: number): LeakSample {
+  const accumulator = startLeakSample(key, blocks);
+  advanceLeakSample(accumulator, blocks);
+  return finishLeakSample(accumulator);
 }
 
 // Pearson chi-squared statistic of a 256-value histogram against a uniform expectation: every

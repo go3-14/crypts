@@ -6,12 +6,17 @@ import { scaleLinear } from "d3-scale";
 import {
   CHI_SQUARED_DF,
   UNIFORM_PERCENT,
+  advanceLeakSample,
   chiSquared,
-  leakSample,
+  finishLeakSample,
+  startLeakSample,
   type LeakSample,
 } from "../analysis/leak";
 
 const SAMPLE_BLOCKS = 4096;
+// One timer task encrypts at most this many blocks, so no task holds the main thread for the whole
+// sample. 4096 blocks make 16 tasks.
+const SAMPLE_SLICE_BLOCKS = 256;
 const NARROW_QUERY = "(max-width: 640px)";
 
 // Each chart is drawn in its own coordinate space and scaled into its box, so bar heights and
@@ -23,7 +28,8 @@ const VIEW_WIDTH = 480;
 const VIEW_WIDTH_NARROW = 280;
 const HEIGHT_WIDE = 240;
 const HEIGHT_NARROW = 200;
-const MARGIN = { top: 40, right: 16, bottom: 44, left: 48 };
+// The top margin holds two label rows: the uniform label (row 1) and the scale label (row 2), both inside the box.
+const MARGIN = { top: 56, right: 16, bottom: 44, left: 48 };
 const X_TICKS = [0, 64, 128, 192, 255];
 const BYTE_MAX = 255;
 const BAR_FILL = 0.8;
@@ -88,17 +94,29 @@ export function WhatItLeaks({ keyBytes, keySize }: WhatItLeaksProps) {
       ? computed.sample
       : null;
 
-  // The sample is computed after the page has mounted, in a timer so the pending line paints
-  // first. Pre-rendering never runs effects, so it shows the pending line.
+  // The sample is built in slices, one per timer task, so the pending line paints first and the page
+  // stays responsive. The result is stored only after the last slice, so no partial sample is shown.
+  // A key change or unmount cancels the pending slice, and its partial result is dropped.
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setComputed({
-        keyBytes,
-        keySize,
-        sample: leakSample(keyBytes, SAMPLE_BLOCKS),
-      });
-    }, 0);
-    return () => window.clearTimeout(timer);
+    const accumulator = startLeakSample(keyBytes, SAMPLE_BLOCKS);
+    let timer: number | undefined;
+    const runSlice = () => {
+      timer = undefined;
+      const done = advanceLeakSample(accumulator, SAMPLE_SLICE_BLOCKS);
+      if (done) {
+        setComputed({
+          keyBytes,
+          keySize,
+          sample: finishLeakSample(accumulator),
+        });
+      } else {
+        timer = window.setTimeout(runSlice, 0);
+      }
+    };
+    timer = window.setTimeout(runSlice, 0);
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
   }, [keyBytes, keySize]);
 
   // The phone layout uses the shorter charts and one column. Read in an effect, never in render.
@@ -364,9 +382,11 @@ function Histogram({
               strokeWidth={1}
               strokeDasharray="2 3"
             />
+            {/* The label sits in the band above the plot, clear of every bar and grid line, on the row above
+                the scale label. The bars never rise above the top of the plot (the scale maximum). */}
             <text
               x={plotRight}
-              y={yOf(UNIFORM_PERCENT) - 6}
+              y={plotTop - 30}
               textAnchor="end"
               fontSize={LABEL_SIZE}
               fill="var(--text)"

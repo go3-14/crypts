@@ -393,3 +393,18 @@ function nextTick(): Promise<void> {
     requestAnimationFrame(() => setTimeout(resolve, 0));
   });
 }
+
+test("Worked step panel present", async () => {
+  await render(<PageInRouter />);
+  // Step 0 is the start, which has no formula, so the panel is not drawn at all.
+  expect(document.querySelector(".worked-step")).toBeNull();
+  await cipherButton("Step forward", true).click();
+  // Step 1 is the first step with a formula, so the panel appears with its heading and both formulas.
+  await expect.poll(() => headerSpans()[1]).toBe("Step 1 of 40");
+  await expect
+    .poll(() => document.querySelector(".worked-step .heading")?.textContent)
+    .toBe("Worked step");
+  expect(
+    document.querySelectorAll(".worked-step .worked-step__formula").length,
+  ).toBeGreaterThan(0);
+});

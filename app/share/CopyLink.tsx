@@ -58,7 +58,28 @@ async function writeToClipboard(text: string): Promise<boolean> {
 
 // The last copy attempt and the link it was for. The attempt only shows while the
 // page still produces that same link, so an old link is never offered after an edit.
-type CopyAttempt = { status: "copied" | "refused"; link: string };
+// key is the link without its section (see contentKeyOf), so the status is about the share state only.
+type CopyAttempt = {
+  status: "copied" | "refused";
+  link: string;
+  key: string | null;
+};
+
+// The section in view is read from the layout, so it can change after a copy (a scroll). The status
+// does not depend on it: two presses with the same share state give the same key.
+function withoutSection(payload: SharePayloadV1): SharePayloadV1 {
+  const { sec: _section, ...rest } = payload;
+  return rest;
+}
+
+function contentKeyOf(
+  payload: SharePayloadV1 | null,
+  address: string | null,
+): string | null {
+  if (payload === null || address === null) return null;
+  const plan = planLink(withoutSection(payload), address);
+  return plan.kind === "ready" ? plan.link : null;
+}
 
 // buildPayload runs on every render, for the length line, and again when the learner
 // presses the button, so the copied link always reflects the page at that moment. It
@@ -69,10 +90,14 @@ export function CopyLink({
   onCopied,
   blockedReason = COPY_LINK_COPY.blocked,
   blockedTooLong = false,
+  pending = false,
 }: {
   buildPayload: () => SharePayloadV1 | null;
   onCopied?: (fragment: string) => void;
   blockedReason?: string;
+  // True when the copy would not be the page's own link yet: the page has not handled the address
+  // (a shared link is still being restored). The button stays disabled until it is false.
+  pending?: boolean;
   // True when the blocked state is the length of the text, so the button reads "Too long to share".
   blockedTooLong?: boolean;
 }) {
@@ -96,15 +121,17 @@ export function CopyLink({
   const limit = MAX_LINK_FRAGMENT_CHARS;
 
   async function handleCopy() {
-    const fresh = planLink(buildPayload(), address);
+    const payload = buildPayload();
+    const fresh = planLink(payload, address);
     if (fresh.kind !== "ready") return;
+    const key = contentKeyOf(payload, address);
     const copied = await writeToClipboard(fresh.link);
     window.clearTimeout(resetTimer.current);
     if (!copied) {
-      setAttempt({ status: "refused", link: fresh.link });
+      setAttempt({ status: "refused", link: fresh.link, key });
       return;
     }
-    setAttempt({ status: "copied", link: fresh.link });
+    setAttempt({ status: "copied", link: fresh.link, key });
     resetTimer.current = window.setTimeout(
       () => setAttempt(null),
       COPIED_STATUS_MS,
@@ -112,9 +139,11 @@ export function CopyLink({
     onCopied?.(fresh.fragment);
   }
 
-  const currentLink = plan.kind === "ready" ? plan.link : null;
+  const currentKey = contentKeyOf(buildPayload(), address);
   const shown =
-    attempt !== null && attempt.link === currentLink ? attempt.status : "idle";
+    attempt !== null && currentKey !== null && attempt.key === currentKey
+      ? attempt.status
+      : "idle";
 
   const statusText =
     shown === "copied"
@@ -124,7 +153,8 @@ export function CopyLink({
         : "";
 
   // The refused field holds the link that failed to copy, so the learner can select it.
-  const fieldLink = shown === "refused" ? currentLink : null;
+  const fieldLink =
+    shown === "refused" && attempt !== null ? attempt.link : null;
 
   return (
     <div className="copy-link">
@@ -132,7 +162,7 @@ export function CopyLink({
         <button
           type="button"
           className="control-button"
-          disabled={plan.kind !== "ready"}
+          disabled={pending || plan.kind !== "ready"}
           aria-describedby={`${warningId} ${lengthId}`}
           onClick={() => {
             void handleCopy();

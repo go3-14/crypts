@@ -96,12 +96,17 @@ Each row names the plan task (`02-NN-TK`) that creates or runs the check. Wave 0
 
 ## Manual-Only Verifications
 
-Plan 23 Task 3 replaces this section with one end-of-phase list (screen reader pass on the AES grid, keyboard-only pass, Firefox and Safari checks). The list does not stop the phase mid-way.
+This is the one end-of-phase list. The owner or a developer does it once, after the automated gates pass. No item stops a plan part way, and none asks for testing with learners.
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| The steps read clearly to a person | BLCK-05 | Clarity is a judgement | Step through round 1 in the operation view and check that each picture and sentence match |
-| Screen reader output on the state grid | PLAY-04 | Needs a real screen reader | Move through the grid and listen to the cell and dependency announcements |
+| The steps read clearly | BLCK-05 | Clarity is a judgement | On the AES page, step through round 1 in the operation view and check that each picture and sentence match |
+| Screen reader pass on the AES 4 by 4 grid | PLAY-04 | Needs a real screen reader | With NVDA or VoiceOver, move through a state grid with the arrow keys. Each cell should announce its row, column, byte and value, and the dependency card should announce its could-affect line once |
+| Keyboard-only pass through the player, round strip, dependency card and attacks | PLAY-04, PLAY-05 | Focus order and visible focus need a person | Without a mouse, tab through the cipher player, the round strip, a state grid, the dependency card and the attack runner. Focus should follow the page order and never sit behind a sticky bar |
+| Firefox pass for the AES page and the attack run | SITE-04, PLAY-05 | Browser-specific rendering | In Firefox, load the AES page in light and dark, step to the last step, and run the attack. The finished line should appear and no layout should break |
+| Safari pass for the AES page and the attack run | SITE-04, PLAY-05 | Browser-specific rendering | As the Firefox pass, in Safari |
+
+**Approval of this list:** pending (owner or developer).
 
 ## Validation Sign-Off
 
