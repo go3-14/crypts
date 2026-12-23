@@ -2,6 +2,7 @@ import { act, useEffect } from "react";
 import { expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { useAttack, type AttackState } from "../../app/workers/useAttack";
 import {
   AttackRunner,
@@ -275,4 +276,17 @@ test("cancel terminates the running worker, and the next start creates a new one
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+test("the run button is disabled in the server markup and enabled once the page has mounted", async () => {
+  // A click before hydration has no handler, so the server markup must not look ready to run.
+  const html = renderToStaticMarkup(<Runner />);
+  const runButton = /<button[^>]*>Run attack<\/button>/.exec(html)?.[0] ?? "";
+  expect(runButton, "the run button in the server markup").toContain(
+    "disabled",
+  );
+  await render(<Runner />);
+  await expect
+    .element(page.getByRole("button", { name: "Run attack", exact: true }))
+    .toBeEnabled();
 });

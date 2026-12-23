@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
@@ -121,6 +122,9 @@ function announcementFor(
   return "";
 }
 
+// Nothing outside React changes, so the subscription does nothing.
+const subscribeNothing = () => () => undefined;
+
 export function AttackRunner({
   title = "Run an attack",
   copy: copyOverrides = {},
@@ -143,6 +147,13 @@ export function AttackRunner({
 }: AttackRunnerProps) {
   const copy: AttackRunnerCopy = { ...DEFAULT_COPY, ...copyOverrides };
   const running = state.status === "running";
+  // The run button is disabled until the page has hydrated. Before that a click has no handler, so it
+  // would be lost while the button still looked ready. The server and the hydration render give false.
+  const hydrated = useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
   const progress = state.progress;
   const done = progress?.done ?? 0;
   const total = progress?.total ?? 0;
@@ -244,7 +255,7 @@ export function AttackRunner({
           ref={runRef}
           type="button"
           className="attack-btn"
-          disabled={!runnable || running}
+          disabled={!hydrated || !runnable || running}
           aria-busy={running ? true : undefined}
           onClick={() => {
             launchedHere.current = true;
