@@ -30,14 +30,22 @@ function topOf(id: string): number {
   return el.getBoundingClientRect().top;
 }
 
-// Gives the scroll listeners and the observer one frame and a short delay to run.
-async function settle(): Promise<void> {
-  await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
-  await new Promise((resolve) => setTimeout(resolve, 60));
+// The scroll handler runs in the frame after the scroll event, and it schedules its own frame
+// for the update. Two frames let that update run before the test reads the active item.
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
 }
 
 test.beforeEach(async () => {
   await page.viewport(1280, 800);
+  // Every test shares one document. The previous test leaves the window scrolled into its
+  // sections, and whether the browser clamps that offset before the next render depends on
+  // timing. A page that opens scrolled down reads a different active item at mount, so each
+  // test starts at the top and waits for the scroll to land there.
+  window.scrollTo(0, 0);
+  await expect.poll(() => window.scrollY).toBe(0);
 });
 
 test("clicking What it leaks scrolls it to the margin and marks the button active", async () => {
@@ -57,7 +65,7 @@ test("scrolling so How it works is under the margin makes it the active item", a
     .toHaveAttribute("aria-current", "true");
 
   window.scrollTo(0, window.scrollY + topOf("how-it-works") - 125);
-  await settle();
+  await nextFrame();
   await expect
     .element(page.getByRole("button", { name: "Overview" }))
     .toHaveAttribute("aria-current", "true");
@@ -76,6 +84,8 @@ test("clicking a section button never changes the location hash", async () => {
     .poll(() => Math.abs(topOf("how-it-breaks") - 120), { timeout: 4000 })
     .toBeLessThanOrEqual(2);
   await page.getByRole("button", { name: "How it works" }).click();
-  await settle();
-  expect(window.location.hash).toBe(before);
+  await expect
+    .element(page.getByRole("button", { name: "How it works" }))
+    .toHaveAttribute("aria-current", "true");
+  await expect.poll(() => window.location.hash).toBe(before);
 });
