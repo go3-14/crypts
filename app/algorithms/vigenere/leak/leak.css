@@ -415,7 +415,7 @@
 .leak-hist__summary {
   margin: 0;
   color: var(--text);
-  font-size: 16px;
+  font-size: 13px;
 }
 
 .leak-hist__readout {
