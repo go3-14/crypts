@@ -190,9 +190,9 @@ describe("key schedule player", () => {
 
   test("groups the words by round key and sums up the round keys to come", async () => {
     await render(view());
-    expect(groupTitles()).toEqual(["Round key 0: words 0 to 3, in use"]);
+    expect(groupTitles()).toEqual(["Round key 0: words 0 to 3, complete"]);
     expect(moreLine()).toBe("10 more round keys to come");
-    expect(element(".key-group--in-use").textContent).toContain(
+    expect(element(".key-group--current").textContent).toContain(
       "Round key 0 is the first four words of the cipher key",
     );
   });
@@ -203,13 +203,13 @@ describe("key schedule player", () => {
       expect(counter()).toBe("Step 1 of 40");
     });
     expect(groupTitles()).toEqual([
-      "Round key 0: words 0 to 3",
-      "Round key 1: words 4 to 7, in use",
+      "Round key 0: words 0 to 3, complete",
+      "Round key 1: words 4 to 7, being built",
     ]);
     expect(moreLine()).toBe("9 more round keys to come");
-    const inUse = element(".key-group--in-use");
+    const current = element(".key-group--current");
     const items = Array.from(
-      inUse.querySelectorAll(".words-view__item"),
+      current.querySelectorAll(".words-view__item"),
       (item) => ({
         index: item.querySelector(".words-view__index")?.textContent ?? "",
         value: item.querySelector(".words-view__value")?.textContent ?? "",
@@ -224,12 +224,12 @@ describe("key schedule player", () => {
     // Step 4 is word 7, the last word of round key 1.
     await stepForward(3);
     expect(counter()).toBe("Step 4 of 40");
-    expect(element(".key-group--in-use .key-group__words").textContent).toBe(
+    expect(element(".key-group--current .key-group__words").textContent).toBe(
       "Words of round key 1: a0fafe17 88542cb1 23a33939 2a6c7605",
     );
-    expect(element(".key-group--in-use .key-group__sentence").textContent).toBe(
-      "Round key 1 is used by AddRoundKey in round 1.",
-    );
+    expect(
+      element(".key-group--current .key-group__sentence").textContent,
+    ).toBe("Round key 1 is used by AddRoundKey in round 1.");
   });
 
   test("shows every round key at the end, with none to come", async () => {
@@ -239,8 +239,20 @@ describe("key schedule player", () => {
       expect(counter()).toBe("Step 40 of 40");
     });
     expect(moreLine()).toBe("All round keys are computed.");
-    expect(groupTitles()).toHaveLength(11);
-    expect(groupTitles().at(-1)).toBe("Round key 10: words 40 to 43, in use");
+    // Only the group before the one being built and the one being built are open. The rest sit in a
+    // closed Collapsible, so the view does not grow with every step.
+    expect(groupTitles()).toEqual([
+      "Round key 9: words 36 to 39, complete",
+      "Round key 10: words 40 to 43, complete",
+    ]);
+    const trigger = element<HTMLButtonElement>(".key-earlier__trigger");
+    expect(trigger.textContent).toBe("Show round keys 0 to 8");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    trigger.click();
+    await vi.waitFor(() => {
+      expect(groupTitles()).toHaveLength(11);
+    });
+    expect(groupTitles().at(-1)).toBe("Round key 10: words 40 to 43, complete");
   });
 
   test("gives AES-256 a 52-step counter and 13 round keys to come at the start", async () => {
@@ -283,8 +295,9 @@ describe("key schedule player", () => {
     await vi.waitFor(() => {
       expect(counter()).toBe("Step 0 of 52");
     });
-    // Step 0 is still in round key 0 by segment, so round key 1 is shown as key words, not in use.
-    expect(groupTitles()[1]).toBe("Round key 1: words 4 to 7");
+    // Step 0 is still in round key 0 by segment, so round key 1 is not the one being built. Its
+    // words are key words, which are all computed, so it is complete.
+    expect(groupTitles()[1]).toBe("Round key 1: words 4 to 7, complete");
   });
 
   test("moves to the first word of a requested round key once per request", async () => {
@@ -333,6 +346,80 @@ function chipsOf(): HTMLButtonElement[] {
   );
 }
 
+describe("key schedule earlier round keys", () => {
+  test("shows the group being built and the one before it, and the earlier ones only when opened", async () => {
+    await render(view());
+    await stepForward(8);
+    expect(counter()).toBe("Step 8 of 40");
+    expect(groupTitles()).toEqual([
+      "Round key 1: words 4 to 7, complete",
+      "Round key 2: words 8 to 11, complete",
+    ]);
+    const trigger = element<HTMLButtonElement>(".key-earlier__trigger");
+    expect(trigger.textContent).toBe("Show round key 0");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  test("keeps the open state of the earlier round keys while stepping", async () => {
+    await render(view());
+    button("Go to end").click();
+    await vi.waitFor(() => {
+      expect(counter()).toBe("Step 40 of 40");
+    });
+    const trigger = element<HTMLButtonElement>(".key-earlier__trigger");
+    trigger.click();
+    await vi.waitFor(() => {
+      expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    });
+    button("Step back").click();
+    await vi.waitFor(() => {
+      expect(counter()).toBe("Step 39 of 40");
+    });
+    expect(
+      element<HTMLButtonElement>(".key-earlier__trigger").getAttribute(
+        "aria-expanded",
+      ),
+    ).toBe("true");
+  });
+
+  test("at 320px the transport stays about the same height from AES-128 step 8 to step 40, for words of the same kind", async () => {
+    await page.viewport(320, 900);
+    await render(view());
+    await stepForward(8);
+    await vi.waitFor(() => {
+      expect(counter()).toBe("Step 8 of 40");
+    });
+    // Step 8 is word 11 and step 40 is word 43. Both are ordinary words, so the picture has three rows.
+    expect(element(".key-picture__formula").textContent).toBe("temp = w10");
+    const player = element(".key-schedule .player");
+    const transport = element(".key-schedule .transport");
+    const groupHeight = element(
+      ".key-schedule .key-group--current",
+    ).getBoundingClientRect().height;
+    const offsetAt8 =
+      transport.getBoundingClientRect().top -
+      player.getBoundingClientRect().top;
+
+    button("Go to end").click();
+    await vi.waitFor(() => {
+      expect(counter()).toBe("Step 40 of 40");
+    });
+    await settle();
+    expect(element(".key-picture__formula").textContent).toBe("temp = w42");
+    const offsetAt40 =
+      transport.getBoundingClientRect().top -
+      player.getBoundingClientRect().top;
+
+    expect(groupHeight).toBeGreaterThan(0);
+    expect(Math.abs(offsetAt40 - offsetAt8)).toBeLessThan(groupHeight);
+    expect(
+      element<HTMLButtonElement>(".key-earlier__trigger").getAttribute(
+        "aria-expanded",
+      ),
+    ).toBe("false");
+  });
+});
+
 describe("key schedule layout", () => {
   test("renders 11 round key chips for AES-128", async () => {
     await render(view());
@@ -343,8 +430,10 @@ describe("key schedule layout", () => {
     await page.viewport(375, 900);
     await render(view({ jumpRequest: { round: 1, nonce: 1 } }));
     await settle();
-    const first = element(".key-group--in-use .words-view__item");
-    const second = element(".key-group--in-use .words-view__item:nth-child(2)");
+    const first = element(".key-group--current .words-view__item");
+    const second = element(
+      ".key-group--current .words-view__item:nth-child(2)",
+    );
     expect(Math.round(first.getBoundingClientRect().top)).toBe(
       Math.round(second.getBoundingClientRect().top),
     );

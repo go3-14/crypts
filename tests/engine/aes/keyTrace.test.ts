@@ -229,9 +229,28 @@ describe("round key segments", () => {
 });
 
 describe("key schedule copy", () => {
-  it("names the start step with Nk filled in", () => {
-    expect(keyScheduleExplainFor(null, 4, "plain").happens).toBe(
+  it("names the start step with Nk and Nr filled in", () => {
+    const start = keyScheduleExplainFor(null, 4, 10);
+    expect(start.happens).toBe(
       "The cipher key is the first 4 words, w0 to w3, in the key role.",
+    );
+    expect(start.purpose).toBe(
+      "AES needs a separate 16-byte key for the start and for every round. The key schedule stretches your 16-byte key into 11 round keys.",
+    );
+    expect(keyScheduleExplainFor(null, 8, 14).purpose).toContain(
+      "32-byte key into 15 round keys",
+    );
+  });
+
+  it("gives the reason for each kind of word, computed from the kind", () => {
+    expect(keyScheduleExplainFor(4, 4, 10, "rotate").purpose).toBe(
+      "RotWord, SubWord and Rcon make this word hard to predict from a simple pattern. Without them, every round key would be a plain XOR mix of the cipher key.",
+    );
+    expect(keyScheduleExplainFor(12, 8, 14, "sbox").purpose).toBe(
+      "AES-256 has a longer key, so it adds one more S-box pass halfway through each group of 8 words.",
+    );
+    expect(keyScheduleExplainFor(5, 4, 10, "plain").purpose).toBe(
+      "The XOR passes the change on, so one changed word affects the words after it.",
     );
   });
 

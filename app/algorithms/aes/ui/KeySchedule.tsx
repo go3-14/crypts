@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Collapsible } from "@base-ui/react/collapsible";
 import { Player, type StepExplanation } from "../../../ui/player/Player";
 import { usePlayer } from "../../../ui/player/PlayerProvider";
 import { WordsView, wordHex } from "../../../ui/views/WordsView";
@@ -113,13 +114,12 @@ function bytesText(word: number): string {
   return hexBytes(bytesOf(word));
 }
 
-function explainFor(step: Step, nk: number): StepExplanation {
+function explainFor(step: Step, nk: number, nr: number): StepExplanation {
   const index = wordIndexOf(step);
-  if (index === null) {
-    const sentences = keyScheduleExplainFor(null, nk, "plain");
-    return { happens: sentences.happens, purpose: sentences.purpose };
-  }
-  const sentences = keyScheduleExplainFor(index, nk, keyWordKindOf(index, nk));
+  const sentences =
+    index === null
+      ? keyScheduleExplainFor(null, nk, nr)
+      : keyScheduleExplainFor(index, nk, nr, keyWordKindOf(index, nk));
   return { happens: sentences.happens, purpose: sentences.purpose };
 }
 
@@ -291,64 +291,124 @@ function KeyPicture({
   );
 }
 
-// The words in groups of four, one group per round key. Groups with no computed word are not shown:
-// the rest are summed up in one line, so the boxes that are not yet computed do not bury the point.
+// One round key group: its four words, and its state. A group is "complete" once its four words are
+// computed, and "being built" until then. The group being built is the current group of the step.
+interface WordGroup {
+  round: number;
+  first: number;
+  cells: readonly (number | null)[];
+  complete: boolean;
+}
+
+function KeyWordGroup({
+  group,
+  pane,
+  current,
+}: {
+  group: WordGroup;
+  pane: WordsPane;
+  current: boolean;
+}) {
+  const state = group.complete ? "complete" : "being built";
+  return (
+    <section
+      className={current ? "key-group key-group--current" : "key-group"}
+      aria-label={`Round key ${group.round}`}
+    >
+      <h4 className="key-group__title">
+        {`Round key ${group.round}: words ${group.first} to ${group.first + 3}, ${state}`}
+      </h4>
+      <WordsView
+        pane={{ ...pane, cells: group.cells }}
+        label={`Round key ${group.round} words`}
+        firstIndex={group.first}
+      />
+      {current && group.complete ? (
+        <p className="key-group__words">
+          {`Words of round key ${group.round}: `}
+          <span className="key-group__hex">
+            {group.cells.map((cell) => wordHex(cell ?? 0)).join(" ")}
+          </span>
+        </p>
+      ) : null}
+      {current ? (
+        <p className="key-group__sentence">{roundKeySentence(group.round)}</p>
+      ) : null}
+    </section>
+  );
+}
+
+// The label of the closed earlier groups, for example "Show round keys 0 to 8".
+function earlierLabel(last: number, open: boolean): string {
+  const verb = open ? "Hide" : "Show";
+  return last === 0 ? `${verb} round key 0` : `${verb} round keys 0 to ${last}`;
+}
+
+// The words in groups of four, one group per round key. A group with no computed word is not shown,
+// and the rest are summed up in one line. The group being built and the one before it are open. Every
+// earlier group sits in a closed Collapsible, so the view stays about the same height from step to step.
 function KeyWords({
   step,
   nr,
-  inUse,
+  building,
+  earlierOpen,
+  onEarlierOpenChange,
 }: {
   step: Step;
   nr: number;
-  inUse: number | null;
+  building: number;
+  earlierOpen: boolean;
+  onEarlierOpenChange: (open: boolean) => void;
 }) {
   const pane = wordsPaneOf(step);
-  const groups = Array.from({ length: nr + 1 }, (_, round) => ({
-    round,
-    first: 4 * round,
-    cells: pane.cells.slice(4 * round, 4 * round + 4),
-  }));
+  const groups: WordGroup[] = Array.from({ length: nr + 1 }, (_, round) => {
+    const cells = pane.cells.slice(4 * round, 4 * round + 4);
+    return {
+      round,
+      first: 4 * round,
+      cells,
+      complete: cells.every((cell) => cell !== null),
+    };
+  });
   const shown = groups.filter((group) =>
     group.cells.some((cell) => cell !== null),
   );
   const hidden = groups.length - shown.length;
+  const earlier = shown.filter((group) => group.round < building - 1);
+  const recent = shown.filter((group) => group.round >= building - 1);
+  const lastEarlier = earlier.at(-1)?.round ?? 0;
 
   return (
     <section className="key-groups" aria-label="Round key words">
-      {shown.map((group) => {
-        const current = group.round === inUse;
-        const complete = group.cells.every((cell) => cell !== null);
-        return (
-          <section
-            key={group.round}
-            className={current ? "key-group key-group--in-use" : "key-group"}
-            aria-label={`Round key ${group.round}`}
-          >
-            <h4 className="key-group__title">
-              {`Round key ${group.round}: words ${group.first} to ${group.first + 3}`}
-              {current ? ", in use" : ""}
-            </h4>
-            <WordsView
-              pane={{ ...pane, cells: group.cells }}
-              label={`Round key ${group.round} words`}
-              firstIndex={group.first}
-            />
-            {current && complete ? (
-              <p className="key-group__words">
-                {`Words of round key ${group.round}: `}
-                <span className="key-group__hex">
-                  {group.cells.map((cell) => wordHex(cell ?? 0)).join(" ")}
-                </span>
-              </p>
-            ) : null}
-            {current ? (
-              <p className="key-group__sentence">
-                {roundKeySentence(group.round)}
-              </p>
-            ) : null}
-          </section>
-        );
-      })}
+      {earlier.length > 0 ? (
+        <Collapsible.Root
+          className="key-earlier"
+          open={earlierOpen}
+          onOpenChange={onEarlierOpenChange}
+        >
+          <Collapsible.Trigger className="control-button key-earlier__trigger">
+            {earlierLabel(lastEarlier, earlierOpen)}
+          </Collapsible.Trigger>
+          <Collapsible.Panel className="key-earlier__panel">
+            {earlier.map((group) => (
+              <KeyWordGroup
+                key={group.round}
+                group={group}
+                pane={pane}
+                current={group.round === building}
+              />
+            ))}
+          </Collapsible.Panel>
+        </Collapsible.Root>
+      ) : null}
+      {recent.map((group) => (
+        <KeyWordGroup
+          key={group.round}
+          group={group}
+          pane={pane}
+          current={group.round === building}
+        />
+      ))}
       <p className="key-groups__more">
         {hidden === 0
           ? "All round keys are computed."
@@ -366,6 +426,8 @@ interface KeyScheduleViewsProps {
   nr: number;
   direction: "encrypt" | "decrypt";
   jumpRequest: KeyJumpRequest | null;
+  earlierOpen: boolean;
+  onEarlierOpenChange: (open: boolean) => void;
 }
 
 // The views inside the player column. They sit inside the player's store, so the strip and the jump
@@ -378,6 +440,8 @@ function KeyScheduleViews({
   nr,
   direction,
   jumpRequest,
+  earlierOpen,
+  onEarlierOpenChange,
 }: KeyScheduleViewsProps) {
   const dispatch = usePlayer((state) => state.dispatch);
   // The nonce of the last request this player handled. A request runs once, so a re-render or a
@@ -399,7 +463,8 @@ function KeyScheduleViews({
     dispatch({ type: "jump", index: clampToTrace(start, trace.length) });
   }, [dispatch, jumpRequest, trace]);
 
-  const inUse = roundKeyInUse(trace, index);
+  // The round key being built is the one whose segment holds the step. -1 when no segment does.
+  const building = roundKeyInUse(trace, index) ?? -1;
 
   return (
     <>
@@ -419,7 +484,13 @@ function KeyScheduleViews({
         noun="Round key"
       />
       <KeyPicture step={step} index={index} nk={nk} />
-      <KeyWords step={step} nr={nr} inUse={inUse} />
+      <KeyWords
+        step={step}
+        nr={nr}
+        building={building}
+        earlierOpen={earlierOpen}
+        onEarlierOpenChange={onEarlierOpenChange}
+      />
     </>
   );
 }
@@ -439,8 +510,13 @@ export function KeySchedule({
   const nk = keyBytes.length / 4;
   // rk0 to rkNr: one segment per round key, so Nr is the count of segments minus one.
   const nr = trace.segments.length - 1;
+  // The open state of the earlier round keys lives here, so it survives each step.
+  const [earlierOpen, setEarlierOpen] = useState(false);
 
-  const explain = useCallback((step: Step) => explainFor(step, nk), [nk]);
+  const explain = useCallback(
+    (step: Step) => explainFor(step, nk, nr),
+    [nk, nr],
+  );
   const header = useCallback(
     (_step: Step, index: number, lastIndex: number) =>
       [
@@ -458,6 +534,8 @@ export function KeySchedule({
       nr={nr}
       direction={direction}
       jumpRequest={jumpRequest}
+      earlierOpen={earlierOpen}
+      onEarlierOpenChange={setEarlierOpen}
     />
   );
 

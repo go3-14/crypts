@@ -160,8 +160,8 @@
   border-radius: 8px;
 }
 
-/* The round key in use is outlined the same way as the current byte in a state grid. */
-.key-group--in-use {
+/* The round key being built is outlined the same way as the current byte in a state grid. */
+.key-group--current {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
@@ -196,4 +196,25 @@
   color: var(--text-2);
   font-size: 14px;
   line-height: 1.5;
+}
+
+/* The earlier round keys sit in a closed Collapsible. Its trigger is one control, so the closed view is short. */
+.key-earlier {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.key-earlier__trigger {
+  align-self: flex-start;
+}
+
+.key-earlier__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
 }

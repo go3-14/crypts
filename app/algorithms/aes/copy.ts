@@ -308,8 +308,6 @@ export const ROUND_STRUCTURE_NOTE = {
 
 // Key schedule copy (D-05, D-34, UI spec Key schedule view and Copywriting Contract). The word
 // numbers are FIPS 197 indexes, so every sentence can be checked against the standard.
-const KEY_PURPOSE =
-  "Each later word is built from earlier words, so each one can be checked against the words before it.";
 
 // The labels of the arithmetic rows in the word picture.
 export const KEY_ROW_LABELS = {
@@ -318,16 +316,29 @@ export const KEY_ROW_LABELS = {
   xorRcon: "XOR Rcon",
 } as const;
 
+// Why a word is made the way it is, by its kind. Each sentence is checked against the standard:
+// without SubWord, RotWord and Rcon the schedule is a pure XOR of the cipher key words, and the
+// sbox pass at index 4 mod 8 is the halfway point of each 8-word group that AES-256 uses.
+const KIND_PURPOSE: Readonly<Record<KeyWordKind, string>> = {
+  rotate:
+    "RotWord, SubWord and Rcon make this word hard to predict from a simple pattern. Without them, every round key would be a plain XOR mix of the cipher key.",
+  sbox: "AES-256 has a longer key, so it adds one more S-box pass halfway through each group of 8 words.",
+  plain:
+    "The XOR passes the change on, so one changed word affects the words after it.",
+};
+
 // Explanation of a key schedule step. index is null for the start step, which holds the cipher key.
+// nk and nr come from the key size, so the sentences give the real byte and round key counts.
 export function keyScheduleExplainFor(
   index: number | null,
   nk: number,
-  kind: KeyWordKind,
+  nr: number,
+  kind: KeyWordKind = "plain",
 ): Sentences {
   if (index === null) {
     return {
       happens: `The cipher key is the first ${nk} words, w0 to w${nk - 1}, in the key role.`,
-      purpose: KEY_PURPOSE,
+      purpose: `AES needs a separate 16-byte key for the start and for every round. The key schedule stretches your ${4 * nk}-byte key into ${nr + 1} round keys.`,
     };
   }
   const happens =
@@ -336,7 +347,7 @@ export function keyScheduleExplainFor(
       : kind === "sbox"
         ? `Word w${index} = w${index - nk} XOR temp. Because ${index} mod 8 is 4, temp is SubWord(w${index - 1}), with no RotWord and no Rcon.`
         : `Word w${index} = w${index - nk} XOR temp, and temp is w${index - 1} unchanged. The word is a single XOR.`;
-  return { happens, purpose: KEY_PURPOSE };
+  return { happens, purpose: KIND_PURPOSE[kind] };
 }
 
 // The formula for temp, as the word picture shows it on its first line.
