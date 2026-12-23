@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { NumberField } from "@base-ui/react/number-field";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
@@ -10,6 +10,7 @@ import {
 } from "../../../engine/avalanche";
 import { BitsView } from "../../../ui/views/BitsView";
 import { useRovingGrid } from "../../../ui/views/useRovingGrid";
+import "./avalanche.css";
 
 // Flip one bit and watch it spread (PLAY-06, D-12). The view reads only the engine's per-round
 // flags. Its copy is the Copywriting Contract for the avalanche view, and the counts it shows are
@@ -47,17 +48,25 @@ function flagsOf(changed: Uint8Array): (0 | 1)[] {
 }
 
 export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
+  const id = useId();
+  const titleId = `${id}-title`;
+  const rangeId = `${id}-range`;
+  const tableId = `${id}-table`;
+
   const [target, setTarget] = useState<Target>("input");
+  // The bit as the learner typed it. It can be outside the range, and the field shows it as typed.
   const [bit, setBit] = useState(0);
   // The round the enlarged grid shows, and the round the arrows have moved to. Enter or Space
   // selects the round the arrows are on.
   const [selected, setSelected] = useState(0);
   const [focused, setFocused] = useState(0);
+  const [tableOpen, setTableOpen] = useState(false);
 
   // The input is a 128-bit block. A key has one bit for each key bit, so 127, 191 or 255.
   const limit = target === "input" ? block.length * 8 - 1 : keySize - 1;
-  // A bit past the limit is clamped here as well as by the field, so the engine never sees one.
+  // A bit past the limit is clamped for the view, so the engine never sees one. The field says so.
   const shownBit = Math.min(Math.max(bit, 0), limit);
+  const outOfRange = shownBit !== bit;
   const roundCount = NR_BY_KEY_SIZE[keySize] + 1;
   const roundIndex = Math.min(selected, roundCount - 1);
 
@@ -79,9 +88,13 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
 
   if (!result.ok) {
     return (
-      <section className="avalanche" aria-labelledby="avalanche-title">
-        <h3 id="avalanche-title">Flip one bit and watch it spread</h3>
-        <p role="alert">{result.error}</p>
+      <section className="avalanche" aria-labelledby={titleId}>
+        <h3 id={titleId} className="avalanche__title">
+          Flip one bit and watch it spread
+        </h3>
+        <p role="alert" className="avalanche__line">
+          {result.error}
+        </p>
       </section>
     );
   }
@@ -93,14 +106,18 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
     throw new RangeError("the engine returned no rounds");
   }
   const note = round0Note(result.round0Changes);
+  const rangeText = `Allowed: 0 to ${limit}.`;
 
   return (
-    <section className="avalanche" aria-labelledby="avalanche-title">
-      <h3 id="avalanche-title">Flip one bit and watch it spread</h3>
+    <section className="avalanche" aria-labelledby={titleId}>
+      <h3 id={titleId} className="avalanche__title">
+        Flip one bit and watch it spread
+      </h3>
 
       <div className="avalanche__controls">
-        <span>Flip</span>
+        <span className="avalanche__label">Flip</span>
         <ToggleGroup
+          className="avalanche__flip"
           aria-label="Flip"
           value={[target]}
           onValueChange={(values) => {
@@ -111,43 +128,77 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
             }
           }}
         >
-          <Toggle value="input">Input</Toggle>
-          <Toggle value="key">Key</Toggle>
+          <Toggle className="avalanche__flip-item" value="input">
+            Input
+          </Toggle>
+          <Toggle className="avalanche__flip-item" value="key">
+            Key
+          </Toggle>
         </ToggleGroup>
 
-        <span>Bit</span>
-        <NumberField.Root
-          min={0}
-          max={limit}
-          value={bit}
-          onValueChange={(value) => {
-            if (value !== null && Number.isInteger(value)) {
-              setBit(value);
+        <div className="avalanche__bit-group">
+          <div className="avalanche__controls">
+            <span className="avalanche__label">Bit</span>
+            <NumberField.Root
+              className="avalanche__bit"
+              min={0}
+              max={limit}
+              allowOutOfRange
+              value={bit}
+              onValueChange={(value) => {
+                if (value !== null && Number.isInteger(value)) {
+                  setBit(value);
+                }
+              }}
+            >
+              <NumberField.Decrement
+                className="avalanche__stepper avalanche__stepper--decrease"
+                aria-label="Decrease bit"
+              >
+                -
+              </NumberField.Decrement>
+              <NumberField.Input
+                className={
+                  outOfRange
+                    ? "avalanche__bit-input avalanche__bit-input--invalid"
+                    : "avalanche__bit-input"
+                }
+                aria-label="Bit"
+                aria-describedby={rangeId}
+              />
+              <NumberField.Increment
+                className="avalanche__stepper avalanche__stepper--increase"
+                aria-label="Increase bit"
+              >
+                +
+              </NumberField.Increment>
+            </NumberField.Root>
+          </div>
+          <p
+            id={rangeId}
+            className={
+              outOfRange
+                ? "avalanche__range avalanche__range--invalid"
+                : "avalanche__range"
             }
-          }}
-        >
-          <NumberField.Decrement aria-label="Decrease bit">
-            -
-          </NumberField.Decrement>
-          <NumberField.Input aria-label="Bit" />
-          <NumberField.Increment aria-label="Increase bit">
-            +
-          </NumberField.Increment>
-        </NumberField.Root>
+          >
+            {outOfRange
+              ? `${rangeText} ${bit} is outside that range, so the view uses bit ${shownBit}.`
+              : rangeText}
+          </p>
+        </div>
       </div>
 
-      <p>{`Round 0 changes ${first.count} ${bitWord(first.count)}`}</p>
-      {note === null ? null : <p>{note}</p>}
+      <p className="avalanche__line">
+        {`Round 0 changes ${first.count} ${bitWord(first.count)}`}
+      </p>
+      {note === null ? null : <p className="avalanche__note">{note}</p>}
 
-      <p role="status" aria-live="polite">
+      <p role="status" aria-live="polite" className="avalanche__announce">
         {`Flipped ${target} bit ${shownBit}. ${chosen.count} of ${STATE_BITS} bits changed after round ${roundIndex}.`}
       </p>
 
-      <div
-        {...grid.frameProps}
-        aria-label="Changed bits by round"
-        className="avalanche__rounds"
-      >
+      <div {...grid.frameProps} aria-label="Changed bits by round">
         <div role="row" className="avalanche__round-row">
           {rounds.map((round) => {
             const cellProps = grid.cellProps(0, round.round);
@@ -177,24 +228,43 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
                     label={`Round ${round.round} picture`}
                   />
                 </span>
-                <span>{`${round.count} of ${STATE_BITS}`}</span>
+                <span className="avalanche__count">
+                  {`${round.count} of ${STATE_BITS}`}
+                </span>
               </div>
             );
           })}
         </div>
       </div>
 
-      <BitsView
-        rows={8}
-        cols={16}
-        size="large"
-        cells={flagsOf(chosen.changed)}
-        label={`Changed bits after round ${roundIndex}, 16 by 8`}
-      />
+      <div className="avalanche__enlarged">
+        <BitsView
+          rows={8}
+          cols={16}
+          size="large"
+          cells={flagsOf(chosen.changed)}
+          label={`Changed bits after round ${roundIndex}, 16 by 8`}
+        />
+      </div>
 
-      <details className="avalanche__table">
-        <summary>Changed bits by round</summary>
-        <table>
+      <button
+        type="button"
+        className="avalanche__table-toggle"
+        aria-expanded={tableOpen}
+        aria-controls={tableId}
+        onClick={() => setTableOpen((open) => !open)}
+      >
+        Changed bits by round
+      </button>
+      <div
+        id={tableId}
+        className={
+          tableOpen
+            ? "avalanche__table-wrap"
+            : "avalanche__table-wrap avalanche__table-wrap--collapsed"
+        }
+      >
+        <table className="avalanche__table">
           <caption>{`Changed bits after each round, out of ${STATE_BITS}`}</caption>
           <thead>
             <tr>
@@ -213,13 +283,15 @@ export function Avalanche({ cipherKey, block, keySize }: AvalancheProps) {
             ))}
           </tbody>
         </table>
-      </details>
+      </div>
 
-      <p>
+      <p className="avalanche__caption">
         Measured for this input and this flip. Structure (could affect) is a
         separate view.
       </p>
-      <p>Good diffusion is not proof of security.</p>
+      <p className="avalanche__limit">
+        Good diffusion is not proof of security.
+      </p>
     </section>
   );
 }

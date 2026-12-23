@@ -1,4 +1,4 @@
-import "../player/player.css";
+import "./bits.css";
 
 // A rows-by-columns grid of single bits, shared by the avalanche view and, later, the AddRoundKey
 // bit picture. It knows nothing about the cipher: the caller passes the values and the changed flags.
@@ -69,7 +69,7 @@ export function BitsView({
       className={`bits-view bits-view--${size}`}
     >
       {rowIndexes.map((row) => (
-        <div key={row} role="row" className="tape__cells tape--state">
+        <div key={row} role="row" className="bits-view__row">
           {colIndexes.map((col) => {
             const index = indexOf(row, col);
             const value = cells[index];
@@ -77,18 +77,21 @@ export function BitsView({
               throw new RangeError(`no bit at row ${row}, column ${col}`);
             }
             const isChanged = changed?.[index] ?? value === 1;
-            // Unchanged bits drop the fill and keep the dotted outline. The pending class is the
-            // only no-fill style the shared stylesheet has; it also marks a value not yet computed.
-            const noFill = value === null || !isChanged;
+            // Changed bits take the fill. Unchanged bits keep only the dotted outline. A value not
+            // yet computed is muted, so it reads as pending.
+            const className =
+              value === null
+                ? "bits-view__cell bits-view__cell--pending"
+                : isChanged
+                  ? "bits-view__cell bits-view__cell--changed"
+                  : "bits-view__cell bits-view__cell--unchanged";
             const text =
               size === "small" ? "" : value === null ? "\u00b7" : String(value);
             return (
               <div
                 key={col}
                 role="gridcell"
-                className={
-                  noFill ? "tape__cell tape__cell--pending" : "tape__cell"
-                }
+                className={className}
                 aria-label={bitName(index, value, isChanged)}
               >
                 {text}
