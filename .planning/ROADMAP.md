@@ -94,7 +94,7 @@ Plans:
   3. User can run the reduced-round square attack with its demo parameters shown beside real AES, and can read a side-channel overview that is clearly separate from breaks of the algorithm.
   4. User can share a link from the Vigenère or AES page that restores the exact input, settings and step, without that data being sent to the server.
   5. Throwaway trials of SHA-256, ECC, RC4 and a streaming attack all work with the shared trace format, step player and attack runner, and long traces stay responsive. Only then is the format frozen.
-**Plans**: 14/27 plans executed in 10 waves
+**Plans**: 17/27 plans executed in 10 waves
 Plans:
 - [x] 02-01-PLAN.md - Wave 1: tracer, FIPS 197 Appendix B encrypted on the AES page (tracer first)
 - [x] 02-02-PLAN.md - Wave 1: share link codec, with fflate 0.8.4 and valibot 1.6.0 (approved 2026-12-23)
@@ -110,9 +110,9 @@ Plans:
 - [x] 02-12-PLAN.md - Wave 3: AES input panel with per-field formats, filler, key size rules, source line and examples C.1, C.2 and C.3
 - [x] 02-13-PLAN.md - Wave 3: flip one bit avalanche view
 - [x] 02-14-PLAN.md - Wave 3: What it leaks section with computed statistic, limits and the sample status line
-- [ ] 02-15-PLAN.md - Wave 4: 4-round square attack in the worker with 513 chosen plaintexts and candidate counts
-- [ ] 02-16-PLAN.md - Wave 4: round strip with segment jumps and decrypt order, words view, player selector
-- [ ] 02-17-PLAN.md - Wave 4: operation names, explanations and formulas, round operation list, pictures, S-box collapsible, field and round structure notes, shared icon and role additions
+- [x] 02-15-PLAN.md - Wave 4: 4-round square attack in the worker with 513 chosen plaintexts and candidate counts
+- [x] 02-16-PLAN.md - Wave 4: round strip with segment jumps and decrypt order, words view, player selector
+- [x] 02-17-PLAN.md - Wave 4: operation names, explanations and formulas, round operation list, pictures, S-box collapsible, field and round structure notes, shared icon and role additions
 - [ ] 02-18-PLAN.md - Wave 6: dependency card, trace back control, Show each byte toggle
 - [ ] 02-19-PLAN.md - Wave 5: How it breaks content (attack map, live runner with candidate grid, sums, demo box, simulated side channel)
 - [ ] 02-20-PLAN.md - Wave 6: AES page part 1: header, Overview with formulas and facts, input panel, cipher player header and explanation, decrypt listing, manifest
@@ -268,7 +268,7 @@ Numeric order, with the parallel options listed in the Overview.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Live Site and First Cipher | 12/12 | Complete    | 2026-12-23 |
-| 2. AES and Trace Format Freeze | 14/27 | In Progress | - |
+| 2. AES and Trace Format Freeze | 17/27 | In Progress | - |
 | 3. Monoalphabetic Ciphers and Analysis Lab | 0/TBD | Not started | - |
 | 4. Remaining Classical Ciphers | 0/TBD | Not started | - |
 | 5. Stream Ciphers | 0/TBD | Not started | - |

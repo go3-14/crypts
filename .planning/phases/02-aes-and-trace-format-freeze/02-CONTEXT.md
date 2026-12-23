@@ -146,3 +146,10 @@ The evidence is in 02-TRIAL-FINDINGS.md. Plan 22 writes these into the frozen fo
 
 *Phase: 2-AES and Trace Format Freeze*
 *Context gathered: 2026-12-23*
+
+### Decisions from building wave 4 (2026-12-23)
+
+- **D-42:** Every operation picture shows Before, what happens, and After, in that order, with visible labels and values from the engine. This applies to the AddRoundKey picture too. It overrides the UI-SPEC where they differ.
+- **D-43:** Nothing in a picture or strip scrolls the page by itself. A strip or table that hides content to one side shows a visible cue that there is more.
+- **D-44:** An attack that finishes too fast to watch lets the learner step through its recorded stages.
+- **D-45:** Dashed boxes name the missing operation, for example "No MixColumns in round 10".
