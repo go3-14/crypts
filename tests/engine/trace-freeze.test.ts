@@ -87,6 +87,13 @@ function serialize(value: unknown): string {
   );
 }
 
+// Sorts names as text, so two lists of kinds compare as sets.
+function byName(a: string | undefined, b: string | undefined): number {
+  const x = a ?? "";
+  const y = b ?? "";
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
 function idsOf(trace: Trace): string[] {
   return Array.from({ length: trace.length }, (_, index) => trace.at(index).id);
 }
@@ -200,9 +207,15 @@ describe("trace format freeze: version and pane kinds", () => {
     );
     const fromUnion = paneKindsFromTypes();
     const fromAdapters = Object.keys(adapters);
-    expect([...fromFormat].sort()).toEqual([...EXPECTED_KINDS].sort());
-    expect([...fromUnion].sort()).toEqual([...EXPECTED_KINDS].sort());
-    expect([...fromAdapters].sort()).toEqual([...EXPECTED_KINDS].sort());
+    expect([...fromFormat].sort(byName)).toEqual(
+      [...EXPECTED_KINDS].sort(byName),
+    );
+    expect([...fromUnion].sort(byName)).toEqual(
+      [...EXPECTED_KINDS].sort(byName),
+    );
+    expect([...fromAdapters].sort(byName)).toEqual(
+      [...EXPECTED_KINDS].sort(byName),
+    );
   });
 
   it("puts the curve kind in version 1 only when the ECC trial passed", () => {
@@ -236,7 +249,9 @@ describe("trace format freeze: FORMAT.md examples", () => {
   }
 
   it("has exactly one example for each pane kind", () => {
-    expect([...examples.keys()].sort()).toEqual([...EXPECTED_KINDS].sort());
+    expect([...examples.keys()].sort(byName)).toEqual(
+      [...EXPECTED_KINDS].sort(byName),
+    );
   });
 
   it("has every example equal to the pane that the real trace builds", () => {
