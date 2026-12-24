@@ -26,6 +26,20 @@
   gap: 12px;
 }
 
+/* Row 3: the page's action controls (Open in the lab, Copy link). Each control sits at its own width, and
+   the row wraps on narrow screens. Rendered only when the page passes actions. */
+.input-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 16px;
+}
+
+.input-panel__actions .copy-link {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .input-panel__fields {
   display: grid;
   grid-template-columns: 2fr 1fr;
