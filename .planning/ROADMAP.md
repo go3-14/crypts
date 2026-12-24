@@ -137,7 +137,7 @@ Plans:
   3. User can turn the Caesar shift wheel, slide the frequency overlay, see all 26 shifts ranked by chi-squared, and see Atbash explained as a keyless special case of affine.
   4. User can break affine by trying all 312 keys or solving from two known letter pairs, and can watch hill climbing with restarts recover a substitution key with a live score curve.
   5. User can start from an attack in the attack index and see which algorithms it affects. New algorithm pages appear there automatically.
-**Plans**: 4/32 plans executed
+**Plans**: 7/32 plans executed
 Plans:
 **Wave 1**
 - [x] 03-01-PLAN.md: Shared slots: InputPanel key and actions, RankedTable props, lock icon (wave 1)
@@ -146,9 +146,9 @@ Plans:
 - [x] 03-04-PLAN.md: Leak charts moved to shared UI with wording props, LetterBars (wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 03-05-PLAN.md: Caesar tracer: engine, trace, shift wheel, page frame (wave 2)
-- [ ] 03-06-PLAN.md: Attack rows get technique ids and public anchors, Vigenere and AES hash readers (wave 2)
-- [ ] 03-17-PLAN.md: Lab engine model: counts, IoC, entropy, autocorrelation, key length, repeats, tie order (wave 2)
+- [x] 03-05-PLAN.md: Caesar tracer: engine, trace, shift wheel, page frame (wave 2)
+- [x] 03-06-PLAN.md: Attack rows get technique ids and public anchors, Vigenere and AES hash readers (wave 2)
+- [x] 03-17-PLAN.md: Lab engine model: counts, IoC, entropy, autocorrelation, key length, repeats, tie order (wave 2)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 03-07-PLAN.md: Affine engine, trace, example, mapping lines with collisions, typed refusal of non-integer keys (wave 3)
@@ -333,7 +333,7 @@ Numeric order, with the parallel options listed in the Overview.
 |-------|----------------|--------|-----------|
 | 1. Live Site and First Cipher | 12/12 | Complete    | 2026-12-23 |
 | 2. AES and Trace Format Freeze | 27/27 | In Progress | - |
-| 3. Monoalphabetic Ciphers and Analysis Lab | 4/32 | In Progress | - |
+| 3. Monoalphabetic Ciphers and Analysis Lab | 7/32 | In Progress | - |
 | 4. Remaining Classical Ciphers | 0/TBD | Not started | - |
 | 5. Stream Ciphers | 0/TBD | Not started | - |
 | 6. Block Ciphers | 0/TBD | Not started | - |
