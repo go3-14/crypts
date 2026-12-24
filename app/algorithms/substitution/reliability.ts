@@ -183,6 +183,10 @@ export function substitutionReliabilityCopy(
       `The note reads from the first ${SEARCH_TEXT_LETTER_LIMIT} letters of this text.`,
     );
   }
+  // The measured success. A letter that never occurs cannot be determined, so it does not count.
+  parts.push(
+    "A text counts as recovered when the best key decrypts every letter of it exactly. A letter that never occurs in the text cannot be determined, so it does not count.",
+  );
   return { lead: "Reliability", body: parts.join(" ") };
 }
 

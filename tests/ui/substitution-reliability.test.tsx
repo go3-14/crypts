@@ -82,6 +82,9 @@ describe("the substitution reliability note", () => {
       `In our tests with ${row.letters} letters and 20 restarts, the search recovered the key in ${groupedCount(row.successes)} of ${groupedCount(row.texts)} texts.`,
     );
     expect(text).toContain("Band: Marginal.");
+    expect(text).toContain(
+      "A text counts as recovered when the best key decrypts every letter of it exactly. A letter that never occurs in the text cannot be determined, so it does not count.",
+    );
     expect(text).not.toContain("the next shorter measured length");
   });
 
