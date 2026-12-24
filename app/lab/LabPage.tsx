@@ -9,6 +9,7 @@ import { labModel } from "./model";
 import { LabSectionNav } from "./LabSectionNav";
 import { LetterSection } from "./sections/LetterSection";
 import { DigramSection } from "./sections/DigramSection";
+import { useNarrow } from "./sections/TextAlternatives";
 import { MeasureSection, KeyLengthSection } from "./sections/MeasureSection";
 import { RepeatSection } from "./sections/RepeatSection";
 import { HeatmapSection } from "./sections/HeatmapSection";
@@ -90,6 +91,7 @@ export default function LabPage() {
   // parseLabHandoff before any use, and an invalid value loads the working example.
   const carried = useRef<unknown>(location.state);
 
+  const narrow = useNarrow();
   const [exampleId, setExampleId] = useState<ExampleId>("cipher");
   const [text, setText] = useState<string>(EXAMPLE_TEXT.cipher);
   const [clearOpen, setClearOpen] = useState(false);
@@ -210,7 +212,7 @@ export default function LabPage() {
           <textarea
             id="lab-text"
             className="mono text-field"
-            rows={6}
+            rows={narrow ? 4 : 6}
             spellCheck={false}
             value={text}
             onChange={(event) => setText(event.target.value)}
