@@ -14,18 +14,9 @@ async function renderPage() {
   );
 }
 
-test("the page title is Caesar cipher, with the subtitle and the Broken status", async () => {
+test("the page draws no title of its own, because the route draws the header around it", async () => {
   await renderPage();
-  await expect
-    .element(page.getByRole("heading", { level: 1, name: "Caesar cipher" }))
-    .toBeVisible();
-  await expect
-    .element(
-      page.getByText(
-        "Shift every letter by the same amount. The key is one of 26 shifts.",
-      ),
-    )
-    .toBeVisible();
+  expect(document.querySelectorAll("h1").length).toBe(0);
   await expect.element(page.getByText("Broken").first()).toBeVisible();
 });
 
