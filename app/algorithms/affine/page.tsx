@@ -1,7 +1,8 @@
 import { useId, useMemo, useState } from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
-import { PLAYER_CHAR_LIMIT } from "../../engine/limits";
+import { ANALYSIS_CHAR_LIMIT, PLAYER_CHAR_LIMIT } from "../../engine/limits";
 import {
+  encryptAffine,
   isValidMultiplier,
   mappingLines,
   type AffineKey,
@@ -26,7 +27,9 @@ import { affineLines } from "./listing";
 import { AFFINE_MANIFEST } from "./manifest";
 import { buildAffineTrace } from "./trace";
 import { AffineKeyArea, isInRange } from "./ui/AffineKeyArea";
+import { KeySearch } from "./ui/KeySearch";
 import { SolvePanel } from "./ui/SolvePanel";
+import { letterValues } from "./attacks/bruteForce";
 import { MappingPicture } from "./ui/MappingPicture";
 import "../../ui/algorithm/sections.css";
 import "./page.css";
@@ -164,6 +167,22 @@ export default function AffinePage() {
     characterCount > PLAYER_CHAR_LIMIT
       ? `Only the first ${PLAYER_CHAR_LIMIT} characters are shown in the step player.`
       : null;
+
+  // The text the search decrypts. Encrypt mode breaks the output made with the key in the key area, which
+  // is the learner's own ciphertext. Decrypt mode breaks the typed text. Only the first 4,000 characters
+  // are analysed (the lab limit). A key that is not valid makes no ciphertext, so there is nothing to break.
+  const breakText = useMemo(() => {
+    const limited = Array.from(text).slice(0, ANALYSIS_CHAR_LIMIT).join("");
+    if (mode === "decrypt") return limited;
+    if (aNum === null || bNum === null || !isValidMultiplier(aNum)) return null;
+    return encryptAffine(limited, aNum, bNum);
+  }, [text, mode, aNum, bNum]);
+  const breakProblem =
+    breakText === null
+      ? "Fix the key to run the attack."
+      : letterValues(breakText).length < 2
+        ? "Enter at least two letters to run the attack."
+        : null;
 
   const colliding =
     mapping === null ? [] : mapping.collisions.map((c) => c.cipherIndex);
@@ -377,6 +396,14 @@ export default function AffinePage() {
             <h2 id={`${idBase}-breaks`} className="heading">
               How it breaks
             </h2>
+            <KeySearch
+              key={breakText ?? "no-break-text"}
+              breakText={breakText}
+              breakProblem={breakProblem}
+              keyA={aNum}
+              keyB={bNum}
+              onUseKey={useKey}
+            />
             <SolvePanel onUseKey={useKey} />
           </section>
         </div>

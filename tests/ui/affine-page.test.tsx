@@ -170,3 +170,57 @@ test("zero keys without a conflict shows the no-key copy, and the refused a is c
     .toBeVisible();
   expect(solveList()).toBeNull();
 });
+
+test("Try all 312 keys runs in the worker and ranks the key the text was made with first", async () => {
+  await renderPage();
+  await page.getByRole("button", { name: "Run attack" }).click();
+  await expect
+    .element(page.getByText("Finished. 10 keys shown.", { exact: true }))
+    .toBeVisible();
+  const keys = Array.from(
+    document.querySelectorAll(".attack-runner tbody tr"),
+  ).map((row) => row.textContent ?? "");
+  expect(keys.length).toBe(10);
+  expect(keys[0]).toContain("a = 5, b = 8");
+});
+
+test("Check this key: a matching key reveals the key, a different key says so and keeps it hidden", async () => {
+  await renderPage();
+  await page.getByRole("button", { name: "Check this key" }).click();
+  await expect
+    .element(
+      page.getByText(
+        "This is the practice key. Its a and b are 5 and 8. The key is revealed.",
+      ),
+    )
+    .toBeVisible();
+  await page.getByLabelText("a (multiplier)").fill("7");
+  await page.getByRole("button", { name: "Check this key" }).click();
+  await expect
+    .element(
+      page.getByText(
+        "This is not the practice key. Try another key, or run all 312 keys.",
+      ),
+    )
+    .toBeVisible();
+});
+
+test("the give-up control shows the stored key only after the confirmation", async () => {
+  await renderPage();
+  expect(document.body.textContent).not.toContain(
+    "The practice key is a = 5, b = 8.",
+  );
+  await page
+    .getByRole("button", { name: "Give up and show the practice key" })
+    .click();
+  await expect.element(page.getByText("Show the practice key?")).toBeVisible();
+  expect(document.body.textContent).not.toContain(
+    "The practice key is a = 5, b = 8.",
+  );
+  await page.getByRole("button", { name: "Show the key" }).click();
+  await expect
+    .element(
+      page.getByText("The practice key is a = 5, b = 8.", { exact: false }),
+    )
+    .toBeVisible();
+});

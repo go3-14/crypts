@@ -155,3 +155,61 @@
   cursor: pointer;
   align-self: flex-start;
 }
+
+/* The 312-key search and the check of a key. */
+.affine-search,
+.affine-check {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.affine-search__heading {
+  margin: 0;
+}
+
+.affine-search__body,
+.affine-search__note {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text-2);
+  max-width: 68ch;
+}
+
+.affine-search__note {
+  font-size: 13px;
+}
+
+.affine-check__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.affine-check__row--give-up {
+  margin-top: 16px;
+}
+
+.affine-check__button,
+.affine-check__give-up {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--hair);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.affine-check__give-up {
+  background: transparent;
+  color: var(--text-2);
+}
+
+.affine-check__message {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text);
+}
