@@ -63,26 +63,28 @@ test("backstop: the affine mapping picture at 320 pixels has no horizontal page 
   );
 });
 
-// The substitution search is created on mount, so Run never waits for the worker to load. The affine page is not
-// checked here: it creates its attack worker only when Run is pressed (see the report).
-test("backstop: the substitution page creates its search worker before Run is pressed", async ({
-  page,
-}) => {
-  await countWorkers(page);
-  await page.goto("ciphers/substitution");
-  await expect(
-    page.getByRole("heading", { level: 2, name: "How it breaks" }),
-  ).toBeVisible();
-  const runButton = page.getByRole("button", {
-    name: "Run search",
-    exact: true,
+// The attack worker is created on mount, so Run never waits for the worker to load.
+for (const { slug, run } of [
+  { slug: "substitution", run: "Run search" },
+  { slug: "affine", run: "Run attack" },
+]) {
+  test(`backstop: the ${slug} page creates its attack worker before Run is pressed`, async ({
+    page,
+  }) => {
+    await countWorkers(page);
+    await page.goto(`ciphers/${slug}`);
+    await expect(
+      page.getByRole("button", { name: run, exact: true }),
+    ).toBeEnabled();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { __workers: number }).__workers,
+        ),
+      )
+      .toBeGreaterThanOrEqual(1);
   });
-  await expect(runButton).toBeEnabled();
-  const before = await page.evaluate(
-    () => (window as unknown as { __workers: number }).__workers,
-  );
-  expect(before, "workers created before Run").toBeGreaterThanOrEqual(1);
-});
+}
 
 // A page whose Worker constructor throws. The search says the browser cannot run it, and Run stays disabled.
 // The visuals on the page still render.

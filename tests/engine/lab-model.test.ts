@@ -1,6 +1,7 @@
 // The text lab view model. Expected values are worked out by hand or from the defining formulas.
 import { describe, expect, it } from "vitest";
 import { ANALYSIS_CHAR_LIMIT } from "../../app/engine/limits";
+import { ANALYSIS_EXAMPLE } from "../../app/algorithms/vigenere/examples";
 import { labModel } from "../../app/lab/model";
 
 const PASSAGE =
@@ -199,5 +200,15 @@ describe("labModel empty-input and tie rules", () => {
     expect(model.letterCount).toBeGreaterThan(0);
     expect(model.autocorrelation).toHaveLength(20);
     expect(elapsed).toBeLessThan(2000);
+  });
+});
+
+describe("autocorrelation of a repeating key", () => {
+  it("is highest at multiples of the key length for the Vigenere example, whose key CIPHER has six letters", () => {
+    const { autocorrelation } = labModel(ANALYSIS_EXAMPLE.ciphertext);
+    const ranked = autocorrelation
+      .map((value, index) => ({ lag: index + 1, value: value ?? 0 }))
+      .sort((a, b) => b.value - a.value);
+    expect(ranked.slice(0, 2).map((entry) => entry.lag % 6)).toEqual([0, 0]);
   });
 });

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   AttackRunner,
   type AttackMode,
@@ -101,8 +101,13 @@ export function KeySearch({
   onUseKey: (key: AffineKey) => void;
 }) {
   const attack = useAttack();
-  const { start, cancel } = attack;
+  const { preload, start, cancel } = attack;
   const { state } = attack;
+
+  // Creates the worker before Run is pressed (D-22), in an effect and never in render.
+  useEffect(() => {
+    preload();
+  }, [preload]);
 
   const candidates = candidatesOf(state);
   const rows: RankedCandidate[] = candidates.map((candidate) => ({
