@@ -94,7 +94,6 @@ test("the page frame has the four sections in order, Overview, How it works, Wha
     "What it leaks",
     "How it breaks",
   ]);
-  await expect
-    .element(page.getByRole("heading", { level: 1, name: "Affine cipher" }))
-    .toBeVisible();
+  // The route draws the title and the page body, so the page itself draws no h1.
+  expect(document.querySelectorAll("h1")).toHaveLength(0);
 });
