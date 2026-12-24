@@ -122,3 +122,82 @@ describe("labModel key lengths and repeats", () => {
     expect(repeat?.factors).toEqual([3, 9]);
   });
 });
+
+describe("labModel empty-input and tie rules", () => {
+  it("sets the empty flags for index, entropy, autocorrelation and key length on one letter", () => {
+    const model = labModel("E");
+    expect(model.emptyCopy.indexEntropy).toBe(true);
+    expect(model.emptyCopy.autocorrelation).toBe(true);
+    expect(model.emptyCopy.keyLength).toBe(true);
+    expect(model.indexOfCoincidence).toBeNull();
+    expect(model.entropyBits).toBeNull();
+    expect(model.autocorrelation.every((v) => v === null)).toBe(true);
+    expect(model.keyLength.top).toBeNull();
+    expect(model.keyLength.suggested).toBeNull();
+    // No digram result: the matrix is all zero and there are no pairs.
+    expect(model.digramPairs).toBe(0);
+    expect(model.digrams.every((row) => row.every((c) => c === 0))).toBe(true);
+    expect(model.emptyCopy.digrams).toBe(true);
+    expect(model.emptyCopy.trigrams).toBe(true);
+  });
+
+  it("gives an index of coincidence for two letters, but no key-length value above length one", () => {
+    const model = labModel("AB");
+    expect(model.indexOfCoincidence).toBe(0);
+    expect(model.emptyCopy.indexEntropy).toBe(false);
+    expect(model.keyLength.scores[0]?.meanIoc).toBe(0);
+    expect(model.keyLength.scores[1]?.meanIoc).toBeNull();
+    expect(model.keyLength.top).toBe(1);
+    expect(model.emptyCopy.keyLength).toBe(false);
+  });
+
+  it("gives the same model when a letter carries a combining accent", () => {
+    // U+0301 is a combining mark, not a letter. It is dropped, and the letter count is unchanged.
+    const plain = labModel("cafe");
+    const combined = labModel("cafe\u0301");
+    expect(combined.letters).toBe("CAFE");
+    expect(combined.counts).toEqual(plain.counts);
+    expect(combined.letterCount).toBe(plain.letterCount);
+  });
+
+  it("lists digrams and trigrams with equal counts in alphabetical order", () => {
+    // Letters ABXCD: digrams AB, BX, XC and CD each appear once.
+    const digrams = labModel("ABXCD").topDigrams.map((row) => row.ngram);
+    expect(digrams).toEqual(["AB", "BX", "CD", "XC"]);
+    // Letters ABCXYZ: trigrams ABC, BCX, CXY and XYZ each appear once.
+    const trigrams = labModel("ABCXYZ").topTrigrams.map((row) => row.ngram);
+    expect(trigrams).toEqual(["ABC", "BCX", "CXY", "XYZ"]);
+  });
+
+  it("returns the empty model for text with no letters, with every measure empty", () => {
+    const model = labModel("");
+    expect(model.indexOfCoincidence).toBeNull();
+    expect(model.entropyBits).toBeNull();
+    expect(model.repeats).toEqual([]);
+    expect(model.keyLength.top).toBeNull();
+    expect(model.emptyCopy).toEqual({
+      letters: true,
+      digrams: true,
+      trigrams: true,
+      indexEntropy: true,
+      autocorrelation: true,
+      keyLength: true,
+      repeats: true,
+    });
+  });
+
+  it("analyses a 4,000 character text within a loose time bound", () => {
+    // A deterministic passage of letters and punctuation, at the page limit.
+    const unit = "The quick brown fox, 42 jumps over a lazy dog; Ünïcode too! ";
+    const text = unit
+      .repeat(Math.ceil(ANALYSIS_CHAR_LIMIT / unit.length))
+      .slice(0, ANALYSIS_CHAR_LIMIT);
+    expect(text).toHaveLength(ANALYSIS_CHAR_LIMIT);
+    const started = performance.now();
+    const model = labModel(text);
+    const elapsed = performance.now() - started;
+    expect(model.letterCount).toBeGreaterThan(0);
+    expect(model.autocorrelation).toHaveLength(20);
+    expect(elapsed).toBeLessThan(2000);
+  });
+});
