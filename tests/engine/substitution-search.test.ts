@@ -1,10 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { encryptSubstitution, SubstitutionKeyError, validateKey } from "../../app/engine/substitution";
 import {
+  decryptSubstitution,
+  encryptSubstitution,
+  SubstitutionKeyError,
+  validateKey,
+} from "../../app/engine/substitution";
+import {
+  DEFAULT_RESTARTS,
   hillClimb,
   lockedStartKey,
   mulberry32,
+  prepareText,
+  replaySwaps,
+  rerunRestart,
+  runRestarts,
+  scoreKey,
+  SEARCH_TEXT_LETTER_LIMIT,
   SearchError,
+  swapCipherLetters,
   type ClimbSnapshot,
   type SearchLock,
 } from "../../app/engine/substitution-search";
@@ -209,5 +222,142 @@ describe("hillClimb with locks", () => {
     expect(result.noClimb).toEqual({ reason: "fewer-than-two-free", free: 0 });
     expect(result.bestKey).toBe(KEY);
     expect(result.evaluations).toBe(1);
+  });
+});
+
+// The ciphertext as text, for the restart runs that take a text rather than letter indices.
+const CIPHER_TEXT = encryptSubstitution(PLAIN, KEY);
+// A text of exactly 400 letters and one of 450 letters, built from the alphabet so the count is known.
+const FOUR_HUNDRED = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".repeat(16).slice(0, 400);
+const FOUR_FIFTY = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".repeat(18).slice(0, 450);
+
+describe("runRestarts bounds, ties and the 400 letter cap", () => {
+  it("refuses 0, 61 and a fraction of restarts with a SearchError, and never clamps them", () => {
+    for (const restarts of [0, 61, 2.5]) {
+      expect(() => runRestarts(CIPHER_TEXT, toyScore, { restarts, seed: 1 })).toThrow(SearchError);
+    }
+  });
+
+  it("accepts 1 and 60 restarts and returns that many restart results", () => {
+    expect(runRestarts(CIPHER_TEXT, toyScore, { restarts: 1, seed: 1 }).restarts.length).toBe(1);
+    expect(runRestarts(CIPHER_TEXT, toyScore, { restarts: 60, seed: 1 }).restarts.length).toBe(60);
+  });
+
+  it("defaults to 20 restarts when none is passed", () => {
+    expect(DEFAULT_RESTARTS).toBe(20);
+    expect(runRestarts(CIPHER_TEXT, toyScore, { seed: 1 }).restarts.length).toBe(20);
+  });
+
+  it("names the highest restart score as the best candidate", () => {
+    const result = runRestarts(CIPHER_TEXT, toyScore, { restarts: 8, seed: 5 });
+    const top = Math.max(...result.restarts.map((r) => r.bestScore));
+    const first = result.restarts.find((r) => r.bestScore === top);
+    expect(result.bestCandidate.score).toBe(top);
+    expect(result.bestCandidate.restart).toBe(first?.restart);
+    expect(result.bestCandidate.key).toBe(first?.bestKey);
+  });
+
+  it("gives the earliest restart on an exact tie", () => {
+    const constant = (): number => 1;
+    const result = runRestarts(CIPHER_TEXT, constant, { restarts: 5, seed: 5 });
+    expect(result.bestCandidate.restart).toBe(1);
+  });
+
+  it("scores only the first 400 letters of a longer text and reports the truncation", () => {
+    const seen = new Set<number>();
+    const lengthProbe = (plain: Uint8Array): number => {
+      seen.add(plain.length);
+      return toyScore(plain);
+    };
+    const result = runRestarts(FOUR_FIFTY, lengthProbe, { restarts: 1, seed: 2 });
+    expect(SEARCH_TEXT_LETTER_LIMIT).toBe(400);
+    expect(result.truncated).toBe(true);
+    expect(result.totalLetters).toBe(450);
+    expect(result.scoredLetters).toBe(400);
+    expect([...seen]).toEqual([400]);
+  });
+
+  it("does not truncate a text of exactly 400 letters", () => {
+    const result = runRestarts(FOUR_HUNDRED, toyScore, { restarts: 1, seed: 2 });
+    expect(result.truncated).toBe(false);
+    expect(result.totalLetters).toBe(400);
+    expect(result.scoredLetters).toBe(400);
+    expect(prepareText(FOUR_HUNDRED).letters.length).toBe(400);
+  });
+
+  it("reports each finished restart in order, and a best-so-far that never falls", () => {
+    const finished: number[] = [];
+    const bests: number[] = [];
+    runRestarts(CIPHER_TEXT, toyScore, {
+      restarts: 4,
+      seed: 8,
+      onRestart: (r) => finished.push(r.restart),
+      onProgress: (p) => bests.push(p.bestScore),
+    });
+    expect(finished).toEqual([1, 2, 3, 4]);
+    for (let i = 1; i < bests.length; i++) {
+      expect(bests[i]).toBeGreaterThanOrEqual(bests[i - 1] ?? 0);
+    }
+  });
+});
+
+describe("replay and reproduction", () => {
+  it("replaying a restart's accepted swaps from its start key gives its final key and score", () => {
+    const letters = prepareText(CIPHER_TEXT).letters;
+    const result = runRestarts(CIPHER_TEXT, toyScore, { restarts: 3, seed: 9 });
+    for (const r of result.restarts) {
+      expect(r.swapLogTruncated).toBe(false);
+      expect(replaySwaps(r.startKey, r.swaps)).toBe(r.bestKey);
+      expect(scoreKey(letters, r.bestKey, toyScore)).toBe(r.bestScore);
+
+      let key = r.startKey;
+      let before = r.startScore;
+      for (const swap of r.swaps) {
+        key = swapCipherLetters(key, swap.a, swap.b);
+        expect(swap.before).toBe(before);
+        expect(swap.after).toBeGreaterThan(swap.before);
+        expect(scoreKey(letters, key, toyScore)).toBe(swap.after);
+        before = swap.after;
+      }
+    }
+  });
+
+  it("reproduces a restart exactly from its seed, with locks", () => {
+    const result = runRestarts(CIPHER_TEXT, toyScore, { restarts: 4, seed: 9, locks: LOCKS });
+    for (const r of result.restarts) {
+      const again = rerunRestart(CIPHER_TEXT, toyScore, r.seed, LOCKS);
+      expect(again.startKey).toBe(r.startKey);
+      expect(again.bestKey).toBe(r.bestKey);
+      expect(again.bestScore).toBe(r.bestScore);
+      expect(again.swaps).toEqual(r.swaps);
+    }
+  });
+
+  it("gives the same result for the same seed, text and locks", () => {
+    const first = runRestarts(CIPHER_TEXT, toyScore, { restarts: 5, seed: 17, locks: LOCKS });
+    const second = runRestarts(CIPHER_TEXT, toyScore, { restarts: 5, seed: 17, locks: LOCKS });
+    expect(second).toEqual(first);
+  });
+
+  it("scores the same numbers as a plain full decryption with a string", () => {
+    const letters = prepareText(CIPHER_TEXT).letters;
+    for (const key of [KEY, START, "QWERTYUIOPASDFGHJKLZXCVBNM"]) {
+      const plainText = decryptSubstitution(CIPHER_TEXT, key);
+      expect(scoreKey(letters, key, toyScore)).toBe(toyScore(lettersOf(plainText)));
+    }
+  });
+
+  it("keeps every lock in every restart's start key, best key and swaps", () => {
+    const result = runRestarts(CIPHER_TEXT, toyScore, { restarts: 6, seed: 21, locks: LOCKS });
+    for (const r of result.restarts) {
+      for (const lock of LOCKS) {
+        const index = plainIndex(lock.plain);
+        expect(r.startKey.charAt(index)).toBe(lock.cipher);
+        expect(r.bestKey.charAt(index)).toBe(lock.cipher);
+      }
+      for (const swap of r.swaps) {
+        expect(LOCKS.some((lock) => lock.cipher === swap.a || lock.cipher === swap.b)).toBe(false);
+      }
+    }
   });
 });
