@@ -7,6 +7,8 @@ export const COPY_LINK_COPY = {
   button: "Copy link",
   buttonTooLong: "Too long to share",
   warning: "Anyone with this link can see the input and key.",
+  // For a cipher with no key, such as Atbash.
+  warningNoKey: "Anyone with this link can see the input.",
   lengthLine: "Link length: {n} characters. The limit is {limit}.",
   tooLongNote:
     "This input would make a link of {n} characters. The limit is {limit}. Shorten the text or the key. No link was created.",

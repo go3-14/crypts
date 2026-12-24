@@ -3,6 +3,7 @@
 // lives in the page's useSearchRun, so the results panel (plan 03-25) reads the same state. Run never starts
 // the search on the main thread: the controller sends it to the worker.
 import { useId, useState } from "react";
+import { Collapsible } from "@base-ui/react/collapsible";
 import { NumberField } from "@base-ui/react/number-field";
 import {
   DEFAULT_RESTARTS,
@@ -17,7 +18,6 @@ import {
   type SearchRun,
 } from "../searchRun";
 import {
-  bandWord,
   percentWords,
   restartStudyRows,
   substitutionReliability,
@@ -126,6 +126,53 @@ function Status({ run }: { run: SearchRun }) {
   return null;
 }
 
+// The restart study: one row per text length and one column per restart count, so the gain from more restarts
+// reads across a row.
+function RestartStudy() {
+  const rows = restartStudyRows();
+  const counts = [...new Set(rows.map((row) => row.restarts))];
+  const lengths = [...new Set(rows.map((row) => row.letters))];
+  return (
+    <>
+      <p>
+        {`Texts recovered, out of the first ${rows[0]?.texts ?? 0} texts behind the note above. More restarts help most when the text is long enough to score well but one climb often gets stuck.`}
+      </p>
+      <div className="leak-table-wrap">
+        <table className="leak-table" aria-label="Restart study">
+          <thead>
+            <tr>
+              <th scope="col">Letters</th>
+              {counts.map((count) => (
+                <th key={count} scope="col">{`${count} restarts`}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {lengths.map((letters) => (
+              <tr key={letters}>
+                <td data-label="Letters">{letters}</td>
+                {counts.map((count) => {
+                  const row = rows.find(
+                    (item) =>
+                      item.letters === letters && item.restarts === count,
+                  );
+                  return (
+                    <td key={count} data-label={`${count} restarts`}>
+                      {row === undefined
+                        ? "Not measured"
+                        : `${row.successes} of ${row.texts}, ${percentWords(row.rate)}`}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
 export function SearchRunner({
   run,
   letterCount,
@@ -150,7 +197,6 @@ export function SearchRunner({
   const reliability = substitutionReliabilityCopy(
     substitutionReliability(letterCount, restarts),
   );
-  const studyRows = restartStudyRows();
 
   return (
     <div className="search-runner">
@@ -174,12 +220,22 @@ export function SearchRunner({
 
       <ReliabilityNote lead={reliability.lead} body={reliability.body} />
 
+      <Collapsible.Root className="note">
+        <Collapsible.Trigger className="note__trigger">
+          What more restarts change
+        </Collapsible.Trigger>
+        <Collapsible.Panel className="note__body" keepMounted>
+          <RestartStudy />
+        </Collapsible.Panel>
+      </Collapsible.Root>
+
       <div className="search-runner__controls">
         <div className="number-field">
           <label className="field-label" htmlFor={`${idBase}-restarts`}>
             Restarts
           </label>
           <NumberField.Root
+            id={`${idBase}-restarts`}
             value={restarts}
             min={MIN_RESTARTS}
             max={MAX_RESTARTS}
@@ -202,10 +258,7 @@ export function SearchRunner({
               >
                 −
               </NumberField.Decrement>
-              <NumberField.Input
-                id={`${idBase}-restarts`}
-                className="number-field__input mono"
-              />
+              <NumberField.Input className="number-field__input mono" />
               <NumberField.Increment
                 className="number-field__step"
                 aria-label="More restarts"
@@ -239,34 +292,6 @@ export function SearchRunner({
           {reason}
         </p>
       )}
-
-      <div className="leak-table-wrap">
-        <table className="leak-table" aria-label="Restart study">
-          <caption>
-            {`Restart study, ${studyRows[0]?.texts ?? 0} texts a row. The 20 restart rows here are a separate sample from the main table, so they can differ from the note above.`}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Letters</th>
-              <th scope="col">Restarts</th>
-              <th scope="col">Recovered</th>
-              <th scope="col">Rate</th>
-              <th scope="col">Band</th>
-            </tr>
-          </thead>
-          <tbody>
-            {studyRows.map((row) => (
-              <tr key={`${row.letters}-${row.restarts}`}>
-                <td>{row.letters}</td>
-                <td>{row.restarts}</td>
-                <td>{`${row.successes} of ${row.texts}`}</td>
-                <td>{percentWords(row.rate)}</td>
-                <td>{bandWord(row.band)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
 
       <div className="search-runner__status" aria-live="polite">
         <Status run={run} />

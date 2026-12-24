@@ -1,4 +1,4 @@
-// The substitution reliability note sits above Run, and the restart study table sits below Run. Every rate
+// The substitution reliability note sits above Run, and the restart study table sits under it. Every rate
 // the note and the table show is read from the committed table (app/algorithms/substitution/attacks/
 // reliability.json). Nothing blocks Run (CONTEXT D-10), and no rate literal is typed in the page code.
 import { describe, expect, test } from "vitest";
@@ -111,28 +111,27 @@ describe("the substitution reliability note", () => {
   test("the restart study table shows the 20 and 60 restart rows for each studied length", async () => {
     await renderRunner(200);
     const table = restartTable();
+    const headings = Array.from(
+      table.querySelectorAll("thead th"),
+      (cell) => cell.textContent,
+    );
+    expect(headings).toEqual(["Letters", "20 restarts", "60 restarts"]);
     const rows = Array.from(table.querySelectorAll("tbody tr"));
-    expect(rows).toHaveLength(8);
-    for (const letters of [40, 80, 120, 200]) {
-      for (const restarts of [20, 60]) {
+    expect(rows).toHaveLength(4);
+    [40, 80, 120, 200].forEach((letters, index) => {
+      const cells = Array.from(rows[index]?.querySelectorAll("td") ?? []);
+      expect(cells[0]?.textContent).toBe(String(letters));
+      [20, 60].forEach((restarts, column) => {
         const row = studyRowFor(letters, restarts);
-        const match = rows.find((item) => {
-          const cells = item.querySelectorAll("td");
-          return (
-            cells[0]?.textContent === String(letters) &&
-            cells[1]?.textContent === String(restarts)
-          );
-        });
-        expect(
-          match,
-          `row for ${letters} letters, ${restarts} restarts`,
-        ).toBeDefined();
-        const cells = match?.querySelectorAll("td") ?? [];
-        expect(cells[2]?.textContent).toBe(
-          `${groupedCount(row.successes)} of ${groupedCount(row.texts)}`,
+        expect(cells[column + 1]?.textContent).toBe(
+          `${row.successes} of ${row.texts}, ${(row.rate * 100).toFixed(1)} percent`,
         );
-      }
-    }
+      });
+      // On a phone the heading row is not shown, so each value carries its own heading.
+      expect(cells.map((cell) => cell.getAttribute("data-label"))).toEqual(
+        headings,
+      );
+    });
     expect(restartStudyRows()).toHaveLength(8);
   });
 

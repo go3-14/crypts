@@ -109,6 +109,7 @@ export function AffineKeyArea({
             a (multiplier)
           </label>
           <NumberField.Root
+            id={aId}
             className="affine-key__number"
             min={MIN}
             max={MAX}
@@ -123,7 +124,6 @@ export function AffineKeyArea({
               −
             </NumberField.Decrement>
             <NumberField.Input
-              id={aId}
               className={
                 aInvalid
                   ? "affine-key__input affine-key__input--invalid"
@@ -147,6 +147,7 @@ export function AffineKeyArea({
             b (shift)
           </label>
           <NumberField.Root
+            id={bId}
             className="affine-key__number"
             min={MIN}
             max={MAX}
@@ -161,7 +162,6 @@ export function AffineKeyArea({
               −
             </NumberField.Decrement>
             <NumberField.Input
-              id={bId}
               className={
                 bInvalid
                   ? "affine-key__input affine-key__input--invalid"

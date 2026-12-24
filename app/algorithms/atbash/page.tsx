@@ -436,6 +436,7 @@ export default function AtbashPage() {
             pending={!addressHandled}
             blockedReason={shareBlockedReason}
             blockedTooLong={text.length > ATBASH_SHARE_TEXT_LIMIT}
+            warning={COPY_LINK_COPY.warningNoKey}
           />
         }
       />
@@ -540,7 +541,7 @@ export default function AtbashPage() {
                   Open the affine page with a = 25 and b = 25.
                 </Link>{" "}
                 Atbash is the affine cipher with those values, so you can see
-                the same picture with a key.
+                the same mapping with a key.
               </p>
             </>
           )}

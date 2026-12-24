@@ -1161,6 +1161,7 @@ function NumberFieldControl({
         {label}
       </label>
       <NumberField.Root
+        id={id}
         value={value}
         min={min}
         max={max}
@@ -1177,7 +1178,7 @@ function NumberFieldControl({
           >
             −
           </NumberField.Decrement>
-          <NumberField.Input id={id} className="number-field__input mono" />
+          <NumberField.Input className="number-field__input mono" />
           <NumberField.Increment
             className="number-field__step"
             aria-label={`More ${label}`}

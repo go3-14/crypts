@@ -199,7 +199,7 @@ export interface RestartStudyView {
   readonly band: ReliabilityBand;
 }
 
-// The restart study rows, sorted by length and then by restart count, for the table below Run.
+// The restart study rows, sorted by length and then by restart count, for the table under the note.
 export function restartStudyRows(
   table: SubstitutionTable | null = SUBSTITUTION_TABLE,
 ): RestartStudyView[] {
@@ -219,8 +219,4 @@ export function restartStudyRows(
 // The rate as a percentage for the table, with one decimal place, in words. Computed from the stored rate.
 export function percentWords(rate: number): string {
   return `${(rate * 100).toFixed(1)} percent`;
-}
-
-export function bandWord(band: ReliabilityBand): string {
-  return band === "not-measured" ? "Not measured" : BAND_WORD[band];
 }

@@ -45,7 +45,7 @@
 }
 
 /* The hand board in How it breaks. One row per ciphertext letter. The guess field and the lock toggle are
-   40 pixels high on desktop and 44 pixels on a phone, where each row stacks as label and value pairs. */
+   40 pixels high on desktop and 44 pixels on a phone, where each letter takes two short lines. */
 .hand-board {
   display: flex;
   flex-direction: column;
@@ -196,45 +196,80 @@
     clip: rect(0 0 0 0);
   }
 
+  .hand-board__caption {
+    display: block;
+  }
+
+  /* Two lines a letter: the letter, its count and share, the guess and the lock, then the rank under them. */
   .hand-board__table,
-  .hand-board__table tbody,
-  .hand-board__table tr,
-  .hand-board__table th,
-  .hand-board__table td {
+  .hand-board__table tbody {
     display: block;
     width: 100%;
   }
 
   .hand-board__row {
-    padding: 12px 0;
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 56px 92px;
+    column-gap: 8px;
+    align-items: center;
+    padding: 8px 0;
     border-bottom: 1px solid var(--hair);
   }
 
   .hand-board__table td,
   .hand-board__table .hand-board__cipher {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 4px 0;
-    border-bottom: 0;
+    grid-row: 1 / 3;
     width: auto;
+    padding: 0;
+    border-bottom: 0;
   }
 
-  .hand-board__table td::before {
-    content: attr(data-label);
+  .hand-board__table td[data-label="Count"],
+  .hand-board__table td[data-label="Share"] {
+    grid-column: 2;
+    grid-row: 1;
     font-size: 13px;
+  }
+
+  .hand-board__table td[data-label="Share"] {
+    grid-row: 2;
+  }
+
+  .hand-board__table td[data-label="Count"]::before,
+  .hand-board__table td[data-label="Share"]::before {
+    content: attr(data-label) " ";
     color: var(--text-2);
   }
 
+  .hand-board__table td[data-label="English rank"] {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    padding-top: 4px;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+
+  .hand-board__table td[data-label="Your guess"] {
+    display: contents;
+  }
+
+  .hand-board__error {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
   .hand-board__field {
+    grid-column: 3;
+    grid-row: 1 / 3;
     min-height: 44px;
-    max-width: 7rem;
+    text-align: center;
   }
 
   .hand-board__lock {
-    min-width: 44px;
+    width: 100%;
     min-height: 44px;
+    justify-content: center;
+    padding: 0 4px;
   }
 }
 

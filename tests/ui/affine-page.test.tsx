@@ -240,3 +240,20 @@ test("the search has one way to run, so it shows no choice of attack", async () 
   await renderPage();
   expect(document.querySelector('[aria-label="Attack"]')).toBeNull();
 });
+
+test("the step buttons beside a and b point at the field they change", async () => {
+  await renderPage();
+  for (const [button, label] of [
+    ["Decrease a", "a (multiplier)"],
+    ["Increase a", "a (multiplier)"],
+    ["Decrease b", "b (shift)"],
+    ["Increase b", "b (shift)"],
+  ] as const) {
+    const controls = document
+      .querySelector(`[aria-label="${button}"]`)
+      ?.getAttribute("aria-controls");
+    const field = document.getElementById(controls ?? "");
+    expect(field?.tagName, button).toBe("INPUT");
+    expect((field as HTMLInputElement).labels?.[0]?.textContent).toBe(label);
+  }
+});

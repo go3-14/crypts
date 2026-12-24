@@ -146,7 +146,7 @@ Phase 1 breakpoints apply: phone 0 to 639px, tablet 640 to 1023px, desktop 1024p
 | Affine: mapping picture | Two alphabet rows of 26 cells at 20px (520px) with lines between them, full width of the column (about 528px at 1024px). Row labels ("Plaintext alphabet", "Ciphertext alphabet") sit above each row as Label text, not to its left, so the 520px of cells uses the full column width and the picture fits with no overflow | Same, the column is 592px at 640px wide, so it fits | Vertical: plaintext letters in a column on the left, ciphertext letters on the right, 26 rows of 20px with lines between |
 | Affine: key fields | Row of NumberFields a and b, then the readout line | Same | Stacked |
 | Affine: two-pair solve | Four letter fields in one row, then the results list | Same | Four fields in a 2 by 2 grid |
-| Substitution: hand board | Table: ciphertext letter, count, share, English rank, guess, lock toggle. Full width of the column | Same, horizontal scroll inside the table container if needed | Stacked rows, the Phase 1 attack-map stacked pattern (name line, then label and value pairs). No table scroll |
+| Substitution: hand board | Table: ciphertext letter, count, share, English rank, guess, lock toggle. Full width of the column | Same, horizontal scroll inside the table container if needed | Compact blocks: letter, count and share, guess and lock on one line, the rank under them. No table scroll |
 | Substitution: search view | Curve (full width) over the best text and best key, then ranked restarts. Replay below | Stacked, same order | Stacked, same order |
 | Lab: input | Textarea full width of the content (1200px max), counts beside the Example Select | Stacked | Stacked |
 | Lab: section nav | Sticky 48px strip, seven entries | Same | Sticky 44px strip, horizontal scroll, the active item kept in view |
@@ -422,7 +422,7 @@ Atbash is a short page. It has the four sections, one picture, one player and a 
 
 **How it works.** Visual column:
 1. The reversed mapping picture: the same component as the affine picture, with the cipher alphabet written Z to A and cells at 20px. The lines are intermediate grey (C34), not key amber, because the mapping is a fixed rule. Caption (Label, muted): "The mirror rule: A is paired with Z, B with Y, and so on. There is no key to change."
-2. Link, in Body, under the picture: "Open the affine page with a = 25 and b = 25. Atbash is the affine cipher with those values, so you can see the same picture with a key." (C35) The link opens `/ciphers/affine` with the share-format fragment that sets a and b.
+2. Link, in Body, under the picture: "Open the affine page with a = 25 and b = 25. Atbash is the affine cipher with those values, so you can see the same mapping with a key." (C35) The link opens `/ciphers/affine` with the share-format fragment that sets a and b.
 3. The tape and the transport (Phase 1), with the key row showing "no key" in the key row cells: a single "Fixed rule" cell instead of key letters.
 
 Panel column: pseudocode and worked step, as the others.
@@ -467,7 +467,7 @@ Break text (Body, under the map, short): "There is no key to find, so the break 
    - Plaintext so far (Label, then Body): the text with the guesses applied. Each letter from a guess shows in intermediate role (grey) with a "Guess" tag in the Label. Each unknown letter shows as a middle dot in text-3. A locked guess shows the "Locked" tag as well.
    - Conflict rule (C38): a plaintext letter can be the guess for one ciphertext letter. Entering a letter already in use is refused and the field shows the error: "{g} is already the guess for {other}. Each plaintext letter can be the guess for one ciphertext letter. Clear that guess first." The board never swaps two guesses by itself.
    - Keyboard: each guess field and each lock toggle is its own tab stop (C39, C64). Enter in a guess field toggles that row's lock as a shortcut. Escape does not clear a guess. Clear with Backspace or Delete, when the field is not locked.
-   - Phone: the board stacks each row as a block (name line with the ciphertext letter, then count, share, English rank, guess and lock toggle as label and value pairs), as the attack map.
+   - Phone: each letter is a compact block. First the ciphertext letter, count and share, guess field and lock toggle side by side, then the English rank under them. Label and value pairs one above the other made the board over 7,000 pixels tall (changed after wave 8).
 3. "Search for the key" (Heading). Body: "The search tries swaps of two cipher letters and keeps each swap that makes the text read more like English. It starts from random keys, restarts when it stops improving, and keeps the best key. Your locked guesses stay fixed." Controls: "Restarts" NumberField (default 20, range 1 to 60, C41; the default stays 20 because 20 restart drops stay readable on the score curve, and learners can raise it to 60, which the research measured higher at 80 to 200 letters), "Run search" (primary), Cancel "Cancel search" while running, and the reliability note above the Run button (C56 and D-10).
    - Scoring (C40, decision B): the search scores four-letter groups with the quadgram table. The table is 457 KB raw and 63 KB gzipped (research measurement), loaded by the worker when the search first needs it, not in the main bundle. The search scores at most the first 400 letters (C67). If the break text is longer, the copy below says so.
    - Scoring note (Body, muted, shown with the search): "The score is the sum of log10 probabilities of each four-letter group in the decrypted text. Higher, meaning less negative, reads more like English. Scores compare keys for the same text only, because longer texts have larger totals."
@@ -697,7 +697,7 @@ The worked too-short case: 42 letters, which the next shorter measured length (4
 | Clear dialog buttons | Clear text (danger), Keep my text (secondary) |
 | Carried text missing (lab) | The text from the {page} page is not in this tab. It was kept only in that page's history entry. Open it again from the page, or paste text. The lab shows the example. |
 | Copy link, button | Copy link |
-| Copy link warning | Anyone with this link can see the input and key. (as Phase 2, now shown on all four new pages as well as Vigenère and AES) |
+| Copy link warning | Anyone with this link can see the input and key. (as Phase 2, now shown on the new pages as well as Vigenère and AES). Atbash has no key, so it says: Anyone with this link can see the input. |
 | Copy link states | As Phase 2: "Link copied.", "Could not copy automatically. Select the link below and copy it.", "Too long to share" with the count line |
 | Wrong-cipher link (Phase 2 D-32, exact) | This link is for the {linked page name} page, so this page shows its example instead. Followed by the link "Open it on the {linked page name} page", which keeps the shared state. |
 | Reset to example | Reset to example |
