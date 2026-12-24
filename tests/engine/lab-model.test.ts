@@ -62,3 +62,63 @@ describe("labModel letter counts and digrams", () => {
     expect(model.topTrigrams).toEqual([]);
   });
 });
+
+describe("labModel index of coincidence, entropy and autocorrelation", () => {
+  const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+  it("gives an unbiased index of coincidence of zero for 26 letters each used once", () => {
+    expect(labModel(ALPHABET).indexOfCoincidence).toBe(0);
+  });
+
+  it("gives the unbiased index of coincidence for 26 letters each used twice", () => {
+    // Pairs of equal letters: 26 letters with count 2 give 26 times 2 times 1 = 52.
+    // Ordered pairs of letters in the text: 52 times 51 = 2652, so the index is 52 over 2652.
+    const model = labModel(ALPHABET + ALPHABET);
+    expect(model.indexOfCoincidence).toBeCloseTo(52 / 2652, 12);
+  });
+
+  it("gives the entropy of 26 equal letter counts as log2 of 26 to six decimals", () => {
+    const model = labModel(ALPHABET + ALPHABET);
+    expect(model.entropyBits).not.toBeNull();
+    expect(model.entropyBits ?? NaN).toBeCloseTo(Math.log2(26), 6);
+  });
+
+  it("returns 20 autocorrelation values, and no value for a lag with no pairs", () => {
+    const model = labModel("AB");
+    expect(model.autocorrelation).toHaveLength(20);
+    expect(model.autocorrelation[0]).toBe(0); // lag 1: A and B differ
+    expect(model.autocorrelation[4]).toBeNull(); // lag 5: no pairs in a two letter text
+  });
+
+  it("measures autocorrelation at distance k as matches over the n minus k positions", () => {
+    // ABABAB at lag 2 has 4 pairs, all matching. At lag 1 it has 5 pairs, none matching.
+    const model = labModel("ABABAB");
+    expect(model.autocorrelation[1]).toBe(1);
+    expect(model.autocorrelation[0]).toBe(0);
+  });
+});
+
+describe("labModel key lengths and repeats", () => {
+  it("covers key lengths 1 to 20 and gives null where a length has too few letters", () => {
+    // Ten letters: length 5 has two letters per column, length 6 needs twelve letters.
+    const model = labModel("ABCDEFGHIJ");
+    expect(model.keyLength.scores).toHaveLength(20);
+    expect(model.keyLength.scores.map((s) => s.length)).toEqual(
+      Array.from({ length: 20 }, (_, i) => i + 1),
+    );
+    expect(model.keyLength.scores[4]?.meanIoc).not.toBeNull();
+    expect(model.keyLength.scores[5]?.meanIoc).toBeNull();
+    expect(model.keyLength.flags).toHaveLength(20);
+  });
+
+  it("finds a repeated trigram at distance 9 with factors 3 and 9", () => {
+    // XYZ starts at positions 0 and 9. No other trigram repeats.
+    const model = labModel("XYZABCDEFXYZ");
+    expect(model.repeats).toHaveLength(1);
+    const [repeat] = model.repeats;
+    expect(repeat?.sequence).toBe("XYZ");
+    expect(repeat?.positions).toEqual([0, 9]);
+    expect(repeat?.distances).toEqual([9]);
+    expect(repeat?.factors).toEqual([3, 9]);
+  });
+});
