@@ -52,7 +52,7 @@ extends: "01-UI-SPEC.md (approved 2026-12-23), 02-UI-SPEC.md (approved 2026-12-2
 | "Copy link" appears on all four new cipher pages (Caesar, Atbash, affine, substitution), following Phase 2 rules D-17, D-18 and D-28. The lab and the attack index do not get one. This replaces Choice C61 | User answer, revision round 1 | Locked by user |
 | Break sections use their own practice ciphertext whose key is hidden in the interface until the Caesar ranking, or, on affine and substitution, until a matching check or the give-up control. A labelled control switches the break to the learner's own ciphertext. This applies to Caesar, affine and substitution (Choice C25 and C62) | Orchestrator decision A | Locked |
 | Search scoring uses quadgrams, as measured in 03-RESEARCH.md, loaded by the worker only when needed (Choice C40) | Orchestrator decision B | Locked |
-| The too-short substitution example is the 42-letter sentence from 03-RESEARCH.md, with a test (Choice C44) | Orchestrator decision C | Locked |
+| The too-short substitution example is a 40-letter sentence from Pride and Prejudice, with a test (Choice C44, replaced during wave 9) | Orchestrator decision C | Locked |
 | "Open in the lab" keeps the text in router state, never in the address (Choice C50) | Orchestrator decision D | Locked |
 | The search scores at most the first 400 letters, says so when the text is longer, and applies the found key to the whole text (Choice C67) | Orchestrator decision E | Locked |
 | English index of coincidence keeps the app constant 0.0667, labelled as a reference value (Choice C68) | Orchestrator decision F | Locked |
@@ -680,7 +680,7 @@ Search lookup, in order. N is the text length, capped at 400 letters for scoring
 
 The rules above also explain the defaults. The default is 20 restarts because 20 restart drops stay readable on the score curve. The research restart study measured 60 restarts higher than 20 at 80, 120 and 200 letters (at 80 letters, 30.0 percent against 12.0 percent, 200 texts each), so learners can raise the count to 60.
 
-The worked too-short case: 42 letters, which the next shorter measured length (40) places in "Often fails" at 20 restarts (2 of 300). The example in fact fails, as the research shows.
+The worked too-short case: 40 letters, the shortest measured length, in "Often fails" at 20 restarts. The page reads the count from the committed table.
 
 ### Shared and site copy
 
@@ -989,9 +989,9 @@ Pseudocode listing (Atbash, decrypt; the same mirror, with the direction named i
 | Empty state body (search) | Run the search to climb toward a key that scores well. The curve and the best key appear here while it runs. |
 | Attack stopped | The search stopped: {reason}. Your input is unchanged. Run it again. |
 | Partial, cancelled | Partial. Cancelled after {n} of {total} swaps tried. |
-| Too-short example label | Too-short example, 42 letters |
-| Too-short example source | Source: Pride and Prejudice, Project Gutenberg eBook 1342, one sentence, public domain in the United States. Choosing it loads the sentence and its key into the input and switches the break to Ciphertext from the input. |
-| Too-short example, the sentence | Collins is perfectly natural, and perfectly alive. |
+| Too-short example label | Too-short example, 40 letters |
+| Too-short example source | Source: Pride and Prejudice, Project Gutenberg eBook 1342, one sentence from Chapter 56, public domain in the United States. Choosing it loads the sentence and its key into the input and switches the break to Ciphertext from the input. |
+| Too-short example, the sentence | Has he, has my nephew, made you an offer of marriage? |
 | Attack map note (no brute force) | Brute force over every key is not listed. 26 factorial keys is not feasible, and no feasibility word describes that case, so the search above is the practical method. |
 
 Pseudocode listing (substitution, encrypt):
@@ -1215,7 +1215,7 @@ Each row is a discretion item from 03-CONTEXT.md, or a choice this contract make
 | C41 | Restarts default to 20, range 1 to 60 (the range now includes the measured 60) | Range 1 to 50 | The default stays 20 because 20 restart drops stay readable on the score curve. Learners can raise it to 60, which the research measured higher at 80, 120 and 200 letters (30.0 against 14.0 percent at 80 letters). The range reaches 60 so the measured row is reachable |
 | C42 | The score curve keeps at most 500 points, decimated evenly on the page | Full history | D-41 and the bounded progress snapshot rule |
 | C43 | The replay of the best restart uses the Phase 1 transport and steps accepted swaps. Every accepted swap raises the score | A new player | D-09 asks for one accepted swap at a time. The search only keeps improvements, so the copy says rises |
-| C44 | The too-short substitution example is the 42-letter sentence "Collins is perfectly natural, and perfectly alive." (Pride and Prejudice). The true key is JHNLKARBDTVOWXYFSEGCUMIPQZ (replaced in revision round 1, orchestrator decision C). With seed 7000 and 20 restarts the search finds a wrong key scoring -167.95 against -168.17 for the true key (research Q2). A test re-runs this and asserts the wrong key scores higher | The 40-letter passage (earlier choice), or showing the comparison for any run | The sentence is verified by research. The test keeps the lesson true if the scoring changes |
+| C44 | The too-short substitution example is the 40-letter sentence "Has he, has my nephew, made you an offer of marriage?" (Pride and Prejudice, Chapter 56), with the key JHNLKARBDTVOWXYFSEGCUMIPQZ. Replaced during wave 9: the first choice, a 42-letter sentence with seed 7000, did not give a higher-scoring wrong key in the built search, and gave one in 167 of 300 seeds. The new sentence gave one in 300 of 300 seeds at 20 restarts and 100 of 100 at 60, and the search never found the true key. The page therefore uses an ordinary run with no special seed. A test runs many seeds and asserts a higher-scoring wrong key in each | A sentence that needs a chosen seed | The lesson must not depend on a lucky seed |
 | C45 | The lab opens with the Vigenère analysis ciphertext (300 letters, key CIPHER). The plain passage is the second example | Plain English first | The leak charts show something on load |
 | C46 | The lab analyses up to 4,000 characters (the existing limit) and names the cut when text is longer | Silent truncation | The constant exists, and no silent cut is allowed |
 | C47 | Lab bars are intermediate grey, because the lab does not know the role of its text. A carried ciphertext is labelled as ciphertext in the input label only | Ciphertext magenta for the bars | Roles follow the data, and the lab's text may be plaintext or ciphertext |

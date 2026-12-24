@@ -47,7 +47,7 @@ The planner assigns task ids. File names may change in the plans, but every row 
 | MONO-03 | Invalid multiplier is never encrypted and never listed as a valid key | unit, UI | `npm run test:engine -- tests/engine/affine` | No, Wave 0 |
 | MONO-03 | 312 keys ranked by the letter-pair score (UI-SPEC C33); reliability is measured in the build and stored in a committed file | engine, trials | `npx vitest run --project trials` (new file) | No, Wave 0 |
 | MONO-04 | Hill climb never moves a locked letter; same seed gives same swap log; replay re-computes the final score | unit, property | `npm run test:engine -- tests/engine/substitution` | No, Wave 0 |
-| MONO-04 | Too-short example: best key score above the true key score, with the seed in Q2 | unit | `npm run test:engine -- tests/engine/short-example` | No, Wave 0 |
+| MONO-04 | Too-short example: best key score above the true key score, over many seeds | unit | `npm run test:engine -- tests/engine/short-example` | No, Wave 0 |
 | MONO-04 | Expected success table shown before the run matches the stored measured table | unit | `npm run test:engine -- tests/engine/reliability-table` | No, Wave 0 |
 | MONO-04 | Hand board fills the text and keeps locks | UI | `npm run test:ui -- tests/ui/hand-board` | No, Wave 0 |
 | ANLZ-01 | Letter frequency bars and English reference | UI, unit | existing `tests/engine/analysis-basic.test.ts` plus new lab test | Partial |
@@ -67,7 +67,7 @@ The planner assigns task ids. File names may change in the plans, but every row 
 
 - [ ] `tests/engine/caesar.test.ts`, `atbash.test.ts`, `affine.test.ts`, `affine-solve.test.ts` (Q6 outcomes)
 - [ ] `tests/engine/substitution.test.ts` (locks, determinism, replay, bounded log)
-- [ ] `tests/engine/short-example.test.ts` (Q2 candidate, seed 7000, 20 restarts)
+- [ ] `tests/engine/short-example.test.ts` (the C44 sentence, many seeds, 20 restarts)
 - [ ] `tests/engine/ngram.test.ts`, `entropy.test.ts`, `displacement.test.ts` (Q7 references)
 - [ ] `tests/engine/techniques.test.ts` (grouping, one name per technique id, built-page rule)
 - [ ] `tests/engine/ngram-table.test.ts` (regenerate the quadgram and trigram tables from a small fixture and compare with the committed files, as `gen-bigram-table.test.ts` does)
