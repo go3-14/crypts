@@ -4,5 +4,6 @@ import { index, route } from "@react-router/dev/routes";
 export default [
   index("routes/home.tsx"),
   route("ciphers/:slug", "routes/cipher.tsx"),
+  route("lab", "routes/lab.tsx"),
   route("*", "routes/not-found.tsx"),
 ] satisfies RouteConfig;
