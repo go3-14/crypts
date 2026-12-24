@@ -225,7 +225,9 @@ describe("the privacy rules for the practice text", () => {
 // Three words in a row are enough to guess the passage, so none may show while the puzzle is unsolved.
 test("no three words of the practice plaintext are on the page before the ranking", async () => {
   await renderPage();
-  const shown = bodyText().toLowerCase().replace(/[^a-z]+/g, " ");
+  const shown = bodyText()
+    .toLowerCase()
+    .replace(/[^a-z]+/g, " ");
   const words = PRACTICE_PASSAGE.toLowerCase().match(/[a-z]+/g) ?? [];
   const leaks: string[] = [];
   for (let i = 0; i + 3 <= words.length; i++) {
