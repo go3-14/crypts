@@ -22,6 +22,7 @@
   {
     "slug": "substitution",
     "name": "Simple substitution cipher",
+    "subtitle": "Each plaintext letter is replaced by one fixed cipher letter. The key is a rearrangement of the alphabet.",
     "family": "Monoalphabetic",
     "status": "broken",
     "quantum": false,

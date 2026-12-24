@@ -19,6 +19,12 @@ import {
 import "../../../ui/attacks/attacks.css";
 import "../page.css";
 
+// The search scores four-letter groups, so a text with fewer letters has nothing to score (plan 03-25). A text
+// of four letters or more is never blocked.
+const SEARCH_MIN_LETTERS = 4;
+const TOO_SHORT_REASON =
+  "Run search needs at least four letters in the break text, because the score reads four-letter groups.";
+
 export interface SearchRunnerProps {
   readonly run: SearchRun;
   // The letters in the break text, before the scoring cap. Above the cap the note says so.
@@ -121,8 +127,15 @@ export function SearchRunner({
   const [restarts, setRestarts] = useState(DEFAULT_RESTARTS);
   const busy = isBusy(run.status);
   const unavailable = run.status === "unavailable";
+  const tooShort = letterCount < SEARCH_MIN_LETTERS;
   const truncated = letterCount > SEARCH_TEXT_LETTER_LIMIT;
-  const reasonId = `${idBase}-unavailable`;
+  const reasonId = `${idBase}-reason`;
+  // Why Run is off, when it is off for a reason the learner can read. The worker reason comes first.
+  const reason = unavailable
+    ? UNAVAILABLE_REASON
+    : tooShort
+      ? TOO_SHORT_REASON
+      : null;
 
   return (
     <div className="search-runner">
@@ -188,8 +201,8 @@ export function SearchRunner({
         <button
           type="button"
           className="attack-btn"
-          disabled={busy || unavailable}
-          aria-describedby={unavailable ? reasonId : undefined}
+          disabled={busy || reason !== null}
+          aria-describedby={reason === null ? undefined : reasonId}
           onClick={() => onRun(restarts)}
         >
           {busy ? "Running" : "Run search"}
@@ -204,11 +217,11 @@ export function SearchRunner({
           </button>
         ) : null}
       </div>
-      {unavailable ? (
+      {reason === null ? null : (
         <p id={reasonId} className="search-runner__note">
-          {UNAVAILABLE_REASON}
+          {reason}
         </p>
-      ) : null}
+      )}
 
       <div className="search-runner__status" aria-live="polite">
         <Status run={run} />
