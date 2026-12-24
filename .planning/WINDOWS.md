@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 4
+open_count: 1
 waived_count: 0
-fixed_count: 5
+fixed_count: 8
 total_count: 9
-last_updated: 2026-12-24T11:42:51.493Z
+last_updated: 2026-12-24T12:35:05.530Z
 ---
 
 # Broken Windows Ledger
@@ -21,9 +21,9 @@ last_updated: 2026-12-24T11:42:51.493Z
 | 4 | 03 | stub | app/algorithms/caesar/leak/CaesarLeak.tsx |  | Caesar break runs on the learner's own ciphertext only; the practice ciphertext, the Break this ciphertext toggle and the hidden practice key are not built (plan 03-10) | fixed |  | 2026-12-24T11:03:42.125Z | 2026-12-24T11:42:51.493Z |
 | 5 | 03 | deviation | app/algorithms/caesar/leak/CaesarLeak.tsx |  | Sliding frequency comparison placed under How it breaks per D-02 and the UI spec, not under What it leaks as plan 03-08 Task 2 wrote; What it leaks holds the two fixed charts | open |  | 2026-12-24T11:03:42.286Z |  |
 | 6 | 03 | stub | app/lab/LabPage.tsx | 236 | Lab section bodies show a placeholder until plan 03-19 fills the measures | fixed |  | 2026-12-24T11:06:55.497Z | 2026-12-24T11:27:53.049Z |
-| 7 | 03 | stub | app/algorithms/substitution/page.tsx |  | Substitution How it breaks section has its heading only; the board, search and attack map come in plans 03-22 to 03-25 | open |  | 2026-12-24T11:06:55.573Z |  |
-| 8 | 03 | stub | app/algorithms/substitution/page.tsx |  | Substitution step player draws no key picture; the mapping picture is assigned to plan 03-25 | open |  | 2026-12-24T11:06:55.660Z |  |
-| 9 | 03 | stub | app/algorithms/affine/page.tsx |  | Affine What it leaks section has its heading only; the leak charts, attack map and practice text come in plan 03-14 | open |  | 2026-12-24T11:42:51.415Z |  |
+| 7 | 03 | stub | app/algorithms/substitution/page.tsx |  | Substitution How it breaks section has its heading only; the board, search and attack map come in plans 03-22 to 03-25 | fixed |  | 2026-12-24T11:06:55.573Z | 2026-12-24T12:35:05.378Z |
+| 8 | 03 | stub | app/algorithms/substitution/page.tsx |  | Substitution step player draws no key picture; the mapping picture is assigned to plan 03-25 | fixed |  | 2026-12-24T11:06:55.660Z | 2026-12-24T12:35:05.454Z |
+| 9 | 03 | stub | app/algorithms/affine/page.tsx |  | Affine What it leaks section has its heading only; the leak charts, attack map and practice text come in plan 03-14 | fixed |  | 2026-12-24T11:42:51.415Z | 2026-12-24T12:35:05.530Z |
 
 ````json
 [
@@ -112,10 +112,10 @@ last_updated: 2026-12-24T11:42:51.493Z
     "file": "app/algorithms/substitution/page.tsx",
     "line": null,
     "description": "Substitution How it breaks section has its heading only; the board, search and attack map come in plans 03-22 to 03-25",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-24T11:06:55.573Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-24T12:35:05.378Z",
     "milestone": "v1.5"
   },
   {
@@ -125,10 +125,10 @@ last_updated: 2026-12-24T11:42:51.493Z
     "file": "app/algorithms/substitution/page.tsx",
     "line": null,
     "description": "Substitution step player draws no key picture; the mapping picture is assigned to plan 03-25",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-24T11:06:55.660Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-24T12:35:05.454Z",
     "milestone": "v1.5"
   },
   {
@@ -138,10 +138,10 @@ last_updated: 2026-12-24T11:42:51.493Z
     "file": "app/algorithms/affine/page.tsx",
     "line": null,
     "description": "Affine What it leaks section has its heading only; the leak charts, attack map and practice text come in plan 03-14",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-24T11:42:51.415Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-24T12:35:05.530Z",
     "milestone": "v1.5"
   }
 ]
