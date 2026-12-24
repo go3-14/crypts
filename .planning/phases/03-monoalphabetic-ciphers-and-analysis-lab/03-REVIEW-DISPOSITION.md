@@ -2,8 +2,8 @@
 phase: 03-monoalphabetic-ciphers-and-analysis-lab
 review: 03-REVIEW.md
 total: 20
-fixed: 14
-dismissed: 6
+fixed: 13
+dismissed: 7
 open: 0
 ---
 
@@ -28,6 +28,6 @@ open: 0
 | IN-05 | fixed | The lab shows the measured values of the two books beside the reference |
 | IN-06 | dismissed | The bigram table and its script date from Phase 1 and the data is unchanged |
 | IN-07 | dismissed | The passage is exactly 300 letters by design, and the source line says so |
-| IN-08 | fixed | Only a whole index.html name is removed |
+| IN-08 | dismissed | A trailing .html is removed from every address on purpose, because the host serves each page under its file name. Only a whole index.html name is removed with it |
 | IN-09 | dismissed | The curve is mounted only when it has points |
 | IN-10 | fixed | A row without a guess cannot be locked |
