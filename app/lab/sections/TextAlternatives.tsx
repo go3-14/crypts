@@ -26,10 +26,13 @@ export function useNarrow(): boolean {
 // values are read without the graphic.
 export function ValuesDisclosure({
   label,
+  openLabel = label,
   narrow,
   children,
 }: {
   label: string;
+  // The button text while the values are open.
+  openLabel?: string;
   narrow: boolean;
   children: ReactNode;
 }) {
@@ -41,7 +44,9 @@ export function ValuesDisclosure({
       open={open}
       onOpenChange={(next) => setChosen(next)}
     >
-      <Collapsible.Trigger className="leak-button">{label}</Collapsible.Trigger>
+      <Collapsible.Trigger className="leak-button">
+        {open ? openLabel : label}
+      </Collapsible.Trigger>
       <Collapsible.Panel keepMounted className="leak-collapsible__panel">
         {children}
       </Collapsible.Panel>

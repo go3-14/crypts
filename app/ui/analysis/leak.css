@@ -566,17 +566,17 @@
     display: flex;
   }
 
-  .leak-table thead {
+  .leak-table:not(.leak-table--compact) thead {
     display: none;
   }
 
-  .leak-table tr {
+  .leak-table:not(.leak-table--compact) tr {
     display: block;
     padding: 8px 0;
     border-bottom: 1px solid var(--hair);
   }
 
-  .leak-table td {
+  .leak-table:not(.leak-table--compact) td {
     display: grid;
     grid-template-columns: 9rem minmax(0, 1fr);
     gap: 8px;
@@ -584,11 +584,17 @@
     border-bottom: 0;
   }
 
-  .leak-table td::before {
+  .leak-table:not(.leak-table--compact) td::before {
     content: attr(data-label);
     color: var(--text-2);
     font-size: 13px;
     font-weight: 600;
+  }
+
+  /* Short columns of numbers fit a phone, so these stay tables and take one line a row. */
+  .leak-table--compact th,
+  .leak-table--compact td {
+    padding: 6px 4px;
   }
 }
 

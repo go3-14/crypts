@@ -138,7 +138,10 @@ function RestartStudy() {
         {`Texts recovered, out of the first ${rows[0]?.texts ?? 0} texts behind the note above. More restarts help most when the text is long enough to score well but one climb often gets stuck.`}
       </p>
       <div className="leak-table-wrap">
-        <table className="leak-table" aria-label="Restart study">
+        <table
+          className="leak-table leak-table--compact"
+          aria-label="Restart study"
+        >
           <thead>
             <tr>
               <th scope="col">Letters</th>

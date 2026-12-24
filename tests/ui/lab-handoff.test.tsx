@@ -143,3 +143,43 @@ test("the section nav lists the seven measures in order, each linking to its sec
       .toBeVisible();
   }
 });
+
+test("a carried text leaves the example select without an example, and picking one names it again", async () => {
+  await renderLab({ text: "WKLV LV D WHVW", page: "Caesar cipher" });
+  const trigger = page.getByRole("combobox", { name: "Example" });
+  await expect
+    .poll(() => trigger.element().textContent)
+    .toContain("Choose an example");
+  await trigger.click();
+  await page.getByRole("option", { name: /Plain English/ }).click();
+  await page.getByRole("button", { name: "Replace input" }).click();
+  await expect.poll(() => textarea().value).toBe(ANALYSIS_EXAMPLE.plaintext);
+  await expect
+    .poll(() => trigger.element().textContent)
+    .toContain("Plain English");
+});
+
+test("on a phone the letter values are open, the button offers to hide them, and the table keeps its headings", async () => {
+  await page.viewport(360, 800);
+  await renderLab();
+  const button = page
+    .getByRole("button", { name: "Hide the values", exact: true })
+    .first();
+  await expect.element(button).toBeVisible();
+  const table = document.querySelector("#letters table");
+  if (table === null) throw new Error("the letter table is missing");
+  expect(
+    table.querySelector("thead")?.getBoundingClientRect().height,
+  ).toBeGreaterThan(0);
+  expect(table.getBoundingClientRect().width).toBeLessThanOrEqual(360);
+  // One line a row: 26 letters stay well under the 3,000 pixels they took when each value had its own line.
+  expect(table.getBoundingClientRect().height).toBeLessThan(1300);
+  await button.click();
+  await expect
+    .element(
+      page
+        .getByRole("button", { name: "Show the values", exact: true })
+        .first(),
+    )
+    .toBeVisible();
+});

@@ -169,8 +169,12 @@ export function AutocorrelationSection({ model }: { model: LabModel }) {
 
       <p className="leak-sr-only">{summary}</p>
 
-      <ValuesDisclosure label="Show the values" narrow={narrow}>
-        <table className="leak-table">
+      <ValuesDisclosure
+        label="Show the values"
+        openLabel="Hide the values"
+        narrow={narrow}
+      >
+        <table className="leak-table leak-table--compact">
           <caption className="leak-sr-only">
             Match rate at each distance, with the English value beside it
           </caption>

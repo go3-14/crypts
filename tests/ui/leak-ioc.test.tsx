@@ -104,6 +104,34 @@ describe("KasiskiTable", () => {
 });
 
 describe("IocChart", () => {
+  test("the labels of two nearby bars do not overlap", async () => {
+    const near = scores.map((score) => ({
+      ...score,
+      meanIoc: score.length === 6 ? 0.064 : score.length === 7 ? 0.066 : 0.04,
+    }));
+    const { container } = await render(
+      <IocChart
+        scores={near}
+        suggested={6}
+        top={7}
+        suggestedWord="Candidate key length"
+      />,
+    );
+    const [first, second] = Array.from(
+      container.querySelectorAll(".leak-ioc__flag"),
+      (label) => label.getBoundingClientRect(),
+    );
+    if (first === undefined || second === undefined) {
+      throw new Error("a label is missing");
+    }
+    const apart =
+      first.right <= second.left ||
+      second.right <= first.left ||
+      first.bottom <= second.top ||
+      second.bottom <= first.top;
+    expect(apart).toBe(true);
+  });
+
   const letters = lettersOf(encrypt(ANALYSIS_EXAMPLE.plaintext, "CIPHER"));
   const scores = meanIocByLength(letters);
   const top = topLength(scores);

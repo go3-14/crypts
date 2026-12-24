@@ -274,10 +274,11 @@ export default function AffinePage() {
     return encryptAffine(limited, aNum, bNum);
   }, [text, mode, aNum, bNum]);
   // The whole ciphertext for Open in the lab, not the 4,000 character break limit: the output in Encrypt mode,
-  // the typed text in Decrypt mode. An invalid multiplier makes no ciphertext, so the hand-off is disabled.
+  // the typed text in Decrypt mode, which needs no key. In Encrypt mode an invalid multiplier makes no ciphertext.
   const labCiphertext = useMemo(() => {
+    if (mode === "decrypt") return text;
     if (aNum === null || bNum === null || !isValidMultiplier(aNum)) return null;
-    return mode === "decrypt" ? text : encryptAffine(text, aNum, bNum);
+    return encryptAffine(text, aNum, bNum);
   }, [text, mode, aNum, bNum]);
   // The practice source breaks the stored practice ciphertext, whatever the mode and the key area hold.
   const breakText =

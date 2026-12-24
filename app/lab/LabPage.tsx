@@ -92,7 +92,7 @@ export default function LabPage() {
   const carried = useRef<unknown>(location.state);
 
   const narrow = useNarrow();
-  const [exampleId, setExampleId] = useState<ExampleId>("cipher");
+  const [exampleId, setExampleId] = useState<ExampleId | null>("cipher");
   const [text, setText] = useState<string>(EXAMPLE_TEXT.cipher);
   const [clearOpen, setClearOpen] = useState(false);
   // An example picked from the select waits here until the learner confirms the replacement.
@@ -107,6 +107,8 @@ export default function LabPage() {
     const handoff = parseLabHandoff(carried.current);
     if (handoff.ok) {
       setText(handoff.text);
+      // The text is not one of the examples, so the select names none until the learner picks one.
+      setExampleId(null);
       if (handoff.page !== undefined) {
         setFromPage({ text: handoff.text, page: handoff.page });
       }
@@ -123,7 +125,9 @@ export default function LabPage() {
     : text;
   const model = useMemo(() => labModel(analysed), [analysed]);
   const sourceNote =
-    text === EXAMPLE_TEXT[exampleId] ? EXAMPLE_SOURCE[exampleId] : null;
+    exampleId !== null && text === EXAMPLE_TEXT[exampleId]
+      ? EXAMPLE_SOURCE[exampleId]
+      : null;
 
   function chooseExample(id: ExampleId) {
     if (EXAMPLE_TEXT[id] === text) {
@@ -163,7 +167,7 @@ export default function LabPage() {
               <Select.Label className="field-label">Example</Select.Label>
               <Select.Trigger className="select-trigger" aria-label="Example">
                 <span className="select-trigger__value">
-                  <Select.Value />
+                  <Select.Value placeholder="Choose an example" />
                 </span>
                 <svg
                   className="select-trigger__chevron"

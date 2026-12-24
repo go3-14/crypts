@@ -195,6 +195,13 @@ describe("Open in the lab on the affine, Atbash and Vigenère pages", () => {
     await expect.element(page.getByText(OPEN_IN_LAB_COPY.noKey)).toBeVisible();
   });
 
+  it("affine in Decrypt mode carries the typed text whatever the multiplier is", async () => {
+    await renderApp("/ciphers/affine");
+    await page.getByRole("button", { name: "Decrypt", exact: true }).click();
+    await page.getByLabelText("a (multiplier)").fill("2");
+    await expect.poll(() => openInLabButton().disabled).toBe(false);
+  });
+
   it("Atbash carries the mirror of its input to /lab, from the row and from the break section", async () => {
     await renderApp("/ciphers/atbash");
     // The break section carries its own button, so the page has two before any press.

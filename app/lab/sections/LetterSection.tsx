@@ -40,8 +40,12 @@ export function LetterSection({ model }: { model: LabModel }) {
         yMax={yMax}
         height={narrow ? 120 : 160}
       />
-      <ValuesDisclosure label="Show the values" narrow={narrow}>
-        <table className="leak-table">
+      <ValuesDisclosure
+        label="Show the values"
+        openLabel="Hide the values"
+        narrow={narrow}
+      >
+        <table className="leak-table leak-table--compact">
           <caption className="leak-sr-only">
             Letter counts and percentages, with the English percentage
           </caption>

@@ -505,7 +505,7 @@ The lab is a tool, not a cipher page. It has no status badge, no attack map and 
 **Header.** Display title "Text analysis lab". Lead (Body, 68ch): "Paste any text to see its letter statistics, digram counts, and the measures used in cipher analysis. Nothing you paste leaves this browser." Under the lead, the Label line: "No accounts, no analytics, no third-party requests." (Phase 1 footer rule.)
 
 **Input panel.** Same panel shell as the algorithm pages.
-- Label "Text to analyse". Textarea, mono 16px, 6 rows on desktop, 4 rows on phone, 12px radius, 1px control border, focus ring. When the text comes from a page with "Open in the lab", the label reads "Ciphertext from the {page} page" with the ciphertext triangle marker (C47).
+- Label "Text to analyse". Textarea, mono 16px, 6 rows on desktop, 4 rows on phone, 12px radius, 1px control border, focus ring. When the text comes from a page with "Open in the lab", the label reads "Ciphertext from the {page} page" with the ciphertext triangle marker (C47). The Example Select then reads "Choose an example" until one is picked.
 - Clear button, labelled "Clear the text" (secondary, C70). It is shown when the textarea holds text. Pressing it opens a confirmation dialog (Dialog, as the Phase 1 Replace input dialog): heading "Clear this text?", body "The text in the box is removed. It is not saved anywhere, so it cannot be recovered.", buttons "Clear text" (danger) and "Keep my text" (secondary). Clearing returns to the empty state, not to the example.
 - Count line (Label, muted): "{n} characters. Letters analysed: {m}. Only A to Z are counted, in either case."
 - Example Select: "Vigenère ciphertext, analysis example (default)" (300 letters, key CIPHER, source line below) and "Plain English, the same passage". Choosing an example uses the Phase 1 Replace input dialog when the current text differs.
@@ -519,6 +519,8 @@ The lab is a tool, not a cipher page. It has no status badge, no attack map and 
 - A page's text is at most 400 characters (the Phase 2 player limit), far below the 2,000-character link cap, so the state carries the whole text. The state is validated as a string and checked against the 4,000-character lab limit (C46).
 
 **Section navigation (sticky).** Seven entries in this order, using the Phase 1 SectionNav component: "Letters", "Digrams", "Common pairs", "Index and entropy", "Repeats", "Autocorrelation", "Key length". Each entry targets its section id: `letters`, `digrams`, `common-pairs`, `index-entropy`, `repeats`, `autocorrelation`, `key-length`. The section nav does not write the fragment (Phase 1 rule), so plain fragment links still work for these ids.
+
+**Tables of numbers on a phone.** The letter, autocorrelation, key length, digram count and restart tables stay tables with their headings, one line a row (changed after wave 9, when stacked rows made the lab 17,000 pixels tall). Tables with long text still stack.
 
 **Section 1: Letter frequencies (`letters`).** Heading "Letter frequencies". Caption (Body, muted): "Bars show the share of each letter in your text. The dashed line shows standard English letter frequencies." Chart: LetterBars with the text bars in intermediate grey and the English reference line dashed `text-2`. Height 160px desktop, 120px phone. Text alternative (Collapsible "Show the values", open by default on phone, closed on desktop): a table of 26 rows, letter, count and percentage, with the English percentage beside it.
 
@@ -1052,7 +1054,7 @@ Pseudocode listing (search, shown in the search view):
 | Carried text missing | The text from the {page} page is not in this tab. It was kept only in that page's history entry. Open it again from the page, or paste text. The lab shows the example. |
 | Letters heading | Letter frequencies |
 | Letters caption | Bars show the share of each letter in your text. The dashed line shows standard English letter frequencies. |
-| Values toggle | Show the values |
+| Values toggle | Show the values, and Hide the values while they are open |
 | Digram heading | Digram heatmap |
 | Digram caption | Rows are the first letter of a pair, columns the second. Cells that stand out more from the background are more common. Spaces and punctuation are removed first, so a pair can span a word break. |
 | Digram cell name | {P} then {Q}: {n} times, {pct} percent of {total} pairs. |

@@ -17,6 +17,8 @@ const VIEW_WIDTH = 720;
 const HEIGHT_WIDE = 240;
 const HEIGHT_NARROW = 200;
 const MARGIN = { top: 44, right: 120, bottom: 50, left: 48 };
+// A generous width for one character of a 13px flag label, used to see whether two labels meet.
+const FLAG_CHAR_WIDTH = 7.5;
 const Y_MAX = 0.08;
 const Y_TICKS = [0, 0.02, 0.04, 0.06, 0.08];
 
@@ -101,10 +103,22 @@ export function IocChart({
   // When the suggested length is the top length, the Suggested label goes above the Top label.
   const sameBar = suggested !== null && suggested === top;
 
+  // Two labels on nearby bars would run into each other, so the Suggested label moves above both.
+  const labelsMeet =
+    top !== null &&
+    suggested !== null &&
+    Math.abs(centreOf(top) - centreOf(suggested)) <
+      ((topWord.length + suggestedWord.length) * FLAG_CHAR_WIDTH) / 2 + 8 &&
+    Math.abs(yOf(topMean ?? 0) - yOf(suggestedMean ?? 0)) < 18;
+  const suggestedLabelY =
+    sameBar || labelsMeet
+      ? Math.min(yOf(suggestedMean ?? 0), yOf(topMean ?? 0)) - 40
+      : yOf(suggestedMean ?? 0) - 22;
+
   const label = summarize(top, suggested);
 
   const table = (
-    <table className="leak-table">
+    <table className="leak-table leak-table--compact">
       <caption className="leak-sr-only">
         Index of coincidence for each key length
       </caption>
@@ -304,7 +318,7 @@ export function IocChart({
               <text
                 className="leak-ioc__flag"
                 x={centreOf(suggested)}
-                y={sameBar ? yOf(suggestedMean) - 40 : yOf(suggestedMean) - 22}
+                y={suggestedLabelY}
                 textAnchor="middle"
               >
                 {suggestedWord}

@@ -92,7 +92,7 @@ export function HeatmapSection({ model }: { model: LabModel }) {
 
       <ValuesDisclosure label="Show all counts as a table" narrow={false}>
         <div className="leak-table-wrap lab-heatmap__table-wrap">
-          <table className="leak-table lab-heatmap__table mono">
+          <table className="leak-table leak-table--compact lab-heatmap__table mono">
             <caption className="leak-sr-only">
               Digram counts for every pair of letters
             </caption>
