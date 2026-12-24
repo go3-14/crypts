@@ -220,6 +220,8 @@ function finishedRun(
       totalLetters: 400,
       scoredLetters: 400,
       truncated: false,
+      compareKey: null,
+      compareScore: null,
     },
   };
 }

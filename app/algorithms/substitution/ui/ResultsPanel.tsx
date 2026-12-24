@@ -23,6 +23,8 @@ import {
   sameTextAsTop,
 } from "../results";
 import type { SearchRun } from "../searchRun";
+import { keyComparison, type KeyComparison } from "../comparison";
+import { KeyComparisonBlock } from "./KeyComparison";
 import { ScoreCurve } from "./ScoreCurve";
 import "../page.css";
 
@@ -118,6 +120,22 @@ export function ResultsPanel({
         );
 
   const partial = run.status === "stopped" && run.restarts.length > 0;
+  // The comparison exists only for a finished run that scored the key used (plan 03-27). A stopped or failed run
+  // has no finished state, so it shows none, and a key that changed since the run is not compared.
+  const comparison: KeyComparison | null =
+    run.status === "finished" &&
+    run.finished !== null &&
+    keyUsed !== null &&
+    run.finished.compareKey === keyUsed &&
+    run.finished.compareScore !== null
+      ? keyComparison(
+          breakText,
+          run.finished.bestCandidate.key,
+          run.finished.bestCandidate.score,
+          keyUsed,
+          run.finished.compareScore,
+        )
+      : null;
   // The top key is the finished run's best candidate. It exists only once the run has finished.
   const top =
     run.status === "finished" && run.finished !== null
@@ -323,6 +341,10 @@ export function ResultsPanel({
             onCancel={() => setDialogOpen(false)}
           />
         </div>
+      ) : null}
+
+      {comparison !== null ? (
+        <KeyComparisonBlock comparison={comparison} />
       ) : null}
     </div>
   );

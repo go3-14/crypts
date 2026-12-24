@@ -54,14 +54,19 @@ function describe(error: unknown): string {
 scope.onmessage = (event) => {
   const message = event.data as SearchStartMessage;
   if (message.type !== "start") return;
-  const { jobId, text, locks, restarts, seed } = message;
+  const { jobId, text, locks, restarts, seed, compareKey } = message;
   loadTable().then(
     (scoreFn) => {
-      runSearchJob(jobId, { text, locks, restarts, seed }, scoreFn, {
-        now: () => performance.now(),
-        post: (out) => scope.postMessage(out),
-        isCancelled: () => false,
-      });
+      runSearchJob(
+        jobId,
+        { text, locks, restarts, seed, compareKey },
+        scoreFn,
+        {
+          now: () => performance.now(),
+          post: (out) => scope.postMessage(out),
+          isCancelled: () => false,
+        },
+      );
     },
     (error: unknown) => {
       scope.postMessage({

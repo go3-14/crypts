@@ -22,6 +22,8 @@ export interface SearchStartInput {
   readonly locks: readonly SearchLock[];
   readonly restarts: number;
   readonly seed: number;
+  // Optional. The key the learner used, to be scored for the comparison. Omitted for other runs.
+  readonly compareKey?: string;
 }
 
 export interface SearchController {
@@ -134,6 +136,9 @@ export function useSearchRun(): SearchController {
         locks: [...input.locks],
         restarts: input.restarts,
         seed: input.seed,
+        ...(input.compareKey === undefined
+          ? {}
+          : { compareKey: input.compareKey }),
       };
       worker.postMessage(message);
     },
