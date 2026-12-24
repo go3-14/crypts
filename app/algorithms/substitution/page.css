@@ -214,3 +214,22 @@
     min-height: 44px;
   }
 }
+
+/* The last valid key banner, shown above the step player while the typed key does not check. */
+.substitution-banner {
+  display: block;
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* The inverse key on request under the key field. The row wraps at 320 pixels. */
+.substitution-key__inverse-row {
+  margin: 0;
+  overflow-wrap: anywhere;
+  letter-spacing: 0.02em;
+  font-variant-ligatures: none;
+}

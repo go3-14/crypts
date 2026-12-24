@@ -3,6 +3,7 @@ import { Collapsible } from "@base-ui/react/collapsible";
 import { PLAYER_CHAR_LIMIT } from "../../engine/limits";
 import {
   encryptSubstitution,
+  inverseKey,
   SUBSTITUTION_KEY_LENGTH,
   validateKey,
 } from "../../engine/substitution";
@@ -50,7 +51,7 @@ const SECTIONS: readonly SectionItem[] = [
 
 const SUBTITLE =
   "Each plaintext letter is replaced by one fixed cipher letter. The key is a rearrangement of the alphabet.";
-const TAPE_PANE_IDS: readonly string[] = ["in", "out"];
+const TAPE_PANE_IDS: readonly string[] = ["in", "key", "out"];
 const OUTPUT_PANE_ID = "out";
 const EXAMPLE_OPTIONS = EXAMPLES.map((example) => ({
   id: example.id,
@@ -126,6 +127,8 @@ export default function SubstitutionPage() {
     EXAMPLES.find((item) => item.id === exampleId) ?? SUBSTITUTION_EXAMPLE;
   const check = useMemo(() => validateKey(keyRaw), [keyRaw]);
   const keyMessage = check.valid ? null : substitutionKeyErrorText(check);
+  // The inverse of the last valid key. The results and the inverse key row always use it.
+  const inverse = useMemo(() => inverseKey(validKey), [validKey]);
   const differsFromExample =
     text !== example.plaintext || keyRaw !== example.key || mode !== "encrypt";
 
@@ -204,6 +207,7 @@ export default function SubstitutionPage() {
                 value={keyRaw}
                 onChange={onKeyChange}
                 invalid={!check.valid}
+                inverse={inverse}
               />
             }
           />
@@ -273,6 +277,14 @@ export default function SubstitutionPage() {
             <h2 id={`${idBase}-how`} className="heading">
               How it works
             </h2>
+            {keyMessage !== null ? (
+              <output
+                className="substitution-banner"
+                data-testid="last-valid-banner"
+              >
+                Showing results for the last valid key: {validKey}.
+              </output>
+            ) : null}
             <Player
               key={playerNonce}
               trace={trace}
