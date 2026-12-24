@@ -173,6 +173,8 @@ test("substitution: a copied link restores the same input and key when it is ope
   const fragment = link.slice(link.indexOf("#") + 1);
   expect(fragment).toMatch(/^s1=v1\./);
 
+  // Leave the page first. A change of fragment alone keeps the page, and its fields would still hold the text.
+  await page.goto("about:blank");
   await page.goto(`ciphers/substitution#${fragment}`);
   await expect(page.locator("#text-input")).toHaveValue("ROUND TRIP TEXT");
   await expect(page.locator("textarea.substitution-key__field")).toHaveValue(
