@@ -350,6 +350,19 @@ p {
   margin: 24px 0 16px;
 }
 
+.home-summary__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+
+/* The home links are plain text with an underline, in Body size. */
+.site-links--home .site-links__link {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .filter-group {
   margin-bottom: 24px;
 }
@@ -498,5 +511,21 @@ p {
   .home-summary {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  /* On phone the button and the two home links each take their own line, at least 44px high. */
+  .home-summary__actions {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .site-links--home {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .site-links--home .site-links__link {
+    min-height: 44px;
   }
 }

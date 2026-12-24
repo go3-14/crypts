@@ -3,6 +3,13 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import App from "../../app/root";
+import HomeRoute from "../../app/routes/home";
+import {
+  ENTRIES,
+  groupByFamily,
+  openCount,
+  summaryLine,
+} from "../../app/catalogue/catalogue";
 
 // The real site shell (header, theme switch, phone links row and the page outlet), with one page body.
 function Shell() {
@@ -175,4 +182,75 @@ test("only one links row is shown at each width, and the header stays 56 pixels 
       `exposed Attacks links at ${width}px`,
     ).toBe(1);
   }
+});
+
+function HomeShell() {
+  return (
+    <MemoryRouter initialEntries={["/"]}>
+      <HomeRoute />
+    </MemoryRouter>
+  );
+}
+
+function summaryText(): string {
+  const line = document.querySelector(".home-summary__line");
+  if (!line) throw new Error("missing home summary line");
+  return line.textContent ?? "";
+}
+
+test("the home summary counts pages, families and open pages from the catalogue", async () => {
+  await page.viewport(1280, 800);
+  await render(<HomeShell />);
+  expect(summaryText()).toBe(summaryLine());
+  expect(summaryText()).toBe(
+    `${ENTRIES.length} pages in ${groupByFamily(ENTRIES).length} families. ${openCount()} open.`,
+  );
+});
+
+test("the open count follows the catalogue data, so changing an entry changes the summary", () => {
+  const changed = ENTRIES.map((entry, index) =>
+    index === 0 ? { ...entry, available: !entry.available } : entry,
+  );
+  expect(summaryLine(changed)).not.toBe(summaryLine());
+  expect(summaryLine(changed)).toBe(
+    `${changed.length} pages in ${groupByFamily(changed).length} families. ${openCount(changed)} open.`,
+  );
+});
+
+test("the home page links Attack index and Text analysis lab to /attacks and /lab, beside Open Vigenère on desktop", async () => {
+  await page.viewport(1280, 800);
+  await render(<HomeShell />);
+  const attack = page.getByRole("link", { name: "Attack index", exact: true });
+  const lab = page.getByRole("link", {
+    name: "Text analysis lab",
+    exact: true,
+  });
+  await expect.element(attack).toHaveAttribute("href", "/attacks");
+  await expect.element(lab).toHaveAttribute("href", "/lab");
+  const button = page
+    .getByRole("link", { name: "Open Vigenère", exact: true })
+    .element()
+    .getBoundingClientRect();
+  const attackRect = attack.element().getBoundingClientRect();
+  // Beside the button: the link sits on the same line, between the button's top and bottom.
+  expect(attackRect.top).toBeGreaterThanOrEqual(button.top);
+  expect(attackRect.bottom).toBeLessThanOrEqual(button.bottom);
+});
+
+test("on a phone the home links each sit on their own line, at least 44 pixels high", async () => {
+  await page.viewport(320, 800);
+  await render(<HomeShell />);
+  const attack = page.getByRole("link", { name: "Attack index", exact: true });
+  const lab = page.getByRole("link", {
+    name: "Text analysis lab",
+    exact: true,
+  });
+  await expect.element(attack).toBeVisible();
+  const attackRect = attack.element().getBoundingClientRect();
+  const labRect = lab.element().getBoundingClientRect();
+  expect(attackRect.height).toBeGreaterThanOrEqual(44);
+  expect(labRect.height).toBeGreaterThanOrEqual(44);
+  expect(labRect.top).toBeGreaterThanOrEqual(attackRect.bottom);
+  const root = document.documentElement;
+  expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
 });

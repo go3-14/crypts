@@ -11,6 +11,7 @@ import {
   type Status,
 } from "../catalogue/catalogue";
 import { Icon } from "../ui/Icon";
+import { SiteLinks } from "../ui/SiteLinks";
 import { StatusBadge } from "../ui/StatusBadge";
 import { TeachingNotice } from "../ui/TeachingNotice";
 
@@ -87,9 +88,12 @@ export default function HomeRoute() {
 
       <div className="home-summary">
         <p className="home-summary__line label-muted">{summary}</p>
-        <Link to="/ciphers/vigenere" className="button button--primary">
-          Open Vigenère
-        </Link>
+        <div className="home-summary__actions">
+          <Link to="/ciphers/vigenere" className="button button--primary">
+            Open Vigenère
+          </Link>
+          <SiteLinks variant="home" />
+        </div>
       </div>
 
       <ToggleGroup
