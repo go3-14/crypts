@@ -71,6 +71,8 @@ import {
 import { CopyLink } from "../../share/CopyLink";
 import { PlayerStepBridge } from "../../share/PlayerStepBridge";
 import { readLink, sectionInHash } from "../../share/readLink";
+import { attackMapAnchorIds } from "../../ui/attacks/AttackMap";
+import { AES_ATTACK_MAP } from "./attack-map";
 import { resolveStep } from "../../share/resolveStep";
 import {
   SHARE_PARAM,
@@ -111,6 +113,12 @@ const SECTIONS: readonly SectionItem[] = [
   { id: "how-it-breaks", label: "How it breaks" },
 ];
 const SECTION_IDS: readonly string[] = SECTIONS.map((section) => section.id);
+// The ids the hash reader may scroll to: the sections, then each attack row and live demo anchor (UI spec, Anchors).
+// sectionInView below still reads SECTION_IDS only, so the section navigation tracks sections alone.
+const HASH_IDS: readonly string[] = [
+  ...SECTION_IDS,
+  ...attackMapAnchorIds(AES_ATTACK_MAP),
+];
 // Px from the top of the viewport at which a section counts as the one in view. It is the section
 // navigation's margin with room to spare, so the section the learner is reading is the one copied.
 const SECTION_IN_VIEW_PX = 160;
@@ -183,7 +191,7 @@ function sectionInView(): string | null {
 // The section a link scrolls to. The first section is the top of the page, so it is not scrolled to.
 function scrollTargetOf(...candidates: (string | null)[]): string | null {
   for (const id of candidates) {
-    if (id !== null && id !== SECTION_IDS[0] && SECTION_IDS.includes(id))
+    if (id !== null && id !== SECTION_IDS[0] && HASH_IDS.includes(id))
       return id;
   }
   return null;
@@ -366,7 +374,7 @@ export default function AesPage() {
   const applyAddress = (fromNavigation: boolean) => {
     const read = readLink(readShareParam(window.location.hash));
     linkInAddressRef.current = read.kind !== "none";
-    const addressSection = sectionInHash(window.location.hash, SECTION_IDS);
+    const addressSection = sectionInHash(window.location.hash, HASH_IDS);
     if (read.kind === "none") {
       linkStepRef.current = null;
       const target = scrollTargetOf(addressSection);

@@ -7,7 +7,7 @@ import { Link } from "react-router";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import type { AesKeySize } from "../../../engine/aes";
-import { AttackMap } from "../../../ui/attacks/AttackMap";
+import { AttackMap, demoAnchor } from "../../../ui/attacks/AttackMap";
 import {
   AttackRunner,
   type AttackMode,
@@ -548,7 +548,7 @@ export function AesAttacks({
         <Link to="/ciphers/ecb">ECB page</Link> will cover.
       </p>
 
-      <div className="aes-attacks__view">
+      <div className="aes-attacks__view" id={demoAnchor("square-4")}>
         <ToggleGroup
           aria-label="View"
           className="attack-toggle"

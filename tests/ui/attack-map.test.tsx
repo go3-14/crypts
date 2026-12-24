@@ -110,3 +110,40 @@ test("WR-16: the key-reuse row links to the planned one-time pad page", async ()
   await expect.element(link).toBeVisible();
   expect(link.element().getAttribute("href")).toBe("/ciphers/one-time-pad");
 });
+
+test("each attack-map row carries the public anchor attack-<rowId> on its table row", async () => {
+  await render(
+    <MemoryRouter>
+      <AttackMap rows={VIGENERE_ATTACK_MAP} />
+    </MemoryRouter>,
+  );
+  for (const row of VIGENERE_ATTACK_MAP) {
+    const anchor = document.getElementById(`attack-${row.id}`);
+    expect(anchor?.tagName, `attack-${row.id}`).toBe("TR");
+  }
+  expect(document.getElementById("attack-kasiski")).toBe(bodyRows()[0]);
+});
+
+test("the phone stacked block is the same row, so it carries the same anchor and its labelled cells", async () => {
+  await render(
+    <MemoryRouter>
+      <AttackMap rows={VIGENERE_ATTACK_MAP} />
+    </MemoryRouter>,
+  );
+  const block = document.getElementById("attack-kasiski");
+  expect(block?.querySelector('td[data-label="Exploits"]')).not.toBeNull();
+  expect(block?.querySelector('td[data-label="Demo"]')).not.toBeNull();
+});
+
+test("attack-map anchors are unique on the page", async () => {
+  await render(
+    <MemoryRouter>
+      <AttackMap rows={VIGENERE_ATTACK_MAP} />
+    </MemoryRouter>,
+  );
+  const ids = Array.from(
+    document.querySelectorAll<HTMLElement>('[id^="attack-"]'),
+  ).map((element) => element.id);
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(ids).toHaveLength(VIGENERE_ATTACK_MAP.length);
+});
