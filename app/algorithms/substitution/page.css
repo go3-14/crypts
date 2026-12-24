@@ -233,3 +233,60 @@
   letter-spacing: 0.02em;
   font-variant-ligatures: none;
 }
+
+/* The hand board's check line (plan 03-24). The count is plain text and names no letter. */
+.hand-board__check {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.hand-board__check-result {
+  margin: 0;
+}
+
+/* The search runner (plan 03-24, UI-SPEC "Search for the key"). The bar is 4px with an accent fill and no
+   transition, so it never animates the learner's attention away from the status line. */
+.search-runner {
+  display: grid;
+  gap: 12px;
+}
+
+.search-runner p {
+  margin: 0;
+}
+
+.search-runner__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.search-runner__note {
+  color: var(--text-2);
+}
+
+.search-runner__heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.search-runner__status {
+  display: grid;
+  gap: 8px;
+}
+
+.search-runner__bar {
+  height: 4px;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: 4px;
+}
+
+.search-runner__bar-fill {
+  height: 100%;
+  background: var(--accent);
+}
