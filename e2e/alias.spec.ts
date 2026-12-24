@@ -97,9 +97,8 @@ for (const { slug, heading } of NEW_PAGES) {
   });
 }
 
-// The lab and attack index pages under their own names have one heading. The "lab.html" and "attacks.html"
-// names are checked as files only: the router does not know those names, so a visit to them also shows the
-// not-found heading. That is a known fault, and this test does not accept it.
+// The lab and attack index pages under their own names have one heading. A visit to "lab.html" or
+// "attacks.html" is checked in page-address.spec.ts. Here the files must exist and hold the pre-rendered page.
 test("lab/ shows the lab with one heading", async ({ page }) => {
   await page.goto("lab/");
   await expect(
