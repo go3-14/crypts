@@ -24,8 +24,10 @@ describe("parseLabHandoff", () => {
     expect(parseLabHandoff({ text: 42 })).toEqual({ ok: false });
   });
 
-  it("refuses a text of 4001 characters", () => {
-    expect(parseLabHandoff({ text: "A".repeat(4001) })).toEqual({ ok: false });
+  it("keeps a text of 4001 characters whole", () => {
+    // A longer text is kept whole. The lab analyses its first 4,000 characters and says so.
+    const long = "A".repeat(4001);
+    expect(parseLabHandoff({ text: long })).toEqual({ ok: true, text: long });
   });
 
   it("refuses null", () => {
