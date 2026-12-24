@@ -79,10 +79,12 @@ export interface NoClimb {
 }
 
 // One accepted swap. a and b are the two cipher letters whose plain letters were exchanged. before and
-// after are the scores around the swap. Every accepted swap strictly raises the score.
+// after are the scores around the swap. Every accepted swap strictly raises the score. tried is how many
+// swaps the restart had tried when it accepted this one, so the score curve can place it.
 export interface AcceptedSwap {
   readonly a: string;
   readonly b: string;
+  readonly tried: number;
   readonly before: number;
   readonly after: number;
 }
@@ -344,6 +346,7 @@ export function hillClimb(
         swaps.push({
           a: letterAt(a),
           b: letterAt(b),
+          tried: swapsTried,
           before: bestScore,
           after: score,
         });
@@ -499,12 +502,15 @@ export interface RestartOptions {
 }
 
 // Progress across the whole run. restart is 1-based. bestKey and bestScore are the best over every
-// restart so far, not only the running one.
+// restart so far, not only the running one. currentKey and currentScore belong to the running restart
+// alone, so the current score falls when a new restart begins.
 export interface SearchProgress {
   readonly restart: number;
   readonly restarts: number;
   readonly swapsTried: number;
   readonly evaluations: number;
+  readonly currentKey: string;
+  readonly currentScore: number;
   readonly bestKey: string;
   readonly bestScore: number;
 }
@@ -590,6 +596,8 @@ export function runRestarts(
           restarts: restartCount,
           swapsTried: snapshot.swapsTried,
           evaluations: snapshot.evaluations,
+          currentKey: snapshot.bestKey,
+          currentScore: snapshot.bestScore,
           bestKey: overall.key,
           bestScore: overall.score,
         });

@@ -18,6 +18,7 @@ import {
   SEARCH_TEXT_LETTER_LIMIT,
   SearchError,
   swapCipherLetters,
+  type AcceptedSwap,
   type ClimbSnapshot,
   type SearchLock,
 } from "../../app/engine/substitution-search";
@@ -351,6 +352,45 @@ describe("runRestarts bounds, ties and the 400 letter cap", () => {
   });
 });
 
+describe("what the score curve reads", () => {
+  it("reports the running restart's own key and score, which fall when a new restart begins", () => {
+    const points: { restart: number; current: number; best: number }[] = [];
+    const result = runRestarts(CIPHER_TEXT, toyScore, {
+      restarts: 4,
+      seed: 8,
+      onProgress: (p) => {
+        points.push({
+          restart: p.restart,
+          current: p.currentScore,
+          best: p.bestScore,
+        });
+        expect(
+          scoreKey(prepareText(CIPHER_TEXT).letters, p.currentKey, toyScore),
+        ).toBe(p.currentScore);
+      },
+    });
+    for (const point of points) {
+      const own = result.restarts[point.restart - 1];
+      expect(point.current).toBeLessThanOrEqual(own?.bestScore ?? -Infinity);
+      expect(point.current).toBeLessThanOrEqual(point.best);
+    }
+    expect(points.some((point) => point.current < point.best)).toBe(true);
+  });
+
+  it("numbers each accepted swap by the swaps tried when it was accepted", () => {
+    const result = runRestarts(CIPHER_TEXT, toyScore, { restarts: 3, seed: 9 });
+    for (const restart of result.restarts) {
+      let previous = 0;
+      for (const swap of restart.swaps) {
+        expect(swap.tried).toBeGreaterThan(previous);
+        previous = swap.tried;
+      }
+      // The climb ends after 1,000 swaps in a row with no gain, so the last gain is exactly 1,000 back.
+      expect(restart.swapsTried - previous).toBe(1000);
+    }
+  });
+});
+
 describe("replay and reproduction", () => {
   it("replaying a restart's accepted swaps from its start key gives its final key and score", () => {
     const letters = prepareText(CIPHER_TEXT).letters;
@@ -444,13 +484,14 @@ function referenceClimb(
 ): {
   bestKey: string;
   bestScore: number;
-  swaps: { a: string; b: string; before: number; after: number }[];
+  swaps: AcceptedSwap[];
 } {
   const rng = mulberry32(seed);
   let key = start;
   let best = scoreKey(cipher, key, scoreFn);
   let stalled = 0;
-  const swaps: { a: string; b: string; before: number; after: number }[] = [];
+  let tried = 0;
+  const swaps: AcceptedSwap[] = [];
   while (stalled < 1000) {
     const a = Math.floor(rng() * 26);
     let b = Math.floor(rng() * 25);
@@ -459,8 +500,9 @@ function referenceClimb(
     const letterB = String.fromCharCode(65 + b);
     const candidate = swapCipherLetters(key, letterA, letterB);
     const score = scoreKey(cipher, candidate, scoreFn);
+    tried++;
     if (score > best) {
-      swaps.push({ a: letterA, b: letterB, before: best, after: score });
+      swaps.push({ a: letterA, b: letterB, tried, before: best, after: score });
       best = score;
       key = candidate;
       stalled = 0;
