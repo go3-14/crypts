@@ -51,6 +51,34 @@ export function demoText(row: AttackMapRow): string {
   return row.demoNote === "" ? DEMO_WORD[row.demo] : row.demoNote;
 }
 
+// The demo kinds that run a live demo on the page. Their rows get a demo anchor (UI spec, Anchors).
+const LIVE_DEMOS: readonly DemoKind[] = [
+  "live-above",
+  "live-below",
+  "live-below-limited",
+];
+
+// The public anchor of a row: attack-<rowId>, on the row's table row (phone: its stacked block).
+export function attackAnchor(rowId: string): string {
+  return `attack-${rowId}`;
+}
+
+// The public anchor of a live demo: demo-<rowId>. Pages wrap the demo in an element with this id.
+export function demoAnchor(rowId: string): string {
+  return `demo-${rowId}`;
+}
+
+// Every anchor a page's hash reader may scroll to for these rows: each row's attack anchor, then the
+// demo anchor of each live row. Text-only and simulated rows have no demo anchor.
+export function attackMapAnchorIds(rows: readonly AttackMapRow[]): string[] {
+  const ids: string[] = [];
+  for (const row of rows) {
+    ids.push(attackAnchor(row.id));
+    if (LIVE_DEMOS.includes(row.demo)) ids.push(demoAnchor(row.id));
+  }
+  return ids;
+}
+
 // The cause word, then its note in brackets when there is one.
 export function causeText(row: AttackMapRow): string {
   const word = CAUSE_WORD[row.cause];
@@ -88,7 +116,7 @@ export function AttackMap({ rows }: { rows: readonly AttackMapRow[] }) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id}>
+              <tr key={row.id} id={attackAnchor(row.id)}>
                 <th scope="row" className="attack-map__name">
                   {row.name}
                 </th>

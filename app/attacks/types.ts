@@ -59,13 +59,27 @@ export type DemoKind =
   | "simulated-below";
 
 /**
+ * The technique a row uses. The attack index groups rows by `id`, across pages. Every row that
+ * shares an id must give the same `name`. The cause and feasibility stay on each row, because
+ * the same technique can be a different weakness on different pages (C53).
+ */
+export interface AttackTechnique {
+  /** Stable, public id, such as "brute-force-keys". Never changes after release. */
+  id: string;
+  /** Display name, the same on every row that shares the id. */
+  name: string;
+}
+
+/**
  * One row of the attack map. The columns are the same on every page: what the attack needs,
  * what it exploits, its result and complexity, then the cause, feasibility and demo columns,
  * each with a note.
  */
 export interface AttackMapRow {
+  /** Row id, unique within its page. The public anchor is attack-<id>, and demo-<id> for a live demo. */
   id: string;
   name: string;
+  technique: AttackTechnique;
   needs: string;
   exploits: string;
   result: string;
