@@ -327,12 +327,14 @@ describe("AES page: opening a link", () => {
     await expect
       .element(
         page.getByText(
-          LINK_BANNER_COPY.wrongCipher.replace("{page}", "Vigenère"),
+          LINK_BANNER_COPY.wrongCipher.replace("{page}", "Vigenère cipher"),
         ),
       )
       .toBeVisible();
     await expect
-      .element(page.getByRole("link", { name: "Open it on the Vigenère page" }))
+      .element(
+        page.getByRole("link", { name: "Open it on the Vigenère cipher page" }),
+      )
       .toBeVisible();
     await expect
       .poll(() =>
