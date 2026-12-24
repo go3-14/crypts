@@ -1,0 +1,36 @@
+/* Styles for the affine page only. The section frame is in app/ui/algorithm/sections.css. Shared picture
+   styles are in ui/mapping-picture.css and the key area in ui/affine-key.css. */
+
+.affine-page {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-width: 0;
+}
+
+.affine-caption {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.affine-no-output {
+  margin: 0;
+  font-size: 16px;
+  color: var(--danger);
+}
+
+.affine-mapping-text__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 2;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+}
+
+@media (min-width: 640px) {
+  .affine-mapping-text__list {
+    columns: 3;
+  }
+}
