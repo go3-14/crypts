@@ -64,6 +64,22 @@ function capital(index: number): string {
   return String.fromCharCode(CODE_A + index);
 }
 
+// The decimals the scores of one replay are written with: the fewest, at least one, that show the rise of every
+// swap. One decimal can show the same figure before and after a small rise, and then the step text would say the
+// score did not rise. One count for the whole replay keeps each score written the same way on every step.
+export function scoreDigits(swaps: readonly AcceptedSwap[]): number {
+  for (let digits = 1; digits <= 15; digits++) {
+    if (
+      swaps.every(
+        (swap) => swap.before.toFixed(digits) !== swap.after.toFixed(digits),
+      )
+    ) {
+      return digits;
+    }
+  }
+  return 15;
+}
+
 // The decrypted letter in the case of the ciphertext character it replaces.
 function matchCase(input: string, upper: string): string {
   const code = input.codePointAt(0) ?? 0;
@@ -192,6 +208,7 @@ export function buildReplay(input: ReplayInput): ReplayModel {
     note: START_NOTE,
   });
 
+  const digits = scoreDigits(input.swaps);
   input.swaps.forEach((swap, index) => {
     const a = letterIndex(swap.a);
     const b = letterIndex(swap.b);
@@ -261,7 +278,7 @@ export function buildReplay(input: ReplayInput): ReplayModel {
       panes: panes(key.slice(), out.slice()),
       marks,
       links: [...keyLinks, ...textLinks],
-      note: `Swap ${swap.a} and ${swap.b} in the key. The score rises from ${swap.before.toFixed(1)} to ${swap.after.toFixed(1)}. The text now reads: ${out.join("")}.${tail}`,
+      note: `Swap ${swap.a} and ${swap.b} in the key. The score rises from ${swap.before.toFixed(digits)} to ${swap.after.toFixed(digits)}. The text now reads: ${out.join("")}.${tail}`,
     });
   });
 

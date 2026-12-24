@@ -19,6 +19,7 @@ import {
   buildReplay,
   REPLAY_LISTING,
   scoredPrefix,
+  scoreDigits,
   type ReplayModel,
 } from "../../app/algorithms/substitution/replay";
 import type { SearchRun } from "../../app/algorithms/substitution/searchRun";
@@ -210,6 +211,37 @@ describe("the replay trace follows the logged swaps", () => {
       const note = model.trace.at(index).note.toLowerCase();
       expect(note).not.toContain("solved");
       expect(note).not.toContain("true key");
+    }
+  });
+});
+
+describe("the scores in a step text", () => {
+  it("writes every score with the decimals that show each rise", () => {
+    expect(
+      scoreDigits([
+        { a: "A", b: "B", tried: 1, before: 846.2, after: 846.2000001 },
+      ]),
+    ).toBe(7);
+    expect(
+      scoreDigits([
+        { a: "A", b: "B", tried: 1, before: -120.5, after: -118.25 },
+      ]),
+    ).toBe(1);
+  });
+
+  it("writes a shared score the same way on consecutive steps", () => {
+    const swaps = [
+      { a: "A", b: "B", tried: 1, before: 846.1500000001, after: 846.2 },
+      { a: "C", b: "D", tried: 2, before: 846.2, after: 846.25 },
+    ];
+    const digits = scoreDigits(swaps);
+    expect(swaps[0]?.after.toFixed(digits)).toBe(
+      swaps[1]?.before.toFixed(digits),
+    );
+    for (const swap of swaps) {
+      expect(Number(swap.after.toFixed(digits))).toBeGreaterThan(
+        Number(swap.before.toFixed(digits)),
+      );
     }
   });
 });
