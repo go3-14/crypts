@@ -337,6 +337,7 @@
 
 .search-results {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -397,4 +398,30 @@
 
 .search-results__line {
   display: block;
+}
+
+/* The results blocks may narrow to the page. A wide ranked table scrolls inside its own box, and the page does not. */
+.search-results,
+.search-results__curve,
+.search-results__best,
+.search-results__ranked,
+.search-results__practice,
+.score-curve {
+  min-width: 0;
+}
+
+.search-results__ranked .ranked-table-wrap {
+  position: relative;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.score-curve__y-label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.score-curve__frame {
+  min-width: 0;
+  width: 100%;
 }
