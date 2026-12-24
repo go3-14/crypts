@@ -182,7 +182,7 @@ export function LetterBars({
             x={plotLeft - 6}
             y={y(tick) + 4}
             textAnchor="end"
-            fontSize={12}
+            fontSize={13}
             className="mono"
             style={{ fill: "var(--text-2)" }}
           >
@@ -226,7 +226,7 @@ export function LetterBars({
             x={(x(letter) ?? 0) + bandWidth / 2}
             y={plotBottom + 16}
             textAnchor="middle"
-            fontSize={12}
+            fontSize={13}
             className="mono"
             style={{ fill: "var(--text-2)" }}
           >
