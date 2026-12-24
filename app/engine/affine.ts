@@ -149,3 +149,56 @@ export function decryptAffine(text: string, a: number, b: number): string {
   const inverse = inverseMultiplier(a);
   return mapLetters(text, (c) => (inverse * mod26(c - b)) % ALPHABET_SIZE);
 }
+
+// One plaintext letter and the cipher letter it maps to with the key. The indexes run from 0 to 25.
+export interface AffinePair {
+  plain: string;
+  cipher: string;
+  plainIndex: number;
+  cipherIndex: number;
+}
+
+// A cipher letter that two or more plaintext letters reach. Such a letter cannot be decrypted.
+export interface AffineCollision {
+  cipher: string;
+  cipherIndex: number;
+  // The plaintext letters that reach this cipher letter, in alphabet order.
+  plain: string[];
+}
+
+export interface AffineMapping {
+  // One pair for each plaintext letter, in alphabet order.
+  pairs: AffinePair[];
+  // Every cipher letter reached by more than one plaintext letter, in alphabet order.
+  collisions: AffineCollision[];
+  // True when a is a valid multiplier. Only then is the map one-to-one.
+  invertible: boolean;
+}
+
+// The mapping picture data (D-03). Each plaintext letter x is joined to (a x + b) mod 26. An invalid a
+// is allowed here, so the picture can show the collisions that explain why it is refused (D-04).
+// a and b must still be whole numbers from 0 to 25. Nothing is rounded.
+export function mappingLines(a: number, b: number): AffineMapping {
+  assertWhole("a", a);
+  assertWhole("b", b);
+  const reached: string[][] = Array.from({ length: ALPHABET_SIZE }, () => []);
+  const pairs: AffinePair[] = [];
+  for (let p = 0; p < ALPHABET_SIZE; p++) {
+    const c = (a * p + b) % ALPHABET_SIZE;
+    const plain = String.fromCharCode(65 + p);
+    const cipher = String.fromCharCode(65 + c);
+    pairs.push({ plain, cipher, plainIndex: p, cipherIndex: c });
+    reached[c]?.push(plain);
+  }
+  const collisions: AffineCollision[] = [];
+  reached.forEach((plain, c) => {
+    if (plain.length > 1) {
+      collisions.push({
+        cipher: String.fromCharCode(65 + c),
+        cipherIndex: c,
+        plain,
+      });
+    }
+  });
+  return { pairs, collisions, invertible: isValidMultiplier(a) };
+}
