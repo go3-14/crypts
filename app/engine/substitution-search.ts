@@ -226,6 +226,31 @@ export function lockedStartKey(locks: readonly SearchLock[], rng: Rng): string {
   return check.key;
 }
 
+// The text positions of each cipher letter, so that a swap rewrites only the positions it touches. A
+// cipher letter outside 0 to 25 is refused, because it has no positions to track.
+function positionsByCipher(cipher: Uint8Array): Uint32Array[] {
+  const counts = new Array<number>(ALPHABET).fill(0);
+  for (const letter of cipher) {
+    if (letter >= ALPHABET) {
+      throw new RangeError(
+        `Cipher letter indices must be 0 to 25, not ${letter}.`,
+      );
+    }
+    counts[letter] = (counts[letter] ?? 0) + 1;
+  }
+  const lists = counts.map((count) => new Uint32Array(count));
+  const filled = new Array<number>(ALPHABET).fill(0);
+  for (let position = 0; position < cipher.length; position++) {
+    const letter = cipher[position] ?? 0;
+    const list = lists[letter];
+    if (list) {
+      list[filled[letter] ?? 0] = position;
+      filled[letter] = (filled[letter] ?? 0) + 1;
+    }
+  }
+  return lists;
+}
+
 // Decodes the cipher into the buffer with the map and asks the injected function for the score.
 function scoreMap(
   plainOf: Uint8Array,
@@ -272,8 +297,17 @@ export function hillClimb(
     if ((lockedOf[index] ?? -1) < 0) free.push(index);
   }
   const buffer = new Uint8Array(cipher.length);
+  const positions = positionsByCipher(cipher);
 
   const startScore = scoreMap(plainOf, cipher, buffer, scoreFn);
+  // Writes one cipher letter's plain letter into the buffer at that letter's positions. A swap changes
+  // only the two cipher letters it exchanges, so the rest of the buffer is already right.
+  const rewrite = (cipherIndex: number): void => {
+    const plain = plainOf[cipherIndex] ?? 0;
+    for (const position of positions[cipherIndex] ?? []) {
+      buffer[position] = plain;
+    }
+  };
   const noClimb: NoClimb | null =
     free.length < 2
       ? { reason: "fewer-than-two-free", free: free.length }
@@ -299,7 +333,9 @@ export function hillClimb(
     plainOf[a] = plainOf[b] ?? 0;
     plainOf[b] = plainA;
 
-    const score = scoreMap(plainOf, cipher, buffer, scoreFn);
+    rewrite(a);
+    rewrite(b);
+    const score = scoreFn(buffer);
     evaluations++;
     swapsTried++;
 
@@ -321,6 +357,8 @@ export function hillClimb(
     } else {
       plainOf[b] = plainOf[a] ?? 0;
       plainOf[a] = plainA;
+      rewrite(a);
+      rewrite(b);
       stalled++;
     }
 
