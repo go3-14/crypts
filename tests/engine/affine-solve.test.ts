@@ -220,3 +220,42 @@ describe("solveFromPairs against brute force over all 312 keys", () => {
     expect(outcomes.several).toBeGreaterThan(0);
   }, 60_000);
 });
+
+// The solve panel and the attack map state these rules to the learner, so they are checked over every pair.
+describe("the difference rules the page states", () => {
+  const all = [...LETTERS].map((_, i) => i);
+
+  it("no common factor with 26: exactly one solution of the equations", () => {
+    for (const d of all.filter((x) => x % 2 === 1 && x !== 13)) {
+      for (const c of all) {
+        const solutions = all.filter((a) => (a * d) % 26 === c);
+        expect(solutions, `difference ${d}, cipher ${c}`).toHaveLength(1);
+      }
+    }
+  });
+
+  it("a common factor with 26: no solution or several, leaving no key, one key or several", () => {
+    const keyCounts = new Set<number>();
+    for (const d of all.filter((x) => x > 0 && (x % 2 === 0 || x === 13))) {
+      for (const c of all) {
+        const solutions = all.filter((a) => (a * d) % 26 === c);
+        expect(solutions.length, `difference ${d}, cipher ${c}`).not.toBe(1);
+        const result = solveFromPairs(
+          LETTERS.charAt(d),
+          LETTERS.charAt(c),
+          "A",
+          "A",
+        );
+        expect(result.keys).toHaveLength(
+          solutions.filter((a) => isValidMultiplier(a)).length,
+        );
+        keyCounts.add(result.keys.length);
+      }
+    }
+    expect([...keyCounts].sort((x, y) => x - y)).toEqual([0, 1, 12]);
+  });
+
+  it("C to B and A to Z have an even difference and still leave one key", () => {
+    expect(solveFromPairs("C", "B", "A", "Z").keys).toEqual([{ a: 1, b: 25 }]);
+  });
+});

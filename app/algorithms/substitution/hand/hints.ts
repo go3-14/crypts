@@ -90,7 +90,7 @@ export function pairsSentence(pairs: readonly PairCount[]): string {
         `${pair} (${count} ${count === 1 ? "time" : "times"})`,
     )
     .join(", ");
-  return `Most common pairs in your text: ${listed}.`;
+  return `Most common pairs in your text, ignoring spaces: ${listed}.`;
 }
 
 // The line under a row: its rank in the text, and the English letter expected at that rank.

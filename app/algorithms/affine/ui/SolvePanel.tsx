@@ -29,7 +29,7 @@ const SAME_PAIR_COPY =
 const CONFLICT_COPY =
   "One plaintext letter cannot become two ciphertext letters. Check the pairs.";
 const FACTOR_NOTE =
-  "A difference that shares a factor with 26 has zero or several solutions.";
+  "If the difference shares a factor with 26, the equations have no solution or several. Only solutions with a valid a are keys, so no key, one key or several can remain.";
 
 // The letter a field holds after an edit. The letter that was already in the field is removed once, and the
 // letter left over is the one typed. This keeps the new letter when a phone keyboard puts the cursor before
@@ -82,9 +82,9 @@ export function SolvePanel({ onUseKey }: SolvePanelProps) {
       </h3>
       <p className="affine-solve__body">
         If you know two plaintext letters and the cipher letters they became,
-        the two pairs give two equations. Solve them for a and b. The difference
-        of the two plaintext letters must have no common factor with 26 for a
-        single answer.
+        the two pairs give two equations. Solve them for a and b. If the
+        difference of the two plaintext letters has no common factor with 26,
+        the equations have exactly one solution.
       </p>
       <p className="affine-solve__note">{FACTOR_NOTE}</p>
       <div className="affine-solve__fields">

@@ -156,6 +156,14 @@ describe("the comparison copy for the search result and the key used", () => {
     expect(higher.lines[1]).toContain("so more restarts cannot fix this");
   });
 
+  it("tells the learner to try a longer text only when the search did not already read all it can", () => {
+    const lineFor = (text: string) =>
+      keyComparison(text, differentKey, 3, SHORT_EXAMPLE_KEY, 1.5).lines[1];
+    expect(lineFor(cipher)).toContain("Try a longer text");
+    expect(lineFor(cipher.repeat(20))).not.toMatch(/longer|short/);
+    expect(lineFor(cipher.repeat(20))).toContain("cannot fix this");
+  });
+
   it("a different key that scores no higher says how many letters match", () => {
     const lower = keyComparison(
       cipher,

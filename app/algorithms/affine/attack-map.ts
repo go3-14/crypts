@@ -42,7 +42,7 @@ export const AFFINE_ATTACK_MAP: readonly AttackMapRow[] = [
     needs:
       "Two known letter pairs, for example I becomes W and T becomes Z in the working example",
     exploits:
-      "Two equations in a and b, solved mod 26. A difference that shares a factor with 26 has zero or several solutions.",
+      "Two equations in a and b, solved mod 26. A difference that shares a factor with 26 gives no solution or several, and only a valid a makes a key.",
     result: "Keys that fit both pairs, or none",
     complexity: "Constant time, 26 by 26 checks",
     cause: "algorithm",

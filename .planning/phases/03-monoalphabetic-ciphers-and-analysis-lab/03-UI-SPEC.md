@@ -392,7 +392,7 @@ Invalid multiplier behaviour (D-04, Choices C30 and C31):
 2. Heading "Try all 312 keys" (Heading). Body: "The page tries every valid key, decrypts the break text with each one and ranks the results. Each run is in the background, so the page stays responsive." Controls: "Run attack" (primary, 40px desktop, 44px phone), Cancel while running. Progress: "Trying keys: {n} of 312". Results: the ranked table (top 10) with the attack runner's Phase 1 states. Each row carries a and b in mono: "a = 5, b = 8". The table reuses the shared RankedTable with the bigram score copy (higher is better). The keyboard path and all progress states follow Phase 1.
 3. Reliability note above "Run attack" (C56): the expected rate for the break text length, from the stored affine measurement (see Copywriting). Before the measurement is stored it reads "Not measured". The note appears before the run, because the run is the action (D-10).
 4. Check and give up (Practice mode only): "Check this key" (secondary) compares the key in the key area with the practice key. A match shows "This is the practice key. Its a and b are {a} and {b}." and reveals it. A mismatch shows "This is not the practice key. Try another key, or run all 312 keys." and keeps it hidden. "Give up and show the practice key" sits in its own row after the ranked table, apart from Run attack, and opens a confirmation dialog (heading "Show the practice key?", body "This ends the break for this text.", buttons "Show the key" (secondary) and "Keep trying" (primary)). Only after confirmation does it show "The practice key is a = {a}, b = {b}."
-5. Heading "Solve from two known letter pairs" (Heading). Body: "If you know two plaintext letters and the cipher letters they became, the two pairs give two equations. Solve them for a and b. The subtraction of the two plaintext letters must have no common factor with 26 for a single answer." This section uses the learner's four letters, not the break text.
+5. Heading "Solve from two known letter pairs" (Heading). Body: "If you know two plaintext letters and the cipher letters they became, the two pairs give two equations. Solve them for a and b. If the difference of the two plaintext letters has no common factor with 26, the equations have exactly one solution." This section uses the learner's four letters, not the break text.
    - Four letter fields in one row: "Plaintext letter 1", "Ciphertext letter 1", "Plaintext letter 2", "Ciphertext letter 2". Each field one letter, mono 16px, case folded, 40px high (44px phone).
    - Results (updated on each change, announced politely after 300ms, as input messages):
      - One key: "One key fits both pairs: a = {a}, b = {b}." Then a button "Use this key" (secondary) that writes a and b into the key area.
@@ -412,7 +412,7 @@ Attack map rows for affine:
 | frequency | Letter frequency analysis | Ciphertext and English letter frequencies | The mapping relabels letters, so the frequency pattern survives | Ranked keys | Over the 312 keys | Algorithm (single fixed mapping) | Practical | Live, above. Anchor `demo-frequency` (the picture and the leak charts above) |
 | known-plaintext | Solve from two known letter pairs | Two plaintext letters and their ciphertext letters | Two equations in a and b, solved mod 26 | Keys that fit both pairs, or none | Constant time, 26 by 26 checks | Algorithm (linear mapping) | Practical, with no solution or several solutions possible | Live, below. Anchor `demo-known-plaintext` (the two-pair solve) |
 
-The known-plaintext row names the trap in its "Exploits" cell: "A difference that shares a factor with 26 has zero or several solutions." Technique ids: `brute-force-keys`, `frequency-analysis`, `known-plaintext`.
+The known-plaintext row names the trap in its "Exploits" cell: "A difference that shares a factor with 26 gives no solution or several, and only a valid a makes a key." Technique ids: `brute-force-keys`, `frequency-analysis`, `known-plaintext`.
 
 ### Atbash page
 
@@ -462,7 +462,7 @@ Break text (Body, under the map, short): "There is no key to find, so the break 
    - The board (table, list-collection). One row per ciphertext letter A to Z. Columns: Ciphertext letter (mono 16px, ciphertext role, triangle marker), Count, Share (percent, one decimal), English rank (the rank of this letter by count in the break text, compared with the English order), Your guess (one mono text field, one letter, 40px high), Lock (a labelled Toggle button, "Lock guess for {L}", C64: pressed state, the lock icon and the word "Locked" when pressed, 40px desktop and 44px phone). Rows with no count show "0" and "0.0%" and are still guessable.
    - The English order is E, T, A, O, I, N, S, H, R, D, L, C, U, M, W, F, G, Y, P, B, V, K, J, X, Q, Z. Each row says "Rank {r} in your text. English rank {e}: {E}."
    - Locking (C64): each row has a lock Toggle button, labelled "Lock guess for {L}", that works by pointer, touch, keyboard and screen reader. Activating it sets or clears the locked state, shown by the pressed state, the lock icon and the word "Locked". It sits in the tab order, so the board has 52 tab stops (26 guess fields and 26 lock toggles). The reason: one visible, labelled control per action means no route needs documenting or announcing separately. Enter in a guess field with a letter present is a shortcut that does the same as the row's toggle. A locked field refuses typing, Backspace and Delete, and says: "{L} is locked. Unlock it before changing the guess."
-   - Hints (C37): under the board, two Lines: "Most common pairs in your text: {pair} ({n} times), {pair} ({n} times), {pair} ({n} times)." and "Most common pairs in English: TH, HE, IN, ER, AN, RE, ON, AT, EN and ND." (the pairs in the English line are the top of the reference pair table; the words are fixed copy, the order in the first line is computed.)
+   - Hints (C37): under the board, two Lines: "Most common pairs in your text, ignoring spaces: {pair} ({n} times), {pair} ({n} times), {pair} ({n} times)." and "Most common pairs in English: TH, HE, IN, ER, AN, RE, ON, AT, EN and ND." (the pairs in the English line are the top of the reference pair table; the words are fixed copy, the order in the first line is computed.)
    - Check the board (secondary button, Practice mode only): "{k} of {n} guessed letters match the practice key." It names no letter and does not reveal the key. Hidden in the input source. It is the only check on the board; the full key is shown only by the give-up control after the search, at the end of the section (see Working example and practice ciphertext).
    - Plaintext so far (Label, then Body): the text with the guesses applied. Each letter from a guess shows in intermediate role (grey) with a "Guess" tag in the Label. Each unknown letter shows as a middle dot in text-3. A locked guess shows the "Locked" tag as well.
    - Conflict rule (C38): a plaintext letter can be the guess for one ciphertext letter. Entering a letter already in use is refused and the field shows the error: "{g} is already the guess for {other}. Each plaintext letter can be the guess for one ciphertext letter. Clear that guess first." The board never swaps two guesses by itself.
@@ -825,7 +825,7 @@ Worked step (decrypt, for the break view): ciphertext letter c is drawn at posit
 | Leak summary | Affine keeps the shape of the letter frequencies, so it leaks what a shift leaks. Its mapping relabels the alphabet and does not add a new one. |
 | Leak limits | The frequency shape shows a monoalphabetic cipher. It does not show the key, and a flat frequency would not prove the cipher strong. Digram shapes leak as well: see the lab. |
 | Solve heading | Solve from two known letter pairs |
-| Solve body | If you know two plaintext letters and the cipher letters they became, the two pairs give two equations. Solve them for a and b. The difference of the two plaintext letters must have no common factor with 26 for a single answer. |
+| Solve body | If you know two plaintext letters and the cipher letters they became, the two pairs give two equations. Solve them for a and b. If the difference of the two plaintext letters has no common factor with 26, the equations have exactly one solution. |
 | Solve field labels | Plaintext letter 1, Ciphertext letter 1, Plaintext letter 2, Ciphertext letter 2 |
 | Solve incomplete | Enter all four letters to solve the pairs. |
 | Solve, one key | One key fits both pairs: a = {a}, b = {b}. |
@@ -835,7 +835,7 @@ Worked step (decrypt, for the break view): ciphertext letter c is drawn at posit
 | Solve, same plaintext letter, same cipher letter | These two pairs say the same thing, so they give no information. Choose a second plaintext letter. |
 | Solve, same plaintext letter, different cipher letters | One plaintext letter cannot become two ciphertext letters. Check the pairs. |
 | Solve, use key | Use this key |
-| Solve, factor note | A difference that shares a factor with 26 has zero or several solutions. |
+| Solve, factor note | If the difference shares a factor with 26, the equations have no solution or several. Only solutions with a valid a are keys, so no key, one key or several can remain. |
 | Try-keys heading | Try all 312 keys |
 | Try-keys body | The page tries every valid key, decrypts the break text with each one and ranks the results. The run is in the background, so the page stays responsive. |
 | Progress (keys) | Trying keys: {n} of 312 |
@@ -946,7 +946,7 @@ Pseudocode listing (Atbash, decrypt; the same mirror, with the direction named i
 | Guess tag | Guess |
 | Locked tag | Locked |
 | Board conflict | {g} is already the guess for {other}. Each plaintext letter can be the guess for one ciphertext letter. Clear that guess first. |
-| Hint, your pairs | Most common pairs in your text: {pair} ({n} times), {pair} ({n} times), {pair} ({n} times). |
+| Hint, your pairs | Most common pairs in your text, ignoring spaces: {pair} ({n} times), {pair} ({n} times), {pair} ({n} times). |
 | Hint, English pairs | Most common pairs in English: TH, HE, IN, ER, AN, RE, ON, AT, EN and ND. |
 | Check the board, button | Check the board |
 | Check the board, result | {k} of {n} guessed letters match the practice key. The letters are not named. |

@@ -213,10 +213,10 @@ describe("hand board hints", () => {
 
   it("writes the pairs sentence, and says so when there are none", () => {
     expect(pairsSentence([{ pair: "HE", count: 2 }])).toBe(
-      "Most common pairs in your text: HE (2 times).",
+      "Most common pairs in your text, ignoring spaces: HE (2 times).",
     );
     expect(pairsSentence([{ pair: "HE", count: 1 }])).toBe(
-      "Most common pairs in your text: HE (1 time).",
+      "Most common pairs in your text, ignoring spaces: HE (1 time).",
     );
     expect(pairsSentence([])).toBe("Most common pairs in your text: none yet.");
   });

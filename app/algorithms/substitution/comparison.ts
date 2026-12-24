@@ -5,6 +5,7 @@
 // that occur in the text, so a key that differs only for letters that do not occur is the same result. The
 // score is the engine's score over the same first 400 letters the search scored.
 import { decryptSubstitution } from "../../engine/substitution";
+import { SEARCH_TEXT_LETTER_LIMIT } from "../../engine/substitution-search";
 import { matchingLetters } from "./results";
 
 export type KeyComparisonKind =
@@ -24,6 +25,10 @@ export const COMPARISON_HEADING = "Your key and the search result";
 // for them is the same result. The block says so when that happens.
 const ABSENT_LETTERS_NOTE =
   "The two keys differ only for letters that do not occur in the text. Letters that do not occur in the text cannot be determined.";
+
+function letterCount(text: string): number {
+  return text.replace(/[^A-Za-z]/g, "").length;
+}
 
 function formatScore(score: number): string {
   return score.toFixed(1);
@@ -58,7 +63,10 @@ export function keyComparison(
       heading: COMPARISON_HEADING,
       lines: [
         `The search found a key that scores ${s1}. Your key scores ${s2}.`,
-        "The search found a key that scores higher than your key. The score prefers the wrong key for a text this short, so more restarts cannot fix this. Try a longer text.",
+        // The search reads at most the first 400 letters, so a longer text helps only below that limit.
+        letterCount(cipher) < SEARCH_TEXT_LETTER_LIMIT
+          ? "The search found a key that scores higher than your key. The score prefers the wrong key for a text this short, so more restarts cannot fix this. Try a longer text."
+          : "The search found a key that scores higher than your key. The score prefers the wrong key for this text, so more restarts cannot fix this.",
       ],
     };
   }

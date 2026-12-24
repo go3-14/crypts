@@ -3,8 +3,8 @@ import { useNavigate } from "react-router";
 import "./openInLab.css";
 
 // The "Open in the lab" control, shared by the classical cipher pages (decision D, Choice C50).
-// The ciphertext travels in router navigation state, never in the address, the query string,
-// a request or any storage. The lab validates the state with parseLabHandoff before any use.
+// The ciphertext travels in router navigation state (the browser's history entry for this tab), never in
+// the address, the query string, a request, localStorage or sessionStorage. The lab validates the state with parseLabHandoff before any use.
 
 // Copy for the control. The button and helper are the UI-SPEC Shared copy rows. The empty-text
 // reason is the wording the disabled-button rule asks for: the UI spec names no copy for it.

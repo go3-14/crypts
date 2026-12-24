@@ -139,7 +139,7 @@ test("the hints give the most common pairs in the text and the English pairs lin
   await expect
     .element(
       page.getByText(
-        "Most common pairs in your text: CH (1 time), HQ (1 time), QZ (1 time).",
+        "Most common pairs in your text, ignoring spaces: CH (1 time), HQ (1 time), QZ (1 time).",
         { exact: true },
       ),
     )

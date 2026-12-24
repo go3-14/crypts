@@ -139,10 +139,10 @@ export function runSearchJob(
       },
     });
     // The key the learner used is scored over the same letters as the search: the first 400 letters.
+    const compareCheck =
+      params.compareKey === undefined ? null : validateKey(params.compareKey);
     const compareKey =
-      params.compareKey !== undefined && validateKey(params.compareKey).valid
-        ? params.compareKey
-        : null;
+      compareCheck !== null && compareCheck.valid ? compareCheck.key : null;
     const compareScore =
       compareKey === null
         ? null
