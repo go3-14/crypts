@@ -12,7 +12,9 @@ import { Player } from "../../ui/player/Player";
 import { StatusBadge } from "../../ui/StatusBadge";
 import { Tex } from "../../ui/Tex";
 import { AttackMap } from "../../ui/attacks/AttackMap";
+import { ReliabilityNote } from "../../ui/attacks/ReliabilityNote";
 import { caesarEncrypt } from "../../engine/monoalphabetic";
+import { lettersOf } from "../../analysis/shiftRanking";
 import { CAESAR_ATTACK_MAP } from "./attack-map";
 import { CAESAR_EXAMPLE, EXAMPLES, type CaesarExample } from "./examples";
 import { caesarLines } from "./listing";
@@ -20,6 +22,7 @@ import { CAESAR_KEY_ROWS } from "./keyRows";
 import { CAESAR_MANIFEST } from "./manifest";
 import { CaesarFrequencyBreak, CaesarLeakCharts } from "./leak/CaesarLeak";
 import { buildCaesarTrace } from "./trace";
+import { caesarReliability, caesarReliabilityCopy } from "./reliability";
 import { CaesarKeyArea, shiftValueText } from "./ui/CaesarKeyArea";
 import { ShiftWheel } from "./ui/ShiftWheel";
 import type { Step } from "../../trace/types";
@@ -115,6 +118,15 @@ export default function CaesarPage() {
   const breakText = useMemo(
     () => (mode === "encrypt" ? caesarEncrypt(text, shift) : text),
     [mode, text, shift],
+  );
+  // The reliability note reads the rate for the letters the break works on, as the rate is per letter count.
+  const breakLetterCount = useMemo(
+    () => lettersOf(breakText).length,
+    [breakText],
+  );
+  const reliabilityCopy = useMemo(
+    () => caesarReliabilityCopy(caesarReliability(breakLetterCount)),
+    [breakLetterCount],
   );
   const characterCount = Array.from(text).length;
   const limitMessage =
@@ -278,6 +290,10 @@ export default function CaesarPage() {
               How it breaks
             </h2>
             <AttackMap rows={CAESAR_ATTACK_MAP} />
+            <ReliabilityNote
+              lead={reliabilityCopy.lead}
+              body={reliabilityCopy.body}
+            />
             <CaesarFrequencyBreak
               breakText={breakText}
               matchedShift={mode === "encrypt" ? shift : null}
