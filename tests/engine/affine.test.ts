@@ -4,6 +4,7 @@ import {
   decryptAffine,
   encryptAffine,
   isValidMultiplier,
+  mappingLines,
   validMultipliers,
 } from "../../app/engine/affine";
 import { AFFINE_EXAMPLE } from "../../app/algorithms/affine/examples";
@@ -259,5 +260,45 @@ describe("affine trace", () => {
       b: 8,
     });
     expect(long.length).toBe(PLAYER_CHAR_LIMIT + 1);
+  });
+});
+
+describe("affine mapping lines", () => {
+  it("returns 26 pairs and no collisions for a = 5 and b = 8", () => {
+    const mapping = mappingLines(5, 8);
+    expect(mapping.pairs.length).toBe(26);
+    expect(mapping.collisions).toEqual([]);
+    expect(mapping.invertible).toBe(true);
+    expect(mapping.pairs[0]).toEqual({
+      plain: "A",
+      cipher: "I",
+      plainIndex: 0,
+      cipherIndex: 8,
+    });
+  });
+
+  it("reports the collision of plaintext A and N at cipher A for a = 2 and b = 0", () => {
+    const mapping = mappingLines(2, 0);
+    const shared = mapping.collisions.find((item) => item.cipher === "A");
+    expect(shared?.plain).toEqual(["A", "N"]);
+    expect(mapping.collisions.length).toBe(13);
+  });
+
+  it("marks a = 2 as not invertible and a = 5 as invertible", () => {
+    expect(mappingLines(2, 0).invertible).toBe(false);
+    expect(mappingLines(5, 8).invertible).toBe(true);
+  });
+
+  it("reverses the alphabet with a = 25 and b = 25, so A goes to Z and B to Y", () => {
+    expect(encryptAffine("ABCDEFGHIJKLMNOPQRSTUVWXYZ", 25, 25)).toBe(
+      "ZYXWVUTSRQPONMLKJIHGFEDCBA",
+    );
+    expect(mappingLines(25, 25).pairs[0]?.cipher).toBe("Z");
+    expect(mappingLines(25, 25).pairs[1]?.cipher).toBe("Y");
+  });
+
+  it("refuses a value that is not a whole number from 0 to 25, and never rounds it", () => {
+    expect(() => mappingLines(1.5, 0)).toThrow(AffineKeyError);
+    expect(() => mappingLines(5, 26)).toThrow(AffineKeyError);
   });
 });
