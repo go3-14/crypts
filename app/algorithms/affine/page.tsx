@@ -1,7 +1,11 @@
 import { useId, useMemo, useState } from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { PLAYER_CHAR_LIMIT } from "../../engine/limits";
-import { isValidMultiplier, mappingLines } from "../../engine/affine";
+import {
+  isValidMultiplier,
+  mappingLines,
+  type AffineKey,
+} from "../../engine/affine";
 import { findEntry, type CatalogueEntry } from "../../catalogue/catalogue";
 import {
   AlgorithmBody,
@@ -22,6 +26,7 @@ import { affineLines } from "./listing";
 import { AFFINE_MANIFEST } from "./manifest";
 import { buildAffineTrace } from "./trace";
 import { AffineKeyArea, isInRange } from "./ui/AffineKeyArea";
+import { SolvePanel } from "./ui/SolvePanel";
 import { MappingPicture } from "./ui/MappingPicture";
 import "../../ui/algorithm/sections.css";
 import "./page.css";
@@ -168,6 +173,12 @@ export default function AffinePage() {
     mapping === null || aNum === null || bNum === null
       ? "No mapping is drawn, because a and b must be whole numbers from 0 to 25."
       : summaryFor(aNum, bNum, mapping.invertible, mapping.collisions.length);
+
+  // A key from the two-pair solve is copied into the key area, and nothing else changes.
+  const useKey = (key: AffineKey) => {
+    setA(key.a);
+    setB(key.b);
+  };
 
   const loadExample = (next: AffineExample) => {
     setExampleId(next.id);
@@ -366,6 +377,7 @@ export default function AffinePage() {
             <h2 id={`${idBase}-breaks`} className="heading">
               How it breaks
             </h2>
+            <SolvePanel onUseKey={useKey} />
           </section>
         </div>
       </AlgorithmBody>
