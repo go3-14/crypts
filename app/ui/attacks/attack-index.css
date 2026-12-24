@@ -130,11 +130,6 @@
 }
 
 @media (min-width: 640px) {
-  .attack-index__filters {
-    grid-template-columns: repeat(2, max-content);
-    justify-content: start;
-  }
-
   .attack-index__entry {
     grid-template-columns: 240px minmax(0, 1fr);
     gap: 24px;
