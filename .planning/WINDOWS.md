@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 1
+open_count: 0
 waived_count: 0
-fixed_count: 9
+fixed_count: 10
 total_count: 10
-last_updated: 2026-12-24T23:01:07.386Z
+last_updated: 2026-12-24T23:32:34.224Z
 ---
 
 # Broken Windows Ledger
@@ -19,7 +19,7 @@ last_updated: 2026-12-24T23:01:07.386Z
 | 2 | 03 | stub | app/algorithms/caesar/page.tsx | 241 | Caesar What it leaks section has its heading only; leak charts and summary come in plan 03-08 | fixed |  | 2026-12-24T10:14:38.362Z | 2026-12-24T11:06:55.743Z |
 | 3 | 03 | stub | app/algorithms/caesar/page.tsx | 251 | Caesar How it breaks section has its heading only; attack map, frequency break and ranking come in plan 03-08 | fixed |  | 2026-12-24T10:14:38.446Z | 2026-12-24T11:06:55.822Z |
 | 4 | 03 | stub | app/algorithms/caesar/leak/CaesarLeak.tsx |  | Caesar break runs on the learner's own ciphertext only; the practice ciphertext, the Break this ciphertext toggle and the hidden practice key are not built (plan 03-10) | fixed |  | 2026-12-24T11:03:42.125Z | 2026-12-24T11:42:51.493Z |
-| 5 | 03 | deviation | app/algorithms/caesar/leak/CaesarLeak.tsx |  | Sliding frequency comparison placed under How it breaks per D-02 and the UI spec, not under What it leaks as plan 03-08 Task 2 wrote; What it leaks holds the two fixed charts | open |  | 2026-12-24T11:03:42.286Z |  |
+| 5 | 03 | deviation | app/algorithms/caesar/leak/CaesarLeak.tsx |  | Sliding frequency comparison placed under How it breaks per D-02 and the UI spec, not under What it leaks as plan 03-08 Task 2 wrote; What it leaks holds the two fixed charts | fixed |  | 2026-12-24T11:03:42.286Z | 2026-12-24T23:32:34.224Z |
 | 6 | 03 | stub | app/lab/LabPage.tsx | 236 | Lab section bodies show a placeholder until plan 03-19 fills the measures | fixed |  | 2026-12-24T11:06:55.497Z | 2026-12-24T11:27:53.049Z |
 | 7 | 03 | stub | app/algorithms/substitution/page.tsx |  | Substitution How it breaks section has its heading only; the board, search and attack map come in plans 03-22 to 03-25 | fixed |  | 2026-12-24T11:06:55.573Z | 2026-12-24T12:35:05.378Z |
 | 8 | 03 | stub | app/algorithms/substitution/page.tsx |  | Substitution step player draws no key picture; the mapping picture is assigned to plan 03-25 | fixed |  | 2026-12-24T11:06:55.660Z | 2026-12-24T12:35:05.454Z |
@@ -87,10 +87,10 @@ last_updated: 2026-12-24T23:01:07.386Z
     "file": "app/algorithms/caesar/leak/CaesarLeak.tsx",
     "line": null,
     "description": "Sliding frequency comparison placed under How it breaks per D-02 and the UI spec, not under What it leaks as plan 03-08 Task 2 wrote; What it leaks holds the two fixed charts",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-24T11:03:42.286Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-24T23:32:34.224Z",
     "milestone": "v1.5"
   },
   {
