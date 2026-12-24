@@ -502,10 +502,11 @@
 }
 
 /* The replay of the best restart (plan 03-28). The key row shows each plain letter above its cipher letter, and
-   the pairs wrap on a phone. The swapped cipher letters are outlined and tinted (key role). The text and the step
-   text each sit in a box of 4 lines that scrolls inside itself, so a 400 letter text never widens the page. */
+   the pairs wrap on a phone. The swapped cipher letters are outlined and tinted (key role). The text sits in
+   a box of 4 lines that scrolls inside itself, so a 400 letter text never widens the page. */
 .replay {
   display: flex;
+  margin-top: 24px;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
@@ -571,8 +572,7 @@
   font-weight: 600;
 }
 
-.replay__text,
-.replay__step {
+.replay__text {
   position: relative;
   max-height: 96px;
   overflow: auto;
@@ -600,8 +600,17 @@
   outline-color: var(--recovered-graphic);
 }
 
+/* Room for four lines on a phone, so the controls and the page do not move as the text changes. */
 .replay__step-text {
   margin: 0;
+  min-height: 96px;
+  overflow-wrap: anywhere;
   font-size: 16px;
   line-height: 24px;
+}
+
+@media (min-width: 640px) {
+  .replay__step-text {
+    min-height: 48px;
+  }
 }

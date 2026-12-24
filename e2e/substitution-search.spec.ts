@@ -43,3 +43,31 @@ test("the table loads through the worker on the first Run, from the same origin,
   expect(new URL(url ?? "").origin).toBe(new URL(page.url()).origin);
   expect(problems).toEqual([]);
 });
+
+test("the replay follows the results: it stays while they stay, and goes when the source changes", async ({
+  page,
+}) => {
+  await page.goto("ciphers/substitution");
+  test.skip(
+    await page.getByText("This page is planned and not built yet.").isVisible(),
+    "the substitution page is not available in the catalogue yet",
+  );
+  await page.getByRole("button", { name: "Run search" }).click();
+  const replay = page.getByRole("region", { name: "Replay the best restart" });
+  await expect(replay).toBeVisible({ timeout: 30_000 });
+  await replay.getByRole("button", { name: "Step forward" }).click();
+  await expect(replay.getByText(/^Swap 1 of /)).toBeVisible();
+
+  // The practice ciphertext does not depend on the input, so an edit there clears nothing.
+  await page.locator("#text-input").fill("A different text");
+  await expect(replay.getByText(/^Swap 1 of /)).toBeVisible();
+
+  // A new run starts the replay again.
+  await page.getByRole("button", { name: "Run search" }).click();
+  await expect(replay.getByText(/^Swap 0 of /)).toBeVisible({
+    timeout: 30_000,
+  });
+
+  await page.getByRole("button", { name: "Ciphertext from the input" }).click();
+  await expect(replay).toHaveCount(0);
+});

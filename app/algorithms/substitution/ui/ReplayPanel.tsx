@@ -3,11 +3,19 @@
 // store, so stepping it never moves another player on the page, and its keys reach it only while focus is inside
 // it (the player checks the focused element). The text it shows is the text the search scored, and every score
 // comes from the log of the same run the results panel shows.
-import { useId, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   SEARCH_LOG_LIMIT,
   SEARCH_TEXT_LETTER_LIMIT,
 } from "../../../engine/substitution-search";
+import { KeyboardMap } from "../../../ui/player/KeyboardMap";
 import { PlayerProvider, usePlayer } from "../../../ui/player/PlayerProvider";
 import { Transport } from "../../../ui/player/Transport";
 import type { Step } from "../../../trace/types";
@@ -18,6 +26,19 @@ import "../page.css";
 const KEY_LETTERS: readonly string[] = Array.from({ length: 26 }, (_, i) =>
   String.fromCharCode(65 + i),
 );
+
+// The keys of the replay: the player's keys, with one swap as the step.
+const REPLAY_KEY_ROWS: readonly (readonly [string, string])[] = [
+  ["Space", "Play or pause"],
+  ["Right arrow", "Step forward one swap"],
+  ["Left arrow", "Step back one swap"],
+  ["Home", "Go to start (swap 0)"],
+  ["End", "Go to end (last swap)"],
+  ["Up arrow", "Faster (next speed preset)"],
+  ["Down arrow", "Slower (previous speed preset)"],
+  ["Escape", "Pause playback"],
+  ["?", "Show the keyboard map"],
+];
 
 // The counter reads "Swap {i} of {last}", with i from 0 (the key at the start) to the number of logged swaps.
 function swapCounter(index: number, lastIndex: number): string {
@@ -99,6 +120,8 @@ interface ReplayBodyProps {
 
 // The player for one replay. It sits inside its own PlayerProvider, so the store is this replay's alone.
 function ReplayBody({ model }: ReplayBodyProps) {
+  const [keysOpen, setKeysOpen] = useState(false);
+  const openKeys = useCallback(() => setKeysOpen(true), []);
   const notices = (
     <>
       {model.swapLogTruncated ? (
@@ -116,15 +139,28 @@ function ReplayBody({ model }: ReplayBodyProps) {
   return (
     <>
       {notices}
-      <PlayerProvider lastIndex={model.trace.length - 1} lineSize={1}>
-        <ReplayPlayer model={model} />
+      <PlayerProvider
+        lastIndex={model.trace.length - 1}
+        lineSize={1}
+        onHelp={openKeys}
+      >
+        <ReplayPlayer model={model} onOpenKeys={openKeys} />
       </PlayerProvider>
+      <KeyboardMap
+        open={keysOpen}
+        onOpenChange={setKeysOpen}
+        rows={REPLAY_KEY_ROWS}
+        description="These shortcuts apply when focus is inside the replay."
+      />
     </>
   );
 }
 
 // The key row, the text, the transport and the step text, read from the player store of this replay.
-function ReplayPlayer({ model }: ReplayBodyProps) {
+function ReplayPlayer({
+  model,
+  onOpenKeys,
+}: ReplayBodyProps & { readonly onOpenKeys: () => void }) {
   const idBase = useId();
   const stored = usePlayer((state) => state.index);
   const playing = usePlayer((state) => state.playing);
@@ -198,22 +234,19 @@ function ReplayPlayer({ model }: ReplayBodyProps) {
           </span>
         ))}
       </section>
-      <Transport sliderLabel="Swap" counterText={swapCounter} />
-      <section
-        aria-label="Replay step text"
-        className="replay__step"
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabIndex={0}
+      <Transport
+        onOpenKeys={onOpenKeys}
+        sliderLabel="Swap"
+        counterText={swapCounter}
+      />
+      {/* Polite while paused, so a manual step is announced. Off during playback. */}
+      <p
+        className="replay__step-text"
+        aria-live={playing ? "off" : "polite"}
+        aria-atomic="true"
       >
-        {/* Polite while paused, so a manual step is announced. Off during playback. */}
-        <p
-          className="replay__step-text"
-          aria-live={playing ? "off" : "polite"}
-          aria-atomic="true"
-        >
-          {step.note}
-        </p>
-      </section>
+        {step.note}
+      </p>
     </div>
   );
 }

@@ -206,9 +206,6 @@ export default function SubstitutionPage() {
   const [boardState, setBoardState] = useState<HandBoardState>(emptyHandBoard);
   // Changing the source or the example remounts the board, which clears its row messages.
   const [boardNonce, setBoardNonce] = useState(0);
-  // The mode, key, source and text the last search started with. The replay shows only while they are unchanged,
-  // so changing any of them clears it (plan 03-28).
-  const [replayScope, setReplayScope] = useState<string | null>(null);
   const search = useSearchRun();
   const { clear: clearSearch } = search;
 
@@ -304,13 +301,7 @@ export default function SubstitutionPage() {
     clearSearch();
   };
 
-  // What the replay belongs to: the mode, the typed text, the key, the source and the break text. Any change to
-  // them differs from the scope the run started with, which hides the replay (UI-SPEC, plan 03-28). Reverting the
-  // change shows the same run's replay again, from swap 0, because the panel was unmounted.
-  const replayScopeNow = `${mode}\u0001${text}\u0001${validKey}\u0001${breakSource}\u0001${breakText}`;
-
   const startSearch = (restarts: number) => {
-    setReplayScope(replayScopeNow);
     search.start({
       text: breakText,
       locks,
@@ -565,10 +556,9 @@ export default function SubstitutionPage() {
                 practiceKey={practiceKey}
                 onUseKey={onKeyChange}
               />
-              {replayScope === replayScopeNow ? (
-                // The key restarts the replay from swap 0 for each run, so a new run remounts it.
-                <ReplayPanel key={search.run.jobId} run={search.run} />
-              ) : null}
+              {/* The replay follows the results above: it goes when the run is cleared. Its key restarts it from
+                  swap 0 for each run. */}
+              <ReplayPanel key={search.run.jobId} run={search.run} />
             </>
           </DemoAnchor>
         </section>

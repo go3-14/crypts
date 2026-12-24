@@ -49,6 +49,9 @@ const CODE_A = 65;
 const START_NOTE =
   "Swap 0: the key from the start of this restart. Press Step forward or Space to begin.";
 const END_NOTE = " Done. The last swap of the best restart has been shown.";
+// The step text is read aloud after each manual step, so it holds only the start of the text. The box above it
+// shows the whole text.
+const PREVIEW_LETTERS = 32;
 const CAPPED_NOTE =
   " The log stops here, because this restart made more swaps than the log holds.";
 
@@ -78,6 +81,13 @@ export function scoreDigits(swaps: readonly AcceptedSwap[]): number {
     }
   }
   return 15;
+}
+
+// The start of the text, with an ellipsis when there is more of it, and otherwise a full stop.
+function previewOf(chars: readonly string[]): string {
+  return chars.length > PREVIEW_LETTERS
+    ? `${chars.slice(0, PREVIEW_LETTERS).join("").trimEnd()}\u2026`
+    : `${chars.join("")}.`;
 }
 
 // The decrypted letter in the case of the ciphertext character it replaces.
@@ -278,7 +288,7 @@ export function buildReplay(input: ReplayInput): ReplayModel {
       panes: panes(key.slice(), out.slice()),
       marks,
       links: [...keyLinks, ...textLinks],
-      note: `Swap ${swap.a} and ${swap.b} in the key. The score rises from ${swap.before.toFixed(digits)} to ${swap.after.toFixed(digits)}. The text now reads: ${out.join("")}.${tail}`,
+      note: `Swap ${swap.a} and ${swap.b} in the key. The score rises from ${swap.before.toFixed(digits)} to ${swap.after.toFixed(digits)}. The text now reads: ${previewOf(out)}${tail}`,
     });
   });
 

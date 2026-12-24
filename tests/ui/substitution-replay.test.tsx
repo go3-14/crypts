@@ -165,7 +165,7 @@ describe("the replay of the best restart", () => {
       .poll(() => stepTextOf(section))
       .toMatch(
         new RegExp(
-          `^Swap ${first.a} and ${first.b} in the key\\. The score rises from -?\\d+\\.\\d+ to -?\\d+\\.\\d+\\. The text now reads: .+\\.$`,
+          `^Swap ${first.a} and ${first.b} in the key\\. The score rises from -?\\d+\\.\\d+ to -?\\d+\\.\\d+\\. The text now reads: .{1,32}[.\u2026]$`,
         ),
       );
     // One swap changes two letters of the key, so the key after it is not the start key.
@@ -372,8 +372,8 @@ describe("two replays on one page", () => {
     if (one === undefined || two === undefined) {
       throw new Error("two replays are needed");
     }
-    const focusTarget = one.querySelector<HTMLElement>(".replay__step");
-    if (focusTarget === null) throw new Error("no step text box");
+    const focusTarget = one.querySelector<HTMLElement>(".replay__text");
+    if (focusTarget === null) throw new Error("no text box");
     focusTarget.focus();
     focusTarget.dispatchEvent(
       new KeyboardEvent("keydown", {
@@ -396,5 +396,21 @@ describe("two replays on one page", () => {
     );
     await expect.poll(() => counterOf(one)).toMatch(/^Swap 1 of /);
     await expect.poll(() => counterOf(two)).toMatch(/^Swap 0 of /);
+  });
+
+  test("the keyboard button and the question mark key open the replay's own keys", async () => {
+    const result = runRestarts(CIPHER, toyScore, { seed: 11, restarts: 4 });
+    await render(<ReplayPanel run={finishedRun(CIPHER, result)} />);
+    const [section] = replaySections();
+    if (section === undefined) throw new Error("the replay is missing");
+    const dialogText = () =>
+      document.querySelector('[role="dialog"]')?.textContent ?? "";
+    await press(section, "Keyboard keys");
+    await expect.poll(dialogText).toContain("Step forward one swap");
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(dialogText).toBe("");
+    section.querySelector<HTMLElement>(".replay__text")?.focus();
+    await userEvent.keyboard("?");
+    await expect.poll(dialogText).toContain("inside the replay");
   });
 });
