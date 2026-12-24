@@ -59,7 +59,7 @@ test("the working example fills the tape, and the wheel reads Shift 3 (D). H bec
     (plaintext as HTMLTextAreaElement).value.startsWith("It is a truth"),
   ).toBe(true);
   await expect
-    .element(page.getByRole("slider", { name: "Shift" }))
+    .element(page.getByRole("slider", { name: "Shift", exact: true }))
     .toHaveAttribute("aria-valuetext", "Shift 3 (D). H becomes K.");
   await expect
     .element(page.getByTestId("shift-readout"))
@@ -80,11 +80,17 @@ test("the Encrypt mode is the default, and the page shows the source line with n
   expect(source?.textContent).toContain("Public domain in the United States");
 });
 
-test("the page shows no practice shift or ranking before the break exists", async () => {
+test("the page shows no ranking before Rank all 26 shifts is pressed", async () => {
   await renderPage();
-  const text = document.body.textContent ?? "";
-  expect(text).not.toMatch(/practice shift/i);
-  expect(text).not.toMatch(/Rank all 26 shifts/);
+  await expect
+    .element(page.getByRole("button", { name: "Rank all 26 shifts" }))
+    .toBeVisible();
+  expect(
+    document.querySelector('table[aria-label="Ranked candidate keys"]'),
+  ).toBeNull();
+  expect(document.body.textContent ?? "").not.toMatch(
+    /All 26 shifts, ranked by fit/,
+  );
 });
 
 test("the wheel in the step player outlines the current pair, stays at the shift, and clears between letters", async () => {

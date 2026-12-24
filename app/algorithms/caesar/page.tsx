@@ -11,10 +11,14 @@ import { InputPanel, type InputMode } from "../../ui/input/InputPanel";
 import { Player } from "../../ui/player/Player";
 import { StatusBadge } from "../../ui/StatusBadge";
 import { Tex } from "../../ui/Tex";
+import { AttackMap } from "../../ui/attacks/AttackMap";
+import { caesarEncrypt } from "../../engine/monoalphabetic";
+import { CAESAR_ATTACK_MAP } from "./attack-map";
 import { CAESAR_EXAMPLE, EXAMPLES, type CaesarExample } from "./examples";
 import { caesarLines } from "./listing";
 import { CAESAR_KEY_ROWS } from "./keyRows";
 import { CAESAR_MANIFEST } from "./manifest";
+import { CaesarFrequencyBreak, CaesarLeakCharts } from "./leak/CaesarLeak";
 import { buildCaesarTrace } from "./trace";
 import { CaesarKeyArea, shiftValueText } from "./ui/CaesarKeyArea";
 import { ShiftWheel } from "./ui/ShiftWheel";
@@ -106,6 +110,12 @@ export default function CaesarPage() {
     return letterCountsOf(steps);
   }, [trace]);
   const totalLetters = letterCounts[letterCounts.length - 1] ?? 0;
+  // The text the break works on. Encrypt mode breaks the output made with the wheel's shift, which is the
+  // learner's own ciphertext. Decrypt mode breaks the typed text. The practice ciphertext is not built yet.
+  const breakText = useMemo(
+    () => (mode === "encrypt" ? caesarEncrypt(text, shift) : text),
+    [mode, text, shift],
+  );
   const characterCount = Array.from(text).length;
   const limitMessage =
     characterCount > PLAYER_CHAR_LIMIT
@@ -256,6 +266,7 @@ export default function CaesarPage() {
             <h2 id={`${idBase}-leaks`} className="heading">
               What it leaks
             </h2>
+            <CaesarLeakCharts />
           </section>
 
           <section
@@ -266,6 +277,11 @@ export default function CaesarPage() {
             <h2 id={`${idBase}-breaks`} className="heading">
               How it breaks
             </h2>
+            <AttackMap rows={CAESAR_ATTACK_MAP} />
+            <CaesarFrequencyBreak
+              breakText={breakText}
+              matchedShift={mode === "encrypt" ? shift : null}
+            />
           </section>
         </div>
       </AlgorithmBody>
