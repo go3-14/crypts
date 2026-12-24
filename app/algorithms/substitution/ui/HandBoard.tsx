@@ -7,6 +7,7 @@ import {
 } from "react";
 import { Toggle } from "@base-ui/react/toggle";
 import { Icon } from "../../../ui/Icon";
+import { checkBoard, checkBoardText } from "../hand/check";
 import {
   applyHandBoardAction,
   boardCounts,
@@ -24,6 +25,7 @@ import {
   pairsSentence,
   topPairs,
 } from "../hand/hints";
+import "../../../ui/attacks/attacks.css";
 import "../page.css";
 
 // The hand board for the simple substitution break (UI-SPEC, "Break it by hand"). One row for each
@@ -50,10 +52,37 @@ interface RowMessage {
   text: string;
 }
 
-export function HandBoard({ ciphertext }: { ciphertext: string }) {
+interface HandBoardProps {
+  readonly ciphertext: string;
+  // The board's state when the page holds it (plan 03-24 lifts it, so the search reads the locked guesses).
+  // Without these props the board keeps its own state, as it did before.
+  readonly state?: HandBoardState;
+  readonly onStateChange?: (next: HandBoardState) => void;
+  // The practice key, in practice mode only. It enables "Check the board", which counts matches and never
+  // names a letter. Null hides the check.
+  readonly practiceKey?: string | null;
+}
+
+export function HandBoard({
+  ciphertext,
+  state: lifted,
+  onStateChange,
+  practiceKey = null,
+}: HandBoardProps) {
   const idBase = useId();
-  const [state, setState] = useState<HandBoardState>(emptyHandBoard);
+  const [ownState, setOwnState] = useState<HandBoardState>(emptyHandBoard);
+  const state = lifted ?? ownState;
+  const setState = (next: HandBoardState) => {
+    if (onStateChange !== undefined) {
+      onStateChange(next);
+    } else {
+      setOwnState(next);
+    }
+  };
   const [message, setMessage] = useState<RowMessage | null>(null);
+  // The result of the last "Check the board" press. Any change to the board clears it, so it never describes
+  // guesses the learner has since changed.
+  const [checkResult, setCheckResult] = useState<string | null>(null);
 
   const ranks = useMemo(() => letterRanks(ciphertext), [ciphertext]);
   const pairs = useMemo(() => topPairs(ciphertext), [ciphertext]);
@@ -66,6 +95,7 @@ export function HandBoard({ ciphertext }: { ciphertext: string }) {
   const apply = (action: HandBoardAction) => {
     const result = applyHandBoardAction(state, action);
     setState(result.state);
+    setCheckResult(null);
     if (result.refusal !== null) {
       setMessage({ cipher: action.cipher, text: refusalText(result.refusal) });
     } else {
@@ -202,6 +232,25 @@ export function HandBoard({ ciphertext }: { ciphertext: string }) {
         <p>{pairsSentence(pairs)}</p>
         <p>{ENGLISH_PAIRS_LINE}</p>
       </div>
+
+      {practiceKey !== null ? (
+        <div className="hand-board__check">
+          <button
+            type="button"
+            className="attack-btn attack-btn--secondary"
+            onClick={() =>
+              setCheckResult(
+                checkBoardText(checkBoard(state.guesses, practiceKey)),
+              )
+            }
+          >
+            Check the board
+          </button>
+          <output className="hand-board__check-result">
+            {checkResult ?? ""}
+          </output>
+        </div>
+      ) : null}
 
       <section
         className="hand-board__plain-section"

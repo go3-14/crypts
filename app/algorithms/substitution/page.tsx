@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { PLAYER_CHAR_LIMIT } from "../../engine/limits";
 import {
@@ -7,6 +7,11 @@ import {
   SUBSTITUTION_KEY_LENGTH,
   validateKey,
 } from "../../engine/substitution";
+import { prepareText, type SearchLock } from "../../engine/substitution-search";
+import {
+  BreakSource,
+  type BreakSourceValue,
+} from "../../ui/attacks/BreakSource";
 import { letterPercentages } from "../../analysis/frequency";
 import { ENGLISH_FREQUENCY_PERCENT } from "../../analysis/english";
 import { findEntry, type CatalogueEntry } from "../../catalogue/catalogue";
@@ -26,7 +31,16 @@ import {
   type SubstitutionExample,
 } from "./examples";
 import { substitutionLines } from "./listing";
+import { emptyHandBoard, type HandBoardState } from "./hand/board";
+import {
+  PRACTICE_CIPHERTEXT,
+  PRACTICE_KEY,
+  PRACTICE_SEARCH_SEED,
+  PRACTICE_SOURCE,
+} from "./practice";
 import { HandBoard } from "./ui/HandBoard";
+import { SearchRunner } from "./ui/SearchRunner";
+import { useSearchRun } from "./ui/useSearchRun";
 import { SUBSTITUTION_MANIFEST } from "./manifest";
 import { buildSubstitutionTrace } from "./trace";
 import {
@@ -110,6 +124,32 @@ const LEAK_Y_MAX = Math.max(
     5,
 );
 
+// The source line under the practice ciphertext. It names the book and the passage, and no key.
+function practiceSourceLine(): string {
+  const { title, author, publisher, note, licence, retrieved } =
+    PRACTICE_SOURCE;
+  return `Source: ${title} by ${author}, ${publisher}. ${note}. ${licence}. Retrieved ${retrieved}.`;
+}
+
+// A seed for a run on the learner's own ciphertext. A fresh seed each run means the restarts differ from one
+// press to the next. The practice source always uses PRACTICE_SEARCH_SEED, so its run can be repeated.
+function freshSeed(): number {
+  const values = new Uint32Array(1);
+  crypto.getRandomValues(values);
+  return values[0] ?? 1;
+}
+
+// The locks the search keeps: each row whose guess is locked, as a cipher letter and its plain letter.
+// A locked row with no guess has nothing to keep, so it is left out.
+function locksOf(board: HandBoardState): SearchLock[] {
+  const locks: SearchLock[] = [];
+  board.guesses.forEach((guess, index) => {
+    if (guess === "" || !board.locked[index]) return;
+    locks.push({ cipher: String.fromCharCode(65 + index), plain: guess });
+  });
+  return locks;
+}
+
 export default function SubstitutionPage() {
   const idBase = useId();
   const [mode, setMode] = useState<InputMode>("encrypt");
@@ -122,6 +162,14 @@ export default function SubstitutionPage() {
   const [resetOpen, setResetOpen] = useState(false);
   // Changing the example or resetting it remounts the player, so it starts again at step 0.
   const [playerNonce, setPlayerNonce] = useState(0);
+  // The ciphertext the break reads. The practice ciphertext is the default on load.
+  const [breakSource, setBreakSource] = useState<BreakSourceValue>("practice");
+  // The hand board's guesses and locks. The page holds them, so the search can read the locked guesses.
+  const [boardState, setBoardState] = useState<HandBoardState>(emptyHandBoard);
+  // Changing the source or the example remounts the board, which clears its row messages.
+  const [boardNonce, setBoardNonce] = useState(0);
+  const search = useSearchRun();
+  const { clear: clearSearch } = search;
 
   const example =
     EXAMPLES.find((item) => item.id === exampleId) ?? SUBSTITUTION_EXAMPLE;
@@ -139,10 +187,23 @@ export default function SubstitutionPage() {
   // The ciphertext the hand board breaks: the output in Encrypt mode, and the typed text in Decrypt mode
   // (UI-SPEC, "Ciphertext from the input"). The board never changes the key, so its guesses cannot change
   // this ciphertext.
-  const breakText = useMemo(
+  const ownBreakText = useMemo(
     () => (mode === "encrypt" ? encryptSubstitution(text, validKey) : text),
     [mode, text, validKey],
   );
+  // The practice source is the stored 400 letter passage, whatever the mode. The board and the search read
+  // the same text (D-07).
+  const breakText =
+    breakSource === "practice" ? PRACTICE_CIPHERTEXT : ownBreakText;
+  const breakLetters = useMemo(
+    () => prepareText(breakText).totalLetters,
+    [breakText],
+  );
+  const locks = useMemo(() => locksOf(boardState), [boardState]);
+  // A finished or running search belongs to the text it read. When that text changes, the run is cleared.
+  useEffect(() => {
+    clearSearch();
+  }, [breakText, clearSearch]);
   const characterCount = Array.from(text).length;
   const analysedCount = asciiLetters(
     Array.from(text).slice(0, PLAYER_CHAR_LIMIT).join(""),
@@ -167,6 +228,28 @@ export default function SubstitutionPage() {
     setValidKey(next.key);
     setMode("encrypt");
     setPlayerNonce((nonce) => nonce + 1);
+    setBoardState(emptyHandBoard());
+    setBoardNonce((nonce) => nonce + 1);
+    clearSearch();
+  };
+
+  // Changing the source clears the guesses, the locks, the check and the search results (UI-SPEC, Working
+  // example, and Phase 1 rule CR-02).
+  const changeBreakSource = (next: BreakSourceValue) => {
+    if (next === breakSource) return;
+    setBreakSource(next);
+    setBoardState(emptyHandBoard());
+    setBoardNonce((nonce) => nonce + 1);
+    clearSearch();
+  };
+
+  const startSearch = (restarts: number) => {
+    search.start({
+      text: breakText,
+      locks,
+      restarts,
+      seed: breakSource === "practice" ? PRACTICE_SEARCH_SEED : freshSeed(),
+    });
   };
 
   return (
@@ -346,12 +429,36 @@ export default function SubstitutionPage() {
             <h2 id={`${idBase}-breaks`} className="heading">
               How it breaks
             </h2>
+            <BreakSource value={breakSource} onChange={changeBreakSource} />
+            {breakSource === "practice" ? (
+              <p className="label-muted">{practiceSourceLine()}</p>
+            ) : null}
+            {breakSource === "input" && mode === "encrypt" ? (
+              <p className="label-muted">
+                Your ciphertext was made with the key shown in the key area
+                above. That is expected, so this break uses a key you can see.
+                Use Practice ciphertext to break a text whose key is hidden.
+              </p>
+            ) : null}
             <h3 className="leak-part__heading">Break it by hand</h3>
             <p>
               Pick a guess for each ciphertext letter. Use the counts and the
-              English order as hints.
+              English order as hints. Locked guesses stay when you run the
+              search.
             </p>
-            <HandBoard key={playerNonce} ciphertext={breakText} />
+            <HandBoard
+              key={`${playerNonce}-${boardNonce}`}
+              ciphertext={breakText}
+              state={boardState}
+              onStateChange={setBoardState}
+              practiceKey={breakSource === "practice" ? PRACTICE_KEY : null}
+            />
+            <SearchRunner
+              run={search.run}
+              letterCount={breakLetters}
+              onRun={startSearch}
+              onStop={search.stop}
+            />
           </section>
         </div>
       </AlgorithmBody>

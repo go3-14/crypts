@@ -255,6 +255,10 @@ test("the page board starts empty and its section holds no key text", async () =
 
 test("the page board breaks the output, so a guess shows on the first plaintext letter", async () => {
   await renderPage();
+  // The page opens on the practice ciphertext. This test checks the board on the learner's own output.
+  await page
+    .getByRole("button", { name: "Ciphertext from the input", exact: true })
+    .click();
   await page.getByLabelText(`Your guess for ${FIRST_CIPHER}`).fill("Q");
   await expect
     .element(page.getByLabelText(`Your guess for ${FIRST_CIPHER}`))

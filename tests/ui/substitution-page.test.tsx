@@ -217,14 +217,16 @@ test("What it leaks shows two frequency charts with 26 bars each, and the counts
   );
 });
 
-test("How it breaks has its heading, the hand board, and no search or attack rows yet", async () => {
+test("How it breaks has the break source, the hand board, the search, and no attack rows yet", async () => {
   await renderPage();
   const breaks = document.getElementById("how-it-breaks");
   expect(breaks?.querySelector("h2")?.textContent).toBe("How it breaks");
-  // The hand board adds one lock toggle per row (26). No other button is in this section yet.
-  expect(breaks?.querySelectorAll("button").length ?? 0).toBe(26);
+  // Buttons in this section: two break source options, 26 lock toggles, the restarts step buttons (2), Run
+  // search and, in practice mode, Check the board. Cancel search shows only while a run is live.
+  expect(breaks?.querySelectorAll("button").length ?? 0).toBe(32);
   expect(breaks?.querySelector("h3")?.textContent).toBe("Break it by hand");
-  expect(document.body.textContent ?? "").not.toMatch(/Run search/);
+  expect(document.body.textContent ?? "").toMatch(/Run search/);
+  expect(document.body.textContent ?? "").not.toMatch(/Cancel search/);
 });
 
 test("the inverse key is closed by default, and opens to show the inverse of the working key", async () => {
