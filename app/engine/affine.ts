@@ -11,14 +11,22 @@ const VALID_MULTIPLIERS: readonly number[] = [
 ];
 
 // Why a key value is refused. "not-whole" covers a fraction or NaN, "out-of-range" a whole number
-// outside 0 to 25, and "shares-factor" a multiplier with a common factor with 26.
-export type AffineKeyReason = "not-whole" | "out-of-range" | "shares-factor";
+// outside 0 to 25, and "shares-factor" a multiplier with a common factor with 26. "not-letter" is a
+// typed letter for the two-pair solve that is not one letter from A to Z.
+export type AffineKeyReason =
+  "not-whole" | "out-of-range" | "shares-factor" | "not-letter";
+
+// Which input was refused: the key fields a and b, or the four letters of the two-pair solve.
+export type AffineKeyField = "a" | "b" | "p1" | "c1" | "p2" | "c2";
 
 function affineKeyMessage(
-  field: "a" | "b",
-  value: number,
+  field: AffineKeyField,
+  value: number | string,
   reason: AffineKeyReason,
 ): string {
+  if (reason === "not-letter") {
+    return `${field} must be one letter from A to Z, found "${String(value)}"`;
+  }
   if (reason === "not-whole") {
     return `${field} must be a whole number, found ${String(value)}`;
   }
@@ -28,14 +36,18 @@ function affineKeyMessage(
   return `a must have no common factor with 26, found ${String(value)}`;
 }
 
-// A typed error for a refused affine key. The engine throws it and never changes the value.
+// A typed error for a refused affine key or letter. The engine throws it and never changes the value.
 export class AffineKeyError extends RangeError {
   readonly code = "invalid-affine-key";
-  readonly field: "a" | "b";
-  readonly value: number;
+  readonly field: AffineKeyField;
+  readonly value: number | string;
   readonly reason: AffineKeyReason;
 
-  constructor(field: "a" | "b", value: number, reason: AffineKeyReason) {
+  constructor(
+    field: AffineKeyField,
+    value: number | string,
+    reason: AffineKeyReason,
+  ) {
     super(affineKeyMessage(field, value, reason));
     this.name = "AffineKeyError";
     this.field = field;
@@ -148,6 +160,95 @@ export function decryptAffine(text: string, a: number, b: number): string {
   assertAffineKey(a, b);
   const inverse = inverseMultiplier(a);
   return mapLetters(text, (c) => (inverse * mod26(c - b)) % ALPHABET_SIZE);
+}
+
+// One valid key: a is one of the twelve multipliers and b is a shift from 0 to 25.
+export interface AffineKey {
+  a: number;
+  b: number;
+}
+
+// Every valid key, 12 multipliers times 26 shifts = 312, in ascending a and then ascending b.
+export function listAffineKeys(): AffineKey[] {
+  const keys: AffineKey[] = [];
+  for (const a of VALID_MULTIPLIERS) {
+    for (let b = 0; b < ALPHABET_SIZE; b++) {
+      keys.push({ a, b });
+    }
+  }
+  return keys;
+}
+
+// The index of one letter from A to Z, in either case. Anything else throws an AffineKeyError.
+function letterIndex(field: AffineKeyField, letter: string): number {
+  const index = letter.length === 1 ? letterIndexOf(letter.charCodeAt(0)) : -1;
+  if (index < 0) {
+    throw new AffineKeyError(field, letter, "not-letter");
+  }
+  return index;
+}
+
+// zero: no key fits both pairs. one: exactly one key fits. several: more than one key fits.
+export type AffineSolveOutcome = "zero" | "one" | "several";
+
+export interface AffineSolveResult {
+  outcome: AffineSolveOutcome;
+  // The valid keys that fit both pairs, in listAffineKeys order. Candidates only, never a true key.
+  keys: AffineKey[];
+  // How many values of a with a common factor with 26 also fit both pairs. Each one is refused, so
+  // it is counted here and never listed as a key (D-04).
+  rejectedCount: number;
+  // True when the two plaintext letters are the same letter but the cipher letters differ.
+  conflict: boolean;
+}
+
+// Solves the two known letter pairs (D-03). Subtracting c = a p + b for the two pairs gives
+// e = a d (mod 26), where d = p1 - p2 and e = c1 - c2. Each valid multiplier is tried in turn, so
+// the result never relies on a modular inverse. Each candidate b = c1 - a p1 is checked against
+// both pairs. Letters are the typed fields p1, c1, p2 and c2, and any other input throws.
+export function solveFromPairs(
+  p1: string,
+  c1: string,
+  p2: string,
+  c2: string,
+): AffineSolveResult {
+  const plainOne = letterIndex("p1", p1);
+  const cipherOne = letterIndex("c1", c1);
+  const plainTwo = letterIndex("p2", p2);
+  const cipherTwo = letterIndex("c2", c2);
+  const d = mod26(plainOne - plainTwo);
+  const e = mod26(cipherOne - cipherTwo);
+
+  const keys: AffineKey[] = [];
+  for (const a of VALID_MULTIPLIERS) {
+    if (mod26(a * d - e) !== 0) continue;
+    const b = mod26(cipherOne - a * plainOne);
+    if (mod26(a * plainTwo + b - cipherTwo) === 0) {
+      keys.push({ a, b });
+    }
+  }
+
+  // The same two checks for every a that a common factor with 26 would refuse (0 and the even and
+  // multiple-of-13 values). Each such a gives at most one b, so counting the a values is enough.
+  let rejectedCount = 0;
+  for (let a = 0; a < ALPHABET_SIZE; a++) {
+    if (isValidMultiplier(a)) continue;
+    if (mod26(a * d - e) === 0) rejectedCount++;
+  }
+
+  let outcome: AffineSolveOutcome = "several";
+  if (keys.length === 0) {
+    outcome = "zero";
+  } else if (keys.length === 1) {
+    outcome = "one";
+  }
+
+  return {
+    outcome,
+    keys,
+    rejectedCount,
+    conflict: plainOne === plainTwo && cipherOne !== cipherTwo,
+  };
 }
 
 // One plaintext letter and the cipher letter it maps to with the key. The indexes run from 0 to 25.
