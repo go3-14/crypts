@@ -433,3 +433,55 @@ describe("replay and reproduction", () => {
     }
   });
 });
+
+// A plain reference climb with no shortcuts: each candidate key is built as a string, validated and
+// scored in full by scoreKey. It draws the same random numbers in the same order as hillClimb.
+function referenceClimb(
+  start: string,
+  cipher: Uint8Array,
+  scoreFn: (plain: Uint8Array) => number,
+  seed: number,
+): {
+  bestKey: string;
+  bestScore: number;
+  swaps: { a: string; b: string; before: number; after: number }[];
+} {
+  const rng = mulberry32(seed);
+  let key = start;
+  let best = scoreKey(cipher, key, scoreFn);
+  let stalled = 0;
+  const swaps: { a: string; b: string; before: number; after: number }[] = [];
+  while (stalled < 1000) {
+    const a = Math.floor(rng() * 26);
+    let b = Math.floor(rng() * 25);
+    if (b >= a) b++;
+    const letterA = String.fromCharCode(65 + a);
+    const letterB = String.fromCharCode(65 + b);
+    const candidate = swapCipherLetters(key, letterA, letterB);
+    const score = scoreKey(cipher, candidate, scoreFn);
+    if (score > best) {
+      swaps.push({ a: letterA, b: letterB, before: best, after: score });
+      best = score;
+      key = candidate;
+      stalled = 0;
+    } else {
+      stalled++;
+    }
+  }
+  return { bestKey: key, bestScore: best, swaps };
+}
+
+describe("the fast path equals the plain full score", () => {
+  it("gives the same key, score and swap log as the reference climb, for several seeds and texts", () => {
+    for (const seed of [1, 2, 3]) {
+      for (const text of [CIPHER_TEXT, FOUR_HUNDRED]) {
+        const cipher = prepareText(text).letters;
+        const reference = referenceClimb(START, cipher, toyScore, seed);
+        const fast = hillClimb(START, toyScore, mulberry32(seed), { cipher });
+        expect(fast.bestKey).toBe(reference.bestKey);
+        expect(fast.bestScore).toBe(reference.bestScore);
+        expect(fast.swaps).toEqual(reference.swaps);
+      }
+    }
+  });
+});
