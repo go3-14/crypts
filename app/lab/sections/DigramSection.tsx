@@ -7,7 +7,7 @@ export function DigramSection({ model }: { model: LabModel }) {
     <div className="lab-pairs">
       <p className="label-muted">
         Counts overlap: in THE, the pairs TH and HE both count. Counts ignore
-        spaces and punctuation.
+        spaces and punctuation, so a pair can join two words.
       </p>
       <div className="lab-pairs__tables">
         <PairTable

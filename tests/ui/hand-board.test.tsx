@@ -65,6 +65,14 @@ test("typing a letter sets the guess, and Enter locks that row", async () => {
 
 test("the lock toggle works by pointer and changes the pressed state", async () => {
   await renderBoard();
+  // A row without a guess has nothing to lock, and the refusal is announced.
+  await page.getByRole("button", { name: "Lock guess for H" }).click();
+  await expect
+    .element(page.getByRole("alert"))
+    .toHaveTextContent("Enter a guess for H before locking it.");
+  expect(lockToggle("H").getAttribute("aria-pressed")).toBe("false");
+  field("H").focus();
+  await userEvent.keyboard("E");
   await page.getByRole("button", { name: "Lock guess for H" }).click();
   await expect
     .element(page.getByRole("button", { name: "Lock guess for H" }))

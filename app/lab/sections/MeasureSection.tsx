@@ -33,13 +33,16 @@ export function MeasureSection({ model }: { model: LabModel }) {
   const englishEntropyList = english
     .map((reference) => reference.entropyBits.toFixed(3))
     .join(" and ");
+  const englishIocList = english
+    .map((reference) => reference.ioc.toFixed(4))
+    .join(" and ");
   const random = randomReference();
 
   return (
     <div className="lab-measures">
       <div className="lab-measure">
         <p>
-          {`Index of coincidence: ${ioc.toFixed(4)}. English ${ENGLISH_IOC_REFERENCE.toFixed(4)}, a reference value used on every page. Random ${RANDOM_IOC_REFERENCE.toFixed(4)}.`}
+          {`Index of coincidence: ${ioc.toFixed(4)}. English ${ENGLISH_IOC_REFERENCE.toFixed(4)}, a reference value used on every page. Two English books measure ${englishIocList}. Random ${RANDOM_IOC_REFERENCE.toFixed(4)}.`}
         </p>
         <IocScale value={ioc} />
       </div>

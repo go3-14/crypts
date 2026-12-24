@@ -100,10 +100,16 @@ export function ResultsPanel({
     preview: row.preview,
   }));
   const restartByRank = new Map(ranked.map((row) => [row.rank, row.restart]));
-  const matchedRank =
-    keyUsed === null
-      ? null
-      : (ranked.find((row) => row.key === keyUsed)?.rank ?? null);
+  // A key that gives the same text is the key used, for every letter the text can show. The comparison block
+  // applies the same rule (comparison.ts).
+  const matchedRank = useMemo(() => {
+    if (keyUsed === null) return null;
+    const usedText = decryptSubstitution(breakText, keyUsed);
+    const match = ranked.find(
+      (row) => decryptSubstitution(breakText, row.key) === usedText,
+    );
+    return match?.rank ?? null;
+  }, [keyUsed, ranked, breakText]);
   // The closest candidate to the key used, shown only when no candidate matches it.
   const closest =
     keyUsed === null || matchedRank !== null
@@ -331,7 +337,7 @@ export function ResultsPanel({
           <ReplaceDialog
             open={dialogOpen}
             title="Show the practice key?"
-            body="This ends the break for this text."
+            body="The key will be shown, so this text is no longer a puzzle."
             confirmLabel="Show the key"
             cancelLabel="Keep trying"
             onConfirm={() => {

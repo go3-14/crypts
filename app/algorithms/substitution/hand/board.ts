@@ -27,6 +27,7 @@ export type HandBoardAction =
 // (UI-SPEC C38): the board never swaps two guesses and never keeps a conflicting one.
 export type HandBoardRefusal =
   | { reason: "locked"; cipher: number }
+  | { reason: "empty"; cipher: number }
   | { reason: "conflict"; cipher: number; other: number; letter: string };
 
 export interface HandBoardResult {
@@ -95,6 +96,10 @@ export function applyHandBoardAction(
 
   if (action.type === "toggleLock") {
     const next = !state.locked[cipher];
+    // A lock keeps a guess fixed for the search, so a row without a guess has nothing to lock.
+    if (next && state.guesses[cipher] === "") {
+      return { state, refusal: { reason: "empty", cipher } };
+    }
     return {
       state: { ...state, locked: replaceAt(state.locked, cipher, next) },
       refusal: null,

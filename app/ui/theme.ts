@@ -41,7 +41,7 @@ export function storeTheme(choice: ThemeChoice): void {
 // lab.html. The router knows the page only as /lab and would draw it a second time, so the address drops
 // ".html" first. The query and the fragment are kept.
 export const PAGE_ADDRESS_SCRIPT =
-  '(function(){var l=location,p=l.pathname.replace(/(index)?\\.html$/,"");if(p!==l.pathname){history.replaceState(history.state,"",p+l.search+l.hash);}})();';
+  '(function(){var l=location,p=l.pathname.replace(/(\\/)index\\.html$|\\.html$/,"$1");if(p!==l.pathname){history.replaceState(history.state,"",p+l.search+l.hash);}})();';
 
 // Static string: runs before first paint from the document head. Sets data-theme only for light and dark.
 export const THEME_SCRIPT =

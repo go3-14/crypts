@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useLocation } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { Select } from "@base-ui/react/select";
 import { ANALYSIS_CHAR_LIMIT } from "../engine/limits";
 import { ANALYSIS_EXAMPLE } from "../algorithms/vigenere/examples";
@@ -90,6 +90,16 @@ export default function LabPage() {
   // The router state is read once, from the first render. Router state is untrusted, so it goes through
   // parseLabHandoff before any use, and an invalid value loads the working example.
   const carried = useRef<unknown>(location.state);
+  const navigate = useNavigate();
+  // The browser keeps the handed-over text in this history entry, so a reload brings it back. Text the learner
+  // has cleared or replaced must not come back, so the entry drops it.
+  function forgetHandoff() {
+    if (location.state === null) return;
+    void navigate(
+      { pathname: ".", search: location.search, hash: location.hash },
+      { replace: true, state: null, preventScrollReset: true },
+    );
+  }
 
   const narrow = useNarrow();
   const [exampleId, setExampleId] = useState<ExampleId | null>("cipher");
@@ -320,6 +330,7 @@ export default function LabPage() {
         cancelLabel={CLEAR_COPY.cancelLabel}
         onConfirm={() => {
           setText("");
+          forgetHandoff();
           setClearOpen(false);
         }}
         onCancel={() => setClearOpen(false)}
@@ -335,6 +346,7 @@ export default function LabPage() {
           if (pendingExample !== null) {
             setExampleId(pendingExample);
             setText(EXAMPLE_TEXT[pendingExample]);
+            forgetHandoff();
           }
           setPendingExample(null);
         }}

@@ -64,6 +64,16 @@ describe("hand board reducer", () => {
     expect(result.state).toEqual(before);
   });
 
+  it("refuses to lock a row that has no guess", () => {
+    const before = emptyHandBoard();
+    const result = applyHandBoardAction(before, {
+      type: "toggleLock",
+      cipher: C,
+    });
+    expect(result.refusal).toEqual({ reason: "empty", cipher: C });
+    expect(result.state).toEqual(before);
+  });
+
   it("toggles the lock and keeps the guess", () => {
     const guessed = withGuess(emptyHandBoard(), C, "Q");
     const locked = applyHandBoardAction(guessed, {

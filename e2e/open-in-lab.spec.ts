@@ -192,3 +192,21 @@ test("the Open in the lab row fits a 360 pixel phone without horizontal scrollin
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(360);
 });
+
+test("handed-over text comes back on reload, but not after the learner clears it", async ({
+  page,
+}) => {
+  await page.goto("ciphers/caesar");
+  await page.getByRole("button", { name: "Open in the lab" }).first().click();
+  const box = page.locator(".lab-input textarea");
+  await expect(box).toHaveValue(/^Lw lv d wuxwk/);
+  await page.reload();
+  await expect(box).toHaveValue(/^Lw lv d wuxwk/);
+  await page.getByRole("button", { name: "Clear the text" }).click();
+  await page.getByRole("button", { name: "Clear text", exact: true }).click();
+  await expect(box).toHaveValue("");
+  await page.reload();
+  await expect(box).not.toHaveValue("");
+  await expect(box).not.toHaveValue(/^Lw lv d wuxwk/);
+  await expect(page).toHaveURL(/\/crypts\/lab$/);
+});

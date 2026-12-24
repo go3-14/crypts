@@ -43,6 +43,9 @@ function refusalText(refusal: HandBoardRefusal): string {
   if (refusal.reason === "locked") {
     return `${row} is locked. Unlock it before changing the guess.`;
   }
+  if (refusal.reason === "empty") {
+    return `Enter a guess for ${row} before locking it.`;
+  }
   const other = LETTERS[refusal.other] ?? "";
   return `${refusal.letter} is already the guess for ${other}. Each plaintext letter can be the guess for one ciphertext letter. Clear that guess first.`;
 }
@@ -200,7 +203,7 @@ export function HandBoard({
                     onChange={(event) => onGuessChange(event, cipher)}
                   />
                   {error !== null ? (
-                    <p id={errorId} className="hand-board__error">
+                    <p id={errorId} role="alert" className="hand-board__error">
                       {error}
                     </p>
                   ) : null}

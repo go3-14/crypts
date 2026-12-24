@@ -24,7 +24,7 @@ const MODES: readonly AttackMode[] = [
   { id: MODE_ID, label: "Try all 312 keys", controls: null },
 ];
 const SCORE_NOTE =
-  "Average log10 probability of each letter pair in the decrypted text. Higher (closer to 0) reads more like English. Scores compare keys for the same text only.";
+  "Average natural log probability of each letter pair in the decrypted text. Higher (closer to 0) reads more like English. Scores compare keys for the same text only.";
 const RANKED_COPY = {
   keyColumn: "Key",
   matchedLabel: "Matches the key used",
@@ -254,7 +254,7 @@ function PracticeKeyCheck({
       <ReplaceDialog
         open={dialogOpen}
         title="Show the practice key?"
-        body="This ends the break for this text."
+        body="The key will be shown, so this text is no longer a puzzle."
         confirmLabel="Show the key"
         cancelLabel="Keep trying"
         onConfirm={() => {

@@ -391,7 +391,7 @@ Invalid multiplier behaviour (D-04, Choices C30 and C31):
 1. The break source ToggleGroup (Practice ciphertext or Ciphertext from the input). The practice ciphertext is at least 200 letters, with a and b hidden.
 2. Heading "Try all 312 keys" (Heading). Body: "The page tries every valid key, decrypts the break text with each one and ranks the results. Each run is in the background, so the page stays responsive." Controls: "Run attack" (primary, 40px desktop, 44px phone), Cancel while running. Progress: "Trying keys: {n} of 312". Results: the ranked table (top 10) with the attack runner's Phase 1 states. Each row carries a and b in mono: "a = 5, b = 8". The table reuses the shared RankedTable with the bigram score copy (higher is better). The keyboard path and all progress states follow Phase 1.
 3. Reliability note above "Run attack" (C56): the expected rate for the break text length, from the stored affine measurement (see Copywriting). Before the measurement is stored it reads "Not measured". The note appears before the run, because the run is the action (D-10).
-4. Check and give up (Practice mode only): "Check this key" (secondary) compares the key in the key area with the practice key. A match shows "This is the practice key. Its a and b are {a} and {b}." and reveals it. A mismatch shows "This is not the practice key. Try another key, or run all 312 keys." and keeps it hidden. "Give up and show the practice key" sits in its own row after the ranked table, apart from Run attack, and opens a confirmation dialog (heading "Show the practice key?", body "This ends the break for this text.", buttons "Show the key" (secondary) and "Keep trying" (primary)). Only after confirmation does it show "The practice key is a = {a}, b = {b}."
+4. Check and give up (Practice mode only): "Check this key" (secondary) compares the key in the key area with the practice key. A match shows "This is the practice key. Its a and b are {a} and {b}." and reveals it. A mismatch shows "This is not the practice key. Try another key, or run all 312 keys." and keeps it hidden. "Give up and show the practice key" sits in its own row after the ranked table, apart from Run attack, and opens a confirmation dialog (heading "Show the practice key?", body "The key will be shown, so this text is no longer a puzzle.", buttons "Show the key" (secondary) and "Keep trying" (primary)). Only after confirmation does it show "The practice key is a = {a}, b = {b}."
 5. Heading "Solve from two known letter pairs" (Heading). Body: "If you know two plaintext letters and the cipher letters they became, the two pairs give two equations. Solve them for a and b. If the difference of the two plaintext letters has no common factor with 26, the equations have exactly one solution." This section uses the learner's four letters, not the break text.
    - Four letter fields in one row: "Plaintext letter 1", "Ciphertext letter 1", "Plaintext letter 2", "Ciphertext letter 2". Each field one letter, mono 16px, case folded, 40px high (44px phone).
    - Results (updated on each change, announced politely after 300ms, as input messages):
@@ -461,7 +461,7 @@ Break text (Body, under the map, short): "There is no key to find, so the break 
 2. "Break it by hand" (Heading). Body: "Pick a guess for each ciphertext letter. Use the counts and the English order as hints. Locked guesses stay when you run the search."
    - The board (table, list-collection). One row per ciphertext letter A to Z. Columns: Ciphertext letter (mono 16px, ciphertext role, triangle marker), Count, Share (percent, one decimal), English rank (the rank of this letter by count in the break text, compared with the English order), Your guess (one mono text field, one letter, 40px high), Lock (a labelled Toggle button, "Lock guess for {L}", C64: pressed state, the lock icon and the word "Locked" when pressed, 40px desktop and 44px phone). Rows with no count show "0" and "0.0%" and are still guessable.
    - The English order is E, T, A, O, I, N, S, H, R, D, L, C, U, M, W, F, G, Y, P, B, V, K, J, X, Q, Z. Each row says "Rank {r} in your text. English rank {e}: {E}."
-   - Locking (C64): each row has a lock Toggle button, labelled "Lock guess for {L}", that works by pointer, touch, keyboard and screen reader. Activating it sets or clears the locked state, shown by the pressed state, the lock icon and the word "Locked". It sits in the tab order, so the board has 52 tab stops (26 guess fields and 26 lock toggles). The reason: one visible, labelled control per action means no route needs documenting or announcing separately. Enter in a guess field with a letter present is a shortcut that does the same as the row's toggle. A locked field refuses typing, Backspace and Delete, and says: "{L} is locked. Unlock it before changing the guess."
+   - Locking (C64): each row has a lock Toggle button, labelled "Lock guess for {L}", that works by pointer, touch, keyboard and screen reader. Activating it sets or clears the locked state, shown by the pressed state, the lock icon and the word "Locked". It sits in the tab order, so the board has 52 tab stops (26 guess fields and 26 lock toggles). The reason: one visible, labelled control per action means no route needs documenting or announcing separately. Enter in a guess field with a letter present is a shortcut that does the same as the row's toggle. A locked field refuses typing, Backspace and Delete, and says: "{L} is locked. Unlock it before changing the guess." A row without a guess cannot be locked, and says: "Enter a guess for {L} before locking it."
    - Hints (C37): under the board, two Lines: "Most common pairs in your text, ignoring spaces: {pair} ({n} times), {pair} ({n} times), {pair} ({n} times)." and "Most common pairs in English: TH, HE, IN, ER, AN, RE, ON, AT, EN and ND." (the pairs in the English line are the top of the reference pair table; the words are fixed copy, the order in the first line is computed.)
    - Check the board (secondary button, Practice mode only): "{k} of {n} guessed letters match the practice key." It names no letter and does not reveal the key. Hidden in the input source. It is the only check on the board; the full key is shown only by the give-up control after the search, at the end of the section (see Working example and practice ciphertext).
    - Plaintext so far (Label, then Body): the text with the guesses applied. Each letter from a guess shows in intermediate role (grey) with a "Guess" tag in the Label. Each unknown letter shows as a middle dot in text-3. A locked guess shows the "Locked" tag as well.
@@ -535,7 +535,7 @@ The lab is a tool, not a cipher page. It has no status badge, no attack map and 
 **Section 3: Common pairs (`common-pairs`).** Heading "Most common digrams and trigrams". Two tables side by side on desktop, stacked on phone:
 - "Digrams": Rank, Pair (mono 16px, intermediate role), Count, Share. Top 10.
 - "Trigrams": Rank, Trigram (mono 16px), Count, Share. Top 10.
-- Caption (Body, muted): "Counts overlap: in THE, the pairs TH and HE both count. Counts ignore spaces and punctuation."
+- Caption (Body, muted): "Counts overlap: in THE, the pairs TH and HE both count. Counts ignore spaces and punctuation, so a pair can join two words."
 - Empty for fewer than 2 letters (digrams) or 3 letters (trigrams): "Not enough letters for pairs yet."
 
 **Section 4: Index of coincidence and entropy (`index-entropy`).** Heading "Index of coincidence and entropy". Two measures, as compact definition rows (not cards):
@@ -710,7 +710,7 @@ The worked too-short case: 40 letters, the shortest measured length, in "Often f
 | Break source options | Practice ciphertext, Ciphertext from the input |
 | Give-up button (affine and substitution only) | Give up and show the practice key |
 | Give-up confirmation heading | Show the practice key? |
-| Give-up confirmation body | This ends the break for this text. |
+| Give-up confirmation body | The key will be shown, so this text is no longer a puzzle. |
 | Give-up confirmation buttons | Show the key (secondary), Keep trying (primary) |
 | Give-up line | The practice key is {key}. (affine: a and b; substitution: the cipher alphabet) |
 | Working example source | Source: Pride and Prejudice, Project Gutenberg eBook 1342, opening passage. Public domain in the United States. |
@@ -841,7 +841,7 @@ Worked step (decrypt, for the break view): ciphertext letter c is drawn at posit
 | Progress (keys) | Trying keys: {n} of 312 |
 | Attack done | Finished. 312 keys were tried. |
 | Attack partial | Partial. Cancelled after {n} of 312 keys. |
-| Score explanation | Average log10 probability of each letter pair in the decrypted text. Higher (closer to 0) reads more like English. Scores compare keys for the same text only. |
+| Score explanation | Average natural log probability of each letter pair in the decrypted text. Higher (closer to 0) reads more like English. Scores compare keys for the same text only. |
 | Reliability (affine) | Not measured. The affine rate for the bigram ranking appears here when the build stores it, with the same wording and bands as Caesar, using the word "keys" in place of "shifts". |
 | Check this key, button | Check this key |
 | Check this key, match | This is the practice key. Its a and b are {a} and {b}. The key is revealed. |
@@ -1064,10 +1064,10 @@ Pseudocode listing (search, shown in the search view):
 | Heatmap table toggle | Show all counts as a table |
 | Pairs heading | Most common digrams and trigrams |
 | Pairs columns | Rank, Pair, Count, Share (digrams); Rank, Trigram, Count, Share (trigrams) |
-| Pairs caption | Counts overlap: in THE, the pairs TH and HE both count. Counts ignore spaces and punctuation. |
+| Pairs caption | Counts overlap: in THE, the pairs TH and HE both count. Counts ignore spaces and punctuation, so a pair can join two words. |
 | Pairs empty | Not enough letters for pairs yet. |
 | IoC and entropy heading | Index of coincidence and entropy |
-| IoC line | Index of coincidence: {x}. English 0.0667, a reference value used on every page. Random 0.0385. |
+| IoC line | Index of coincidence: {x}. English 0.0667, a reference value used on every page. Two English books measure {m1} and {m2}. Random 0.0385. |
 | Entropy line | Entropy of the letter frequencies: {h} bits per letter. English about 4.18 bits, measured on two English books (4.176 and 4.182). Random 4.700 bits, the maximum for 26 letters. |
 | IoC and entropy caption | The index of coincidence is the chance that two letters picked at random are the same letter. Entropy counts the spread of single letters, so it ignores order. |
 | IoC and entropy limits | These measures describe letter counts. A high index can come from a long text, a repeated phrase or a plain English passage. Neither measure says which cipher made the text. |
