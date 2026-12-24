@@ -14,7 +14,7 @@ import "./ui/base.css";
 import { CSPProvider } from "@base-ui/react/csp-provider";
 import { SiteLinks } from "./ui/SiteLinks";
 import { ThemeSwitch } from "./ui/ThemeSwitch";
-import { THEME_SCRIPT } from "./ui/theme";
+import { PAGE_ADDRESS_SCRIPT, THEME_SCRIPT } from "./ui/theme";
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
@@ -22,6 +22,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: PAGE_ADDRESS_SCRIPT }} />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="data:," />
         <Meta />

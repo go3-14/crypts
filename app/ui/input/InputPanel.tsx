@@ -56,7 +56,11 @@ export type InputPanelProps = {
 };
 
 // Filled markers, so each role is also told apart by shape and not by colour alone.
-function Marker({ shape }: { shape: "circle" | "triangle" | "diamond" }) {
+export function Marker({
+  shape,
+}: {
+  shape: "circle" | "triangle" | "diamond";
+}) {
   return (
     <svg
       className="input-marker"

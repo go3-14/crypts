@@ -7,13 +7,13 @@ export const SUBSTITUTION_MANIFEST: AlgorithmManifest = {
   summary: [
     "A simple substitution cipher gives each plaintext letter one fixed cipher letter.",
     "The key is a rearrangement of the 26 letters.",
-    "There are 26 factorial keys, about 4 x 10^26, which is about 2 to the power 88. The key size is not the weak point: letter and pair statistics reveal the mapping.",
+    "There are 26 factorial keys, about 4 x 10²⁶, which is about 2 to the power 88. The key size is not the weak point: letter and pair statistics reveal the mapping.",
   ],
   facts: {
     formulaGeneral: "C_i = \\pi(P_i)",
     formulaDecrypt: "P_i = \\pi^{-1}(C_i)",
     keyRule:
-      "A rearrangement of A to Z, each letter once. 26 factorial, about 4 x 10^26 keys.",
+      "A rearrangement of A to Z, each letter once. 26 factorial, about 4 x 10²⁶ keys.",
     blockSize: "None: letter by letter",
     alphabet: "26 capital letters",
     inputRule: "Other characters pass through unchanged",

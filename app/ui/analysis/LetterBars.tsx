@@ -1,12 +1,16 @@
 import { scaleBand, scaleLinear } from "d3-scale";
+import { useNarrow } from "../useNarrow";
 import "./leak.css";
 
 // Twenty-six bars, A to Z. React owns the DOM; d3 supplies only the scales.
 // Shared UI: this file must not import from app/algorithms (lint boundary).
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+// On a phone the drawing is about as wide as the screen, so its 13px text is not scaled down.
 const VIEW_WIDTH = 520;
+const VIEW_WIDTH_NARROW = 340;
 const MARGIN = { top: 12, right: 8, bottom: 26, left: 36 };
+const MARGIN_LEFT_NARROW = 26;
 const DEFAULT_HEIGHT = 160;
 const DEFAULT_Y_MAX = 15;
 const Y_TICKS = [0, 5, 10, 15];
@@ -132,8 +136,10 @@ export function LetterBars({
   label,
 }: LetterBarsProps) {
   const look = ROLE_LOOK[role];
-  const plotLeft = MARGIN.left;
-  const plotRight = VIEW_WIDTH - MARGIN.right;
+  const narrow = useNarrow();
+  const viewWidth = narrow ? VIEW_WIDTH_NARROW : VIEW_WIDTH;
+  const plotLeft = narrow ? MARGIN_LEFT_NARROW : MARGIN.left;
+  const plotRight = viewWidth - MARGIN.right;
   const plotTop = MARGIN.top;
   const plotBottom = height - MARGIN.bottom;
 
@@ -177,7 +183,7 @@ export function LetterBars({
       <svg
         aria-hidden="true"
         focusable="false"
-        viewBox={`0 0 ${VIEW_WIDTH} ${height}`}
+        viewBox={`0 0 ${viewWidth} ${height}`}
         preserveAspectRatio="xMidYMid meet"
         style={{ display: "block", width: "100%", height, overflow: "visible" }}
       >

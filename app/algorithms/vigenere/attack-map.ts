@@ -78,7 +78,8 @@ export const VIGENERE_ATTACK_MAP: readonly AttackMapRow[] = [
     name: "Brute force over keys",
     technique: { id: "brute-force-keys", name: "Brute force over keys" },
     needs: "Ciphertext and a way to recognise plaintext",
-    exploits: "Key space is 26 to the power of m",
+    exploits:
+      "A key of m letters has 26 to the power of m values, so a short key can be found by trying them all",
     result: "Full key",
     complexity: "O(26^m × n). Every key is scored over the whole text.",
     cause: "parameters",

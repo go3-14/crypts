@@ -84,6 +84,7 @@ import {
 } from "../../ui/input/InputPanel";
 import { SectionNav, type SectionItem } from "../../ui/algorithm/SectionNav";
 import {
+  demoAnchor,
   AttackMap,
   DemoAnchor,
   attackMapAnchorIds,
@@ -158,6 +159,13 @@ const ATTACK_KEYS = {
   knownPlaintext: "known-plaintext",
   bruteForce: "brute-force",
 } as const;
+
+// The live demos share one runner, so a link to one of them also selects its attack.
+const DEMO_ATTACK: Readonly<Record<string, string>> = {
+  [demoAnchor("column-frequency")]: ATTACK_KEYS.ciphertextOnly,
+  [demoAnchor("known-plaintext")]: ATTACK_KEYS.knownPlaintext,
+  [demoAnchor("brute-force")]: ATTACK_KEYS.bruteForce,
+};
 
 // The example selector needs only an id and a label for each example.
 const EXAMPLE_OPTIONS: readonly ExampleOption[] = EXAMPLES.map((item) => ({
@@ -397,6 +405,11 @@ export default function VigenerePage() {
     setJumpTo(null);
     setPlayerNonce((previous) => previous + 1);
   };
+  const openTarget = (target: string) => {
+    const attackOfDemo = DEMO_ATTACK[target];
+    if (attackOfDemo !== undefined) setAttackMode(attackOfDemo);
+    setScrollTo(target);
+  };
   const applyAddress = (fromNavigation: boolean) => {
     const read = readLink(readShareParam(window.location.hash));
     linkInAddressRef.current = read.kind !== "none";
@@ -404,7 +417,7 @@ export default function VigenerePage() {
     if (read.kind === "none") {
       linkStepRef.current = null;
       const target = scrollTargetOf(addressSection);
-      if (target !== null) setScrollTo(target);
+      if (target !== null) openTarget(target);
       return;
     }
     linkStepRef.current = null;
@@ -447,7 +460,7 @@ export default function VigenerePage() {
     if (lookup.exact) {
       setBanner(null);
       const target = scrollTargetOf(addressSection);
-      if (target !== null) setScrollTo(target);
+      if (target !== null) openTarget(target);
     } else {
       setBanner(bannerOf("step-not-found"));
     }

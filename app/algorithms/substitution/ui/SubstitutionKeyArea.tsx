@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
+import { Marker } from "../../../ui/input/InputPanel";
 import type { InvalidKeyCheck } from "../../../engine/substitution";
 import "../page.css";
 
@@ -57,6 +58,7 @@ export function SubstitutionKeyArea({
   return (
     <div className="substitution-key">
       <label htmlFor={inputId} className="field-label role-key-text">
+        <Marker shape="diamond" />
         Cipher alphabet for A to Z
       </label>
       {/* A textarea, not an input, because an input cannot wrap its text. The key wraps onto a second line

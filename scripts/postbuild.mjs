@@ -159,8 +159,7 @@ function copyLabPage(artifact) {
 }
 
 // The attack index is pre-rendered as attacks/index.html. The copy attacks.html is written as the lab copy is.
-// The router does not match the .html name, so a visit to attacks.html hydrates a second tree (the same gap
-// exists for lab.html). A missing page fails the build, because the route was not pre-rendered.
+// A script in the head (app/ui/theme.ts) drops ".html" from the address before the router reads it. A missing page fails the build, because the route was not pre-rendered.
 function copyAttacksPage(artifact) {
   const index = join(artifact, "attacks", "index.html");
   if (!existsSync(index)) {

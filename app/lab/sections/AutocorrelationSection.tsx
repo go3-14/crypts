@@ -7,7 +7,9 @@ import { ValuesDisclosure, useNarrow } from "./TextAlternatives";
 // is measured per distance on Moby-Dick, and the random line is flat at the random index. The English
 // shape is not flat, so the line is drawn per distance and never as one flat value (research Q7).
 
+// On a phone the drawing is about as wide as the screen, so its 13px text is not scaled down.
 const VIEW_WIDTH = 720;
+const VIEW_WIDTH_NARROW = 340;
 const HEIGHT = 200;
 const MARGIN = { top: 12, right: 16, bottom: 44, left: 48 };
 const Y_MAX = 0.1;
@@ -48,7 +50,8 @@ export function AutocorrelationSection({ model }: { model: LabModel }) {
       : `The largest match rate is at distance ${best.distance}, ${percentText(best.value)} percent.`;
 
   const plotLeft = MARGIN.left;
-  const plotRight = VIEW_WIDTH - MARGIN.right;
+  const viewWidth = narrow ? VIEW_WIDTH_NARROW : VIEW_WIDTH;
+  const plotRight = viewWidth - MARGIN.right;
   const plotTop = MARGIN.top;
   const plotBottom = HEIGHT - MARGIN.bottom;
   const x = scaleBand<number>()
@@ -81,7 +84,7 @@ export function AutocorrelationSection({ model }: { model: LabModel }) {
         <svg
           role="img"
           aria-label={summary}
-          viewBox={`0 0 ${VIEW_WIDTH} ${HEIGHT}`}
+          viewBox={`0 0 ${viewWidth} ${HEIGHT}`}
           preserveAspectRatio="xMidYMid meet"
           className="lab-autocorrelation__svg"
         >
