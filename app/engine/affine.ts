@@ -86,8 +86,9 @@ function assertMultiplier(a: number): void {
   }
 }
 
-// Checks a full key for encrypt and decrypt. a is checked first, then b.
-function assertAffineKey(a: number, b: number): void {
+// Checks a full key for encrypt and decrypt. a is checked first, then b. The trace calls it too, so
+// a trace is never built for a key the engine would refuse.
+export function assertAffineKey(a: number, b: number): void {
   assertMultiplier(a);
   assertWhole("b", b);
 }

@@ -6,6 +6,15 @@ import {
   isValidMultiplier,
   validMultipliers,
 } from "../../app/engine/affine";
+import { AFFINE_EXAMPLE } from "../../app/algorithms/affine/examples";
+import {
+  AFFINE_LISTING_ID,
+  affineLines,
+} from "../../app/algorithms/affine/listing";
+import { AFFINE_MANIFEST } from "../../app/algorithms/affine/manifest";
+import { buildAffineTrace } from "../../app/algorithms/affine/trace";
+import { PLAYER_CHAR_LIMIT } from "../../app/engine/limits";
+import { traceViolations } from "../../app/trace/invariants";
 
 describe("affine multipliers", () => {
   it("lists exactly the twelve multipliers with no common factor with 26", () => {
@@ -90,5 +99,165 @@ describe("affine encrypt and decrypt", () => {
         );
       }
     }
+  });
+});
+
+describe("affine working example", () => {
+  it("is the Pride and Prejudice opening with a = 5 and b = 8", () => {
+    expect(AFFINE_EXAMPLE.a).toBe(5);
+    expect(AFFINE_EXAMPLE.b).toBe(8);
+    expect(AFFINE_EXAMPLE.plaintext.startsWith("It is a truth")).toBe(true);
+    expect(AFFINE_EXAMPLE.source.publisher).toContain("eBook 1342");
+    expect(AFFINE_EXAMPLE.source.licence).toContain("Public domain");
+  });
+
+  it("decrypts back to its plaintext, and I becomes W in the first pair", () => {
+    const ciphertext = encryptAffine(AFFINE_EXAMPLE.plaintext, 5, 8);
+    expect(ciphertext.startsWith("Wz ")).toBe(true);
+    expect(decryptAffine(ciphertext, 5, 8)).toBe(AFFINE_EXAMPLE.plaintext);
+  });
+});
+
+describe("affine manifest", () => {
+  it("is the affine page with a broken status, 312 keys and no attack rows yet", () => {
+    expect(AFFINE_MANIFEST.slug).toBe("affine");
+    expect(AFFINE_MANIFEST.facts.securityStatus).toBe("broken");
+    expect(AFFINE_MANIFEST.facts.keyRule).toContain("312");
+    expect(AFFINE_MANIFEST.facts.formulaGeneral).toContain("a P_i + b");
+    expect(AFFINE_MANIFEST.notes[0]?.title).toBe(
+      "Why a must have no common factor with 26",
+    );
+    expect(AFFINE_MANIFEST.attacks).toEqual([]);
+  });
+});
+
+describe("affine listing", () => {
+  const encryptIds = affineLines("encrypt").map((line) => line.id);
+  const decryptIds = affineLines("decrypt").map((line) => line.id);
+
+  it("uses the UI-SPEC ids in encrypt, with shift and no inverse line", () => {
+    expect(encryptIds).toEqual([
+      "check-a",
+      "loop",
+      "test",
+      "pass-output",
+      "pass-continue",
+      "shift",
+      "emit",
+    ]);
+  });
+
+  it("adds inv-a and unshift in decrypt, and keeps the other ids the same", () => {
+    expect(decryptIds).toEqual([
+      "check-a",
+      "inv-a",
+      "loop",
+      "test",
+      "pass-output",
+      "pass-continue",
+      "unshift",
+      "emit",
+    ]);
+  });
+});
+
+describe("affine trace", () => {
+  const plaintext = AFFINE_EXAMPLE.plaintext;
+  const trace = buildAffineTrace({
+    mode: "encrypt",
+    text: plaintext,
+    a: 5,
+    b: 8,
+  });
+  const encryptIds = affineLines("encrypt").map((line) => line.id);
+
+  it("has one step per character after the start step", () => {
+    expect(trace.length).toBe(Array.from(plaintext).length + 1);
+  });
+
+  it("names only listing ids in every step, and passes the trace checker", () => {
+    for (let i = 0; i < trace.length; i++) {
+      const step = trace.at(i);
+      expect(step.line.listing).toBe(AFFINE_LISTING_ID);
+      expect(encryptIds).toContain(step.line.id);
+      for (const id of step.ran) {
+        expect(encryptIds).toContain(id);
+      }
+    }
+    expect(traceViolations(trace, new Set(encryptIds))).toEqual([]);
+  });
+
+  it("passes the checker in decrypt, and for empty text", () => {
+    const decryptIds = affineLines("decrypt").map((line) => line.id);
+    const decrypt = buildAffineTrace({
+      mode: "decrypt",
+      text: encryptAffine(plaintext, 5, 8),
+      a: 5,
+      b: 8,
+    });
+    expect(traceViolations(decrypt, new Set(decryptIds))).toEqual([]);
+    const empty = buildAffineTrace({ mode: "encrypt", text: "", a: 5, b: 8 });
+    expect(empty.length).toBe(1);
+    expect(traceViolations(empty, new Set(encryptIds))).toEqual([]);
+  });
+
+  it("maps H to R and I to W with a = 5 and b = 8, and shows the key on each letter", () => {
+    const two = buildAffineTrace({ mode: "encrypt", text: "HI", a: 5, b: 8 });
+    const first = two.at(two.find("enc/c1"));
+    expect(first.note).toContain("(5 x 7 + 8) mod 26 = 17, which is R");
+    const out = first.panes.find((pane) => pane.id === "out");
+    expect(out?.kind).toBe("tape");
+    const last = two.at(two.length - 1);
+    const lastOut = last.panes.find((pane) => pane.id === "out");
+    if (lastOut?.kind === "tape") {
+      expect(lastOut.cells.join("")).toBe("RW");
+    }
+    const key = first.panes.find((pane) => pane.id === "key");
+    if (key?.kind === "tape") {
+      expect(key.cells[0]).toBe("a = 5, b = 8");
+    }
+  });
+
+  it("encodes the same output as the engine for the working example", () => {
+    const last = trace.at(trace.length - 1);
+    const out = last.panes.find((pane) => pane.id === "out");
+    if (out?.kind === "tape") {
+      expect(out.cells.join("")).toBe(encryptAffine(plaintext, 5, 8));
+    } else {
+      expect.unreachable("the output pane must be a tape");
+    }
+  });
+
+  it("decrypts the decrypt trace back to the plaintext", () => {
+    const ciphertext = encryptAffine(plaintext, 5, 8);
+    const decrypt = buildAffineTrace({
+      mode: "decrypt",
+      text: ciphertext,
+      a: 5,
+      b: 8,
+    });
+    const last = decrypt.at(decrypt.length - 1);
+    const out = last.panes.find((pane) => pane.id === "out");
+    if (out?.kind === "tape") {
+      expect(out.cells.join("")).toBe(plaintext);
+    } else {
+      expect.unreachable("the output pane must be a tape");
+    }
+  });
+
+  it("refuses an invalid multiplier with an AffineKeyError and builds no trace", () => {
+    expect(() =>
+      buildAffineTrace({ mode: "encrypt", text: "A", a: 2, b: 0 }),
+    ).toThrow(AffineKeyError);
+  });
+
+  it("caps the trace at the player character limit", () => {
+    const long = buildAffineTrace({
+      mode: "encrypt",
+      text: "A".repeat(PLAYER_CHAR_LIMIT + 50),
+      a: 5,
+      b: 8,
+    });
+    expect(long.length).toBe(PLAYER_CHAR_LIMIT + 1);
   });
 });
