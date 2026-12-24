@@ -7,6 +7,10 @@ export const AES_ATTACK_MAP: readonly AttackMapRow[] = [
   {
     id: "square-4",
     name: "Square attack, 4 rounds",
+    technique: {
+      id: "square-balanced-sums",
+      name: "Square attack on balanced sums",
+    },
     needs:
       "Chosen plaintexts, 513 for AES-128 (two sets and a check block), and encryption under the key",
     exploits:
@@ -24,6 +28,7 @@ export const AES_ATTACK_MAP: readonly AttackMapRow[] = [
   {
     id: "full-key",
     name: "Full AES key recovery",
+    technique: { id: "full-key-recovery", name: "Full key recovery" },
     needs: "Ciphertext and plaintext pairs, and a way to check a key",
     exploits: "No practical weakness known in the full cipher",
     result: "No key recovered",
@@ -43,6 +48,7 @@ export const AES_ATTACK_MAP: readonly AttackMapRow[] = [
   {
     id: "timing-cache",
     name: "Table-lookup timing (cache)",
+    technique: { id: "table-timing", name: "Table-lookup timing" },
     needs:
       "Timing or cache observation on the same machine, and a table-based implementation",
     exploits: "Secret-dependent table lookups touch different cache lines",

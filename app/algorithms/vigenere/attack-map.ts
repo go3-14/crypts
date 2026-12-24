@@ -6,6 +6,7 @@ export const VIGENERE_ATTACK_MAP: readonly AttackMapRow[] = [
   {
     id: "kasiski",
     name: "Kasiski examination",
+    technique: { id: "kasiski", name: "Repeated sequences (Kasiski)" },
     needs: "Ciphertext with repeated sequences",
     exploits: "Repeats recur at distances that are multiples of the key length",
     result: "Candidate key lengths (evidence, with chance repeats)",
@@ -21,6 +22,10 @@ export const VIGENERE_ATTACK_MAP: readonly AttackMapRow[] = [
   {
     id: "ioc-by-length",
     name: "Index of coincidence by key length",
+    technique: {
+      id: "ioc-by-length",
+      name: "Index of coincidence by key length",
+    },
     needs: "Ciphertext and a range of key lengths",
     exploits:
       "Each key column is a Caesar cipher, which keeps a language-like index of coincidence",
@@ -37,6 +42,7 @@ export const VIGENERE_ATTACK_MAP: readonly AttackMapRow[] = [
   {
     id: "column-frequency",
     name: "Per-column frequency analysis",
+    technique: { id: "frequency-analysis", name: "Letter frequency analysis" },
     needs: "Ciphertext and a key length",
     exploits:
       "Each column is one Caesar shift, so ranking shifts per column recovers each key letter",
@@ -53,6 +59,7 @@ export const VIGENERE_ATTACK_MAP: readonly AttackMapRow[] = [
   {
     id: "known-plaintext",
     name: "Known plaintext",
+    technique: { id: "known-plaintext", name: "Known plaintext" },
     needs: "A known fragment of plaintext at a known position",
     exploits:
       "Subtracting known plaintext from ciphertext gives key letters directly",
@@ -69,6 +76,7 @@ export const VIGENERE_ATTACK_MAP: readonly AttackMapRow[] = [
   {
     id: "brute-force",
     name: "Brute force over keys",
+    technique: { id: "brute-force-keys", name: "Brute force over keys" },
     needs: "Ciphertext and a way to recognise plaintext",
     exploits: "Key space is 26 to the power of m",
     result: "Full key",
@@ -83,6 +91,7 @@ export const VIGENERE_ATTACK_MAP: readonly AttackMapRow[] = [
   {
     id: "key-reuse",
     name: "Key reuse across messages",
+    technique: { id: "key-reuse", name: "Key reuse" },
     needs: "Two ciphertexts under the same key",
     exploits:
       "The key cancels when the ciphertexts are combined, so the plaintexts relate directly",
