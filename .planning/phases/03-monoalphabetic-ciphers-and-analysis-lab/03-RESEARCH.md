@@ -1,0 +1,990 @@
+# Phase 3: Monoalphabetic Ciphers and Analysis Lab - Research
+
+**Researched:** 2026-12-24
+**Domain:** Browser teaching pages for monoalphabetic ciphers, a text statistics lab, and a derived attack index (TypeScript, React Router 8 static pre-render, Web Workers)
+**Confidence:** HIGH for code facts, the affine enumeration and the routing and share facts. MEDIUM-HIGH for the scoring comparison (measured on two books and one machine, with stated trial counts). MEDIUM for browser timing (one headless Chromium on this machine, not a phone or a student laptop).
+
+**How to read the labels in this file:**
+- `[MEASURED: script]` run in this session. Scripts and raw results are in `/tmp/claude-1000/s/499901115786/scratchpad/phase3-research/` (see Evidence Index).
+- `[VERIFIED: path:lines]` a discrete value (constant, enum, schema member, path, id) read with the Read tool this session and quoted verbatim beside the claim.
+- `[READ: path]` behaviour or structure read in the code this session (not a discrete value).
+- `[CITED: url]` taken from a fetched web page.
+- `[ASSUMED]` not checked in this session. Needs confirmation before it becomes a locked decision.
+
+<user_constraints>
+## User Constraints (from CONTEXT.md)
+
+Copied verbatim from the Implementation Decisions and Deferred Ideas sections of 03-CONTEXT.md.
+
+### Caesar
+- **D-01:** The shift wheel is both the key control and the step visual. Turning it sets the shift. During the step player it stays at that shift and highlights the current letter pair, such as H to K
+- **D-02:** Breaking by frequency is hands-on first. The learner slides the ciphertext's frequency bars against English while the fit score updates live. A button then reveals all 26 shifts ranked by chi-squared, with the learner's own pick marked. The answer is not visible before that
+
+### Affine and Atbash
+- **D-03:** The main affine picture is a plain alphabet above a cipher alphabet with one mapping line per letter
+- **D-04:** An invalid multiplier such as a = 2 can be explored in that picture, where lines visibly collide, with the reason it cannot be decrypted. It cannot be used to encrypt, and it is never silently changed to a valid value
+- **D-05:** Atbash is a short page. It reuses the affine mapping picture in the reversed pattern, shows the a = 25, b = 25 working, and links to the affine page with those values loaded. It has no key, so its break is recognising it. It still has the four standard sections
+
+### Breaking substitution
+- **D-06:** A hand board comes before the search. Learners assign letters using frequency and letter-pair hints and watch the text fill in
+- **D-07:** The automatic search runs on the same text and can keep the letters the learner has locked on the board
+- **D-08:** While the search runs, the score curve, the best text so far and the best key are shown together. The curve shows a visible drop at each restart. Ranked results from the restarts appear below
+- **D-09:** The search runs at full speed. Afterwards the learner can replay the best restart one accepted swap at a time, seeing the two letters swapped, the score change and the text. This applies D-44 from Phase 2
+- **D-10:** The search is never blocked for short text. The expected success rate for the text length is shown before the run
+- **D-11:** The too-short example compares the wrong winner's score with the true key's score, so learners see that more searching cannot help. Verify that the chosen example really behaves this way
+
+### Attack index
+- **D-12:** The index has one entry per attack technique, listing every affected algorithm, with filters for cause and feasibility
+- **D-13:** It lists attacks from built pages only, with a line saying that more appear as pages are added. It is derived from the attack maps, with no hand-kept list of attacks or algorithms
+- **D-14:** Choosing an algorithm opens its page at that attack's live demo, or at the attack's row in the map if there is no demo. **Reversibility:** costly. These section addresses become public links that must keep working
+- **D-15:** Entries with no known practical attack, such as full AES key recovery, are listed separately under "No practical attack known", so the index never implies that AES is broken
+
+### Text analysis lab
+The user did not select this area for detailed discussion. They approved the plan in D-16 to D-18 when asking for this write-up.
+- **D-16:** The lab is one scrolling page at `/lab` with sticky section links, not tabs. **Reversibility:** costly. The address is public
+- **D-17:** It opens with a working example loaded
+- **D-18:** The classical cipher pages have an "Open in the lab" button that carries their ciphertext over. The text stays in the browser and never goes in the query string
+
+### Data
+- **D-19:** N-gram scoring data comes from the same source as the existing letter-pair table: Moby-Dick, Project Gutenberg eBook 2701, public domain in the United States. It is generated by a committed script and carries its source record. Example and test texts must come from a different book, as they do now
+
+### Claude's Discretion
+- Lab section order, example text and how each view is drawn
+- How the 312-key search and the two-letter-pair solve are laid out on the affine page. The solve must handle no solution and several solutions, because a letter difference may not be invertible mod 26
+- How a substitution key is typed, and which hints the hand board gives
+- Whether scoring uses three- or four-letter sequences, based on measured success and file size
+- The attack index address, and how attacks on different pages are matched to one technique
+- Exact wording, spacing, icons, component structure and animation within the design direction in PROJECT.md
+
+### Deferred Ideas (OUT OF SCOPE)
+
+None. The user asked how coverage compares with CrypTool. No scope was added. The gaps discussed (CFB and OFB, CBC-MAC and CMAC, Schnorr and EdDSA, Shamir secret sharing, TLS and certificates) are already v2 requirements.
+</user_constraints>
+
+<phase_requirements>
+## Phase Requirements
+
+| ID | Description | Research Support |
+|----|-------------|------------------|
+| MONO-01 | Caesar: shift wheel, sliding frequency overlay, all 26 shifts ranked by chi-squared | Chi-squared success by text length measured (Q7 table: 0.764 at 10 letters, 0.938 at 20, 0.989 at 40). Existing `bestShift` and `chiSquared` in `app/analysis/columns.ts` `[READ]`. Wheel is a key control and step visual (D-01) |
+| MONO-02 | Atbash: keyless fixed substitution and affine special case | a = 25, b = 25 is its own inverse (25 x 25 = 625 = 1 mod 26), so Atbash is the affine map with those values `[MEASURED: scripts/affine-solve.mjs, mental check shown in Q6]` |
+| MONO-03 | Affine: invertibility of the multiplier, brute force over 312 keys, solve from two letter pairs | Exhaustive two-pair enumeration: 0, 1 or 12 valid keys, never more (Q6). Chi-squared brute force success measured (Q7) |
+| MONO-04 | Simple substitution: frequency and n-gram analysis, hill climbing with restarts, live score curve | Quadgram versus trigram scoring, sizes and success measured (Q1). Restart study (Q1). Locked letters (Q3). Replay bounds (Q3) |
+| ANLZ-01 | Paste any text and see letter frequencies against English | Existing `letterCounts`, `letterPercentages` in `app/analysis/frequency.ts` and `ENGLISH_FREQUENCY_PERCENT` in `app/analysis/english.ts` `[READ]` |
+| ANLZ-02 | 26x26 digram heatmap with exact counts on hover and focus | Text digram counts are new code (no text-side function exists). Draw in SVG (CLAUDE.md). Focus navigation can reuse `app/ui/views/useRovingGrid.ts` `[READ]` |
+| ANLZ-03 | Most common digrams and trigrams | Moby-Dick top digrams and trigrams measured (Q7). Trigram count table is new data (Q1, Q7) |
+| ANLZ-04 | Index of coincidence and entropy with English and random references | Entropy measured: 4.18 bits English, 4.70 random (Q7). IoC reference constant needs a decision (Q7, Open Questions) |
+| ANLZ-05 | Repeated sequences with Kasiski distances and factors | Existing `repeatedSequences` in `app/analysis/kasiski.ts` and `KasiskiTable` in `app/algorithms/vigenere/leak/` (moved to shared, Q8) |
+| ANLZ-06 | Autocorrelation and IoC by candidate key length | Displacement coincidence (the autocorrelation the Wikipedia page calls the delta index of coincidence) measured per lag (Q7). Existing `meanIocByLength` and `IocChart` (Q8) |
+| SITE-03 | Start from an attack in the index and see which algorithms it affects | Derived index from manifests, attack anchors, routes, pre-render and alias pages (Q4) |
+</phase_requirements>
+
+## Summary
+
+Phase 3 can be built on the existing Vigenère and AES foundations without changing the frozen trace format and without any new npm package. The research answered the nine questions with measurements, code reading and one cited source.
+
+The main findings that change the plan:
+
+1. **Scoring: use quadgrams, 8-bit quantised, dense.** Quadgrams beat trigrams at 80 and 120 letters with non-overlapping 95 percent intervals, tie at 400, and are not significantly different at 200. The dense 8-bit table is 457 KB raw and 63 KB gzipped. The 8-bit quantisation does not measurably lower success against the float table. A pruned table saves 12 KB gzipped but costs about 2 to 6 points at 120 and 200 letters, so it is not recommended. Success is 0.7 percent at 40 letters with 20 restarts and 3.5 percent with 60, so restarts do not rescue short text. Show the expected success table before every run (D-10).
+2. **The too-short example exists and is reproducible.** The sentence "Collins is perfectly natural, and perfectly alive." (42 letters, Pride and Prejudice) has a wrong key that scores higher than the true key under the shipped table (-167.95 against -168.17). A 5,000-restart check found wrong keys scoring up to -158.50 and never recovered the true key. Under this scoring the true key is not the maximiser, so no search that maximises the score can return it.
+3. **Locked letters interact well with the search, and replay is bounded.** Three locked correct letters raise 120-letter success from 57 to 94 percent. The accepted-swap count per restart stayed at about 125 or fewer across the grid (largest at 400 letters), so the best restart can be sent in one small message and replayed without new trace machinery. The frozen trace format needs no change for the replay (Q9).
+4. **Affine two-pair solve has exactly three outcomes:** 0 valid keys, 1 valid key, or 12 valid keys. Twelve happens only when the two plaintext letters differ by 13 and the two ciphertext letters differ by 13. Each candidate multiplier must be checked for gcd(a, 26) = 1 before it is shown as a key (Q6).
+5. **The attack index can be derived with no hand-kept list,** but each attack row needs a `technique` identifier. Adding it is a data-only change to the Vigenère and AES attack-map files (nine rows), which the user should confirm. Index deep links need small edits to the Vigenère and AES pages (their section lists), because their hash handling only accepts section ids today (Q4).
+6. **"Open in the lab" fits a 2,000 character link for every text tested,** because the schema field cap binds before the fragment cap. Text from 2,001 to 4,000 characters cannot be carried in a link. This needs a user decision (Q5).
+7. **Two reference values need attention.** The app's English index of coincidence constant is 0.0667 `[VERIFIED: app/analysis/english.ts:13]`, which matches the Wikipedia figure of 0.067 `[CITED: https://en.wikipedia.org/wiki/Index_of_coincidence]`. Our corpora measure 0.0653 and 0.0654. English autocorrelation is not flat: lag 1 is about 0.033, not 0.066 (Q7).
+
+**Primary recommendation:** Build in the user's approved order (Caesar, shared charts, affine, Atbash, lab, Open in the lab, substitution hand board, search, replay and too-short lesson, attack index). Use quadgrams 8-bit dense, 20 restarts by default with a 60-restart option, lock support, a bounded swap log for replay, and a `technique` field on attack rows.
+
+## Research Answers
+
+### Q1. Trigram or quadgram scoring for substitution hill climbing
+
+**Method `[MEASURED: scripts/build-tables.mjs, scripts/run-trials.mjs, scripts/summarise.mjs]`**
+- Tables built from Moby-Dick (Project Gutenberg 2701). The raw text was downloaded, and the committed generator `scripts/gen-bigram-table.mjs` reproduced `app/analysis/data/english-bigrams.json` exactly (counts identical, 955,169 letters, 955,168 pairs). This confirms the existing source record `[MEASURED: node scripts/gen-bigram-table.mjs on the downloaded pg2701.txt, compared with app/analysis/data/english-bigrams.json]`.
+- Trigram and quadgram counts from the same letter stream. Distinct trigrams seen: 7,287 of 17,576. Distinct quadgrams seen: 51,303 of 456,976. Windows: 955,167 trigram, 955,166 quadgram.
+- Score: sum over windows of log10(max(count, 0.01) / total windows). The floor 0.01 is an implementation choice `[ASSUMED: floor value chosen by this research, not a published constant]`.
+- Quantisation: uniform 8-bit over [lo, hi]. Quadgram range lo = -7.980, hi = -2.487, step 0.02154 log10 per level. Trigram range lo = -7.980, hi = -1.668.
+- Pruned variant: keep only n-grams with count at least 2 (38,598 entries) or 3 (32,167 entries). Other entries read as the floor.
+- Attack: random key, random-swap hill climb on the 26 cipher letters, accept only strict improvement, stop after 1,000 consecutive non-improving swaps, 20 restarts per trial.
+- Test texts: random contiguous windows of letters from Pride and Prejudice (Project Gutenberg 1342, 563,924 letters), a different book from the scoring data (D-19). Random substitution key per trial. Spaces and punctuation removed.
+- Seeds: mulberry32. Trial seed = 1000003 x seedBase + 7919 x t + n, with seedBase 1. Every variant sees the same texts and keys at each length, so the comparison is paired.
+- **Solved** is defined as: the best restart, meaning the highest score and the earliest one on a tie, decrypts at least 95 percent of the text's letters correctly. An exact-match rate was not summarised this session.
+- Success confidence intervals are 95 percent Wilson intervals.
+
+**Success by variant and length, best of the first 20 restarts (300 trials per cell, 95% CI in brackets)**
+
+| Letters | tri-float | tri-q8 | quad-float | **quad-q8** | quad-pruned2 (float) | quad-pruned2-q8 |
+|---|---|---|---|---|---|---|
+| 40 | 0.000 [0.000, 0.013] | 0.000 [0.000, 0.013] | 0.007 [0.002, 0.024] | **0.007 [0.002, 0.024]** | 0.013 [0.005, 0.034] | 0.010 [0.003, 0.029] |
+| 80 | 0.077 [0.052, 0.112] | 0.067 [0.044, 0.101] | 0.123 [0.091, 0.165] | **0.140 [0.105, 0.184]** | 0.093 [0.065, 0.132] | 0.143 [0.108, 0.188] |
+| 120 | 0.440 [0.385, 0.497] | 0.420 [0.366, 0.477] | 0.570 [0.513, 0.625] | **0.600 [0.544, 0.654]** | 0.510 [0.454, 0.566] | 0.553 [0.497, 0.609] |
+| 200 | 0.907 [0.868, 0.935] | 0.953 [0.923, 0.972] | 0.960 [0.931, 0.977] | **0.970 [0.944, 0.984]** | 0.940 [0.907, 0.962] | 0.953 [0.923, 0.972] |
+| 400 | 0.997 [0.981, 0.999] | 0.997 [0.981, 0.999] | 1.000 [0.987, 1.000] | **1.000 [0.987, 1.000]** | 1.000 [0.987, 1.000] | 1.000 [0.987, 1.000] |
+
+Single restart (best of 1), quad-q8 (restart study, 200 trials): 120 letters 0.045, 200 letters 0.175. At 400 letters the quad-float single restart reaches 0.403 (tri-float 0.54), from the 20-restart grid. Single-restart rates at 40 and 80 letters were not recorded.
+
+**Wrong-winner share, best of 20 restarts, float tables only:** quad-float 0.287 at 40 letters and 0.023 at 80 letters; tri-float 0.823 at 40 letters. Shares for the quantised tables and for search failure were not summarised this session, so they are not quoted here. Trigram scoring fails at 40 letters more often than quadgram scoring (0.823 against 0.287 wrong winners).
+
+**Restarts, quad-q8, 200 trials per length `[MEASURED: results/restarts60/]`**
+
+| Letters | 1 | 5 | 10 | 20 | 40 | 60 |
+|---|---|---|---|---|---|---|
+| 40 | not recorded | not recorded | not recorded | not recorded | not recorded | 0.035 |
+| 80 | not recorded | not recorded | not recorded | 0.120 | not recorded | 0.300 |
+| 120 | 0.045 | 0.155 | 0.325 | 0.595 | 0.730 | 0.815 |
+| 200 | 0.175 | 0.575 | 0.825 | 0.960 | 0.995 | 1.000 |
+
+The 60-restart study was not run at 400 letters. The 20-restart figure there is 1.000.
+
+**Speed and size**
+
+Single process, Node 26.12.0, 50 trials of 20 restarts `[MEASURED: results/solo-quad-q8-n*.jsonl]`:
+
+| Letters | ms per restart | evaluations per second |
+|---|---|---|
+| 40 | 0.34 | 6.58 million |
+| 200 | 1.71 | 1.62 million |
+| 400 | 3.19 | 873 thousand |
+
+Headless Chromium worker, same code and seeds `[MEASURED: bench/drive.mjs, results/browser-bench.json]`:
+
+| Letters | ms per restart | evaluations per second |
+|---|---|---|
+| 40 | 0.37 | 5.99 million |
+| 200 | 2.00 | 1.38 million |
+| 400 | 3.99 | 702 thousand |
+
+The first five restart scores of trial 0 at 200 and 400 letters are identical between Node and the browser worker to four decimal places. The search is deterministic across the two engines.
+
+The parallel grid timings are roughly 2.4 times slower than these. They were measured with twelve processes sharing 16 cores, so quote the single-process numbers.
+
+Shipped-encoding sizes `[MEASURED: results-tables.json, gzip level 9]`:
+
+| Encoding | Raw bytes | Gzipped bytes |
+|---|---|---|
+| Quadgram 8-bit, dense (`quad-logp.q8`, 456,976 entries) | 456,976 | 63,228 |
+| Quadgram 8-bit, pruned at count 2, sparse varint (38,598 entries) | 77,780 | 51,161 |
+| Quadgram 8-bit, pruned at count 3, sparse varint (32,167 entries) | 64,926 | 44,604 |
+| Trigram 8-bit, dense (`tri-logp.q8`, 17,576 entries) | 17,576 | 8,185 |
+| Trigram counts as JSON (for lab reference frequencies) | 42,187 | 11,813 |
+| Quadgram counts as JSON (for reference only) | 932,174 | 76,394 |
+| Quadgram float32 log values (reference only) | 1,827,904 | 102,446 |
+
+**Recommendation (within Claude's Discretion):** quadgram, dense, 8-bit quantised, floor 0.01. Fetch it lazily in the worker, not in the main bundle (ARCHITECTURE.md Pattern 5 says n-gram tables are fetched when an attack or lab needs them). Reasons: it is significantly better than trigrams at 80 and 120 letters, the quantisation cost is not measurable, and at 63 KB gzipped it is a modest one-time fetch. Trigram 8-bit is the fallback if the byte budget becomes critical; it loses significantly at 80 and 120 letters. Pruning is not worth its accuracy cost.
+
+**Default restarts:** 20 restarts measure 97 percent success at 200 letters and 60 percent at 120. Offer 60 restarts as the default for texts up to 400 letters. A 60-restart run takes about 0.2 seconds in Chromium at 400 letters (60 x 4.0 ms), so the page should expose the ranked restart results and the replay, because the run is too quick to watch (D-44 of Phase 2 applies).
+
+**Limits:** measured on 19th-century English (both books) and random substitution keys. Modern or technical text was not measured. Hill climbing with random swaps was tested, not steepest-ascent or annealing.
+
+### Q2. A too-short example where a wrong key outscores the true key
+
+**Candidate `[MEASURED: results/short-example.json, results/verify-example.json]`**
+
+- Text (42 letters, Pride and Prejudice, sentence index 0 of the filtered list, which contains sentences of 40 to 50 letters with no curly quotes and no abbreviation splits): `Collins is perfectly natural, and perfectly alive.`
+- True key (plain A to Z mapped to cipher letters): `JHNLKARBDTVOWXYFSEGCUMIPQZ`
+- Ciphertext shown to the learner: `Nyoodxg dg fkeakncoq xjcuejo, jxl fkeakncoq jodmk.`
+- Wrong key found by a 20-restart climb with seed 7000 + 0: `NWLEKMUFJVHYACDQSXOGBPZRIT`
+- Wrong decryption: `ALSSORTOTHEDMEANSPRINGDISIRCHEDMEANSPISOFE` (letter accuracy 5 of 42, 11.9 percent)
+
+| Score (sum of log10 quadgram values, higher is better) | Shipped quad-q8 table | Float table |
+|---|---|---|
+| True key | -168.1671 | -168.2067 |
+| Wrong key | -167.9517 | -167.9499 |
+| Difference | 0.2154 (wrong key higher) | 0.2568 (wrong key higher) |
+
+- The true text has 39 quadgram windows and none of them is unseen in Moby-Dick, so the floor penalty is not the cause. The wrong decryption contains common quadgrams (for example "THED", "MEAN", "SPRI") that score well. The true text contains rarer quadgrams from the book.
+- **Independent check:** 5,000 fresh restarts with seed 991177 found 223 distinct keys scoring above the true key. The best scored -158.4950 with letter accuracy 4.8 percent. No restart recovered the true key.
+- **Why this proves the lesson:** if a wrong key scores above the true key under the scoring that the page uses, the true key is not the maximiser. No search that returns the highest-scoring key can return the true key. More restarts only find keys at least as high as the best found so far.
+- **Frequency:** over the 270 eligible sentences, 46 (17 percent) gave a wrong winner under 20 restarts with this table.
+
+**Page guidance:** use this sentence as the example, store the seed (7000 + sentence index) and the restart count (20), and add an engine test that re-runs the climb with that seed and asserts that the best key scores above the true key. Show both scores and the true key's letter accuracy. Do not claim the wrong text is readable: it is not.
+
+### Q3. Locked letters, and what the worker records for replay
+
+**Locks `[MEASURED: scripts/run-trials.mjs with locked = 3, quad-float, 300 trials, 20 restarts]`**
+
+The climb starts with the locked cipher letters fixed at their true values, fills the remaining plain letters at random, and swaps only unlocked cipher letters. Locked values were the true values of the three most frequent cipher letters, an idealised learner.
+
+| Letters | Success, no locks (quad-float) | Success, 3 locks (quad-float) |
+|---|---|---|
+| 40 | 0.007 | 0.127 |
+| 80 | 0.123 | 0.713 |
+| 120 | 0.570 | 0.940 |
+| 200 | 0.960 | 1.000 |
+| 400 | 1.000 | 1.000 |
+
+At 40 letters the wrong-winner share rises from 0.287 to 0.567 with three locks (quad-float), so the too-short lesson (Q2) still applies to locked boards. Wrong-winner and search-failure shares for the other locked lengths were not summarised, so they are not quoted. Only quadgram float was run with locks, not the shipped 8-bit table.
+
+**Rules for the implementation**
+- A lock is a fixed cipher-to-plain pair. The climb moves only unlocked cipher letters.
+- The random fill must give each free cipher letter a plain letter that no lock uses. Otherwise a locked plain letter is written twice.
+- If fewer than two cipher letters are free, do not run the climb. Show the message and the score of the current key.
+- The page cannot know the true answer for a learner's own text. Show ranked restart scores and the expected success table. Show "solved" or "exact" only for built-in examples whose plaintext is known. This is a design constraint, not a measurement.
+
+**What the worker must record `[READ: app/workers/protocol.ts, app/workers/harness.ts, app/attacks/types.ts]`**
+- Each restart returns: final score, accepted-swap count, and the number of evaluations. Restart count is at most 60 by default, so the ranked list is bounded.
+- The best restart returns: the swap log as pairs of cipher letters (2 bytes per accepted swap), the score after each swap (float32, 4 bytes), and the start key (26 letters). The largest accepted-swap count in the grid was about 101 to 125 at 400 letters (99th percentile about 93 to 100). Cap the log at 500 entries (about 3 KB with the scores) and mark it truncated beyond that, which is well above the measured maximum.
+- Progress snapshots stay bounded (ARCHITECTURE.md Pattern 3): the current best key (26 letters), the best text (at most the input length), up to about 200 downsampled score-curve points, and the restart list.
+- Replay alternative: store only the restart's seed and re-run it on the page. This sends fewer bytes but depends on identical code in the worker and the page. The engine test in Q2 already does this, so either choice is safe. Recommend storing the log and testing that a re-run from the seed reproduces it.
+- Yielding: one evaluation costs about 1.1 microseconds at 400 letters (873 thousand per second). The attack must yield about every 500 evaluations (about 0.5 ms) to meet the yield contract in `app/attacks/types.ts`.
+
+**Replay and the trace `[READ: app/trace/FORMAT.md, app/trace/types.ts]`:** The replay can be a normal trace with one step per accepted swap. Each step carries a grid of 26 key cells (letters, null for unassigned) and a text tape. The two swapped cells and every text cell whose letter changes need links (checker rule 10). Expected changed text cells per swap are about 2n/26, which is about 31 at 400 letters `[ASSUMED: uniform letter distribution arithmetic]`. A trace of at most about 125 steps is small, so an eager `arrayTrace` is fine. No format change is needed (Q9).
+
+### Q4. Attack index: technique matching, derivation, routes, anchors and deep links
+
+**Row identifiers differ by page** `[VERIFIED: app/algorithms/vigenere/attack-map.ts:7]` `id: "kasiski",`. `[VERIFIED: app/algorithms/aes/attack-map.ts:8]` `id: "square-4",`. The Vigenère rows are kasiski, ioc-by-length, column-frequency, known-plaintext, brute-force and key-reuse. The AES rows are square-4, full-key and timing-cache.
+
+**Matching rows to one technique.** Add a `technique` field to `AttackMapRow` in `app/attacks/types.ts`, holding an id and a display name. Every row gives its technique, and the index groups rows by technique id. The names are derived from the rows, not kept in a separate list. A test asserts that each technique id has one name everywhere it appears.
+
+Proposed technique identifiers (planner to confirm). The cause and feasibility values for the Vigenère rows in this table were not re-read this session and must be checked against `app/algorithms/vigenere/attack-map.ts` before use. The AES values were read this session.
+
+| Technique id | Name | Rows (page, row id, cause, feasibility) |
+|---|---|---|
+| brute-force | Brute force over keys | Vigenère brute-force (parameters, toy-only); Caesar 26 shifts (parameters, practical); affine 312 keys (parameters, practical) |
+| frequency-analysis | Letter frequency scoring | Vigenère column-frequency (algorithm, practical); Caesar chi-squared ranking (algorithm, practical); affine chi-squared ranking (algorithm, practical); substitution frequency hints (algorithm, practical) |
+| known-plaintext | Known plaintext | Vigenère known-plaintext (algorithm, practical); affine two-pair solve (algorithm, practical) |
+| repeat-distances | Repeated sequences (Kasiski) | Vigenère kasiski (algorithm, practical) |
+| ioc-by-length | Index of coincidence by key length | Vigenère ioc-by-length (algorithm, practical) |
+| key-reuse | Key reuse | Vigenère key-reuse (misuse, practical, text only) |
+| ngram-hill-climb | Hill climbing on n-gram score | Substitution search (algorithm, practical) |
+| keyless-recognition | Recognition of a fixed mapping | Atbash (algorithm, practical) |
+| square-attack | Square attack | AES square-4 (parameters, toy-only) |
+| cache-timing | Table-lookup timing | AES timing-cache (implementation, practical) |
+| full-key-search | Full key search | AES full-key (none-known, none-known) |
+
+Causes and feasibility values are the same enum values as `[VERIFIED: app/attacks/types.ts:39-40]` `"algorithm" | "parameters" | "misuse" | "implementation" | "none-known"` and `[VERIFIED: app/attacks/types.ts:46-47]` `"practical" | "toy-only" | "misuse-only" | "none-known"`. The AES full-key row reads `cause: "none-known",` and `feasibility: "none-known",` `[VERIFIED: app/algorithms/aes/attack-map.ts:36,38]`. That row becomes the "No practical attack known" group (D-15).
+
+Caesar and affine rows are the proposal for the new pages, not existing rows. Their causes and feasibility values must be decided when those pages are written.
+
+**Derivation without loading page code.**
+- Use an eager glob of manifests in the index route: `import.meta.glob<AlgorithmManifest>("../algorithms/*/manifest.ts", { eager: true })`. Manifests import only types and attack-map data today `[READ: app/algorithms/*/manifest.ts, app/algorithms/*/attack-map.ts imports]`. The AES manifest also imports `OVERVIEW_SUMMARY` from `copy.ts`, which imports only a type.
+- Manifests use **named** exports (`VIGENERE_MANIFEST` in `app/algorithms/vigenere/manifest.ts` (line number not recorded)). A default-export glob will not find them. Either select the single export, or add a default export to each manifest.
+- A page counts as built when `getPage(slug)` (from `app/algorithms/registry.ts`, which only creates lazy components and does not load page code) is defined and `findEntry(slug)?.available` is true (from `app/catalogue/catalogue.ts`). Test this equality in a unit test.
+- The worker's attack registry already comes from `import.meta.glob("../algorithms/*/attacks/index.ts")` `[VERIFIED: app/workers/attack.worker.ts:12-13]`. New attacks need no worker edits.
+
+**Anchors and deep links.**
+- Use `attack-<row.id>` as the anchor id. Put it on the attack map row (`<tr>` in the shared `app/ui/attacks/AttackMap.tsx`, currently keyed by `row.id` with no DOM id) and on the live demo wrapper for rows with a live demo (`live-above`, `live-below`, `live-below-limited`). Row ids are unique per page, so anchors are unique.
+- Rows with `text-only` or `simulated-below` demos link to the row anchor. Live rows link to the demo anchor, as D-14 requires.
+- The anchors are public. Do not rename row ids after release. The technique id is not in the anchor, so renaming a technique is safe.
+- The Vigenère and AES pages only accept section ids from `SECTION_IDS`: Vigenère `[VERIFIED: app/algorithms/vigenere/page.tsx:100-106]` (`SECTIONS` with `overview`, `how-it-works`, `what-it-leaks`, `how-it-breaks`) and `SECTION_IDS` at line 106. The hash is read by `sectionInHash(window.location.hash, SECTION_IDS)` at line 387. So the pages must add the attack anchor ids to the list they pass in. This is a small change to each page, not a change to their behaviour. The AES page was not read this session, so its matching pattern is `[ASSUMED]`.
+- Share and section fragments keep working. `useFragmentState.setValue` rewrites the hash through `readFragmentParams` and `writeFragmentParams`, which keep every other key, including bare keys such as `attack-kasiski` `[READ: app/share/useFragmentState.ts, lines 106-125]`. Its comment says "the router state in history.state is passed on unchanged" `[VERIFIED: app/share/useFragmentState.ts:102-105]`. A link such as `/ciphers/vigenere#s1=...&attack-kasiski` is therefore valid. Test it.
+- `SectionNav` finds targets with `document.getElementById` and uses only the section list for its active state `[READ: app/ui/algorithm/SectionNav.tsx]`. Anchors inside a section do not affect it.
+- Anchor targets must render in the pre-rendered HTML (static wrappers with the id), so the browser can scroll to them after hydration. A demo that appears only after the attack runs cannot be a target.
+
+**Routes, pre-render and post-build.**
+- `app/routes.ts` currently lists `index`, `ciphers/:slug` and the `*` catch-all `[VERIFIED: app/routes.ts:4-8]`. Add `route("lab", "routes/lab.tsx")` and `route("attacks", "routes/attacks.tsx")` before the catch-all, which must stay last.
+- `react-router.config.ts` sets `ssr: false`, `basename: "/crypts/"` and `prerender: ["/", ...catalogue.map((entry) => "/ciphers/" + entry.slug)]` `[VERIFIED: react-router.config.ts:12-14]`. Add `"/lab"` and `"/attacks"` to the array.
+- `scripts/postbuild.mjs` copies `ciphers/<slug>/index.html` to `ciphers/<slug>.html` so GitHub Pages serves the extensionless form `[VERIFIED: scripts/postbuild.mjs:3-5]` (step 3 of its header). Add the same alias for `lab/index.html` to `lab.html` and `attacks/index.html` to `attacks.html`. Add a Playwright case like `e2e/alias.spec.ts` for both. `[ASSUMED: GitHub Pages behaviour for the extensionless /lab address without the alias; the repository's alias pattern suggests the alias is needed]`.
+- The site header is in `app/root.tsx` (file exists; not read this session, so check its contents before adding links). The home page or header needs links to `/lab` and `/attacks`. The planner decides where.
+- The postbuild CSP is inserted into every HTML file it finds. `scripts/postbuild.mjs` line 61 has `"default-src 'none'"` and line 67 has `"connect-src 'self'"` (read by grep this session). CLAUDE.md describes `default-src 'self'`, which disagrees with line 61, so confirm the policy on the built site before relying on it. New pages inherit the policy. Same-origin fetches of n-gram data are allowed by `connect-src 'self'`.
+
+### Q5. "Open in the lab": passing text without the query string
+
+**Size `[MEASURED: scripts/codec-size.mjs, scripts/fragment-check.mjs, replica of app/share/codec.ts encodeShare with fflate 0.8.4]`**
+- Field cap `[VERIFIED: app/share/codec.ts:16]` `i: v.pipe(v.string(), v.maxLength(2000)),`. Fragment cap `[VERIFIED: app/share/codec.ts:8]` `export const MAX_LINK_FRAGMENT_CHARS = 2000;`.
+- 2,000 characters of English prose give a fragment of 1,517 characters. 2,000 characters of uniform random letters give 1,730 to 1,733. A 2,000-character substitution ciphertext gave about 1,485 in an earlier run. The field cap, not the fragment cap, is the binding limit.
+- 4,000 characters of prose (the lab's limit) give a fragment of 2,765 characters, over the cap, and it could not be written in the field anyway.
+- The lab's text limit is `[VERIFIED: app/engine/limits.ts:4]` `export const ANALYSIS_CHAR_LIMIT = 4000;`.
+
+**Recommended design (for the planner):**
+- For text up to 2,000 characters, the button builds `/lab#s1=<encodeShare(...)>`, using a new algorithm value in the `a` field. This adds to the closed set `[VERIFIED: app/share/codec.ts:13]` `a: v.picklist(["aes", "vig"]),`. The change is additive, so existing version 1 links keep decoding. The Vigenère page's wrong-cipher banner always links to AES `[READ: app/algorithms/vigenere/page.tsx applyAddress]`. Lab payloads must go only to `/lab`.
+- The fragment survives reload, and `useFragmentState` keeps the router state (Q4).
+- For text from 2,001 to 4,000 characters, the link cannot carry it. Two options, which is a user decision (see Open Questions):
+  - **A (simplest, consistent with Phase 2 D-28):** cap the button at 2,000 characters, and say so before the press. The button never shares part of a text silently.
+  - **B:** pass the text in the router location state (`navigate("/lab", { state: { text } })`). The text stays in the browser's session history entry. It survives a reload in the same tab, and it is lost in a new tab or a shared link. The lab must say so. Validate the state as untrusted: type and length.
+- Do not use a query string or `sessionStorage` without asking. The CLAUDE.md privacy rule is "Shared state goes in the URL fragment, never the query string."
+- If the text is missing when the lab loads (a new tab, or a link with no payload), open the working example (D-17) and show a short message.
+
+### Q6. Affine solve from two letter pairs
+
+**Method `[MEASURED: scripts/affine-solve.mjs, results/affine-solve.txt]`**
+
+For plaintext letters p1 and p2 (values 0 to 25) and ciphertext letters c1 and c2, with E(x) = a x + b mod 26: subtracting gives a (p1 - p2) = c1 - c2 mod 26. Let d = (p1 - p2) mod 26 and e = (c1 - c2) mod 26. Then solve a d = e mod 26 and set b = c1 - a p1 mod 26. A key is valid only when gcd(a, 26) = 1, which excludes a = 0 and every even or multiple-of-13 multiplier.
+
+Exhaustive count over all 439,400 cases with p1 different from p2 (650 plaintext pairs times 676 ciphertext pairs):
+
+| Valid keys (gcd(a, 26) = 1) | Cases |
+|---|---|
+| 0 | 244,036 |
+| 1 | 194,688 |
+| 12 | 676 |
+
+No case gives 2 to 11 valid keys. The 12 case is exactly the 676 cases with p2 = p1 + 13 and c2 = c1 + 13.
+
+Classes (the totals above are exact; the per-class counts were not recorded this session):
+
+- If gcd(d, 26) = 1, there is one candidate multiplier. It is valid or not, so the outcome is zero or one key.
+- If gcd(d, 26) = 2, there are two candidates, a0 and a0 + 13. At most one is valid: the odd one, and only if it is not 13.
+- If d = 13 and e = 0, the 13 candidates are all even, so none is valid.
+- If d = 13 and e = 13, the 13 candidates are all odd, and 12 are valid. This is the only way to get several keys.
+- Any other combination has no candidate, because 13 times any value is 0 or 13 mod 26, and an even d needs an even e.
+
+**Worked examples (each checked by brute force in this session):**
+- **One valid key.** A to I and B to N. d = 25, e = 21, a = 21 x 25 mod 26 = 5, b = 8 - 5 x 0 = 8. Key a = 5, b = 8 (E(x) = 5x + 8).
+- **One candidate, not invertible, so no key.** A to A and B to C. d = 25, e = 24, a = 24 x 25 mod 26 = 2, b = 0. Gcd(2, 26) = 2, so the page must say that a = 2 cannot decrypt, and must not choose a different multiplier (D-04).
+- **Two candidates, one valid.** A to I and C to M. d = 24, e = 22, two candidates: a = 2 (not invertible, b = 8) and a = 15 (valid, b = 8). Show both, and mark a = 2 invalid.
+- **No solution.** A to I and N to N. d = 13, e = 21 is odd, so no a satisfies 13a = 21 mod 26. Also A to A and C to B (d = 24, e = 25).
+- **Several solutions.** A to A and N to N. d = 13, e = 13, so 13a = 13 mod 26 means a is odd. Twelve valid multipliers 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25, each with b = 0. The multiplier 13 is odd but not invertible.
+
+Copy for the page: "No key fits these two pairs" for zero, "One key fits" for one, and "These twelve keys fit both pairs" for twelve (plus the invalid candidates marked). Never present a multiplier that fails gcd = 1 as a key.
+
+**The 312-key brute force** `[MEASURED: scripts/classical-rates.mjs]`: 12 valid multipliers times 26 offsets. Chi-squared ranking success by length is in Q9.
+
+**Atbash** is a = 25, b = 25. 25 is its own inverse modulo 26 (25 x 25 = 625 = 24 x 26 + 1), so decryption is the same map. That is the affine special case the lab needs (MONO-02).
+
+### Q7. Entropy, autocorrelation and the trigram data
+
+**Definitions used**
+- Shannon entropy of the letter distribution, in bits per letter: H = minus the sum of p log2 p over the 26 letter frequencies. Maximum is log2(26) = 4.7004 `[MEASURED: scripts/stats.mjs]`.
+- Index of coincidence, unbiased: the sum of c(c - 1) over letters divided by n(n - 1), as in `app/analysis/ioc.ts` `[READ]`.
+- Autocorrelation at displacement k: the fraction of positions i with x_i = x_{i+k}, over n - k positions. The Wikipedia index-of-coincidence article calls this the delta index of coincidence and says it "measures the autocorrelation of a single distribution" `[CITED: https://en.wikipedia.org/wiki/Index_of_coincidence]`.
+
+**Measured references `[MEASURED: scripts/stats.mjs, results/stats.txt]`**
+
+| Text | Letters | Entropy (bits) | IoC | Displacement (values recorded) |
+|---|---|---|---|---|
+| Moby-Dick (English) | 955,169 | 4.1758 | 0.0653 | k = 1 to 6: 0.0332, 0.0441, 0.0635, 0.0650, 0.0631, 0.0649; lags 3 to 12 between 0.0631 and 0.0664 |
+| Pride and Prejudice (English) | 563,924 | 4.1816 | 0.0654 | lag 1 0.0339; lags 2 to 12 between about 0.063 and 0.067 |
+| Uniform random (seed 42) | 955,169 | 4.7004 | 0.0385 | about 0.0385 at every lag |
+| P and P, Vigenère key LEMON (m = 5) | 563,924 | 4.6351 | 0.0418 | lag 5 0.0630, lag 10 0.0645, other lags 0.034 to 0.038 |
+| P and P, Vigenère key CRYPTOGA (m = 8) | 563,924 | 4.6582 | 0.0409 | lag 8 0.0633; other lags not recorded |
+
+Other measured points: displacement at k = 10 for LEMON is 0.0645 (the second multiple of 5). Non-multiples of the key length sit near or slightly below 1/26 (0.034 to 0.038), so 1/26 is not a floor for every lag in a polyalphabetic text.
+
+**Consequences for the lab:**
+- The English reference for autocorrelation is not flat. Lag 1 is about 0.033 because doubled letters are rare. Show a per-lag English line from the measured book, or label the reference as "English, measured on Moby-Dick".
+- Entropy hardly moves for LEMON (4.64 against 4.70 for random). Its "what it can and cannot show" text must say that single-letter entropy does not reveal a polyalphabetic key (PITFALLS Pitfall 2).
+- **IoC constant:** `[VERIFIED: app/analysis/english.ts:13]` `export const ENGLISH_IOC = 0.0667;`. The Wikipedia article gives 0.067 (1.73 / 26) `[CITED: https://en.wikipedia.org/wiki/Index_of_coincidence]`, and it notes that figures vary by corpus and language. Our two English books measure 0.0653 and 0.0654. Recommend showing the cited value and the measured value with their sources, not one figure. This is an open question for the user (Open Questions).
+- `[VERIFIED: app/analysis/english.ts:16]` `export const RANDOM_IOC = 0.0385;`, which agrees with the measured random 0.0385.
+
+**Top n-grams of Moby-Dick `[MEASURED: scripts/stats.mjs]`**
+- Digrams: TH 33,041; HE 26,741; IN 19,904; ER 16,012; AN 15,307; ES 13,351; HA 12,861; ST 12,587; RE 12,034; ND 11,325.
+- Trigrams: THE 20,532; ING 8,162; AND 7,969; THA 4,500; HIS 4,132; HER 4,064; HAT 3,983; NTH 3,683; ERE 3,680; HES 3,323.
+
+**Data needed (new):** a trigram count table (17,576 entries, Moby-Dick) and the quadgram 8-bit table from Q1. The digram table already exists. The lab's text trigrams are computed live from the user's text, so the reference table is needed only for comparison. The trigram JSON is 11.8 KB gzipped and can go in the lab chunk or be fetched (ARCHITECTURE.md Pattern 5).
+
+**Reference reliability for statistical attacks** `[MEASURED: scripts/classical-rates.mjs, 1,000 trials per length, Pride and Prejudice windows, app's chi-squared]`
+
+| Letters | 10 | 20 | 30 | 40 | 60 | 80 | 120 | 200 | 400 |
+|---|---|---|---|---|---|---|---|---|---|
+| Caesar, lowest chi-squared is the true shift | 0.764 | 0.938 | 0.985 | 0.989 | 0.996 | 0.999 | 1.000 | 1.000 | 1.000 |
+| Caesar, most common cipher letter is E | 0.266 | 0.321 | 0.416 | 0.488 | 0.571 | 0.666 | 0.704 | 0.864 | 0.963 |
+| Affine, lowest chi-squared of 312 keys is the true key | 0.332 | 0.749 | 0.883 | 0.937 | 0.983 | 0.994 | 0.999 | 1.000 | 1.000 |
+
+The Caesar chi-squared figures at 10 and 30 letters agree with PITFALLS.md (77 and 98 percent) within sampling noise.
+
+### Q8. What in the Vigenère code must become shared, who imports it, and which tests protect it
+
+**Shared already (no move needed)** `[READ: app/analysis/*.ts, earlier in session]`: letter counts and percentages and the most common letter (`frequency.ts`); `ENGLISH_FREQUENCY_PERCENT`, `ENGLISH_IOC`, `RANDOM_IOC` (`english.ts`, lines 6, 13 and 16 read this session); the index of coincidence (`ioc.ts`); `columnsOf`, `chiSquared`, `bestShift`, `reduceKey`, `keyToString` (`columns.ts`); the key-length helpers including `meanIocByLength` (`candidates.ts`); `repeatedSequences` (`kasiski.ts`); `bigramScore`, `logProbability`, `toValues`, `BIGRAM_COUNTS` (`bigram.ts`). Only the names in `english.ts` were re-checked this session.
+
+**Must move (UI in the Vigenère folder)** `[READ: app/algorithms/vigenere/leak/]`:
+- `LeakSection.tsx`, `IocChart.tsx`, `KasiskiTable.tsx`, `ColumnHistograms.tsx`, `leak.css` move to `app/ui/analysis/`. The lint rule forbids `app/ui/**` from importing `app/algorithms/**` `[READ: .oxlintrc.json]`, so the move is required for the lab and the classical pages to use them.
+- Import paths inside `ColumnHistograms.tsx` change from `../../../analysis/...` to `../../analysis/...` and from `../../../ui/Icon` to `../Icon`.
+- The Vigenère page imports `LeakSection` from `./leak/LeakSection` at `app/algorithms/vigenere/page.tsx:76` `[CODE: grep]`. One line changes, or leave re-export shims at the old paths so the Vigenère page does not change. Either is acceptable. Recommend the one-line change, because shims hide the new location.
+- Tests importing the old paths: `tests/ui/histograms.test.tsx` (line 4, `ColumnHistograms`) and `tests/ui/leak-ioc.test.tsx` (lines 4 and 5, `IocChart`, `KasiskiTable`) `[CODE: grep]`. Update their paths.
+
+**Reliability.** `app/algorithms/vigenere/attacks/reliability.ts` and `reliability.json` hold a two-dimensional table keyed by text length and key length. The Caesar and affine tables are one-dimensional (Q7). Add a generic lookup in `app/attacks/reliability.ts` (or keep Vigenère's and add the new one beside it). `ReliabilityHint` in `app/algorithms/vigenere/ui/ReliabilityHint.tsx` is still in the Vigenère folder, and STATE.md records a todo to make it shared with its wording passed in. The shared `ReliabilityNote` (`app/ui/attacks/ReliabilityNote.tsx`) takes text props, so the new pages can compose their wording without moving anything.
+
+**Engine.** `app/engine/vigenere.ts` exports `encrypt`, `decrypt`, `lettersOf`, `checkKey`, `KeyError`, `KeyCheck` `[READ]`. `lettersOf` is imported by the Vigenère attacks and the page. Do not move it. New monoalphabetic code imports `lettersOf` from there (no change to the file). If a separate letter helper is wanted later, move it and re-export.
+
+**Where new code goes so the Vigenère and AES pages need no logic change**
+
+| Piece | Location | Why it is safe |
+|---|---|---|
+| Pure cipher maths (affine map, inverse, validity, two-pair solve, Atbash, Caesar, substitution check) | `app/engine/monoalphabetic.ts` | `tsconfig.engine.json` includes `app/engine/**` and forbids DOM types `[READ: tsconfig.engine.json]` |
+| Text statistics (digram and trigram counts, entropy, displacement coincidence, n-gram scoring) | `app/analysis/ngram.ts` (and `app/analysis/entropy.ts` if preferred) | Engine-typed folder, no UI imports |
+| N-gram data and generator | `app/analysis/data/english-trigrams.json`, `app/analysis/data/english-quadgrams.q8` plus a source record, generated by `scripts/gen-ngram-table.mjs` | Follows D-19. The bigram generator must still reproduce its committed output (existing test `tests/engine/gen-bigram-table.test.ts`) |
+| Each new cipher page | `app/algorithms/{caesar,affine,atbash,substitution}/` with `manifest.ts`, `attack-map.ts`, `trace.ts`, `listing.ts`, `examples.ts`, `share.ts`, `page.tsx`, `attacks/index.ts`, `ui/` | `tsconfig.engine.json` already includes `app/algorithms/*/trace.ts`, `listing.ts`, `examples.ts`, `attacks/**`, `analysis/**`. The registry and worker glob pick up pages and attacks without edits `[READ: app/algorithms/registry.ts, app/workers/attack.worker.ts]` |
+| Catalogue | `app/catalogue/catalogue.json` `available` flags | Caesar, affine and substitution are `available: false` `[VERIFIED: app/catalogue/catalogue.json:9,18,27]`. Flip them with their pages |
+| Lab | `app/routes/lab.tsx` and `app/lab/` (components and pure view model) | Lab components must not import from `app/algorithms` (lint), so keep them out of `app/ui` if they need algorithm data, or pass data as props |
+| Attack index | `app/routes/attacks.tsx`, grouping in `app/attacks/techniques.ts` (pure), view in `app/ui/attacks/AttackIndex.tsx` (props only) | Pure grouping stays engine-typed. The view receives data as props, which the lint rule allows |
+
+**Tests that protect the Vigenère code** (run them after the move):
+- Engine: `tests/engine/vigenere.test.ts`, `vigenere.property.test.ts`, `vigenere-ciphertext.test.ts`, `vigenere-known-brute.test.ts`, `examples.test.ts`, `brute-time.test.ts`, `catalogue.test.ts`, `analysis-basic.test.ts`, `analysis-kasiski-columns.test.ts`, `bigram.test.ts`, `gen-bigram-table.test.ts`, the `tests/engine/share/` folder, `trace-contract.test.ts`, `trace-freeze.test.ts`.
+- UI: `tests/ui/histograms.test.tsx`, `leak-ioc.test.tsx`, `page.test.tsx`, `vigenere-regression.test.tsx`, `reliability-ranked.test.tsx`, `input-panel.test.tsx`, `known-plaintext-view.test.tsx`, `attack-map.test.tsx`, `tabula-follow.test.tsx`, `player-keys.test.tsx`, `player-sync.test.tsx`, `share/address-link.test.tsx`, `share/share-pages.test.tsx`.
+- E2E: `e2e/share.spec.ts`, `e2e/privacy-csp.spec.ts`, `e2e/smoke.spec.ts`, `e2e/alias.spec.ts` (the Vigenère alias).
+
+### Q9. Frozen trace format limits for the wheel, mapping and replay visuals
+
+**No format change is needed.** Each visual fits the envelope `[READ: app/trace/types.ts:107-118, 133-139; app/trace/FORMAT.md:81-86]`:
+
+| Visual | Encoding | Fit |
+|---|---|---|
+| Caesar shift wheel (D-01) | The wheel is a control. The step shows the letter pair with marks (`read`, `write`, `focus`). Marks are not checked by the checker | Fits. Marks are plain data |
+| Affine mapping picture (D-03) | Two tapes of 26 cells, one for the plain alphabet and one for the cipher alphabet, roles `plain` and `cipher`. Mapping lines are an overlay drawn from the cell values | Fits |
+| Invalid multiplier a = 2 (D-04) | Not an encryption trace. The mapping is shown from the same function, and the page refuses to encrypt | Fits. Trace cells may repeat values. The format does not require uniqueness |
+| Hand board (D-06) | Grid, 1 by 26 or 26 entries, letters or `null` for an empty cell | Fits. Grid cells allow `null` `[READ: app/trace/types.ts, grid cells may hold null, line range not recorded]` |
+| Replay of the best restart (D-09) | One step per accepted swap. Key grid (26 cells, `role: "key"`), text tape (`role: "recovered"`), and one link per changed cell | Fits. Checker rule 10 (changed cells need links) and rule 12 (one link per `to` cell) apply, and both are satisfiable |
+| Score curve (D-08) | An attack chart, not a trace pane | Do not use the `curve` pane. It is for elliptic-curve points read as labels such as `(6,3)` `[READ: app/trace/FORMAT.md, curve pane rule, line range not recorded]` |
+| Ranked restarts (D-08) | Attack result, shown as a table | Not a trace |
+
+**Expected links per swap:** each swap changes the two key cells and the text cells whose cipher letter is one of the two swapped letters. The expected number is about 2n/26 `[ASSUMED: uniform letters]`, which is about 31 at 400 letters.
+
+**Lazy traces are optional.** `Trace` exposes only `length`, `segments`, `at(index)` and `find(stepId)` `[VERIFIED: app/trace/types.ts:133-139]`. A lazily built replay trace fits this interface, but at most about 125 steps are needed, so an eager `arrayTrace` is simpler.
+
+**If the planner wants the replay to be a player with pseudocode:** the listing ids are free (for example `pick`, `swap`, `score`, `keep`). The listing rules in FORMAT.md (`line.id` must be in the listing and in `ran`) apply.
+
+### Notes on other facts used
+
+- **The installed versions win over CLAUDE.md's version tables.** The installed `package.json` (read this session) has `typescript` 7.0.2, `vite` 8.4.4, `react-router` and `@react-router/dev` 8.5.4, `@base-ui/react` 1.9.0, `zustand` 5.1.0, `oxlint` 1.98.0, `oxlint-tsgolint` 7.0.2009, `vitest` 5.1.2, `@vitest/browser-playwright` 5.1.2, `@playwright/test` 1.66.0, `playwright` 1.66.0, `d3-scale` 4.0.3, `d3-array` 3.2.5, `d3-shape` 3.2.1, `fflate` 0.8.4, `valibot` 1.6.0, `fast-check` ~4.11.0, `@fast-check/vitest` 0.6.2, `@types/node` 26.6.12 `[READ: package.json]`.
+- **Engine config excludes DOM:** `tsconfig.engine.json` sets `lib: ["ES2024"]` and `types: []` `[READ]`, so engine code uses `globalThis` for any browser object, as `codec.ts` does.
+
+## Project Constraints (from CLAUDE.md)
+
+These directives come from `/home/gopi/Work/dev_shit/crypts/.claude/CLAUDE.md` (read at session start). The planner must verify each plan against them.
+
+- Stack: Vite, React and TypeScript, built as a static site. No backend.
+- Crypto engine: pure TypeScript, separate from the UI. It must not depend on the DOM or `window`.
+- Correctness: every implementation is tested against published vectors where they exist. For Caesar, affine, substitution and Atbash none are published, so use hand-checked examples and round-trip property tests (PITFALLS.md Test Vector Sources table).
+- Trace format: one shared envelope with typed panes. Test the envelope against SHA-256, ECC, RC4 and a streaming attack before freezing (already done in Phase 2). Do not change the frozen format without a new version.
+- Performance: attacks run in Web Workers and stream progress, so the page never freezes. Throttle progress to about 10 to 20 messages a second. Do not use `SharedArrayBuffer`. Cancel by terminating the worker.
+- Rendering: SVG with D3 scales for charts, including the 26x26 digram heatmap and anything exportable. Canvas only for 256x256 grids and images. Draw the heatmap in SVG.
+- Components: custom components using Material 3 colour tokens. Use Base UI for accessible primitives. Do not use `@material/web` or MUI.
+- Privacy: user input stays in the browser. Shared state goes in the URL fragment, never the query string. Keep links near 2,000 characters and warn when text is too long to share.
+- Devices: desktop first.
+- Workflow: start work through a GSD command. This research is a GSD phase-research step. Do not make repo edits outside a GSD workflow.
+- Not in CLAUDE.md, but from the user's memory note: the CI browser (Playwright headless shell) differs from `/usr/bin/chromium`. Run e2e with the Playwright headless shell before opening a PR.
+
+## Architectural Responsibility Map
+
+| Capability | Primary Tier | Secondary Tier | Rationale |
+|------------|-------------|----------------|-----------|
+| Cipher maths for Caesar, affine, Atbash, substitution, validity and the two-pair solve | Browser engine (pure TypeScript module) | Attack worker | Pure functions shared by the page, the picture and the attacks |
+| Hill climbing and n-gram scoring | Web Worker | Engine scoring functions | Keeps the page responsive, and streams progress |
+| N-gram tables (quadgram 8-bit, trigram counts) | Static asset, fetched by the worker | Lab reference list | Lazy fetch keeps the main bundle small (ARCHITECTURE.md Pattern 5) |
+| Letter statistics, digram heatmap, IoC, entropy, autocorrelation (lab) | Browser UI and analysis library | None | Runs in milliseconds for 4,000 characters |
+| Attack index (derived list and filters) | Build-time route, derived from manifests | Browser UI for filters | No hand-kept list (D-13) |
+| Deep links to demos and map rows | Browser fragment and router | Page scroll logic | Public addresses, must keep working (D-14) |
+| "Open in the lab" text handoff | Browser (fragment or router state) | Router | Text never leaves the browser and never goes in the query string |
+| Share links | Browser fragment, versioned codec | None | Existing Phase 2 codec |
+
+## Standard Stack
+
+### Core (already installed, no change)
+
+| Library | Installed version | Purpose | Why |
+|---------|-------------------|---------|-----|
+| react, react-dom | 19.3.1 | UI | Existing |
+| react-router, @react-router/dev | 8.5.4 | Routes, pre-render, base path | Existing. Add two routes |
+| @base-ui/react | 1.9.0 | Accessible primitives (Collapsible, Slider, Toggle) | Existing, used by the Vigenère leak section |
+| d3-scale, d3-array, d3-shape | 4.0.3, 3.2.5, 3.2.1 | Heatmap colour scales, axes ticks, curve paths | Existing. Use scales and arrays only, not DOM mutation (CLAUDE.md) |
+| fflate | 0.8.4 | Deflate for share links | Existing |
+| valibot | 1.6.0 | Validation of share payloads | Existing. Use for any new untrusted input (router state) |
+| zustand | 5.1.0 | Player state | Existing. Use one store per player instance |
+
+### Supporting (already installed)
+
+| Library | Installed version | Purpose | When to Use |
+|---------|-------------------|---------|-------------|
+| vitest, @vitest/browser-playwright, vitest-browser-react | 5.1.2, 5.1.2, 2.3.0 | Engine, UI and trials tests | Every new module |
+| fast-check, @fast-check/vitest | ~4.11.0, 0.6.2 | Property tests (affine invertibility, Caesar round trip, swap log replay) | Affine and substitution round trips |
+| @playwright/test, playwright | 1.66.0 | End-to-end (lab, index, alias pages) | The built site |
+| @axe-core/playwright | 4.14.1 | Accessibility check on new pages | Every new page |
+| oxlint, oxlint-tsgolint | 1.98.0, 7.0.2009 | Lint with type-aware rules and the engine import boundary | Every change |
+| prettier | 3.10.3 | Format check | Every change |
+
+### Alternatives considered
+
+| Instead of | Could use | Tradeoff |
+|------------|-----------|----------|
+| Quadgram 8-bit dense table | Trigram 8-bit table (8 KB gzipped) | Smaller, but significantly worse at 80 and 120 letters (Q1) |
+| Quadgram 8-bit dense table | Pruned quadgram sparse table (51 KB gzipped) | Saves 12 KB gzipped, costs about 2 to 6 points at 120 and 200 letters |
+| Hand-written SVG heatmap | Canvas | Canvas has no per-cell accessibility. 676 cells is small enough for SVG (CLAUDE.md) |
+| Router state for long text | `sessionStorage` | Needs a storage key and a new privacy argument. Ask first (Q5) |
+
+**Installation:** none. Phase 3 needs no new npm package. The scoring, the table generator, the statistics and the share handoff use only Node built-ins, installed packages and code in this repository.
+
+**Version verification:** not applicable, because no package is added. The installed versions above were read from `package.json` this session `[READ]`.
+
+## Package Legitimacy Audit
+
+No external packages are installed in this phase. This section is therefore empty by design. If a package is later proposed, the user must approve it and it must pass the legitimacy gate before the plan is written. Quadgram and trigram data are generated from Project Gutenberg text by a committed script, not downloaded as a package.
+
+| Package | Registry | Age | Downloads | Source Repo | Verdict | Disposition |
+|---------|----------|-----|-----------|-------------|---------|-------------|
+| (none) | | | | | | |
+
+## Architecture Patterns
+
+### Recommended project structure
+
+```
+app/
+├── engine/monoalphabetic.ts        # affine, Caesar, Atbash, substitution, two-pair solve (pure)
+├── analysis/
+│   ├── ngram.ts                    # digram and trigram counts of text, scoring over tables (pure)
+│   ├── entropy.ts                  # Shannon entropy, displacement coincidence (pure)
+│   └── data/
+│       ├── english-bigrams.json        # existing
+│       ├── english-trigrams.json       # new, counts plus source record
+│       └── english-quadgrams.q8        # new, 8-bit log values, fetched by the worker
+├── attacks/
+│   ├── techniques.ts               # pure grouping of manifests into technique entries
+│   └── reliability.ts              # generic measured-table lookup (optional refactor)
+├── algorithms/
+│   ├── caesar/ affine/ atbash/ substitution/   # each: manifest, attack-map, trace, listing, examples, share, page, attacks/, ui/
+│   └── vigenere/ aes/              # unchanged logic; attack-map rows gain `technique`; page SECTION_IDS gains attack anchors
+├── ui/
+│   ├── analysis/                   # moved from vigenere/leak: LeakSection, IocChart, KasiskiTable, ColumnHistograms, leak.css
+│   └── attacks/AttackIndex.tsx     # props only
+├── lab/                            # lab page components and view model (may import analysis, not algorithms)
+└── routes/
+    ├── lab.tsx                     # new
+    └── attacks.tsx                 # new, eager glob of manifests
+```
+
+### Pattern 1: Engine as the single source for the picture, the page and the attacks
+
+**What:** One pure function computes the affine map, used by the encrypt trace, the mapping picture and the brute-force attack. The invalid multiplier is shown by the same function and marked, never encrypted.
+**When to use:** Every monoalphabetic page (Pitfall 8, one implementation per algorithm).
+**Example (sketch, not checked code):**
+
+```typescript
+// app/engine/monoalphabetic.ts (sketch). The validity rule is the one measured in Q6.
+export function gcd(x: number, y: number): number {
+  return y === 0 ? x : gcd(y, x % y);
+}
+export function mod26(x: number): number {
+  return ((x % 26) + 26) % 26;
+}
+export function isValidMultiplier(a: number): boolean {
+  return gcd(mod26(a), 26) === 1; // rejects 0, every even value and 13
+}
+export function affineMap(a: number, b: number, x: number): number {
+  return mod26(a * x + b);
+}
+```
+
+### Pattern 2: Two-pair affine solve with explicit outcomes
+
+**What:** Solve a x = e mod 26 by enumeration over the 26 candidate multipliers, then keep only valid ones. Enumeration is exact and fast (26 steps).
+**When to use:** The affine known-plaintext view (MONO-03). The result type must be `{ kind: "none" } | { kind: "one", a, b } | { kind: "several", keys }` plus the list of invalid candidates for display (D-04).
+
+```typescript
+// Sketch. Tested against the exhaustive enumeration in Q6 (0, 1 or 12 valid keys).
+export type TwoPairResult =
+  | { kind: "none"; invalid: { a: number; b: number }[] }
+  | { kind: "one"; a: number; b: number; invalid: { a: number; b: number }[] }
+  | { kind: "several"; keys: { a: number; b: number }[]; invalid: { a: number; b: number }[] };
+
+export function solveTwoPairs(p1: number, c1: number, p2: number, c2: number): TwoPairResult {
+  const valid: { a: number; b: number }[] = [];
+  const invalid: { a: number; b: number }[] = [];
+  for (let a = 0; a < 26; a++) {
+    for (let b = 0; b < 26; b++) {
+      if (mod26(a * p1 + b) === c1 && mod26(a * p2 + b) === c2) {
+        (isValidMultiplier(a) ? valid : invalid).push({ a, b });
+      }
+    }
+  }
+  if (valid.length === 0) return { kind: "none", invalid };
+  if (valid.length === 1) return { kind: "one", a: valid[0]!.a, b: valid[0]!.b, invalid };
+  return { kind: "several", keys: valid, invalid };
+}
+```
+
+### Pattern 3: Quadgram scoring over a quantised table
+
+**What:** Score a plain buffer as the sum of table values over windows. Table is a `Float64Array` dequantised from 8-bit values. Measured in Q1.
+
+```typescript
+// Measured in scripts/lib.mjs. Same arithmetic in Node and in Chromium (Q1).
+export function scoreQuad(buf: Uint8Array, len: number, table: Float64Array): number {
+  let s = 0;
+  for (let i = 0; i + 3 < len; i++) {
+    s += table[((buf[i]! * 26 + buf[i + 1]!) * 26 + buf[i + 2]!) * 26 + buf[i + 3]!]!;
+  }
+  return s;
+}
+// Dequantise: value = lo + q * (hi - lo) / 255, with lo = -7.980079 and hi = -2.487039 (Q1).
+```
+
+### Pattern 4: Hill climb with locks, bounded log and yields
+
+**What:** Random swap of two unlocked cipher letters; accept on strict improvement; log accepted pairs; stop after 1,000 failures. Yield every 500 evaluations.
+**Measured:** the same function in Node and in the worker gives identical scores (Q1). The largest measured log was about 101 to 125 accepted swaps at 400 letters (Q3).
+
+### Pattern 5: Attack index derived from manifests
+
+**What:** Group attack rows by `technique.id` across built pages. Build time only.
+
+```typescript
+// app/routes/attacks.tsx (sketch). Named exports are selected by pattern; no page code is loaded.
+const modules = import.meta.glob<Record<string, unknown>>("../algorithms/*/manifest.ts", { eager: true });
+// Each module exposes one *_MANIFEST export. Select it, check manifest.slug, then group rows.
+```
+
+### Pattern 6: Anchors for demos and map rows
+
+**What:** `attack-<row.id>` ids on the map row and on the live demo wrapper. Pages add these ids to the section list they pass to `sectionInHash`. The index links to `/ciphers/<slug>#attack-<rowId>`. Hash writes keep unknown bare keys.
+
+### Anti-Patterns to Avoid
+
+- **A second lab or index list kept by hand:** violates D-13. Derive from manifests.
+- **Trigram table in the main bundle:** the quadgram table would bloat the shell. Keep it in the worker fetch.
+- **Attack progress as trace steps:** ARCHITECTURE.md Anti-Pattern 3. The replay is a bounded trace of at most about 125 steps, not the search.
+- **Using the `curve` pane for the score curve:** misreads it as elliptic-curve points (Q9).
+- **Encrypting with an invalid multiplier:** D-04 forbids it.
+- **Random keys from `Math.random`:** use `crypto.getRandomValues` for user-facing random keys. Seeded PRNG is for reproducible examples only (CLAUDE.md Verdict table, PITFALLS Security table).
+
+## Don't Hand-Roll
+
+| Problem | Don't Build | Use Instead | Why |
+|---------|-------------|-------------|-----|
+| Chi-squared ranking and best shift | A new statistic | `chiSquared`, `bestShift` in `app/analysis/columns.ts` | Already measured and tested |
+| Kasiski repeats and distances | A new search | `repeatedSequences` in `app/analysis/kasiski.ts` | Tested in `analysis-kasiski-columns.test.ts` |
+| Index of coincidence by key length | New code | `meanIocByLength` in `app/analysis/candidates.ts` and `IocChart` | Tested in `leak-ioc.test.tsx` |
+| Letter frequency and percentages | New counting | `letterCounts`, `letterPercentages` in `app/analysis/frequency.ts` | Shared already |
+| Keyboard grid for the heatmap | A custom focus manager | `app/ui/views/useRovingGrid.ts` | One tab stop with arrow keys (QUAL-01, PITFALLS Pitfall 12) |
+| Section navigation on the lab | A second nav component | `SectionNav` in `app/ui/algorithm/SectionNav.tsx` | Sticky active state already tested in `section-nav.test.tsx` |
+| Share payload encode and decode | New codec | `encodeShare`, `decodeShare` in `app/share/codec.ts` | Caps and versioning already in place (D-17) |
+| Base64url | New code | `app/share/base64url.ts` | Already written by hand for the engine config |
+| Modular inverse and gcd | Library | Extended Euclid, 26 lines, hand-written | Small, and a library adds a package |
+| Heatmap colour ramp | A colour library | `d3-scale` `scaleSequential` or `scaleLinear` with the existing tokens | Already installed |
+| Attack run and progress | New worker plumbing | `useAttack`, `runAttackJob`, the worker registry | Already exists (Phase 1, Phase 2) |
+| Random keys | `Math.random` | `crypto.getRandomValues` | Policy (CLAUDE.md, PITFALLS) |
+
+**Key insight:** the chi-squared, Kasiski, IoC and share code are already shared and tested. The work in Phase 3 is the monoalphabetic maths, the n-gram tables and scoring, the text digram code, and the derived index.
+
+## Runtime State Inventory
+
+Not applicable. Phase 3 is greenfield pages, a shared-component move, and a derived index. It renames nothing that is stored, registered or cached. The Vigenère leak components move (a code move), and the attack-map row ids stay as they are. The `technique` field is added to rows, which is a source change only. Anchors are new public addresses, not renames.
+
+## Common Pitfalls
+
+### Pitfall 1: Short-text success is a lie if shown as a percentage of "solved"
+**What goes wrong:** the page says "solved" for a learner's own text, which the page cannot know.
+**Why it happens:** the page compares to a plaintext it does not have.
+**How to avoid:** show the expected success table (Q1) before the run, and show "solved" only for built-in examples with a known plaintext.
+**Warning signs:** an "is solved" flag computed from the learner's text.
+
+### Pitfall 2: Wrong winner shown as the answer
+**What goes wrong:** the best-scoring key is presented as the key.
+**How to avoid:** show ranked restarts and the true-key score next to the winner (D-11). The example in Q2 shows the comparison.
+
+### Pitfall 3: Affine candidate with gcd greater than 1 accepted
+**What goes wrong:** a = 2 or a = 13 appears as a valid key, or 0 appears as a candidate without a warning.
+**How to avoid:** `isValidMultiplier` before listing a key. Show invalid candidates separately with their reason (D-04). Q6 lists the exact cases.
+**Warning signs:** a key list containing an even multiplier.
+
+### Pitfall 4: Affine "several keys" copy used for the wrong case
+**What goes wrong:** the page says "several keys" for two candidates where one is invalid.
+**How to avoid:** the three outcomes are zero, one and twelve valid keys. Two candidates with one invalid is "one key".
+
+### Pitfall 5: Locks broken by the random fill or by the swap
+**What goes wrong:** a locked plain letter is assigned twice, or a locked cipher letter is swapped.
+**How to avoid:** fill free cipher letters only with plain letters that no lock uses (Q3), and swap only unlocked cipher letters.
+
+### Pitfall 6: English reference treated as flat across lags
+**What goes wrong:** the autocorrelation chart shows 0.0667 at every lag, so lag 1 looks wrong for English.
+**How to avoid:** use the measured per-lag values (Q7), or label the reference clearly.
+
+### Pitfall 7: IoC constant disagrees with the measured corpus
+**What goes wrong:** the lab shows 0.0667 as "English" while the measured Moby-Dick value is 0.0653, with no source on the page.
+**How to avoid:** decide the wording (Open Questions). Show the cited figure with its source and the measured figure with its corpus.
+
+### Pitfall 8: Anchor not in the pre-rendered HTML
+**What goes wrong:** a deep link to a demo does nothing, because the demo renders only after the attack runs or after hydration.
+**How to avoid:** a static wrapper with the id in the rendered HTML. Test the link in e2e.
+
+### Pitfall 9: Hash handler drops or reorders keys
+**What goes wrong:** `#s1=...&attack-kasiski` loses one key after a learner action.
+**How to avoid:** `readFragmentParams` and `writeFragmentParams` keep all keys (Q4). Add an e2e test for the combined fragment.
+
+### Pitfall 10: Route catch-all placed before new routes
+**What goes wrong:** `/lab` renders the not-found page.
+**How to avoid:** `route("*", ...)` stays last in `app/routes.ts` (Q4).
+
+### Pitfall 11: Pre-render fails for a new page
+**What goes wrong:** the build fails because a page reads `window`, `localStorage` or `Worker` during render.
+**How to avoid:** read them only in effects, as the existing pages do. Run `npm run build` in CI, because pre-render errors appear only in the build (CLAUDE.md Gap Decisions).
+
+### Pitfall 12: Query string for the handoff
+**What goes wrong:** `/lab?text=...` sends the text to the host and to logs, which breaks the privacy claim.
+**How to avoid:** fragment or router state only (Q5).
+
+### Pitfall 13: Long text silently truncated
+**What goes wrong:** the handoff or the search drops the end of a text without saying so.
+**How to avoid:** cap with a message before the press (Phase 2 D-28), and never run on a silent prefix. Q5 and the open question on the search cap.
+
+### Pitfall 14: Empty or one-letter text in the lab
+**What goes wrong:** division by zero in IoC, entropy or autocorrelation, or a negative lag.
+**How to avoid:** return null for fewer than two letters (IoC), and for autocorrelation when the lag is at least the letter count. Show "not enough letters" (PITFALLS "Looks Done But Isn't").
+
+### Pitfall 15: Quadgram scoring of names
+**What goes wrong:** proper nouns such as "COLLINS" use quadgrams that Moby-Dick does not contain, so their floor penalty can make a good key look worse.
+**How to avoid:** this is a property of the scoring, not a bug. Say so on the too-short page, or keep examples with common words. Q2 shows that this sentence has no unseen quadgrams, so names are not the cause there.
+
+### Pitfall 16: The Vigenère wrong-cipher banner links to AES
+**What goes wrong:** a lab or Caesar link opened on the Vigenère page shows an AES banner.
+**How to avoid:** route each payload only to its own page. The lab payload goes to `/lab` only.
+
+## Code Examples
+
+### Routes (sketch of the change in `app/routes.ts`)
+```typescript
+// Current: index, ciphers/:slug, * (catch-all last). Add the two new routes before the catch-all.
+export default [
+  index("routes/home.tsx"),
+  route("ciphers/:slug", "routes/cipher.tsx"),
+  route("lab", "routes/lab.tsx"),
+  route("attacks", "routes/attacks.tsx"),
+  route("*", "routes/not-found.tsx"),
+] satisfies RouteConfig;
+```
+
+### Pre-render list (sketch of the change in `react-router.config.ts`)
+```typescript
+prerender: ["/", "/lab", "/attacks", ...catalogue.map((entry) => "/ciphers/" + entry.slug)],
+```
+
+### Post-build alias (sketch, same pattern as `copyCipherPages`)
+```javascript
+// After step 3 in scripts/postbuild.mjs: give lab and attacks the extensionless form GitHub Pages serves.
+for (const page of ["lab", "attacks"]) {
+  copyFileSync(join(root, page, "index.html"), join(root, `${page}.html`));
+}
+```
+
+### Quadgram generator (sketch, extends `scripts/gen-bigram-table.mjs` with the same letter rule)
+```javascript
+// Same marker and letter rule as gen-bigram-table.mjs. Quadgram windows are counted over one stream.
+const stream = body.replace(/[^A-Za-z]/g, "").toUpperCase();
+// Count windows of length 4 into a Uint32Array(26 ** 4), then write 8-bit quantised log values.
+```
+
+### Text digram count (new, for the lab heatmap)
+```typescript
+// Counts pairs of consecutive letters in the user's text. Non-letters are removed first, as in bigram.ts.
+export function digramCounts(letters: string): number[][] {
+  const m = Array.from({ length: 26 }, () => new Array<number>(26).fill(0));
+  for (let i = 0; i + 1 < letters.length; i++) {
+    const a = letters.charCodeAt(i) - 65;
+    const b = letters.charCodeAt(i + 1) - 65;
+    if (a >= 0 && a < 26 && b >= 0 && b < 26) m[a]![b]! += 1;
+  }
+  return m;
+}
+```
+
+## State of the Art
+
+| Old Approach | Current Approach | When Changed | Impact |
+|--------------|------------------|--------------|--------|
+| Fixed English index of coincidence 0.0667 for every text | Cited figure and measured corpus figure, shown with sources | This phase | Honest reference lines (Q7) |
+| Single-letter entropy as a security signal | Entropy beside its limits: a polyalphabetic text barely moves it | This phase | Prevents "flat means secure" (PITFALLS Pitfall 2) |
+| Argmax of quadgram score as the answer | Ranked restarts and the true-key comparison | This phase | D-08, D-11 |
+
+**Deprecated / not used:** `lz-string`, `comlink` and `html-to-image` are on the PROJECT avoid list in CLAUDE.md. Do not add them.
+
+## Assumptions Log
+
+> Every claim tagged `[ASSUMED]` in this research, and the claims whose correctness depends on a single-machine measurement. The planner and discuss-phase use this list to find decisions that need confirmation.
+
+| # | Claim | Section | Risk if Wrong |
+|---|-------|---------|---------------|
+| A1 | Score floor value 0.01 is a sensible choice (not a published constant) | Q1 | Success and wrong-winner rates shift. Re-run `run-trials.mjs` with another floor before shipping |
+| A2 | Changed text cells per swap are about 2n/26 | Q3, Q9 | Link count per step only. The trace stays valid |
+| A3 | GitHub Pages serves `/lab` without an alias when only `lab/index.html` exists | Q4 | The deep link fails. Mitigation: add the alias (recommended anyway) |
+| A4 | Browser timings are representative of a student's laptop | Q1 | Timing budget could be too optimistic. Measure on a slower device before release |
+| A5 | 2,000 characters is the largest text worth carrying in a link | Q5 | Users may want more. Decision needed (Open Questions) |
+| A6 | Pride and Prejudice and Moby-Dick are representative of other English text | Q1, Q2 | Success rates for modern or technical text may differ. Not measured |
+| A7 | Hill climbing with random swaps and 1,000 failures is the search that ships | Q1 | Steepest ascent or annealing might do better. Not measured |
+| A8 | The origin of the app's 0.0667 IoC constant is not established. Wikipedia gives 0.067 (1.73 / 26, about 0.0665) | Q7 | Only the label is wrong. Decision needed |
+
+**If this table is empty:** not applicable. Entries exist and need the user's attention where marked in Open Questions.
+
+## Open Questions
+
+1. **Text from 2,001 to 4,000 characters through "Open in the lab"**
+   - What we know: a link carries 2,000 characters (the field cap). The lab accepts 4,000 (`ANALYSIS_CHAR_LIMIT`).
+   - What's unclear: whether the user wants a cap at 2,000 with a message (option A), or router state for longer text that is lost in a new tab or a shared link (option B).
+   - Recommendation: option A for Phase 3, which matches Phase 2 D-28 and keeps one share rule. Ask the user.
+
+2. **Attack rows gain a `technique` field, including nine data rows in the Vigenère and AES attack maps**
+   - What we know: the index cannot be derived without a technique per row. The rows are data, not page logic.
+   - What's unclear: whether "Vigenère and AES pages do not change" means their data files too.
+   - Recommendation: accept the data-only change, and keep the page logic untouched. Also accept the one-line change to each page's section list for attack anchors.
+
+3. **English index of coincidence reference**
+   - What we know: the app uses 0.0667 (cited figure 0.067). Our two books measure 0.0653 and 0.0654.
+   - What's unclear: which figure the lab should show as "English".
+   - Recommendation: show both, each with its source (Wikipedia and Moby-Dick), and keep 0.0385 for random text (it agrees with the measurement).
+
+4. **Longest text the substitution search runs on**
+   - What we know: measured success up to 400 letters. Speed at 400 letters is 3.2 ms per restart in Node and 4.0 ms in Chromium. Not measured above 400.
+   - What's unclear: what to do for 401 to 4,000 letters.
+   - Recommendation: cap the search at 400 letters, say so before the run, and offer the first 400 letters only with that stated (not silently). Confirm.
+
+5. **The too-short example text**
+   - What we know: "Collins is perfectly natural, and perfectly alive." (42 letters) is verified (Q2).
+   - What's unclear: whether the user wants this text, a different one from the same search, or a text the user chooses.
+   - Recommendation: use this text, since its verification is recorded.
+
+6. **Replay: stored swap log or re-run from seed**
+   - Both are bounded and tested in principle (Q3). This is a planning choice, not a user question. Recorded for the planner.
+
+## Environment Availability
+
+| Dependency | Required By | Available | Version | Fallback |
+|------------|------------|-----------|---------|----------|
+| Node.js | Build, tests, experiments | Yes | v26.12.0 `[MEASURED: node --version]` | None needed (`package.json` engines require node >=26) |
+| Chromium (Playwright cache, headless shell) | Browser benchmark, e2e | Yes | chromium_headless_shell-1255 and chromium-1255 in `~/.cache/ms-playwright`; `/usr/bin/chromium` present `[MEASURED: ls]` | Use the Playwright download for e2e, as CI does |
+| 16 CPU cores, 15 GB RAM | Experiments | Yes `[MEASURED: nproc, free]` | | |
+| node_modules installed | All tests | Yes `[MEASURED: ls node_modules]` | | |
+| Network (Project Gutenberg) | Regenerating data | Yes, used for the two downloads `[MEASURED: curl]` | | Committed script and the source record allow regeneration without network if the text is present |
+| npm registry | Installing packages | Not needed | | No new packages |
+
+**Missing dependencies with no fallback:** none.
+**Missing dependencies with fallback:** none.
+
+## Validation Architecture
+
+> Included because `workflow.nyquist_validation` is `true` in `.planning/config.json` `[READ]`.
+
+### Test Framework
+| Property | Value |
+|----------|-------|
+| Framework | Vitest 5.1.2 (projects: `engine` in Node, `ui` in Chromium browser mode, `trials` in Node) `[READ: vitest.config.ts]`, and Playwright 1.66.0 for e2e |
+| Config file | `vitest.config.ts`, `playwright.config.ts` |
+| Quick run command | `npm run test:engine -- <file>` |
+| Full suite command | `npm run test` (engine, ui, trials), then `npm run test:e2e` |
+| Lint and types | `npm run lint`, `npm run typecheck`, `npm run format:check` |
+| Build (pre-render and post-build checks) | `npm run build` |
+
+### Phase Requirements to Test Map
+| Req ID | Behavior | Test Type | Automated Command | File Exists? |
+|--------|----------|-----------|-------------------|--------------|
+| MONO-01 | Caesar encrypt and decrypt round trip; chi-squared ranking returns the true shift at 40 letters in at least 98 percent of seeded trials | unit, property | `npm run test:engine -- tests/engine/caesar` | No, Wave 0 |
+| MONO-01 | Shift wheel sets the key and highlights the letter pair | UI | `npm run test:ui -- tests/ui/caesar` | No, Wave 0 |
+| MONO-02 | Atbash equals affine a=25, b=25 for all 26 letters; decrypt is the same map | unit | `npm run test:engine -- tests/engine/atbash` | No, Wave 0 |
+| MONO-03 | `solveTwoPairs` returns exactly the outcomes in Q6, including the worked examples and the 12-key case | unit | `npm run test:engine -- tests/engine/affine-solve` | No, Wave 0 |
+| MONO-03 | Invalid multiplier is never encrypted and never listed as a valid key | unit, UI | `npm run test:engine -- tests/engine/affine` | No, Wave 0 |
+| MONO-03 | 312 keys ranked by chi-squared; reliability matches the Q9 table within the seeded tolerance | engine, trials | `npx vitest run --project trials` (new file) | No, Wave 0 |
+| MONO-04 | Hill climb never moves a locked letter; same seed gives same swap log; replay re-computes the final score | unit, property | `npm run test:engine -- tests/engine/substitution` | No, Wave 0 |
+| MONO-04 | Too-short example: best key score above the true key score, with the seed in Q2 | unit | `npm run test:engine -- tests/engine/short-example` | No, Wave 0 |
+| MONO-04 | Expected success table shown before the run matches the stored measured table | unit | `npm run test:engine -- tests/engine/reliability-table` | No, Wave 0 |
+| MONO-04 | Hand board fills the text and keeps locks | UI | `npm run test:ui -- tests/ui/hand-board` | No, Wave 0 |
+| ANLZ-01 | Letter frequency bars and English reference | UI, unit | existing `tests/engine/analysis-basic.test.ts` plus new lab test | Partial |
+| ANLZ-02 | Digram heatmap has 676 cells; hover and focus show exact counts; keyboard moves focus | UI | `npm run test:ui -- tests/ui/lab-heatmap` | No, Wave 0 |
+| ANLZ-03 | Top digrams and trigrams match a hand-counted sample | unit | `npm run test:engine -- tests/engine/ngram` | No, Wave 0 |
+| ANLZ-04 | IoC null under two letters; entropy 4.70 for uniform letters in the test sample; reference constants labelled | unit | `npm run test:engine -- tests/engine/entropy` | No, Wave 0 |
+| ANLZ-05 | Kasiski table on the moved component | UI | existing `tests/ui/leak-ioc.test.tsx` (updated import path) | Partial |
+| ANLZ-06 | Displacement coincidence per lag; Vigenère key LEMON shows spikes at lags 5 and 10 | unit | `npm run test:engine -- tests/engine/displacement` | No, Wave 0 |
+| SITE-03 | Index lists techniques from built pages only; every technique has one name; each live anchor exists in the rendered page | unit, UI, e2e | `npm run test:engine -- tests/engine/techniques`, `npm run test:e2e -- e2e/attacks.spec.ts` | No, Wave 0 |
+| SITE-03 | `/lab`, `/attacks`, `lab.html`, `attacks.html` load with no console error | e2e | `npm run test:e2e -- e2e/alias.spec.ts e2e/routes.spec.ts` | Partial (add cases) |
+| SITE-03 | Deep link `#s1=...&attack-<id>` keeps both the share state and the anchor | e2e | `npm run test:e2e -- e2e/share.spec.ts` | Partial (add case) |
+| Privacy | "Open in the lab" puts no text in the query string; the CSP still holds | e2e | `npm run test:e2e -- e2e/privacy-csp.spec.ts` | Partial (add case) |
+
+### Sampling Rate
+- **Per task commit:** the relevant `npm run test:engine -- <file>` or `npm run test:ui -- <file>`.
+- **Per wave merge:** `npm run test` and `npm run lint` and `npm run typecheck`.
+- **Phase gate:** full suite green, `npm run build` green (pre-render and post-build), `npm run test:e2e` with the Playwright headless shell (the CI browser), then `/gsd-verify-work`.
+
+### Wave 0 Gaps
+- [ ] `tests/engine/caesar.test.ts`, `atbash.test.ts`, `affine.test.ts`, `affine-solve.test.ts` (Q6 outcomes)
+- [ ] `tests/engine/substitution.test.ts` (locks, determinism, replay, bounded log)
+- [ ] `tests/engine/short-example.test.ts` (Q2 candidate, seed 7000, 20 restarts)
+- [ ] `tests/engine/ngram.test.ts`, `entropy.test.ts`, `displacement.test.ts` (Q7 references)
+- [ ] `tests/engine/techniques.test.ts` (grouping, one name per technique id, built-page rule)
+- [ ] `tests/engine/ngram-table.test.ts` (regenerate the quadgram and trigram tables from a small fixture and compare with the committed files, as `gen-bigram-table.test.ts` does)
+- [ ] `tests/trials/monoalphabetic.test.ts` (reliability within the measured bands for Caesar, affine and substitution, with fixed seeds and fewer trials)
+- [ ] `tests/ui/lab-heatmap.test.tsx`, `tests/ui/hand-board.test.tsx`, `tests/ui/attack-index.test.tsx`
+- [ ] `e2e/lab.spec.ts`, `e2e/attacks.spec.ts`; extend `e2e/alias.spec.ts`, `e2e/share.spec.ts`, `e2e/privacy-csp.spec.ts`
+- [ ] Update import paths in `tests/ui/histograms.test.tsx` and `tests/ui/leak-ioc.test.tsx`
+
+Note for the e2e run: this machine's `/usr/bin/chromium` and the Playwright-managed headless shell may differ, so run e2e with the Playwright-managed browser before opening a PR. `[ASSUMED]`
+
+## Security Domain
+
+> Required because `security_enforcement` is `true` and `security_asvs_level` is `1` in `.planning/config.json` `[READ]`. Block on `high`.
+
+### Applicable ASVS Categories
+
+| ASVS Category | Applies | Standard Control |
+|---------------|---------|------------------|
+| V2 Authentication | No | No accounts (PROJECT scope) |
+| V3 Session Management | No | Static site. No session state. Page state is in the fragment |
+| V4 Access Control | No | Static public content only |
+| V5 Input Validation | Yes | Text limits (`ANALYSIS_CHAR_LIMIT` 4000, field cap 2000), share payload validation with valibot and caps (`codec.ts`). New: validate router state as untrusted (type and length) before use. Validate keys (affine gcd rule, permutation check for substitution keys, lock consistency) |
+| V6 Cryptography | Yes (teaching only) | Random keys for user-facing buttons use `crypto.getRandomValues`. Seeded PRNG only for reproducible examples and tests. No secret is protected by these demos (teaching notice, PAGE-08) |
+| V7 Error Handling and Logging | Yes (light) | No user text in logs or console. Errors show plain messages, not stack traces |
+| V8 Data Protection | Yes | User input stays in the browser (QUAL-04). No analytics, no third-party fonts or scripts. Fragment only for shared state, never the query string |
+| V9 Communications | Partial | The host serves HTTPS. Same-origin fetch of n-gram data only |
+| V10 Malicious Code | Yes | No new packages (supply chain). Data is generated from a Gutenberg text by a committed script with a source record |
+| V12 Files and Resources | Yes | Fetch only same-origin data, check its length and first bytes in the worker before use, and cap decoded sizes |
+| V13 API and Web Service | No | No API |
+| V14 Configuration | Yes | CSP from `postbuild.mjs` applies to new pages (`default-src 'none'` and `connect-src 'self'`, lines 61 and 67 of `scripts/postbuild.mjs`; the rest of the policy was not read this session). New pages must not add inline scripts without the hash step |
+
+### Known Threat Patterns for this stack
+
+| Pattern | STRIDE | Standard Mitigation |
+|---------|--------|---------------------|
+| Oversized or malformed shared link | Tampering, Denial of service | Existing length cap before inflate (`MAX_INFLATED_BYTES`), valibot schema, banner on failure |
+| Oversized text in lab or search | Denial of service | `ANALYSIS_CHAR_LIMIT` for the lab. Search cap (Open Questions 4). Yields in the worker so the page stays responsive |
+| Poisoned router state from another script | Tampering | Validate type and length before use. Same-origin only, so low risk |
+| Text sent to a server by a query string | Information disclosure | Fragment or router state only (Q5). Test with the privacy e2e case |
+| XSS through user text in the ciphertext display or the lab | Tampering | React text nodes only. No `dangerouslySetInnerHTML` with user input |
+| Third-party request for fonts or data | Information disclosure | Self-hosted fonts (existing), same-origin data (new), CSP `connect-src 'self'` |
+| Misleading security status on the index | Repudiation (misinformation) | "No practical attack known" group for full AES key recovery (D-15), dated `asOf` fields |
+
+## Evidence Index
+
+**Update, 2026-12-24:** the temporary folder below was lost in a restart, so the raw results can no longer be inspected. The orchestrator remeasured the main figures with a separate script, the same two books and different seeds:
+
+| Figure | This file | Remeasured |
+|---|---|---|
+| Quadgram table, raw and gzipped bytes | 456,976 and 63,228 | 456,976 and 63,228 |
+| Substitution, 20 restarts, 300 texts, at 40, 80, 120, 200, 400 letters | 0.007, 0.140, 0.600, 0.970, 1.000 | 0.000, 0.170, 0.613, 0.947, 1.000 |
+| Too-short example, wrong key and true key score | -167.95 and -168.17 | -167.952 and -168.167 |
+| Caesar, 1,000 texts, at 10, 20, 40 letters | 0.764, 0.938, 0.989 | 0.764, 0.911, 0.978 (letter frequencies taken from Moby-Dick) |
+
+In the remeasurement, 118 of 200 separate 20-restart runs on the too-short example beat the true key and none recovered the sentence. The other runs stopped at a lower score, so the page must use the fixed seed. The trigram, pruned, 60-restart, locked-letter, affine and lab figures were not remeasured. The build must measure every figure that the site shows and commit the script and result.
+
+All scripts, downloads and raw results are in `/tmp/claude-1000/s/499901115786/scratchpad/phase3-research/` (per the instruction for this phase). Nothing about the user or the project was sent to any outside service. The only outside requests were two plain GET requests for public texts from Project Gutenberg, one page fetch from Wikipedia, and a local benchmark server on 127.0.0.1.
+
+| Item | File | Result |
+|---|---|---|
+| Downloads | `downloads/moby/pg2701.txt`, `downloads/pp/pg1342.txt` | Moby-Dick (955,169 letters), Pride and Prejudice (563,924 letters) |
+| Bigram provenance check | `scripts/gen-bigram-table.mjs` run on the download, compared with `app/analysis/data/english-bigrams.json` | Identical counts |
+| Table build and sizes | `scripts/build-tables.mjs`, `results-tables.json` | Q1 sizes |
+| Scoring grid | `scripts/run-all.sh`, `scripts/run-trials.mjs`, `results/*-n*-l0.jsonl`, `results/*-n*-l3.jsonl`, `results/summary.jsonl` | 300 trials x 20 restarts per cell, 6 variants x 5 lengths, plus locks |
+| Restart study | `results/restarts60/*.jsonl` | 200 trials x 60 restarts, quad-q8, 40 to 200 letters |
+| Solo timing | `results/solo-quad-q8-n*.jsonl` | Single-process Node timings |
+| Browser timing | `bench/worker.js`, `bench/runner.js`, `bench/server.mjs`, `bench/drive.mjs`, `results/browser-bench.json` | Chromium headless shell, same scores as Node |
+| Too-short example | `scripts/find-short-example.mjs`, `results/short-example.json` | 46 of 270 sentences; example at index 0 |
+| Verification of example | `scripts/verify-example.mjs`, `results/verify-example.json` | 5,000 fresh restarts |
+| Affine enumeration | `scripts/affine-solve.mjs`, `results/affine-solve.txt` | 0, 1, 12 valid keys |
+| Entropy, IoC, autocorrelation, top n-grams | `scripts/stats.mjs`, `results/stats.txt` | Q7 |
+| Caesar and affine chi-squared | `scripts/classical-rates.mjs`, `results/classical-rates.jsonl` | Q7 table |
+| Share fragment sizes | `scripts/codec-size.mjs`, `scripts/fragment-check.mjs`, `results/codec-size.json`, `results/fragment-check.json` | Q5 |
+| Other | `scripts/summarise.mjs`, `scripts/lib.mjs` | Shared code and summaries |
+
+## Sources
+
+### Primary (HIGH confidence)
+- Repository files read this session (listed with line ranges in the sections above): `app/analysis/english.ts`, `app/engine/limits.ts`, `app/share/codec.ts`, `app/attacks/types.ts`, `app/routes.ts`, `react-router.config.ts`, `app/share/useFragmentState.ts`, `app/algorithms/vigenere/attack-map.ts`, `app/algorithms/aes/attack-map.ts`, `app/algorithms/vigenere/page.tsx`, `app/workers/attack.worker.ts`, `app/trace/types.ts`, `app/trace/FORMAT.md`, `scripts/postbuild.mjs`, `app/catalogue/catalogue.json`, `package.json`, `.planning/config.json`, `.oxlintrc.json`, `tsconfig.engine.json`, `vitest.config.ts`
+- `.planning/phases/03-monoalphabetic-ciphers-and-analysis-lab/03-CONTEXT.md`, `.planning/REQUIREMENTS.md`, `.planning/ROADMAP.md`, `.planning/STATE.md`, `.planning/research/PITFALLS.md`, `.planning/research/ARCHITECTURE.md`, `.planning/research/FEATURES.md`, `.planning/research/SUMMARY.md`
+- Experiments listed in the Evidence Index (`[MEASURED]`)
+
+### Secondary (MEDIUM confidence)
+- https://en.wikipedia.org/wiki/Index_of_coincidence (fetched this session): English 0.067 (1.73 / 26), random 1/26 = 0.0385, delta index of coincidence as autocorrelation, corpus and language dependence
+- https://www.gutenberg.org/cache/epub/2701/pg2701.txt (Moby-Dick, downloaded this session; source record in `app/analysis/data/english-bigrams.json` gives https://www.gutenberg.org/ebooks/2701 and "Public domain in the United States")
+- https://www.gutenberg.org/cache/epub/1342/pg1342.txt (Pride and Prejudice, downloaded this session; used only for test texts)
+
+### Tertiary (LOW confidence)
+- GitHub Pages behaviour for extensionless directory URLs (Pitfall: `[ASSUMED]`, to verify on the live site)
+
+## Metadata
+
+**Confidence breakdown:**
+- Standard stack: HIGH. No new packages. Installed versions read from `package.json`.
+- Architecture (routes, anchors, index derivation, trace fit): HIGH for the code facts, MEDIUM for the anchor design until e2e tests exist.
+- Scoring choice and success rates: HIGH within the stated setup (two books, 300 or 200 trials per cell, 95 percent intervals). MEDIUM for other text types.
+- Browser timing: MEDIUM (one headless Chromium on this machine).
+- Affine enumeration: HIGH (exhaustive).
+- Too-short example: HIGH for the scores (recomputed from the keys and the table). MEDIUM for how general the lesson is.
+- Pitfalls: MEDIUM-HIGH, mostly from PITFALLS.md with the measurements here added.
+
+**Research date:** 2026-12-24
+**Valid until:** 2027-01-24 for code facts (30 days). The measured tables stay valid for the same data and the same scoring and attack definitions. Re-run the experiments if the floor, the restart count, the solved definition or the data files change.
