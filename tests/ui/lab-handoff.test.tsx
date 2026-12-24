@@ -37,20 +37,25 @@ test.beforeEach(async () => {
   await page.viewport(1280, 900);
 });
 
-test("a typed text of 4001 characters shows the limit message, keeps the text and shows no figures", async () => {
+test("a typed text of 4001 characters keeps the whole text, names the cut and analyses only the first 4,000", async () => {
   await renderLab();
-  await page.getByLabelText("Text to analyse").fill("a".repeat(4001));
+  await page.getByLabelText("Text to analyse").fill("a".repeat(4000) + "b");
   await expect.poll(() => textarea().value.length).toBe(4001);
   await expect
     .poll(
       () =>
         document.querySelector('[data-testid="text-limit"]')?.textContent ?? "",
     )
-    .toContain("4,000");
+    .toContain(
+      "The lab analyses the first 4,000 characters, so the figures below use only those. Paste a shorter part to analyse the rest.",
+    );
   expect(document.querySelector('[data-testid="text-count"]')).toBeNull();
-  for (const body of sectionBodies()) {
-    expect(body).not.toMatch(/\d/);
-  }
+  // Only the first 4,000 letters are counted: every letter is A, so the B after them is not analysed.
+  await expect
+    .poll(
+      () => document.querySelector("#letters .leak-sr-only")?.textContent ?? "",
+    )
+    .toBe("A is the most common letter, 100.0 percent.");
 });
 
 test("a text of exactly 4000 characters is accepted with no limit message", async () => {
@@ -103,9 +108,20 @@ test("loading router state leaves the address and the storage unchanged", async 
   }
 });
 
-test("an over-long carried text is refused and the working example loads", async () => {
+test("an over-long carried text is kept whole and its first 4,000 characters are analysed", async () => {
   await renderLab({ text: "b".repeat(4001) });
-  await expect.poll(() => textarea().value).toBe(ANALYSIS_EXAMPLE.ciphertext);
+  await expect.poll(() => textarea().value.length).toBe(4001);
+  await expect
+    .poll(
+      () =>
+        document.querySelector('[data-testid="text-limit"]')?.textContent ?? "",
+    )
+    .toContain("This text has 4,001 characters.");
+  await expect
+    .poll(
+      () => document.querySelector("#letters .leak-sr-only")?.textContent ?? "",
+    )
+    .toBe("B is the most common letter, 100.0 percent.");
 });
 
 test("the section nav lists the seven measures in order, each linking to its section", async () => {

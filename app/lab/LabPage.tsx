@@ -1,12 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { Select } from "@base-ui/react/select";
 import { ANALYSIS_CHAR_LIMIT } from "../engine/limits";
 import { ANALYSIS_EXAMPLE } from "../algorithms/vigenere/examples";
 import { parseLabHandoff } from "../share/routerState";
 import { ReplaceDialog } from "../ui/input/ReplaceDialog";
-import { labLetters } from "./model";
+import { labModel } from "./model";
 import { LabSectionNav } from "./LabSectionNav";
+import { LetterSection } from "./sections/LetterSection";
+import { DigramSection } from "./sections/DigramSection";
+import { MeasureSection, KeyLengthSection } from "./sections/MeasureSection";
+import { RepeatSection } from "./sections/RepeatSection";
 import "../ui/algorithm/algorithm.css";
 import "../ui/algorithm/sections.css";
 import "../ui/input/input.css";
@@ -46,21 +50,36 @@ const REPLACE_COPY = {
   cancelLabel: "Keep my input",
 };
 
-// The measures in section order. Each id is an anchor for the sticky section nav. The bodies are
-// filled by the section components in the next plan.
-const SECTIONS: readonly { id: string; heading: string }[] = [
-  { id: "letters", heading: "Letter frequencies" },
-  { id: "digrams", heading: "Digram heatmap" },
-  { id: "common-pairs", heading: "Most common digrams and trigrams" },
-  { id: "index-entropy", heading: "Index of coincidence and entropy" },
-  { id: "repeats", heading: "Repeated sequences" },
-  { id: "autocorrelation", heading: "Autocorrelation" },
-  { id: "key-length", heading: "Index of coincidence by key length" },
-];
+const EMPTY_SECTION_COPY = "Paste text to see this measure.";
 
 // Groups the digits of a count in threes, for the limit copy: 4000 reads as 4,000.
 function groupDigits(value: number): string {
   return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+// One measure section: its anchor id, its heading and its body. The body is the measure, or the
+// empty copy when the text box is empty.
+function LabSection({
+  id,
+  heading,
+  children,
+}: {
+  id: string;
+  heading: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      className="page-section lab-section"
+      aria-labelledby={`${id}-heading`}
+    >
+      <h2 id={`${id}-heading`} className="heading">
+        {heading}
+      </h2>
+      {children}
+    </section>
+  );
 }
 
 export default function LabPage() {
@@ -82,10 +101,15 @@ export default function LabPage() {
     }
   }, []);
 
-  const characterCount = Array.from(text).length;
-  // Over the limit the lab computes nothing from the text. Refused input is never cut silently (C46).
+  // The box keeps the whole text. Over the limit the measures read only the first 4,000 characters,
+  // counted by code point so no character is split, and the copy says so (UI-SPEC C46).
+  const characters = Array.from(text);
+  const characterCount = characters.length;
   const overLimit = characterCount > ANALYSIS_CHAR_LIMIT;
-  const letterCount = overLimit ? 0 : labLetters(text).length;
+  const analysed = overLimit
+    ? characters.slice(0, ANALYSIS_CHAR_LIMIT).join("")
+    : text;
+  const model = useMemo(() => labModel(analysed), [analysed]);
   const sourceNote =
     text === EXAMPLE_TEXT[exampleId] ? EXAMPLE_SOURCE[exampleId] : null;
 
@@ -96,6 +120,16 @@ export default function LabPage() {
     }
     setPendingExample(id);
   }
+
+  // The body of a section: the empty copy for an empty box, otherwise the measure itself.
+  const body = (measure: ReactNode) =>
+    text === "" ? (
+      <p className="label-muted" data-testid="lab-section-body">
+        {EMPTY_SECTION_COPY}
+      </p>
+    ) : (
+      measure
+    );
 
   return (
     <div className="lab-body">
@@ -185,14 +219,14 @@ export default function LabPage() {
               data-testid="text-limit"
             >
               This text has {groupDigits(characterCount)} characters. The lab
-              reads up to {groupDigits(ANALYSIS_CHAR_LIMIT)} characters and
-              shows no figures for a longer text. Paste a shorter part to
-              analyse it.
+              analyses the first {groupDigits(ANALYSIS_CHAR_LIMIT)} characters,
+              so the figures below use only those. Paste a shorter part to
+              analyse the rest.
             </p>
           ) : (
             <p className="label-muted" data-testid="text-count">
-              {characterCount} characters. Letters analysed: {letterCount}. Only
-              A to Z are counted, in either case.
+              {characterCount} characters. Letters analysed: {model.letterCount}
+              . Only A to Z are counted, in either case.
             </p>
           )}
           {sourceNote !== null && !overLimit ? (
@@ -218,25 +252,43 @@ export default function LabPage() {
 
       <LabSectionNav />
 
-      {SECTIONS.map((section) => (
-        <section
-          key={section.id}
-          id={section.id}
-          className="page-section lab-section"
-          aria-labelledby={`${section.id}-heading`}
-        >
-          <h2 id={`${section.id}-heading`} className="heading">
-            {section.heading}
-          </h2>
-          <p className="label-muted" data-testid="lab-section-body">
-            {text === ""
-              ? "Paste text to see this measure."
-              : overLimit
-                ? "Paste a shorter text to see this measure."
-                : "Measures for this section are not built yet."}
-          </p>
-        </section>
-      ))}
+      <LabSection id="letters" heading="Letter frequencies">
+        {body(<LetterSection model={model} />)}
+      </LabSection>
+
+      <LabSection id="digrams" heading="Digram heatmap">
+        {body(
+          <p className="label-muted">
+            The digram heatmap is added to this lab in the next step of the
+            build.
+          </p>,
+        )}
+      </LabSection>
+
+      <LabSection id="common-pairs" heading="Most common digrams and trigrams">
+        {body(<DigramSection model={model} />)}
+      </LabSection>
+
+      <LabSection id="index-entropy" heading="Index of coincidence and entropy">
+        {body(<MeasureSection model={model} />)}
+      </LabSection>
+
+      <LabSection id="repeats" heading="Repeated sequences">
+        {body(<RepeatSection model={model} />)}
+      </LabSection>
+
+      <LabSection id="autocorrelation" heading="Autocorrelation">
+        {body(
+          <p className="label-muted">
+            The autocorrelation chart is added to this lab in the next step of
+            the build.
+          </p>,
+        )}
+      </LabSection>
+
+      <LabSection id="key-length" heading="Index of coincidence by key length">
+        {body(<KeyLengthSection model={model} />)}
+      </LabSection>
 
       <ReplaceDialog
         open={clearOpen}
