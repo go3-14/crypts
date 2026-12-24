@@ -11,6 +11,7 @@ const PAGES = [
   { name: "affine page", address: "ciphers/affine" },
   { name: "Atbash page", address: "ciphers/atbash" },
   { name: "lab", address: "lab" },
+  { name: "attack index", address: "attacks" },
   { name: "planned page", address: "ciphers/enigma" },
 ] as const;
 const WIDTHS = [320, 375, 640, 768, 1024, 1280] as const;

@@ -158,6 +158,19 @@ function copyLabPage(artifact) {
   copyFileSync(index, join(artifact, "lab.html"));
 }
 
+// The attack index is pre-rendered as attacks/index.html. The copy attacks.html is written as the lab copy is.
+// The router does not match the .html name, so a visit to attacks.html hydrates a second tree (the same gap
+// exists for lab.html). A missing page fails the build, because the route was not pre-rendered.
+function copyAttacksPage(artifact) {
+  const index = join(artifact, "attacks", "index.html");
+  if (!existsSync(index)) {
+    throw new Error(
+      "attacks/index.html is missing; the /attacks route was not pre-rendered",
+    );
+  }
+  copyFileSync(index, join(artifact, "attacks.html"));
+}
+
 function injectPolicy(file, artifact) {
   const html = readFileSync(file, "utf8");
   const label = relative(artifact, file);
@@ -205,6 +218,7 @@ function main() {
   const styled = linkPageStyles(root);
   const cipherPages = copyCipherPages(root);
   copyLabPage(root);
+  copyAttacksPage(root);
 
   const htmlFiles = walk(root).filter((file) => file.endsWith(".html"));
   for (const file of htmlFiles) {
