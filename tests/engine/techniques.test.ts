@@ -113,9 +113,6 @@ describe("attack index from fixtures", () => {
       "brute-force-keys",
     ]);
     expect(index.main[0]?.name).toBe("Letter frequency analysis");
-    expect(index.main[0]?.exploits).toBe(
-      "Exploits of Letter frequency analysis",
-    );
     expect(index.main[0]?.rows.map((r) => r.algorithm)).toEqual([
       "Caesar cipher",
       "Affine cipher",

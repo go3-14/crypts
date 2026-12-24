@@ -237,3 +237,12 @@ test("an entry with several algorithms wraps its list with no horizontal scroll 
     expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   }
 });
+
+test("each algorithm shows its own reason, and no line says where on its page the demo sits", async () => {
+  await renderIndex();
+  const text = scope.textContent ?? "";
+  expect(text).toContain("The key has 26 values, so every shift can be tried.");
+  expect(text).toContain("Only 312 valid keys, so every key can be tried.");
+  expect(text).not.toMatch(/, (above|below)/);
+  expect(text).toContain("Live demo");
+});

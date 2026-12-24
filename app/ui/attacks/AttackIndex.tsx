@@ -8,7 +8,7 @@ import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { ENTRIES } from "../../catalogue/catalogue";
 import { HydrationGate } from "../HydrationGate";
-import { causeText, demoText, feasibilityText, indexAnchor } from "./AttackMap";
+import { causeText, feasibilityText, indexAnchor } from "./AttackMap";
 import "./attacks.css";
 import "./attack-index.css";
 import {
@@ -21,6 +21,7 @@ import {
   type FeasibilityFilter,
   type TechniqueEntry,
 } from "../../attacks/techniques";
+import type { DemoKind } from "../../attacks/types";
 
 // Every algorithm folder's attack map, read at build time. A new page's map adds its entries here without an
 // edit to this file (UI spec, Open Item 12).
@@ -58,9 +59,19 @@ function sentence(text: string): string {
   return text.endsWith(".") ? text : `${text}.`;
 }
 
+// How the page shows the attack. The page's own demo words say where on the page the demo sits ("Live, below"),
+// which means nothing here, so the index uses the kind alone.
+const DEMO_WORDS: Record<DemoKind, string> = {
+  "live-above": "Live demo",
+  "live-below": "Live demo",
+  "live-below-limited": "Live demo, small keys only",
+  "simulated-below": "Simulated demo",
+  "text-only": "Explained in text",
+};
+
 // The words of one affected row, after the algorithm name: "cause. feasibility. demo."
 function rowWords(row: AffectedRow["row"]): string {
-  return `${sentence(causeText(row))} ${sentence(feasibilityText(row))} ${sentence(demoText(row))}`;
+  return `${sentence(causeText(row))} ${sentence(feasibilityText(row))} ${sentence(DEMO_WORDS[row.demo])}`;
 }
 
 function AffectedRows({ rows }: { rows: readonly AffectedRow[] }) {
@@ -74,9 +85,10 @@ function AffectedRows({ rows }: { rows: readonly AffectedRow[] }) {
           >
             {algorithm}
           </Link>
-          <span className="attack-index__words label-muted">
-            : {rowWords(row)}
-          </span>
+          {/* Each page's own reason. One reason for the whole entry would be wrong for the other pages: the
+              key has 26 values on the Caesar page and 312 on the affine page. */}
+          <p className="attack-index__exploits">{sentence(row.exploits)}</p>
+          <p className="attack-index__words label-muted">{rowWords(row)}</p>
         </li>
       ))}
     </ul>
@@ -97,7 +109,6 @@ function Entries({
         <li key={technique.id} className="attack-index__entry">
           <div className="attack-index__head">
             <Heading className="attack-index__name">{technique.name}</Heading>
-            <p className="attack-index__exploits">{technique.exploits}</p>
             <p className="label-muted">
               {plural(algorithmCount(technique), "algorithm", "algorithms")}
             </p>
@@ -250,7 +261,9 @@ export function AttackIndex() {
           a break where none is known. Full AES is not broken: no practical
           attack on the full cipher is known.
         </p>
-        <Entries techniques={noneShown} headingLevel={3} />
+        {noneShown.length > 0 ? (
+          <Entries techniques={noneShown} headingLevel={3} />
+        ) : null}
       </section>
 
       <p className="label-muted attack-index__footer">

@@ -568,8 +568,8 @@ The lab is a tool, not a cipher page. It has no status badge, no attack map and 
 
 **Entries (main list).** One entry per technique id, in the order of the first page that uses it (catalogue order).
 - Entry name (Heading) from the technique name in the first row (C21).
-- Exploits line (Body, 68ch): the exploits text of the first row.
-- Affected algorithms: one row per page and row that uses the technique. Each row: algorithm name (a link to `/ciphers/{slug}#<anchor>`, where the anchor is `demo-<rowId>` for a live demo and `attack-<rowId>` otherwise, C22), then the cause word, the feasibility word and the demo word (Label). Each row is at least 44px high on phone.
+- Exploits line (Body, 68ch): on each affected algorithm row, from that row (changed after wave 13: the first row's reason, "The key has 26 values", is wrong for the other pages).
+- Affected algorithms: one row per page and row that uses the technique. Each row: algorithm name (a link to `/ciphers/{slug}#<anchor>`, where the anchor is `demo-<rowId>` for a live demo and `attack-<rowId>` otherwise, C22), then its exploits line, then the cause word, the feasibility word and the demo word (Label). Demo words here: "Live demo", "Live demo, small keys only", "Simulated demo", "Explained in text", because "below" has no meaning in the index. Each row is at least 44px high on phone.
 - Desktop: entry name and exploits on the left (240px), affected algorithms on the right (1fr), a hairline between entries.
 - Phone: stacked. Affected algorithm rows are each one line of name and one line of words.
 - The link order inside an entry follows the catalogue order.

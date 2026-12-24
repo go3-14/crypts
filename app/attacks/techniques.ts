@@ -22,8 +22,6 @@ export interface TechniqueEntry {
   id: string;
   // The technique name from the first row, the same on every row that shares the id.
   name: string;
-  // The exploits text of the first row.
-  exploits: string;
   rows: AffectedRow[];
 }
 
@@ -86,7 +84,6 @@ export function attackIndexFrom(
         technique = {
           id,
           name: row.technique.name,
-          exploits: row.exploits,
           rows: [],
         };
         target.set(id, technique);

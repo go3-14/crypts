@@ -97,20 +97,24 @@
 
 .attack-index__row {
   min-height: 44px;
-  padding: 8px 0;
+  padding: 12px 0;
   border-top: 1px solid var(--hair);
   overflow-wrap: anywhere;
 }
 
 .attack-index__row:first-child {
+  padding-top: 0;
   border-top: 0;
 }
 
 .attack-index__link {
+  display: inline-block;
+  padding: 10px 0;
   font-weight: 600;
 }
 
 .attack-index__words {
+  margin: 4px 0 0;
   min-width: 0;
 }
 
@@ -130,9 +134,18 @@
 }
 
 @media (min-width: 640px) {
+  /* Every option fits on one line here, so the box is as wide as its options. */
+  .attack-index__filter .attack-toggle {
+    width: auto;
+  }
+
   .attack-index__entry {
     grid-template-columns: 240px minmax(0, 1fr);
     gap: 24px;
+  }
+
+  .attack-index__link {
+    padding: 0;
   }
 
   .attack-index__head {
