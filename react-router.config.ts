@@ -14,6 +14,7 @@ export default {
   prerender: [
     "/",
     "/lab",
+    "/attacks",
     ...catalogue.map((entry) => "/ciphers/" + entry.slug),
   ],
 } satisfies Config;

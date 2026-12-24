@@ -84,6 +84,13 @@ export function DemoAnchor({
   );
 }
 
+// The anchor the attack index links to for a row (C22): the demo anchor for a live demo, otherwise the row.
+export function indexAnchor(row: AttackMapRow): string {
+  return LIVE_DEMOS.includes(row.demo)
+    ? demoAnchor(row.id)
+    : attackAnchor(row.id);
+}
+
 // Every anchor a page's hash reader may scroll to for these rows: each row's attack anchor, then the
 // demo anchor of each live row. Text-only and simulated rows have no demo anchor.
 export function attackMapAnchorIds(rows: readonly AttackMapRow[]): string[] {

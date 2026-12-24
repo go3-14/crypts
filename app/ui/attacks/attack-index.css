@@ -1,0 +1,141 @@
+/* The attack index at /attacks. Colours come from the tokens in app/ui/tokens.css only. Type sizes are the
+   scale in the UI spec: 13, 16, 20 and 28px. Corners: 12px on controls, 16px on panels. */
+
+.attack-index {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 24px 0 0;
+}
+
+.attack-index__header {
+  display: grid;
+  gap: 8px;
+}
+
+.attack-index__lead {
+  margin: 0;
+  max-width: 68ch;
+}
+
+.attack-index__filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.attack-index__filter {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.attack-index__filter .attack-toggle {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}
+
+.attack-index__filter-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.attack-index__main,
+.attack-index__none {
+  display: grid;
+  gap: 16px;
+}
+
+.attack-index__list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--hair);
+}
+
+.attack-index__entry {
+  display: grid;
+  gap: 12px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--hair);
+}
+
+.attack-index__head {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.attack-index__name,
+.attack-index__section-heading {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.attack-index__exploits {
+  margin: 0;
+  max-width: 68ch;
+}
+
+.attack-index__rows {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attack-index__row {
+  min-height: 44px;
+  padding: 8px 0;
+  border-top: 1px solid var(--hair);
+  overflow-wrap: anywhere;
+}
+
+.attack-index__row:first-child {
+  border-top: 0;
+}
+
+.attack-index__link {
+  font-weight: 600;
+}
+
+.attack-index__words {
+  min-width: 0;
+}
+
+.attack-index__empty {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 24px 0;
+}
+
+.attack-index__empty p {
+  margin: 0;
+}
+
+.attack-index__footer {
+  max-width: 68ch;
+}
+
+@media (min-width: 640px) {
+  .attack-index__entry {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .attack-index__head {
+    align-content: start;
+  }
+}
