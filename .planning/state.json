@@ -60,9 +60,9 @@
     }
   ],
   "next": {
-    "command": "/gsd-progress",
-    "label": "Show progress",
-    "reason": "Unsure of state — showing progress"
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 3 of 11 · executing"
   },
-  "updated_at": "2026-12-24T09:42:32.825Z"
+  "updated_at": "2026-12-24T09:48:14.172Z"
 }
