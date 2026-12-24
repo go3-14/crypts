@@ -304,9 +304,10 @@ export default function SubstitutionPage() {
     clearSearch();
   };
 
-  // What the replay belongs to: the mode, the key, the source and the text. Any change to them differs from the
-  // scope the run started with, which hides the replay until the learner runs the search again.
-  const replayScopeNow = `${mode}\u0001${validKey}\u0001${breakSource}\u0001${breakText}`;
+  // What the replay belongs to: the mode, the typed text, the key, the source and the break text. Any change to
+  // them differs from the scope the run started with, which hides the replay (UI-SPEC, plan 03-28). Reverting the
+  // change shows the same run's replay again, from swap 0, because the panel was unmounted.
+  const replayScopeNow = `${mode}\u0001${text}\u0001${validKey}\u0001${breakSource}\u0001${breakText}`;
 
   const startSearch = (restarts: number) => {
     setReplayScope(replayScopeNow);
