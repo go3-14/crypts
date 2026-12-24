@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { MemoryRouter, Route, Routes } from "react-router";
+import LabRoute from "../../app/routes/lab";
 import { labModel } from "../../app/lab/model";
 import { LetterSection } from "../../app/lab/sections/LetterSection";
 import { DigramSection } from "../../app/lab/sections/DigramSection";
@@ -9,6 +11,9 @@ import {
   KeyLengthSection,
 } from "../../app/lab/sections/MeasureSection";
 import { RepeatSection } from "../../app/lab/sections/RepeatSection";
+import { AutocorrelationSection } from "../../app/lab/sections/AutocorrelationSection";
+import { HeatmapSection } from "../../app/lab/sections/HeatmapSection";
+import { ANALYSIS_EXAMPLE } from "../../app/algorithms/vigenere/examples";
 
 // Twelve words with no repeated letter run between them, so every word repeats as its own sequence.
 const WORDS = [
@@ -157,10 +162,180 @@ test("no lab measure calls the index, entropy or any flat result a cipher identi
       <MeasureSection model={model} />
       <RepeatSection model={model} />
       <KeyLengthSection model={model} />
+      <AutocorrelationSection model={model} />
+      <HeatmapSection model={model} />
     </>,
   );
   const copy = bodyText();
   expect(copy).not.toMatch(/cipher identifier|identifies? the cipher/i);
   expect(copy).not.toMatch(/proves?\b[^.]*secur/i);
   expect(copy).not.toMatch(/secure cipher|cipher is secure/i);
+});
+
+function cellByPair(row: number, col: number): HTMLElement {
+  const cell = document.querySelector<HTMLElement>(
+    `[data-cell="${row},${col}"]`,
+  );
+  if (!cell) {
+    throw new Error(`no cell ${row},${col}`);
+  }
+  return cell;
+}
+
+function readoutText(): string {
+  return (
+    document.querySelector('[data-testid="heatmap-readout"]')?.textContent ?? ""
+  );
+}
+
+test("the autocorrelation chart shows lags 1 to 20 with the English line and the random line", async () => {
+  const { container } = await render(
+    <AutocorrelationSection model={labModel(ANALYSIS_EXAMPLE.ciphertext)} />,
+  );
+  expect(container.querySelectorAll("rect[data-lag]").length).toBe(20);
+  expect(container.querySelector("path[data-english]")).not.toBeNull();
+  expect(container.querySelector("line[data-random]")).not.toBeNull();
+  // The English line is drawn per distance from the stored values, so it is not one flat value.
+  const d =
+    container.querySelector("path[data-english]")?.getAttribute("d") ?? "";
+  const segments = d.split("M").filter((part) => part.length > 0);
+  expect(segments.length).toBe(20);
+  const heights = new Set(segments.map((part) => part.split(" ")[1]));
+  expect(heights.size).toBeGreaterThan(1);
+});
+
+test("a lag with no pairs has no bar and says not enough letters, not zero", async () => {
+  const { container } = await render(
+    <AutocorrelationSection model={labModel("abc")} />,
+  );
+  expect(container.querySelector('rect[data-lag="3"]')).toBeNull();
+  expect(container.querySelector('rect[data-lag="1"]')).not.toBeNull();
+  const rowThree = Array.from(
+    container.querySelectorAll("table.leak-table tbody tr"),
+  )[2];
+  expect(rowThree?.textContent).toContain("Not enough letters");
+});
+
+test("the autocorrelation text alternative names the largest match rate", async () => {
+  const { container } = await render(
+    <AutocorrelationSection model={labModel(ANALYSIS_EXAMPLE.ciphertext)} />,
+  );
+  const summary = container.querySelector(".leak-sr-only")?.textContent ?? "";
+  expect(summary).toMatch(
+    /^The largest match rate is at distance \d+, \d+\.\d percent\.$/,
+  );
+});
+
+test("the key length chart uses the candidate key length mark and lists lengths 1 to 20", async () => {
+  const { container } = await render(
+    <KeyLengthSection model={labModel(ANALYSIS_EXAMPLE.ciphertext)} />,
+  );
+  expect(container.textContent).toContain("Candidate key length");
+  expect(container.querySelectorAll("table.leak-table tbody tr").length).toBe(
+    20,
+  );
+  expect(container.querySelectorAll("rect[data-bar]").length).toBeGreaterThan(
+    0,
+  );
+});
+
+test("the heatmap names the pair and its exact count when a cell takes keyboard focus", async () => {
+  await render(<HeatmapSection model={labModel("attack at dawn")} />);
+  expect(cellByPair(0, 19).getAttribute("aria-label")).toBe(
+    "A then T: 2 times, 18.2 percent of 11 pairs.",
+  );
+  cellByPair(0, 19).focus();
+  await expect.poll(readoutText).toBe("AT: 2 times, 18.2 percent of 11 pairs.");
+  const live = document
+    .querySelector('[data-testid="heatmap-readout"]')
+    ?.getAttribute("aria-live");
+  expect(live).toBe("polite");
+});
+
+test("a pointer hover updates the readout without a polite announcement", async () => {
+  await render(<HeatmapSection model={labModel("attack at dawn")} />);
+  await userEvent.hover(cellByPair(0, 0));
+  await expect.poll(readoutText).toBe("AA: 0 times, 0.0 percent of 11 pairs.");
+  const live = document
+    .querySelector('[data-testid="heatmap-readout"]')
+    ?.getAttribute("aria-live");
+  expect(live).toBe("off");
+});
+
+test("a text with no digram shows every cell at zero and the empty copy", async () => {
+  await render(<HeatmapSection model={labModel("a")} />);
+  const fills = new Set(
+    Array.from(
+      document.querySelectorAll<SVGRectElement>("rect[data-visible]"),
+      (rect) => rect.style.fill,
+    ),
+  );
+  expect(fills).toEqual(new Set(["var(--surface-2)"]));
+  expect(readoutText()).toBe("Not enough letters for pairs yet.");
+});
+
+test("the heatmap has a table of all 676 counts behind its disclosure, in a 27 by 27 table", async () => {
+  const { container } = await render(
+    <HeatmapSection model={labModel("attack at dawn")} />,
+  );
+  const table = container.querySelector("table.lab-heatmap__table");
+  expect(table?.querySelectorAll("tr").length).toBe(27);
+  expect(table?.querySelectorAll("tbody td").length).toBe(676);
+});
+
+test("the heatmap scrolls inside its box with a cue on a phone-width screen only", async () => {
+  await page.viewport(360, 800);
+  const phone = await render(
+    <HeatmapSection model={labModel("attack at dawn")} />,
+  );
+  await expect
+    .poll(() =>
+      phone.container.textContent?.includes("Scroll to see all letters."),
+    )
+    .toBe(true);
+  await page.viewport(1280, 900);
+  const desktop = await render(
+    <HeatmapSection model={labModel("attack at dawn")} />,
+  );
+  await expect
+    .poll(() =>
+      desktop.container.textContent?.includes("Scroll to see all letters."),
+    )
+    .toBe(false);
+});
+
+// A 200 letter block with no spaces, repeated to 4,000 letters. The repeats are long unbroken runs.
+function unbrokenText(): string {
+  let state = 12345;
+  let block = "";
+  for (let i = 0; i < 200; i++) {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    block += "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[state % 26];
+  }
+  return block.repeat(20);
+}
+
+test("a 4,000 letter text with no spaces wraps in the text alternatives and never widens the page at 320 pixels", async () => {
+  await page.viewport(320, 800);
+  await render(
+    <MemoryRouter
+      initialEntries={[{ pathname: "/lab", state: { text: unbrokenText() } }]}
+    >
+      <Routes>
+        <Route path="/lab" element={<LabRoute />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  await expect
+    .poll(() => document.querySelector("#repeats .leak-table") !== null)
+    .toBe(true);
+  // The input panel and each section stay inside 320 pixels. The sticky nav is checked on the built
+  // site (e2e/lab-timing.spec.ts), because its negative margin only fits with the site's padding.
+  const inside = Array.from(
+    document.querySelectorAll(".lab-input, .lab-section"),
+  ).map((el) => Math.round(el.getBoundingClientRect().right));
+  expect(inside.length).toBeGreaterThan(1);
+  for (const right of inside) {
+    expect(right).toBeLessThanOrEqual(320);
+  }
 });

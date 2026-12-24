@@ -11,6 +11,8 @@ import { LetterSection } from "./sections/LetterSection";
 import { DigramSection } from "./sections/DigramSection";
 import { MeasureSection, KeyLengthSection } from "./sections/MeasureSection";
 import { RepeatSection } from "./sections/RepeatSection";
+import { HeatmapSection } from "./sections/HeatmapSection";
+import { AutocorrelationSection } from "./sections/AutocorrelationSection";
 import "../ui/algorithm/algorithm.css";
 import "../ui/algorithm/sections.css";
 import "../ui/input/input.css";
@@ -257,12 +259,7 @@ export default function LabPage() {
       </LabSection>
 
       <LabSection id="digrams" heading="Digram heatmap">
-        {body(
-          <p className="label-muted">
-            The digram heatmap is added to this lab in the next step of the
-            build.
-          </p>,
-        )}
+        {body(<HeatmapSection model={model} />)}
       </LabSection>
 
       <LabSection id="common-pairs" heading="Most common digrams and trigrams">
@@ -278,12 +275,7 @@ export default function LabPage() {
       </LabSection>
 
       <LabSection id="autocorrelation" heading="Autocorrelation">
-        {body(
-          <p className="label-muted">
-            The autocorrelation chart is added to this lab in the next step of
-            the build.
-          </p>,
-        )}
+        {body(<AutocorrelationSection model={model} />)}
       </LabSection>
 
       <LabSection id="key-length" heading="Index of coincidence by key length">

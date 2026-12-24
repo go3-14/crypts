@@ -119,3 +119,127 @@
     gap: 16px;
   }
 }
+
+/* Digram heatmap. The grid scrolls inside its own box on phone and never moves the page. */
+
+.lab-heatmap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.lab-heatmap__box {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lab-heatmap__readout {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--text);
+}
+
+.lab-heatmap__table-wrap {
+  max-height: 480px;
+}
+
+.lab-heatmap__table {
+  font-size: 13px;
+}
+
+.lab-heatmap__table th,
+.lab-heatmap__table td {
+  padding: 4px 6px;
+  text-align: right;
+}
+
+/* Autocorrelation. Bars are intermediate grey with a 1px outline; the references are lines. */
+
+.lab-autocorrelation {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.lab-autocorrelation__chart {
+  min-width: 0;
+}
+
+.lab-autocorrelation__svg {
+  display: block;
+  width: 100%;
+  height: 200px;
+  overflow: visible;
+}
+
+.lab-autocorrelation__bar {
+  fill: var(--state-graphic);
+  stroke: var(--ctrl);
+  stroke-width: 1px;
+}
+
+.lab-autocorrelation__grid {
+  stroke: var(--hair);
+  stroke-width: 1px;
+}
+
+.lab-autocorrelation__axis {
+  stroke: var(--text-2);
+  stroke-width: 1px;
+}
+
+.lab-autocorrelation__tick {
+  fill: var(--text-2);
+  font-size: 13px;
+}
+
+.lab-autocorrelation__english {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 2px;
+  stroke-dasharray: 6 4;
+}
+
+.lab-autocorrelation__random {
+  stroke: var(--text-2);
+  stroke-width: 2px;
+  stroke-dasharray: 1 3;
+}
+
+/* Long unbroken sequences (a text with no spaces) wrap inside the text alternatives. */
+
+.lab-repeats .leak-table td,
+.lab-heatmap .leak-table td {
+  overflow-wrap: anywhere;
+}
+
+/* A long unbroken text (no spaces) wraps in the box and never widens the input panel or the page. */
+
+.lab-input {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lab-input,
+.lab-input .input-field {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lab-input .input-panel__example {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lab-input .text-field {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* LetterBars draws a role marker above its bars. The lab has no role, so the marker is hidden here. */
+
+.lab-letters .letter-bars > div:first-child {
+  display: none;
+}

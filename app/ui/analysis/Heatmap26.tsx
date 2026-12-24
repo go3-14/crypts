@@ -99,6 +99,9 @@ export function Heatmap26({
         aria-readonly="true"
         aria-label={ariaLabel}
         onKeyDown={onGridKeyDown}
+        // The grid is not a tab stop of its own: the roving cell inside it is. A -1 value keeps the
+        // frame focusable from script only.
+        tabIndex={-1}
         width={width}
         height={width}
         viewBox={`0 0 ${width} ${width}`}
