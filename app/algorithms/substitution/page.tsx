@@ -101,6 +101,7 @@ const ASOF = ENTRY.asOf;
 
 // The source line under the text field. It names the book and the public-domain note, and no key.
 function sourceLine(example: SubstitutionExample): string {
+  if (example.sourceCopy !== undefined) return example.sourceCopy;
   const { source } = example;
   return `Source: ${source.title} by ${source.author}, ${source.publisher}. ${source.note}. ${source.licence}. Retrieved ${source.retrieved}.`;
 }
@@ -284,6 +285,9 @@ export default function SubstitutionPage() {
     setBoardState(emptyHandBoard());
     setBoardNonce((nonce) => nonce + 1);
     clearSearch();
+    if (next.breakSource !== undefined) {
+      setBreakSource(next.breakSource);
+    }
   };
 
   // Changing the source clears the guesses, the locks, the check and the search results (UI-SPEC, Working
@@ -302,6 +306,8 @@ export default function SubstitutionPage() {
       locks,
       restarts,
       seed: breakSource === "practice" ? PRACTICE_SEARCH_SEED : freshSeed(),
+      // The key the learner used is scored by the worker for the comparison, so the run carries it.
+      ...(keyUsed === null ? {} : { compareKey: keyUsed }),
     });
   };
 

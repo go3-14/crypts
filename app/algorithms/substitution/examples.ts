@@ -3,6 +3,12 @@
 // public domain in the United States. The first 300 ASCII letters are kept, with the spaces and
 // punctuation of the source. The same passage is the working example of the Caesar page.
 
+import {
+  SHORT_EXAMPLE_KEY,
+  SHORT_EXAMPLE_SOURCE,
+  SHORT_EXAMPLE_TEXT,
+} from "./short-example";
+
 export type ExampleSource = {
   title: string;
   author: string;
@@ -21,6 +27,10 @@ export type SubstitutionExample = {
   // rearrangement of A to Z, and a test checks that it is valid.
   key: string;
   source: ExampleSource;
+  // The exact source line under the select, when the example needs its own copy (plan 03-27).
+  sourceCopy?: string;
+  // The break source the example loads with. Absent means the break source is left as it is.
+  breakSource?: "practice" | "input";
 };
 
 export const SUBSTITUTION_EXAMPLE: SubstitutionExample = {
@@ -40,5 +50,29 @@ export const SUBSTITUTION_EXAMPLE: SubstitutionExample = {
   },
 };
 
-// The order of the Select options in the UI. The break examples are added with the break in a later plan.
-export const EXAMPLES: readonly SubstitutionExample[] = [SUBSTITUTION_EXAMPLE];
+// The too-short example (plan 03-27, UI-SPEC C44). Choosing it loads the sentence and its key into the input and
+// switches the break to the ciphertext from the input, so the search comparison is one click away.
+export const SHORT_EXAMPLE_OPTION: SubstitutionExample = {
+  id: "too-short",
+  label: "Too-short example, 40 letters",
+  plaintext: SHORT_EXAMPLE_TEXT,
+  key: SHORT_EXAMPLE_KEY,
+  source: {
+    title: SHORT_EXAMPLE_SOURCE.title,
+    author: SHORT_EXAMPLE_SOURCE.author,
+    publisher: SHORT_EXAMPLE_SOURCE.publisher,
+    url: SHORT_EXAMPLE_SOURCE.url,
+    licence: SHORT_EXAMPLE_SOURCE.licence,
+    retrieved: SHORT_EXAMPLE_SOURCE.retrieved,
+    note: SHORT_EXAMPLE_SOURCE.note,
+  },
+  sourceCopy:
+    "Source: Pride and Prejudice, Project Gutenberg eBook 1342, one sentence from Chapter 56, public domain in the United States. Choosing it loads the sentence and its key into the input and switches the break to Ciphertext from the input.",
+  breakSource: "input",
+};
+
+// The order of the Select options in the UI.
+export const EXAMPLES: readonly SubstitutionExample[] = [
+  SUBSTITUTION_EXAMPLE,
+  SHORT_EXAMPLE_OPTION,
+];
