@@ -27,7 +27,7 @@
     "status": "broken",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "atbash",

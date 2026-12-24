@@ -116,8 +116,6 @@ const HASH_IDS: readonly string[] = [
   ...SECTION_IDS,
   ...attackMapAnchorIds(VIGENERE_ATTACK_MAP),
 ];
-const AES_PAGE_NAME = "AES";
-const AES_ROUTE = "/ciphers/aes";
 
 // The banner state the page shows above How it works.
 // The step id prefix of this page's trace: "enc" or "dec" (trace.ts).
@@ -419,8 +417,10 @@ export default function VigenerePage() {
     if (!applied.ok) {
       if (fromNavigation) resetToExample();
       if (applied.reason === "wrong-cipher") {
-        const href = `${AES_ROUTE}#${writeFragmentParams(new Map([[SHARE_PARAM, read.fragment]]))}`;
-        setBanner(bannerOf("wrong-cipher", { page: AES_PAGE_NAME, href }));
+        // The page the link belongs to, from the shared map, so the banner names it for any cipher.
+        const target = CIPHER_PAGES[read.payload.a];
+        const href = `${target.route}#${writeFragmentParams(new Map([[SHARE_PARAM, read.fragment]]))}`;
+        setBanner(bannerOf("wrong-cipher", { page: target.name, href }));
       } else {
         setBanner(bannerOf("cannot-read"));
       }

@@ -68,6 +68,7 @@ import {
   bannerOf,
   type BannerState,
 } from "../../share/BadLinkBanner";
+import { CIPHER_PAGES } from "../../share/cipherPages";
 import { CopyLink } from "../../share/CopyLink";
 import { PlayerStepBridge } from "../../share/PlayerStepBridge";
 import { readLink, sectionInHash } from "../../share/readLink";
@@ -122,8 +123,6 @@ const HASH_IDS: readonly string[] = [
 // Px from the top of the viewport at which a section counts as the one in view. It is the section
 // navigation's margin with room to spare, so the section the learner is reading is the one copied.
 const SECTION_IN_VIEW_PX = 160;
-const VIGENERE_PAGE_NAME = "Vigenère";
-const VIGENERE_ROUTE = "/ciphers/vigenere";
 
 // The example notes end with this claim. The input panel adds it again when the output matches, so the
 // page passes the source alone and the claim is never shown twice or shown when it does not hold.
@@ -391,8 +390,10 @@ export default function AesPage() {
     if (!applied.ok) {
       if (fromNavigation) resetToExample();
       if (applied.reason === "wrong-cipher") {
-        const href = `${VIGENERE_ROUTE}#${writeFragmentParams(new Map([[SHARE_PARAM, read.fragment]]))}`;
-        setBanner(bannerOf("wrong-cipher", { page: VIGENERE_PAGE_NAME, href }));
+        // The page the link belongs to, from the shared map, so the banner names it for any cipher.
+        const target = CIPHER_PAGES[read.payload.a];
+        const href = `${target.route}#${writeFragmentParams(new Map([[SHARE_PARAM, read.fragment]]))}`;
+        setBanner(bannerOf("wrong-cipher", { page: target.name, href }));
       } else {
         setBanner(bannerOf("cannot-read"));
       }

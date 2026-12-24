@@ -1,4 +1,11 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { PLAYER_CHAR_LIMIT } from "../../engine/limits";
 import {
@@ -28,7 +35,31 @@ import {
   attackMapAnchorIds,
   DemoAnchor,
 } from "../../ui/attacks/AttackMap";
-import { sectionInHash } from "../../share/readLink";
+import {
+  BadLinkBanner,
+  bannerOf,
+  type BannerState,
+} from "../../share/BadLinkBanner";
+import { CIPHER_PAGES } from "../../share/cipherPages";
+import { CopyLink } from "../../share/CopyLink";
+import { COPY_LINK_COPY, fillCopy } from "../../share/copyLinkCopy";
+import { OPEN_IN_LAB_COPY, OpenInLab } from "../../share/OpenInLab";
+import { PlayerStepBridge } from "../../share/PlayerStepBridge";
+import { readLink, sectionInHash } from "../../share/readLink";
+import { resolveStep } from "../../share/resolveStep";
+import type { SharePayloadV1 } from "../../share/codec";
+import { useAddressLink } from "../../share/useAddressLink";
+import {
+  readShareParam,
+  SHARE_PARAM,
+  useFragmentState,
+  writeFragmentParams,
+} from "../../share/useFragmentState";
+import {
+  applySubstitutionPayload,
+  buildSubstitutionPayload,
+  SUBSTITUTION_SHARE_TEXT_LIMIT,
+} from "./share";
 import {
   SUBSTITUTION_EXAMPLE,
   EXAMPLES,
@@ -99,6 +130,42 @@ function substitutionEntry(): CatalogueEntry {
 }
 const ENTRY: CatalogueEntry = substitutionEntry();
 const ASOF = ENTRY.asOf;
+const SECTION_IDS: readonly string[] = SECTIONS.map((section) => section.id);
+// Px from the top of the viewport at which a section counts as the one in view. It is the section
+// navigation's margin with room to spare, so the section the learner is reading is the one copied.
+const SECTION_IN_VIEW_PX = 160;
+
+// The section in view, for a link: the last section whose top has reached the margin. Read from the
+// layout only when Copy link is rendered or pressed, never during server rendering.
+function sectionInView(): string | null {
+  if (typeof document === "undefined") return null;
+  let current: string | null = null;
+  for (const id of SECTION_IDS) {
+    const element = document.getElementById(id);
+    if (
+      element !== null &&
+      element.getBoundingClientRect().top <= SECTION_IN_VIEW_PX
+    ) {
+      current = id;
+    }
+  }
+  return current;
+}
+
+// The section a link scrolls to. The first section is the top of the page, so it is not scrolled to.
+function scrollTargetOf(...candidates: (string | null)[]): string | null {
+  for (const id of candidates) {
+    if (id !== null && id !== SECTION_IDS[0] && HASH_IDS.includes(id)) {
+      return id;
+    }
+  }
+  return null;
+}
+
+// The step id prefix of this page's trace: "enc" or "dec" (trace.ts).
+function defaultStepId(mode: InputMode): string {
+  return mode === "decrypt" ? "dec/start" : "enc/start";
+}
 
 // The source line under the text field. It names the book and the public-domain note, and no key.
 function sourceLine(example: SubstitutionExample): string {
@@ -208,6 +275,19 @@ export default function SubstitutionPage() {
   const [boardNonce, setBoardNonce] = useState(0);
   const search = useSearchRun();
   const { clear: clearSearch } = search;
+  // Share link. The fragment is read after mount, and a restored link replaces the input once.
+  const { ready, setValue: setFragment } = useFragmentState();
+  const [banner, setBanner] = useState<BannerState | null>(null);
+  // The step a restored link moves the player to, until the player has moved.
+  const [jumpTo, setJumpTo] = useState<number | null>(null);
+  // The section a link names, scrolled to once the restored page is shown.
+  const [scrollTo, setScrollTo] = useState<string | null>(null);
+  const [addressHandled, setAddressHandled] = useState(false);
+  // The step the player is on, kept for Copy link without re-rendering the page on each step.
+  const stepRef = useRef("");
+  // The step a restored link names, and whether the address still carries a link.
+  const linkStepRef = useRef<string | null>(null);
+  const linkInAddressRef = useRef(false);
 
   const example =
     EXAMPLES.find((item) => item.id === exampleId) ?? SUBSTITUTION_EXAMPLE;
@@ -247,13 +327,161 @@ export default function SubstitutionPage() {
   useEffect(() => {
     clearSearch();
   }, [breakText, clearSearch]);
-  // An address that names a section or an attack row scrolls to it once the page has loaded. The section
-  // navigation still tracks the four sections only.
+  // The page returns to its example. Used when a link that cannot be used arrives after the page has loaded.
+  const resetToExample = () => {
+    setMode("encrypt");
+    setText(SUBSTITUTION_EXAMPLE.plaintext);
+    setKeyRaw(SUBSTITUTION_EXAMPLE.key);
+    setValidKey(SUBSTITUTION_EXAMPLE.key);
+    setExampleId(SUBSTITUTION_EXAMPLE.id);
+    setBreakSource("practice");
+    setBoardState(emptyHandBoard());
+    setBoardNonce((nonce) => nonce + 1);
+    clearSearch();
+    setJumpTo(null);
+    setPlayerNonce((nonce) => nonce + 1);
+  };
+
+  // Opens the link in the address, or reads a plain section id. A link that does not check keeps the
+  // example and says why. A link that arrives after the page has loaded replaces the learner's edits.
+  // The break always returns to the practice ciphertext, and the hand board starts empty, because the
+  // break state is never in a link and a filled board would give the answer away.
+  const applyAddress = (fromNavigation: boolean) => {
+    const read = readLink(readShareParam(window.location.hash));
+    linkInAddressRef.current = read.kind !== "none";
+    const addressSection = sectionInHash(window.location.hash, HASH_IDS);
+    linkStepRef.current = null;
+    if (read.kind === "none") {
+      const target = scrollTargetOf(addressSection);
+      if (target !== null) setScrollTo(target);
+      return;
+    }
+    if (read.kind === "bad") {
+      if (fromNavigation) resetToExample();
+      setBanner(bannerOf(read.reason));
+      return;
+    }
+    const applied = applySubstitutionPayload(read.payload);
+    if (!applied.ok) {
+      if (fromNavigation) resetToExample();
+      if (applied.reason === "wrong-cipher") {
+        const target = CIPHER_PAGES[read.payload.a];
+        const href = `${target.route}#${writeFragmentParams(new Map([[SHARE_PARAM, read.fragment]]))}`;
+        setBanner(bannerOf("wrong-cipher", { page: target.name, href }));
+      } else {
+        setBanner(bannerOf("cannot-read"));
+      }
+      return;
+    }
+    const { state } = applied;
+    const lookup = resolveStep(
+      buildSubstitutionTrace({
+        mode: state.mode,
+        text: state.text,
+        key: state.key,
+      }),
+      state.stepId,
+    );
+    setMode(state.mode);
+    setText(state.text);
+    setKeyRaw(state.key);
+    setValidKey(state.key);
+    setBreakSource("practice");
+    setBoardState(emptyHandBoard());
+    setBoardNonce((nonce) => nonce + 1);
+    clearSearch();
+    setPlayerNonce((nonce) => nonce + 1);
+    setJumpTo(lookup.index);
+    stepRef.current = lookup.id;
+    linkStepRef.current = lookup.id;
+    if (lookup.exact) {
+      setBanner(null);
+      const target = scrollTargetOf(state.sectionId, addressSection);
+      if (target !== null) setScrollTo(target);
+    } else {
+      setBanner(bannerOf("step-not-found"));
+    }
+  };
+  // Reads the address on load, on hashchange and on router navigation. The page's own dropLink writes are
+  // excluded through noteOwnWrite, so dropping s1 never restores anything. Copy link waits until this page
+  // has handled the address, so a copy never takes the example's link before a shared link is restored.
+  const { noteOwnWrite } = useAddressLink(ready, (fromNavigation) => {
+    applyAddress(fromNavigation);
+    setAddressHandled(true);
+  });
+
+  // The learner has changed what the page shows. A link in the address no longer describes it, so the
+  // address drops s1 and a reload shows the page as it is now.
+  const dropLink = useCallback(() => {
+    if (!linkInAddressRef.current) return;
+    linkInAddressRef.current = false;
+    linkStepRef.current = null;
+    setFragment(null);
+    noteOwnWrite();
+  }, [setFragment, noteOwnWrite]);
+
+  // A change to the text, the key or the mode also clears the banner for a link.
+  function learnerChanged() {
+    dropLink();
+    setBanner(null);
+  }
+
+  function changeText(next: string) {
+    learnerChanged();
+    setText(next);
+  }
+
+  function changeMode(next: InputMode) {
+    if (next === mode) return;
+    learnerChanged();
+    setMode(next);
+  }
+
+  // The player reports each step. A step other than the one a link named is a change the learner made.
+  const onStep = useCallback(
+    (stepId: string) => {
+      stepRef.current = stepId;
+      if (linkStepRef.current !== null && stepId !== linkStepRef.current) {
+        dropLink();
+      }
+    },
+    [dropLink],
+  );
+  const onJumped = useCallback(() => setJumpTo(null), []);
+
+  // Scrolls to a section or attack anchor a link named, in code, once. The section buttons never write the address.
   useEffect(() => {
-    const target = sectionInHash(window.location.hash, HASH_IDS);
-    if (target === null) return;
-    document.getElementById(target)?.scrollIntoView({ block: "start" });
-  }, []);
+    if (scrollTo === null) return;
+    setScrollTo(null);
+    document.getElementById(scrollTo)?.scrollIntoView({ block: "start" });
+  }, [scrollTo]);
+
+  // The payload for Copy link. The section comes from the layout at the time it is read. The break state is
+  // not part of the payload, so a guess, a lock, a search result, a check and a reveal never reach the link.
+  // A key that is not a rearrangement of A to Z has no payload, so the button stays disabled with the reason.
+  const keyValid = check.valid;
+  const buildShare = (): SharePayloadV1 | null =>
+    keyValid
+      ? buildSubstitutionPayload({
+          mode,
+          stepId: stepRef.current || defaultStepId(mode),
+          text,
+          key: validKey,
+          sectionId: sectionInView(),
+        })
+      : null;
+  const shareBlockedReason =
+    text.length > SUBSTITUTION_SHARE_TEXT_LIMIT
+      ? fillCopy(COPY_LINK_COPY.overShareLimit, {
+          limit: SUBSTITUTION_SHARE_TEXT_LIMIT,
+        })
+      : COPY_LINK_COPY.blocked;
+  // The whole ciphertext for Open in the lab: the output made with the key in the key area in Encrypt mode,
+  // and the typed text in Decrypt mode, which needs no key. An invalid key makes no ciphertext in Encrypt mode.
+  const labCiphertext = useMemo(() => {
+    if (mode === "decrypt") return text;
+    return keyValid ? encryptSubstitution(text, validKey) : null;
+  }, [mode, text, keyValid, validKey]);
   // The learner's own output is made with validKey, so the results mark the candidate that equals it. The
   // practice source has a hidden key, which the results check and reveal only on the learner's request.
   const keyUsed =
@@ -268,7 +496,9 @@ export default function SubstitutionPage() {
       ? `Only the first ${PLAYER_CHAR_LIMIT} characters are shown in the step player.`
       : null;
 
+  // The key area and the search results ("Use this key") both change the key, so both drop the link.
   const onKeyChange = (raw: string) => {
+    learnerChanged();
     setKeyRaw(raw);
     const next = validateKey(raw);
     if (next.valid) {
@@ -277,6 +507,7 @@ export default function SubstitutionPage() {
   };
 
   const loadExample = (next: SubstitutionExample) => {
+    learnerChanged();
     setExampleId(next.id);
     setText(next.plaintext);
     setKeyRaw(next.key);
@@ -317,9 +548,9 @@ export default function SubstitutionPage() {
       <div className="substitution-page">
         <InputPanel
           mode={mode}
-          onModeChange={setMode}
+          onModeChange={changeMode}
           text={text}
-          onTextChange={setText}
+          onTextChange={changeText}
           keyRaw={keyRaw}
           onKeyChange={onKeyChange}
           keyMessage={keyMessage}
@@ -350,6 +581,21 @@ export default function SubstitutionPage() {
               invalid={!check.valid}
               inverse={inverse}
             />
+          }
+          actions={
+            <>
+              <OpenInLab
+                ciphertext={labCiphertext}
+                page={CIPHER_PAGES.subst.name}
+                unavailableReason={OPEN_IN_LAB_COPY.noKey}
+              />
+              <CopyLink
+                buildPayload={buildShare}
+                pending={!addressHandled}
+                blockedReason={shareBlockedReason}
+                blockedTooLong={text.length > SUBSTITUTION_SHARE_TEXT_LIMIT}
+              />
+            </>
           }
         />
 
@@ -418,6 +664,13 @@ export default function SubstitutionPage() {
           <h2 id={`${idBase}-how`} className="heading">
             How it works
           </h2>
+          {banner === null ? null : (
+            <BadLinkBanner
+              key={banner.serial}
+              kind={banner.kind}
+              target={banner.target}
+            />
+          )}
           {keyMessage !== null ? (
             <output
               className="substitution-banner"
@@ -436,12 +689,20 @@ export default function SubstitutionPage() {
             outputPaneId={OUTPUT_PANE_ID}
             lineSize={16}
             renderViews={(step) => (
-              <MappingPicture
-                targets={keyTargets}
-                current={plainIndexOf(step, mode)}
-                summary="The mapping for the key in the input panel. Each plaintext letter joins its cipher letter. Mapping as text lists every pair."
-                caption={<p className="label-muted">{MAPPING_CAPTION}</p>}
-              />
+              <>
+                <PlayerStepBridge
+                  step={step}
+                  jumpTo={jumpTo}
+                  onJumped={onJumped}
+                  onStep={onStep}
+                />
+                <MappingPicture
+                  targets={keyTargets}
+                  current={plainIndexOf(step, mode)}
+                  summary="The mapping for the key in the input panel. Each plaintext letter joins its cipher letter. Mapping as text lists every pair."
+                  caption={<p className="label-muted">{MAPPING_CAPTION}</p>}
+                />
+              </>
             )}
           />
           <Collapsible.Root className="note substitution-mapping-text">

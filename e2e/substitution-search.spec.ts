@@ -17,15 +17,6 @@ test("the table loads through the worker on the first Run, from the same origin,
   });
 
   await page.goto("ciphers/substitution");
-  // The catalogue keeps the page planned until its entry is marked available. Until then the built site shows
-  // the planned notice, and this check has no page to run on. It is reported as skipped, not as passed.
-  const planned = await page
-    .getByText("This page is planned and not built yet.")
-    .isVisible();
-  test.skip(
-    planned,
-    "the substitution page is not available in the catalogue yet",
-  );
   await expect(
     page.getByRole("heading", { level: 2, name: "How it breaks" }),
   ).toBeVisible();
@@ -48,10 +39,6 @@ test("the replay follows the results: it stays while they stay, and goes when th
   page,
 }) => {
   await page.goto("ciphers/substitution");
-  test.skip(
-    await page.getByText("This page is planned and not built yet.").isVisible(),
-    "the substitution page is not available in the catalogue yet",
-  );
   await page.getByRole("button", { name: "Run search" }).click();
   const replay = page.getByRole("region", { name: "Replay the best restart" });
   await expect(replay).toBeVisible({ timeout: 30_000 });

@@ -144,3 +144,38 @@ test("a plain section hash still scrolls to its section and keeps the text", asy
     .toBeLessThan(200);
   await expect(page.locator("#text-input")).toHaveValue("KEEP THIS");
 });
+
+// The substitution page's share link, copied with its Copy link button and opened again in a new visit. The
+// clipboard is stubbed in this page, so no other test sharing the system clipboard can change the link.
+test("substitution: a copied link restores the same input and key when it is opened again", async ({
+  page,
+}) => {
+  const key = "QWERTYUIOPASDFGHJKLZXCVBNM";
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          (window as unknown as { __copied: string }).__copied = text;
+        },
+      },
+    });
+  });
+  await page.goto("ciphers/substitution");
+  await expect(page.locator("#text-input")).toBeVisible();
+  await page.locator("#text-input").fill("ROUND TRIP TEXT");
+  await page.locator("textarea.substitution-key__field").fill(key);
+  await page.getByRole("button", { name: "Copy link", exact: true }).click();
+  await expect(page.getByText("Link copied.")).toBeVisible();
+  const link = await page.evaluate(
+    () => (window as unknown as { __copied: string }).__copied,
+  );
+  const fragment = link.slice(link.indexOf("#") + 1);
+  expect(fragment).toMatch(/^s1=v1\./);
+
+  await page.goto(`ciphers/substitution#${fragment}`);
+  await expect(page.locator("#text-input")).toHaveValue("ROUND TRIP TEXT");
+  await expect(page.locator("textarea.substitution-key__field")).toHaveValue(
+    key,
+  );
+});
