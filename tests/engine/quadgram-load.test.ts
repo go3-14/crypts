@@ -4,10 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import meta from "../../app/analysis/data/english-quadgrams.meta.json";
-import {
-  QUADGRAM_TABLE_SIZE,
-  letterValues,
-} from "../../app/analysis/ngram";
+import { QUADGRAM_TABLE_SIZE, letterValues } from "../../app/analysis/ngram";
 import {
   loadQuadgrams,
   QuadgramLoadError,
