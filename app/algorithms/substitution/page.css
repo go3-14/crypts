@@ -1,0 +1,38 @@
+/* Styles for the substitution page only. The section frame is in app/ui/algorithm/sections.css. */
+
+.substitution-page {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-width: 0;
+}
+
+/* The key area in the input panel. The field takes the full column, and its text wraps inside it, so a
+   26 letter key stays inside a 320 pixel screen. */
+.substitution-key {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.substitution-key__field {
+  min-width: 0;
+  resize: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-variant-ligatures: none;
+  letter-spacing: 0.02em;
+}
+
+.substitution-key__helper {
+  margin: 0;
+}
+
+/* The two frequency charts in What it leaks, one above the other. */
+.substitution-leak {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
