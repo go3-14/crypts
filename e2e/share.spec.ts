@@ -14,6 +14,13 @@ function vigenereFragment(text: string, key: string): string {
   return built.fragment;
 }
 
+// The player header of the open page, as one line of text: the mode and the step.
+async function playerHeader(page: Page): Promise<string> {
+  return (await page.locator(".player-header").first().innerText())
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 // The banner's top and bottom, the bottom of the sticky band, and the viewport height.
 async function bannerPlacement(page: Page) {
   return page.evaluate(() => {
@@ -181,3 +188,194 @@ test("substitution: a copied link restores the same input and key when it is ope
     key,
   );
 });
+
+// Round trips for the four new classical values and the Vigenère page: a link is copied with its text, key,
+// mode, step and section, then opened on a fresh page (about:blank first) and checked in every field. The
+// clipboard is stubbed in the page, so the link is read as the page wrote it, and the address is not changed
+// by Copy link (the link goes to the clipboard only).
+
+type RoundTripPage = {
+  slug: string;
+  name: string;
+  // True when the page writes a section into its link. Vigenère does not.
+  carriesSection: boolean;
+  // Sets the key the page keeps in the link. Returns a reader for that key, used before and after the copy.
+  setKey: (page: Page) => Promise<() => Promise<string>>;
+};
+
+const ROUND_TRIP_TEXT = "ROUND TRIP TEXT";
+
+const ROUND_TRIP_PAGES: RoundTripPage[] = [
+  {
+    slug: "caesar",
+    name: "Caesar cipher",
+    carriesSection: true,
+    setKey: async (page) => {
+      for (let i = 0; i < 4; i += 1) {
+        await page
+          .getByRole("button", { name: "Increase shift", exact: true })
+          .click();
+      }
+      const readout = page.locator('[data-testid="shift-readout"]');
+      return async () =>
+        (await readout.innerText()).replace(/\s+/g, " ").trim();
+    },
+  },
+  {
+    slug: "affine",
+    name: "Affine cipher",
+    carriesSection: true,
+    setKey: async (page) => {
+      await page.getByLabel("a (multiplier)").fill("7");
+      await page.getByLabel("b (shift)").fill("11");
+      return async () =>
+        `${await page.getByLabel("a (multiplier)").inputValue()}/${await page.getByLabel("b (shift)").inputValue()}`;
+    },
+  },
+  {
+    slug: "atbash",
+    name: "Atbash cipher",
+    carriesSection: true,
+    setKey: async () => async () => "no key",
+  },
+  {
+    slug: "substitution",
+    name: "Simple substitution cipher",
+    carriesSection: true,
+    setKey: async (page) => {
+      await page
+        .locator("textarea.substitution-key__field")
+        .fill("BDFHJLNPRTVXZACEGIKMOQSUWY");
+      return async () =>
+        page.locator("textarea.substitution-key__field").inputValue();
+    },
+  },
+  {
+    slug: "vigenere",
+    name: "Vigenère cipher",
+    // The Vigenère link has no section field (its share module never writes one), so only the four new
+    // values are checked for a section.
+    carriesSection: false,
+    setKey: async (page) => {
+      await page.locator("#key-input").fill("LEMON");
+      return async () => page.locator("#key-input").inputValue();
+    },
+  },
+];
+
+// The section in view, by the same rule the page uses to write sec into a link: the last section whose top is
+// within 160 pixels of the top of the window. Nothing is measured on the page itself.
+async function sectionInView(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const ids = ["overview", "how-it-works", "what-it-leaks", "how-it-breaks"];
+    let current = "";
+    for (const id of ids) {
+      const element = document.getElementById(id);
+      if (element !== null && element.getBoundingClientRect().top <= 160) {
+        current = id;
+      }
+    }
+    return current;
+  });
+}
+
+for (const mode of ["Encrypt", "Decrypt"] as const) {
+  for (const target of ROUND_TRIP_PAGES) {
+    test(`${target.slug} round trip in ${mode}: the text, key, step and section come back on a fresh page`, async ({
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, "clipboard", {
+          configurable: true,
+          value: {
+            writeText: async (text: string) => {
+              (window as unknown as { __copied: string }).__copied = text;
+            },
+          },
+        });
+      });
+      await page.goto(`ciphers/${target.slug}`);
+      await expect(
+        page.getByRole("heading", { level: 1, name: target.name, exact: true }),
+      ).toBeVisible();
+      await page.locator("#text-input").fill(ROUND_TRIP_TEXT);
+      await page.getByRole("button", { name: mode, exact: true }).click();
+      const readKey = await target.setKey(page);
+
+      await page
+        .getByRole("button", { name: "Step forward", exact: true })
+        .first()
+        .click();
+      await expect
+        .poll(() => playerHeader(page))
+        .toMatch(new RegExp(`^${mode}, step 1 of `));
+      const canonicalStep = await playerHeader(page);
+      const canonicalKey = await readKey();
+      // The text as the page holds it at copy time. A mode switch can change it, so it is read here.
+      const canonicalText = await page.locator("#text-input").inputValue();
+      expect(canonicalText.length).toBeGreaterThan(0);
+
+      let canonicalSection = "";
+      if (target.carriesSection) {
+        // Puts the section at the top of the window. scrollIntoView would stop at the section's scroll margin,
+        // 120 pixels lower, and the page would not count the section as in view.
+        await page.evaluate(() => {
+          const element = document.getElementById("how-it-breaks");
+          if (element === null) throw new Error("no how-it-breaks section");
+          window.scrollTo({
+            top: element.getBoundingClientRect().top + window.scrollY,
+            behavior: "instant",
+          });
+        });
+        await expect.poll(() => sectionInView(page)).toBe("how-it-breaks");
+        canonicalSection = await sectionInView(page);
+      }
+
+      // A click through Playwright would scroll the button into view first and move the page off the section.
+      // The learner presses Copy link while reading, so the click is dispatched in place.
+      await page
+        .getByRole("button", { name: "Copy link", exact: true })
+        .first()
+        .evaluate((element) => (element as HTMLButtonElement).click());
+
+      const link = await page.evaluate(
+        () => (window as unknown as { __copied: string }).__copied,
+      );
+      const fragment = link.slice(link.indexOf("#") + 1);
+      expect(fragment).toMatch(/^s1=v1\./);
+      // The copied link is on the clipboard. It does not go into the address.
+      expect(new URL(page.url()).hash).not.toContain("s1=");
+
+      // Leave the page first. A change of fragment alone keeps the page, and its fields would still hold the values.
+      await page.goto("about:blank");
+      await page.goto(`ciphers/${target.slug}#${fragment}`);
+      await expect(page.locator("#text-input")).toHaveValue(canonicalText);
+      await expect
+        .poll(() => playerHeader(page), { timeout: 60_000 })
+        .toBe(canonicalStep);
+      await expect
+        .poll(() => readKey(), { timeout: 60_000 })
+        .toBe(canonicalKey);
+      if (target.carriesSection) {
+        // The page scrolls the copied section to a point below the sticky header, which the 160 pixel rule does not
+        // count as in view. So the restored check is that the section is on screen, below the header.
+        await expect
+          .poll(
+            () =>
+              page.evaluate((id) => {
+                const element = document.getElementById(id);
+                if (element === null) return false;
+                const top = element.getBoundingClientRect().top;
+                const headerBottom =
+                  document
+                    .querySelector(".site-header")
+                    ?.getBoundingClientRect().bottom ?? 0;
+                return top >= headerBottom && top <= window.innerHeight / 2;
+              }, canonicalSection),
+            { timeout: 60_000 },
+          )
+          .toBe(true);
+      }
+    });
+  }
+}
