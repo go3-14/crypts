@@ -3,6 +3,7 @@ import {
   AttackRunner,
   type AttackMode,
 } from "../../../ui/attacks/AttackRunner";
+import { DemoAnchor } from "../../../ui/attacks/AttackMap";
 import {
   RankedTable,
   type RankedCandidate,
@@ -11,10 +12,9 @@ import { ReplaceDialog } from "../../../ui/input/ReplaceDialog";
 import { useAttack, type AttackState } from "../../../workers/useAttack";
 import type { AffineKey } from "../../../engine/affine";
 import type { AffineBruteForceResult } from "../attacks/bruteForce";
-import { AFFINE_EXAMPLE } from "../examples";
 
 // The 312-key search and the check of a key. The search runs in the attack worker through the shared
-// runner. The check compares the key in the key area with the stored key, and the stored key is shown
+// runner. The check compares the key in the key area with the practice key, and the practice key is shown
 // only after a match or the confirmed give-up. Every search result is a candidate, never the answer.
 
 const MODE_ID = "brute-force";
@@ -34,9 +34,6 @@ const RUNNER_COPY = {
   emptyBody:
     "Run the search to see the best keys here. Each key is a candidate, not the answer.",
 };
-
-// The stored key the check compares with. Until the break source lands, the key is the working example's.
-const STORED_KEY = { a: AFFINE_EXAMPLE.a, b: AFFINE_EXAMPLE.b };
 
 type SearchCandidate = {
   rank: number;
@@ -79,6 +76,8 @@ export function KeySearch({
   breakProblem,
   keyA,
   keyB,
+  matchedKey,
+  practiceKey,
   onUseKey,
 }: {
   // The text the search decrypts, or null when there is none to search (see breakProblem).
@@ -87,6 +86,12 @@ export function KeySearch({
   // The key in the key area, for the check. Null when a or b is not a whole number from 0 to 25.
   keyA: number | null;
   keyB: number | null;
+  // The key the break text was made with, when the learner knows it (their own Encrypt output). The row
+  // with this key is marked "Matches the key used". Null otherwise.
+  matchedKey: AffineKey | null;
+  // The hidden key of the practice ciphertext. Null when the break reads the learner's own text, and then
+  // there is no check and no give-up control.
+  practiceKey: AffineKey | null;
   onUseKey: (key: AffineKey) => void;
 }) {
   const attack = useAttack();
@@ -104,12 +109,20 @@ export function KeySearch({
   const partial = state.status === "cancelled";
 
   function renderResult(current: AttackState): ReactNode {
-    const list = candidatesOf(current).map((candidate) => ({
+    const found = candidatesOf(current);
+    const list = found.map((candidate) => ({
       rank: candidate.rank,
       key: candidate.key,
       score: candidate.score,
       preview: candidate.preview,
     }));
+    const matchedRank =
+      matchedKey === null
+        ? null
+        : (found.find(
+            (candidate) =>
+              candidate.a === matchedKey.a && candidate.b === matchedKey.b,
+          )?.rank ?? null);
     return (
       <>
         {current.status === "cancelled" && list.length > 0 && (
@@ -121,7 +134,7 @@ export function KeySearch({
         {list.length > 0 && (
           <RankedTable
             candidates={list}
-            matchedRank={null}
+            matchedRank={matchedRank}
             closestRank={null}
             closestCorrect={null}
             keyLength={0}
@@ -150,46 +163,48 @@ export function KeySearch({
         Brute force is practical here because there are 312 keys. Longer keys
         make the same method far more expensive.
       </p>
-      <AttackRunner
-        title="Run the search"
-        copy={RUNNER_COPY}
-        modes={MODES}
-        selectedMode={MODE_ID}
-        onModeChange={() => {}}
-        runnable={breakText !== null && breakProblem === null}
-        disabledReason={breakProblem}
-        state={state}
-        progressUnit="keys tried"
-        topResult={rows[0]?.key ?? null}
-        onRun={() => {
-          if (breakText === null) return;
-          start("affine/brute-force", { ciphertext: breakText });
-        }}
-        onCancel={cancel}
-        renderResult={renderResult}
-        resultCount={finished || partial ? rows.length : null}
-      />
-      <PracticeKeyCheck keyA={keyA} keyB={keyB} />
+      <DemoAnchor rowIds={["brute-force"]}>
+        <AttackRunner
+          title="Run the search"
+          copy={RUNNER_COPY}
+          modes={MODES}
+          selectedMode={MODE_ID}
+          onModeChange={() => {}}
+          runnable={breakText !== null && breakProblem === null}
+          disabledReason={breakProblem}
+          state={state}
+          progressUnit="keys tried"
+          topResult={rows[0]?.key ?? null}
+          onRun={() => {
+            if (breakText === null) return;
+            start("affine/brute-force", { ciphertext: breakText });
+          }}
+          onCancel={cancel}
+          renderResult={renderResult}
+          resultCount={finished || partial ? rows.length : null}
+        />
+      </DemoAnchor>
+      {practiceKey !== null && (
+        <PracticeKeyCheck keyA={keyA} keyB={keyB} practiceKey={practiceKey} />
+      )}
     </div>
   );
 }
 
-// The check of the key in the key area, and the give-up control. Both compare with the stored key. The key
-// text is rendered only after a match or after the confirmed give-up, so the page does not show it earlier.
+// The check of the key in the key area, and the give-up control. Both compare with the practice key. The key
+// is rendered only after a match or after the confirmed give-up, so the page does not show it earlier.
 function PracticeKeyCheck({
   keyA,
   keyB,
+  practiceKey,
 }: {
   keyA: number | null;
   keyB: number | null;
+  practiceKey: AffineKey;
 }) {
   const [checked, setChecked] = useState<"none" | "match" | "mismatch">("none");
-  const [revealedBy, setRevealedBy] = useState<"check" | "give-up" | null>(
-    null,
-  );
+  const [givenUp, setGivenUp] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
-
-  const storedText = `${STORED_KEY.a} and ${STORED_KEY.b}`;
 
   return (
     <div className="affine-check">
@@ -198,9 +213,8 @@ function PracticeKeyCheck({
           type="button"
           className="affine-check__button"
           onClick={() => {
-            const match = keyA === STORED_KEY.a && keyB === STORED_KEY.b;
+            const match = keyA === practiceKey.a && keyB === practiceKey.b;
             setChecked(match ? "match" : "mismatch");
-            if (match) setRevealedBy("check");
           }}
         >
           Check this key
@@ -208,7 +222,7 @@ function PracticeKeyCheck({
       </div>
       {checked === "match" && (
         <p className="affine-check__message" role="status">
-          {`This is the practice key. Its a and b are ${storedText}. The key is revealed.`}
+          {`This is the practice key. Its a and b are ${practiceKey.a} and ${practiceKey.b}.`}
         </p>
       )}
       {checked === "mismatch" && (
@@ -225,9 +239,9 @@ function PracticeKeyCheck({
           Give up and show the practice key
         </button>
       </div>
-      {revealedBy === "give-up" && (
+      {givenUp && (
         <p className="affine-check__message" role="status">
-          {`The practice key is a = ${STORED_KEY.a}, b = ${STORED_KEY.b}. It is shown only after the confirmation.`}
+          {`The practice key is a = ${practiceKey.a}, b = ${practiceKey.b}.`}
         </p>
       )}
       <ReplaceDialog
@@ -238,7 +252,7 @@ function PracticeKeyCheck({
         cancelLabel="Keep trying"
         onConfirm={() => {
           setDialogOpen(false);
-          setRevealedBy("give-up");
+          setGivenUp(true);
         }}
         onCancel={() => setDialogOpen(false)}
       />

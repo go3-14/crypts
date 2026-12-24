@@ -31,10 +31,14 @@ const CONFLICT_COPY =
 const FACTOR_NOTE =
   "A difference that shares a factor with 26 has zero or several solutions.";
 
-// One typed letter, in capitals. A character that is not a letter is refused and the field keeps its value.
-function letterOrNull(value: string): string | null {
+// The letter a field holds after an edit. The letter that was already in the field is removed once, and the
+// letter left over is the one typed. This keeps the new letter when a phone keyboard puts the cursor before
+// the old one. A character that is not a letter is refused, and the field keeps its value (null).
+function nextLetter(value: string, old: string): string | null {
   if (value === "") return "";
-  const upper = value.slice(-1).toUpperCase();
+  const typed = old === "" ? value : value.replace(old, "");
+  const letter = Array.from(typed).pop() ?? "";
+  const upper = letter.toUpperCase();
   return /^[A-Z]$/.test(upper) ? upper : null;
 }
 
@@ -100,7 +104,10 @@ export function SolvePanel({ onUseKey }: SolvePanelProps) {
                 maxLength={2}
                 value={letters[index] ?? ""}
                 onChange={(event) => {
-                  const next = letterOrNull(event.target.value);
+                  const next = nextLetter(
+                    event.target.value,
+                    letters[index] ?? "",
+                  );
                   if (next === null) return;
                   setLetters((prev) =>
                     prev.map((old, i) => (i === index ? next : old)),

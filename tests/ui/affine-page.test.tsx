@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { MemoryRouter } from "react-router";
 import AffinePage from "../../app/algorithms/affine/page";
+import { AFFINE_PRACTICE } from "../../app/algorithms/affine/practice";
 
 // The page is mounted directly, not through the cipher route, so the catalogue flag for affine stays
 // off and the test still reaches the page.
@@ -171,8 +172,9 @@ test("zero keys without a conflict shows the no-key copy, and the refused a is c
   expect(solveList()).toBeNull();
 });
 
-test("Try all 312 keys runs in the worker and ranks the key the text was made with first", async () => {
+test("Try all 312 keys on the input ciphertext ranks the key the text was made with first", async () => {
   await renderPage();
+  await page.getByRole("button", { name: "Ciphertext from the input" }).click();
   await page.getByRole("button", { name: "Run attack" }).click();
   await expect
     .element(page.getByText("Finished. 10 keys shown.", { exact: true }))
@@ -184,13 +186,29 @@ test("Try all 312 keys runs in the worker and ranks the key the text was made wi
   expect(keys[0]).toContain("a = 5, b = 8");
 });
 
-test("Check this key: a matching key reveals the key, a different key says so and keeps it hidden", async () => {
+test("Try all 312 keys on the default practice ciphertext ranks the practice key first", async () => {
   await renderPage();
+  await page.getByRole("button", { name: "Run attack" }).click();
+  await expect
+    .element(page.getByText("Finished. 10 keys shown.", { exact: true }))
+    .toBeVisible();
+  const keys = Array.from(
+    document.querySelectorAll(".attack-runner tbody tr"),
+  ).map((row) => row.textContent ?? "");
+  expect(keys[0]).toContain(
+    `a = ${AFFINE_PRACTICE.a}, b = ${AFFINE_PRACTICE.b}`,
+  );
+});
+
+test("Check this key: the practice key reveals itself, a different key says so and keeps it hidden", async () => {
+  await renderPage();
+  await page.getByLabelText("a (multiplier)").fill(String(AFFINE_PRACTICE.a));
+  await page.getByLabelText("b (shift)").fill(String(AFFINE_PRACTICE.b));
   await page.getByRole("button", { name: "Check this key" }).click();
   await expect
     .element(
       page.getByText(
-        "This is the practice key. Its a and b are 5 and 8. The key is revealed.",
+        `This is the practice key. Its a and b are ${AFFINE_PRACTICE.a} and ${AFFINE_PRACTICE.b}.`,
       ),
     )
     .toBeVisible();
@@ -205,22 +223,15 @@ test("Check this key: a matching key reveals the key, a different key says so an
     .toBeVisible();
 });
 
-test("the give-up control shows the stored key only after the confirmation", async () => {
+test("the give-up control shows the practice key only after the confirmation", async () => {
   await renderPage();
-  expect(document.body.textContent).not.toContain(
-    "The practice key is a = 5, b = 8.",
-  );
+  const line = `The practice key is a = ${AFFINE_PRACTICE.a}, b = ${AFFINE_PRACTICE.b}.`;
+  expect(document.body.textContent).not.toContain(line);
   await page
     .getByRole("button", { name: "Give up and show the practice key" })
     .click();
   await expect.element(page.getByText("Show the practice key?")).toBeVisible();
-  expect(document.body.textContent).not.toContain(
-    "The practice key is a = 5, b = 8.",
-  );
+  expect(document.body.textContent).not.toContain(line);
   await page.getByRole("button", { name: "Show the key" }).click();
-  await expect
-    .element(
-      page.getByText("The practice key is a = 5, b = 8.", { exact: false }),
-    )
-    .toBeVisible();
+  await expect.element(page.getByText(line, { exact: false })).toBeVisible();
 });

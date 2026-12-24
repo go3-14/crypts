@@ -1,0 +1,14 @@
+.affine-leak__charts {
+  display: grid;
+  gap: 24px;
+}
+
+@media (min-width: 900px) {
+  .affine-leak__charts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.affine-leak__caption {
+  color: var(--text-2);
+}
