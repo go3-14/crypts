@@ -1,0 +1,33 @@
+/* The Open in the lab control. Colours come from the tokens in app/ui/tokens.css. Text sizes are the
+   four of the app scale: 13, 16, 20 and 28 px. The button is the shared 40px secondary control. */
+
+.open-in-lab {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+
+.open-in-lab__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-width: 0;
+}
+
+.open-in-lab__helper {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.open-in-lab__reason {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}

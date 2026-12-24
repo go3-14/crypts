@@ -97,11 +97,19 @@ export default function LabPage() {
   const [clearOpen, setClearOpen] = useState(false);
   // An example picked from the select waits here until the learner confirms the replacement.
   const [pendingExample, setPendingExample] = useState<ExampleId | null>(null);
+  // The text a page handed over with its name (UI-SPEC C47). The label names the page while the box still holds it.
+  const [fromPage, setFromPage] = useState<{
+    text: string;
+    page: string;
+  } | null>(null);
 
   useEffect(() => {
     const handoff = parseLabHandoff(carried.current);
     if (handoff.ok) {
       setText(handoff.text);
+      if (handoff.page !== undefined) {
+        setFromPage({ text: handoff.text, page: handoff.page });
+      }
     }
   }, []);
 
@@ -206,9 +214,25 @@ export default function LabPage() {
         </div>
 
         <div className="input-field input-field--text">
-          <label htmlFor="lab-text" className="field-label">
-            Text to analyse
-          </label>
+          {fromPage !== null && fromPage.text === text ? (
+            <label htmlFor="lab-text" className="field-label role-cipher-text">
+              <svg
+                className="input-marker"
+                viewBox="0 0 12 12"
+                width="12"
+                height="12"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <polygon points="6,1 11,11 1,11" fill="currentColor" />
+              </svg>
+              {`Ciphertext from the ${fromPage.page} page`}
+            </label>
+          ) : (
+            <label htmlFor="lab-text" className="field-label">
+              Text to analyse
+            </label>
+          )}
           <textarea
             id="lab-text"
             className="mono text-field"
