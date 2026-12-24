@@ -20,12 +20,21 @@ const MARGIN = { top: 44, right: 120, bottom: 50, left: 48 };
 const Y_MAX = 0.08;
 const Y_TICKS = [0, 0.02, 0.04, 0.06, 0.08];
 
-const FLAG_TEXT: Record<LengthFlag, string> = {
+// Wording. Each default is the Vigenère copy, so the Vigenère page renders unchanged.
+const DEFAULT_WORDS = {
   top: "Top",
   multiple: "Multiple of top",
-  "not-enough-letters": "Not enough letters",
-  none: "",
+  suggested: "Suggested",
+  empty: "Nothing to analyse yet",
 };
+
+function defaultSummary(top: number | null, suggested: number | null): string {
+  return top === null
+    ? "Index of coincidence by key length. Nothing to analyse yet."
+    : `Index of coincidence by key length. Top length ${top}${
+        suggested !== null ? `, suggested length ${suggested}` : ""
+      }.`;
+}
 
 export type IocChartProps = {
   // One entry for each key length from 1 to 20.
@@ -35,6 +44,11 @@ export type IocChartProps = {
   // The length with the highest mean, or null.
   top: number | null;
   narrow?: boolean;
+  topWord?: string;
+  multipleWord?: string;
+  suggestedWord?: string;
+  emptyText?: string;
+  summarize?: (top: number | null, suggested: number | null) => string;
 };
 
 // Index of coincidence by key length, drawn with React and d3 scales only (no DOM mutation).
@@ -43,7 +57,18 @@ export function IocChart({
   suggested,
   top,
   narrow = false,
+  topWord = DEFAULT_WORDS.top,
+  multipleWord = DEFAULT_WORDS.multiple,
+  suggestedWord = DEFAULT_WORDS.suggested,
+  emptyText = DEFAULT_WORDS.empty,
+  summarize = defaultSummary,
 }: IocChartProps) {
+  const flagText: Record<LengthFlag, string> = {
+    top: topWord,
+    multiple: multipleWord,
+    "not-enough-letters": "Not enough letters",
+    none: "",
+  };
   const rawId = useId();
   const patternId = `leak-hatch-${rawId.replace(/[^A-Za-z0-9_-]/g, "")}`;
 
@@ -76,12 +101,7 @@ export function IocChart({
   // When the suggested length is the top length, the Suggested label goes above the Top label.
   const sameBar = suggested !== null && suggested === top;
 
-  const label =
-    top === null
-      ? "Index of coincidence by key length. Nothing to analyse yet."
-      : `Index of coincidence by key length. Top length ${top}${
-          suggested !== null ? `, suggested length ${suggested}` : ""
-        }.`;
+  const label = summarize(top, suggested);
 
   const table = (
     <table className="leak-table">
@@ -106,7 +126,7 @@ export function IocChart({
                   ? "Not enough letters"
                   : score.meanIoc.toFixed(3)}
               </td>
-              <td data-label="Flag">{FLAG_TEXT[flag]}</td>
+              <td data-label="Flag">{flagText[flag]}</td>
             </tr>
           );
         })}
@@ -268,7 +288,7 @@ export function IocChart({
               y={yOf(topMean) - 22}
               textAnchor="middle"
             >
-              Top
+              {topWord}
             </text>
           ) : null}
 
@@ -287,7 +307,7 @@ export function IocChart({
                 y={sameBar ? yOf(suggestedMean) - 40 : yOf(suggestedMean) - 22}
                 textAnchor="middle"
               >
-                Suggested
+                {suggestedWord}
               </text>
             </g>
           ) : null}
@@ -299,7 +319,7 @@ export function IocChart({
               y={(plotTop + plotBottom) / 2}
               textAnchor="middle"
             >
-              Nothing to analyse yet
+              {emptyText}
             </text>
           )}
         </svg>

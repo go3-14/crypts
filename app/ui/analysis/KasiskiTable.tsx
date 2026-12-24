@@ -9,21 +9,29 @@ const FIRST_ROWS = 10;
 export type KasiskiTableProps = {
   // Already sorted by the analysis (longest sequence first, then the first distance).
   repeats: readonly Repeat[];
+  // Wording. Each default is the Vigenère copy, so the Vigenère page renders unchanged.
+  caption?: string;
+  emptyHeading?: string;
+  emptyBody?: string;
+  showAllLabel?: (count: number) => string;
 };
 
 // Repeated sequences of three or more letters. Positions are shown counted from 1, so the
 // first letter of the text is position 1. The analysis works from index 0.
-export function KasiskiTable({ repeats }: KasiskiTableProps) {
+export function KasiskiTable({
+  repeats,
+  caption = "Repeated sequences",
+  emptyHeading = "No repeats found",
+  emptyBody = "Kasiski needs repeated sequences of 3 or more letters. Try a longer text.",
+  showAllLabel = (count) => `Show all ${count}`,
+}: KasiskiTableProps) {
   const [expanded, setExpanded] = useState(false);
 
   if (repeats.length === 0) {
     return (
       <div className="leak-empty">
-        <h4 className="leak-empty__heading">No repeats found</h4>
-        <p className="label-muted">
-          Kasiski needs repeated sequences of 3 or more letters. Try a longer
-          text.
-        </p>
+        <h4 className="leak-empty__heading">{emptyHeading}</h4>
+        <p className="label-muted">{emptyBody}</p>
       </div>
     );
   }
@@ -35,7 +43,7 @@ export function KasiskiTable({ repeats }: KasiskiTableProps) {
     <div className="leak-kasiski">
       <div className="leak-table-wrap">
         <table className="leak-table">
-          <caption className="leak-sr-only">Repeated sequences</caption>
+          <caption className="leak-sr-only">{caption}</caption>
           <thead>
             <tr>
               <th scope="col">Repeated sequence</th>
@@ -79,7 +87,7 @@ export function KasiskiTable({ repeats }: KasiskiTableProps) {
           className="leak-button"
           onClick={() => setExpanded(true)}
         >
-          {`Show all ${repeats.length}`}
+          {showAllLabel(repeats.length)}
         </button>
       ) : null}
     </div>
