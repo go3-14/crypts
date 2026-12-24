@@ -21,7 +21,9 @@ import {
   prepareText,
   runRestarts,
   scoreKey,
+  swapCipherLetters,
 } from "../../app/engine/substitution-search";
+import { keyComparison } from "../../app/algorithms/substitution/comparison";
 
 const BINARY_PATH = fileURLToPath(
   new URL("../../app/analysis/data/english-quadgrams.q8", import.meta.url),
@@ -96,5 +98,75 @@ describe("too-short example over many seeds at 20 restarts", () => {
       restarts: RESTARTS,
     }).bestCandidate;
     expect(second.key).toBe(first.key);
+  });
+});
+
+describe("the comparison copy for the search result and the key used", () => {
+  const cipher = SHORT_EXAMPLE_CIPHERTEXT;
+  // Swapping the cipher letters of two plain letters that do not occur in the sentence (B and C) changes the key
+  // but not the decrypted text. The sentence has no B and no C.
+  const sameTextKey = swapCipherLetters(
+    SHORT_EXAMPLE_KEY,
+    SHORT_EXAMPLE_KEY.charAt(1),
+    SHORT_EXAMPLE_KEY.charAt(2),
+  );
+  // A key that differs in a letter that occurs in the sentence: swap the cipher letters of H and A.
+  const differentKey = swapCipherLetters(
+    SHORT_EXAMPLE_KEY,
+    SHORT_EXAMPLE_KEY.charAt(7),
+    SHORT_EXAMPLE_KEY.charAt(0),
+  );
+
+  it("the sentence has no B and no C, so the swapped key decrypts to the same text", () => {
+    expect(sameTextKey).not.toBe(SHORT_EXAMPLE_KEY);
+    expect(decryptSubstitution(cipher, sameTextKey)).toBe(
+      decryptSubstitution(cipher, SHORT_EXAMPLE_KEY),
+    );
+  });
+
+  it("found your key: the same text, with a note when the keys differ only in absent letters", () => {
+    const same = keyComparison(
+      cipher,
+      SHORT_EXAMPLE_KEY,
+      1,
+      SHORT_EXAMPLE_KEY,
+      1,
+    );
+    expect(same.kind).toBe("found-key-used");
+    expect(same.lines).toEqual(["The search found your key."]);
+    const absent = keyComparison(cipher, sameTextKey, 1, SHORT_EXAMPLE_KEY, 1);
+    expect(absent.kind).toBe("found-key-used");
+    expect(absent.lines).toHaveLength(2);
+    expect(absent.lines[1]).toContain("do not occur in the text");
+  });
+
+  it("a key that scores higher than the key used is the wrong key scores higher case", () => {
+    const higher = keyComparison(
+      cipher,
+      differentKey,
+      3,
+      SHORT_EXAMPLE_KEY,
+      1.5,
+    );
+    expect(higher.kind).toBe("wrong-key-higher");
+    expect(higher.heading).toBe("Your key and the search result");
+    expect(higher.lines[0]).toBe(
+      "The search found a key that scores 3.0. Your key scores 1.5.",
+    );
+    expect(higher.lines[1]).toContain("so more restarts cannot fix this");
+  });
+
+  it("a different key that scores no higher says how many letters match", () => {
+    const lower = keyComparison(
+      cipher,
+      differentKey,
+      1,
+      SHORT_EXAMPLE_KEY,
+      1.5,
+    );
+    expect(lower.kind).toBe("different-not-higher");
+    expect(lower.lines).toEqual([
+      "The search found a different key that scores 1.0. Your key scores 1.5. 24 of 26 letters match your key.",
+    ]);
   });
 });
