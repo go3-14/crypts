@@ -12,6 +12,7 @@ import "@fontsource-variable/jetbrains-mono";
 import "./ui/tokens.css";
 import "./ui/base.css";
 import { CSPProvider } from "@base-ui/react/csp-provider";
+import { SiteLinks } from "./ui/SiteLinks";
 import { ThemeSwitch } from "./ui/ThemeSwitch";
 import { THEME_SCRIPT } from "./ui/theme";
 
@@ -42,9 +43,14 @@ export default function App() {
   return (
     <CSPProvider disableStyleElements>
       <header className="site-header">
-        <Link to="/" className="site-header__wordmark">
-          Crypts
-        </Link>
+        <div className="site-header__start">
+          <Link to="/" className="site-header__wordmark">
+            Crypts
+          </Link>
+          <nav aria-label="Site" className="site-header__nav">
+            <SiteLinks variant="header" />
+          </nav>
+        </div>
         <ThemeSwitch />
       </header>
       <main className="site-main">

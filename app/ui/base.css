@@ -124,6 +124,46 @@ p {
   text-decoration: none;
 }
 
+/* The wordmark and the desktop links sit together on the left, so the theme switch stays on the right. */
+.site-header__start {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+}
+
+.site-header__nav {
+  display: block;
+}
+
+/* Site links (the attack index and the lab). The header row shows them from 640px up; the phone row
+   below the header shows them below 640px. CSS picks the row, so only one is in the accessibility tree
+   and the tab order at any width. */
+.site-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-links__link {
+  display: inline-flex;
+  align-items: center;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.site-links__link[aria-current="page"] {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 4px;
+}
+
 .site-main {
   box-sizing: border-box;
   max-width: 1200px;
@@ -397,6 +437,10 @@ p {
 @media (max-width: 639px) {
   .site-header {
     padding: 0 16px;
+  }
+
+  .site-header__nav {
+    display: none;
   }
 
   .site-main {
