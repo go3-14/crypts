@@ -28,10 +28,21 @@ const START_NOTE_ENCRYPT =
 const START_NOTE_DECRYPT =
   "Step 0: the inverse key gives the plaintext letter for each cipher letter. Press Step forward or Space to begin.";
 
-// Every listing line a letter step executes, in order.
-const LETTER_RAN: readonly string[] = ["check-key", "map", "emit"];
-// Every listing line a passed-through step executes. The check line outputs the character unchanged.
-const PASS_RAN: readonly string[] = ["check-key"];
+// The listing lines each mode uses (listing.ts). Encrypt starts at the loop and looks the key up. Decrypt
+// starts by building the inverse key, and unshifts each cipher letter through it.
+interface ModeLines {
+  start: string;
+  lookup: string;
+}
+const ENCRYPT_LINES: ModeLines = { start: "loop", lookup: "lookup" };
+const DECRYPT_LINES: ModeLines = { start: "inv-key", lookup: "unshift" };
+// The pass-through lines run for a character that is not a letter. They do not depend on the mode.
+const PASS_RAN: readonly string[] = [
+  "loop",
+  "test",
+  "pass-output",
+  "pass-continue",
+];
 
 const CODE_A = 65;
 
@@ -55,10 +66,12 @@ function matchCase(input: string, mapped: string): string {
   return code >= 97 && code <= 122 ? mapped.toLowerCase() : mapped;
 }
 
-// The substitution trace on the frozen envelope (app/trace/FORMAT.md). The key pane is a constant
-// tape of 26 letters that every step shares, so it needs no link. The input tape is shared too. The
-// output tape is limited per step by `filled`, and each letter step links its output cell to the
-// input cell and to the key cell it read.
+// The substitution trace on the frozen envelope (app/trace/FORMAT.md). The alphabet pane is the key (the
+// inverse key in decrypt) as a constant tape of 26 letters, shared by every step. The key row has one cell
+// for each displayed character, as the Caesar key row does. A letter's cell is the cipher letter the key
+// gives it, and a character that is not a letter has an empty cell. The key row fills step by step, like
+// the output. Each letter step links its key cell to the alphabet cell it read, and its output cell to the
+// input cell and that alphabet cell. A passed-through step links its empty key cell from nothing.
 export function buildSubstitutionTrace(input: SubstitutionTraceInput): Trace {
   const check = validateKey(input.key);
   if (!check.valid) {
@@ -67,11 +80,13 @@ export function buildSubstitutionTrace(input: SubstitutionTraceInput): Trace {
   const key = check.key;
   const encrypting = input.mode === "encrypt";
   const prefix = encrypting ? "enc" : "dec";
+  const lines = encrypting ? ENCRYPT_LINES : DECRYPT_LINES;
+  const LETTER_RAN: readonly string[] = ["loop", "test", lines.lookup, "emit"];
 
   // The table is indexed by the letter position of the input, in both modes. Encrypt reads the key
   // by plaintext letter, and decrypt reads the inverse by cipher letter.
   const table = encrypting ? key : inverseKey(key);
-  const tableCells: string[] = Array.from(table);
+  const alphabetCells: string[] = Array.from(table);
 
   // One step per displayed character, so the text is capped at the player limit.
   const chars = Array.from(input.text).slice(0, PLAYER_CHAR_LIMIT);
@@ -79,6 +94,10 @@ export function buildSubstitutionTrace(input: SubstitutionTraceInput): Trace {
   const count = chars.length;
 
   const inputCells: string[] = chars;
+  const keyCells: string[] = chars.map((ch) => {
+    const index = letterIndex(ch);
+    return index < 0 ? "" : table.charAt(index);
+  });
   const outputCells: string[] = chars.map((ch) => {
     const index = letterIndex(ch);
     return index < 0 ? ch : matchCase(ch, table.charAt(index));
@@ -95,11 +114,11 @@ export function buildSubstitutionTrace(input: SubstitutionTraceInput): Trace {
   const panes = (filled: number): Pane[] => [
     {
       kind: "tape",
-      id: "key",
+      id: "alpha",
       label: encrypting ? "Cipher alphabet" : "Inverse key",
       role: "key",
       format: "char",
-      cells: tableCells,
+      cells: alphabetCells,
     },
     {
       kind: "tape",
@@ -108,6 +127,15 @@ export function buildSubstitutionTrace(input: SubstitutionTraceInput): Trace {
       role: encrypting ? "plain" : "cipher",
       format: "char",
       cells: inputCells,
+    },
+    {
+      kind: "tape",
+      id: "key",
+      label: "Key",
+      role: "key",
+      format: "char",
+      cells: keyCells,
+      filled,
     },
     {
       kind: "tape",
@@ -123,8 +151,8 @@ export function buildSubstitutionTrace(input: SubstitutionTraceInput): Trace {
   const steps: Step[] = [
     {
       id: `${prefix}/start`,
-      line: { listing: SUBSTITUTION_LISTING_ID, id: "init-key" },
-      ran: ["init-key"],
+      line: { listing: SUBSTITUTION_LISTING_ID, id: lines.start },
+      ran: [lines.start],
       panes: panes(0),
       marks: [],
       links: [],
@@ -152,9 +180,10 @@ export function buildSubstitutionTrace(input: SubstitutionTraceInput): Trace {
 
     const inCell: CellRef = { pane: "in", cell: i };
     const outCell: CellRef = { pane: "out", cell: i };
+    const keyCell: CellRef = { pane: "key", cell: i };
 
     if (index >= 0) {
-      const keyCell: CellRef = { pane: "key", cell: index };
+      const alphaCell: CellRef = { pane: "alpha", cell: index };
       const inLetter = capital(index);
       const outChar = outputCells[i] ?? "";
       const outLetter = table.charAt(index);
@@ -167,13 +196,17 @@ export function buildSubstitutionTrace(input: SubstitutionTraceInput): Trace {
         : `Ciphertext ${inLetter} takes the plaintext letter ${outLetter} from the inverse key, so ${ch} becomes ${outChar}.`;
       const marks: Mark[] = [
         { ref: inCell, mark: "read" },
-        { ref: keyCell, mark: "read" },
+        { ref: alphaCell, mark: "read" },
+        { ref: keyCell, mark: "write" },
         { ref: outCell, mark: "write" },
       ];
-      const links: Link[] = [{ to: outCell, from: [inCell, keyCell], worked }];
+      const links: Link[] = [
+        { to: keyCell, from: [alphaCell], worked },
+        { to: outCell, from: [inCell, alphaCell] },
+      ];
       steps.push({
         id: `${prefix}/c${position}`,
-        line: { listing: SUBSTITUTION_LISTING_ID, id: "map" },
+        line: { listing: SUBSTITUTION_LISTING_ID, id: lines.lookup },
         ran: LETTER_RAN,
         panes: panes(position),
         marks,
@@ -186,10 +219,13 @@ export function buildSubstitutionTrace(input: SubstitutionTraceInput): Trace {
         { ref: inCell, mark: "read" },
         { ref: outCell, mark: "write" },
       ];
-      const links: Link[] = [{ to: outCell, from: [inCell] }];
+      const links: Link[] = [
+        { to: keyCell, from: [] },
+        { to: outCell, from: [inCell] },
+      ];
       steps.push({
         id: `${prefix}/c${position}`,
-        line: { listing: SUBSTITUTION_LISTING_ID, id: "check-key" },
+        line: { listing: SUBSTITUTION_LISTING_ID, id: "pass-output" },
         ran: PASS_RAN,
         panes: panes(position),
         marks,

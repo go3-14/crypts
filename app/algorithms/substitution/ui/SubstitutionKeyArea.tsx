@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Collapsible } from "@base-ui/react/collapsible";
 import type { InvalidKeyCheck } from "../../../engine/substitution";
 import "../page.css";
 
@@ -40,12 +41,15 @@ export function SubstitutionKeyArea({
   value,
   onChange,
   invalid,
+  inverse,
 }: {
   value: string;
   onChange: (raw: string) => void;
   // True when the typed key is not a rearrangement. The error copy is shown by the input panel
   // under the area, and the field points at it.
   invalid: boolean;
+  // The inverse of the last valid key, the one the results use. It is shown on request below the field.
+  inverse: string;
 }) {
   const helperId = useId();
   const inputId = useId();
@@ -75,6 +79,19 @@ export function SubstitutionKeyArea({
       <p className="label-muted substitution-key__helper" id={helperId}>
         The cipher letter for A, then B, and so on. Each letter once.
       </p>
+      <Collapsible.Root className="note substitution-key__inverse">
+        <Collapsible.Trigger className="note__trigger">
+          Show the inverse key
+        </Collapsible.Trigger>
+        <Collapsible.Panel className="note__body">
+          <p className="field-label">
+            Inverse key (cipher letter to plaintext letter)
+          </p>
+          <p className="mono substitution-key__inverse-row">
+            {Array.from(inverse).join(" ")}
+          </p>
+        </Collapsible.Panel>
+      </Collapsible.Root>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { render } from "vitest-browser-react";
 import { MemoryRouter } from "react-router";
 import SubstitutionPage from "../../app/algorithms/substitution/page";
 import { SUBSTITUTION_EXAMPLE } from "../../app/algorithms/substitution/examples";
-import { encryptSubstitution } from "../../app/engine/substitution";
+import { encryptSubstitution, inverseKey } from "../../app/engine/substitution";
 
 const KEY = SUBSTITUTION_EXAMPLE.key;
 const KEY_LABEL = "Cipher alphabet for A to Z";
@@ -217,12 +217,52 @@ test("What it leaks shows two frequency charts with 26 bars each, and the counts
   );
 });
 
-test("How it breaks has its heading and no attack rows or search in this slice", async () => {
+test("How it breaks has its heading, the hand board, and no search or attack rows yet", async () => {
   await renderPage();
   const breaks = document.getElementById("how-it-breaks");
   expect(breaks?.querySelector("h2")?.textContent).toBe("How it breaks");
-  expect(breaks?.querySelectorAll("button").length ?? 0).toBe(0);
-  expect(document.body.textContent ?? "").not.toMatch(
-    /Run search|Break it by hand/,
-  );
+  // The hand board adds one lock toggle per row (26). No other button is in this section yet.
+  expect(breaks?.querySelectorAll("button").length ?? 0).toBe(26);
+  expect(breaks?.querySelector("h3")?.textContent).toBe("Break it by hand");
+  expect(document.body.textContent ?? "").not.toMatch(/Run search/);
+});
+
+test("the inverse key is closed by default, and opens to show the inverse of the working key", async () => {
+  await renderPage();
+  const trigger = page.getByRole("button", { name: "Show the inverse key" });
+  await expect.element(trigger).toHaveAttribute("aria-expanded", "false");
+  await trigger.click();
+  await expect
+    .element(
+      page.getByText("Inverse key (cipher letter to plaintext letter)", {
+        exact: true,
+      }),
+    )
+    .toBeVisible();
+  const expected = Array.from(inverseKey(KEY)).join(" ");
+  const row = document.querySelector(".substitution-key__inverse-row");
+  expect(row?.textContent).toBe(expected);
+});
+
+test("a key that does not check shows the last valid key banner, and a valid key removes it", async () => {
+  await renderPage();
+  expect(
+    document.querySelector('[data-testid="last-valid-banner"]'),
+  ).toBeNull();
+  await page.getByLabelText(KEY_LABEL).fill(KEY.slice(0, 25));
+  await expect
+    .element(page.getByTestId("last-valid-banner"))
+    .toHaveTextContent(`Showing results for the last valid key: ${KEY}.`);
+  await page.getByLabelText(KEY_LABEL).fill(KEY);
+  await expect.element(page.getByLabelText(KEY_LABEL)).toHaveValue(KEY);
+  expect(
+    document.querySelector('[data-testid="last-valid-banner"]'),
+  ).toBeNull();
+});
+
+test("the step player has a Key row between the input and the output", async () => {
+  await renderPage();
+  const keyRow = document.querySelector('[data-pane-id="key"]');
+  expect(keyRow, "the key row is rendered").not.toBeNull();
+  expect(keyRow?.textContent).toContain("Key");
 });

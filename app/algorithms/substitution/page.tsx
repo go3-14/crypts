@@ -3,6 +3,7 @@ import { Collapsible } from "@base-ui/react/collapsible";
 import { PLAYER_CHAR_LIMIT } from "../../engine/limits";
 import {
   encryptSubstitution,
+  inverseKey,
   SUBSTITUTION_KEY_LENGTH,
   validateKey,
 } from "../../engine/substitution";
@@ -25,6 +26,7 @@ import {
   type SubstitutionExample,
 } from "./examples";
 import { substitutionLines } from "./listing";
+import { HandBoard } from "./ui/HandBoard";
 import { SUBSTITUTION_MANIFEST } from "./manifest";
 import { buildSubstitutionTrace } from "./trace";
 import {
@@ -34,12 +36,11 @@ import {
 import "../../ui/algorithm/sections.css";
 import "./page.css";
 
-// The simple substitution page. It is the frame the later substitution parts build on: header, input
-// panel with the 26 letter key, section navigation, then the four sections in order (Overview, How it
-// works, What it leaks, How it breaks). This slice has the key check, the trace, the working example and
-// the frequency leak. The hand board, the search and the attack rows arrive with later plans. The page is
-// safe to render in Node at build time, so nothing here touches window, localStorage or a Worker during
-// render.
+// The simple substitution page: header, input panel with the 26 letter key, section navigation, then the
+// four sections in order (Overview, How it works, What it leaks, How it breaks). The key check, the trace,
+// the working example, the frequency leak and the hand board are in place. The search and the attack
+// rows arrive with later plans. The page is safe to render in Node at build time, so nothing here touches
+// window, localStorage or a Worker during render.
 
 const SECTIONS: readonly SectionItem[] = [
   { id: "overview", label: "Overview" },
@@ -50,7 +51,7 @@ const SECTIONS: readonly SectionItem[] = [
 
 const SUBTITLE =
   "Each plaintext letter is replaced by one fixed cipher letter. The key is a rearrangement of the alphabet.";
-const TAPE_PANE_IDS: readonly string[] = ["in", "out"];
+const TAPE_PANE_IDS: readonly string[] = ["in", "key", "out"];
 const OUTPUT_PANE_ID = "out";
 const EXAMPLE_OPTIONS = EXAMPLES.map((example) => ({
   id: example.id,
@@ -126,11 +127,20 @@ export default function SubstitutionPage() {
     EXAMPLES.find((item) => item.id === exampleId) ?? SUBSTITUTION_EXAMPLE;
   const check = useMemo(() => validateKey(keyRaw), [keyRaw]);
   const keyMessage = check.valid ? null : substitutionKeyErrorText(check);
+  // The inverse of the last valid key. The results and the inverse key row always use it.
+  const inverse = useMemo(() => inverseKey(validKey), [validKey]);
   const differsFromExample =
     text !== example.plaintext || keyRaw !== example.key || mode !== "encrypt";
 
   const trace = useMemo(
     () => buildSubstitutionTrace({ mode, text, key: validKey }),
+    [mode, text, validKey],
+  );
+  // The ciphertext the hand board breaks: the output in Encrypt mode, and the typed text in Decrypt mode
+  // (UI-SPEC, "Ciphertext from the input"). The board never changes the key, so its guesses cannot change
+  // this ciphertext.
+  const breakText = useMemo(
+    () => (mode === "encrypt" ? encryptSubstitution(text, validKey) : text),
     [mode, text, validKey],
   );
   const characterCount = Array.from(text).length;
@@ -197,6 +207,7 @@ export default function SubstitutionPage() {
                 value={keyRaw}
                 onChange={onKeyChange}
                 invalid={!check.valid}
+                inverse={inverse}
               />
             }
           />
@@ -266,6 +277,14 @@ export default function SubstitutionPage() {
             <h2 id={`${idBase}-how`} className="heading">
               How it works
             </h2>
+            {keyMessage !== null ? (
+              <output
+                className="substitution-banner"
+                data-testid="last-valid-banner"
+              >
+                Showing results for the last valid key: {validKey}.
+              </output>
+            ) : null}
             <Player
               key={playerNonce}
               trace={trace}
@@ -327,6 +346,12 @@ export default function SubstitutionPage() {
             <h2 id={`${idBase}-breaks`} className="heading">
               How it breaks
             </h2>
+            <h3 className="leak-part__heading">Break it by hand</h3>
+            <p>
+              Pick a guess for each ciphertext letter. Use the counts and the
+              English order as hints.
+            </p>
+            <HandBoard key={playerNonce} ciphertext={breakText} />
           </section>
         </div>
       </AlgorithmBody>

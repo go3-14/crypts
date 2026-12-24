@@ -192,11 +192,23 @@ describe("working example", () => {
 describe("substitution trace", () => {
   const lineIds = (mode: "encrypt" | "decrypt") =>
     new Set(substitutionLines(mode).map((line) => line.id));
-  const ids = ["init-key", "check-key", "map", "emit"];
+  // The UI-SPEC pseudocode ids. Encrypt has six lines and decrypt has seven (inv-key and unshift).
+  const ids = {
+    encrypt: ["loop", "test", "pass-output", "pass-continue", "lookup", "emit"],
+    decrypt: [
+      "inv-key",
+      "loop",
+      "test",
+      "pass-output",
+      "pass-continue",
+      "unshift",
+      "emit",
+    ],
+  };
 
-  it("uses exactly the four listing ids init-key, check-key, map and emit", () => {
+  it("uses the UI-SPEC pseudocode ids in each mode", () => {
     for (const mode of ["encrypt", "decrypt"] as const) {
-      expect(substitutionLines(mode).map((line) => line.id)).toEqual(ids);
+      expect(substitutionLines(mode).map((line) => line.id)).toEqual(ids[mode]);
     }
   });
 
@@ -246,8 +258,8 @@ describe("substitution trace", () => {
     });
     // I is the ninth letter, so the key gives its ninth letter, A.
     const step = trace.at(trace.find("enc/c1"));
-    expect(step.line.id).toBe("map");
-    expect(step.ran).toEqual(["check-key", "map", "emit"]);
+    expect(step.line.id).toBe("lookup");
+    expect(step.ran).toEqual(["loop", "test", "lookup", "emit"]);
     expect(step.formula?.worked).toBe("key[I] = A");
   });
 
@@ -258,8 +270,8 @@ describe("substitution trace", () => {
       key: SUBSTITUTION_EXAMPLE.key,
     });
     const comma = trace.at(trace.find("enc/c2"));
-    expect(comma.line.id).toBe("check-key");
-    expect(comma.ran).toEqual(["check-key"]);
+    expect(comma.line.id).toBe("pass-output");
+    expect(comma.ran).toEqual(["loop", "test", "pass-output", "pass-continue"]);
     expect(comma.formula).toBeUndefined();
   });
 
@@ -278,11 +290,25 @@ describe("substitution trace", () => {
     if (out?.kind === "tape") {
       expect(out.cells.join("")).toBe(SUBSTITUTION_EXAMPLE.plaintext);
     }
-    const keyPane = trace.at(0).panes.find((pane) => pane.id === "key");
-    expect(keyPane?.kind === "tape" ? keyPane.label : "").toBe("Inverse key");
+    // The alphabet pane is the inverse key, and the key row holds, for each cipher letter, the plaintext
+    // letter the inverse gives it. A character that is not a letter has an empty cell.
+    const alpha = trace.at(0).panes.find((pane) => pane.id === "alpha");
+    expect(alpha?.kind === "tape" ? alpha.label : "").toBe("Inverse key");
     expect(inverseKey(SUBSTITUTION_EXAMPLE.key)).toBe(
-      keyPane?.kind === "tape" ? keyPane.cells.join("") : "",
+      alpha?.kind === "tape" ? alpha.cells.join("") : "",
     );
+    const keyPane = trace
+      .at(trace.length - 1)
+      .panes.find((pane) => pane.id === "key");
+    const keyCells = keyPane?.kind === "tape" ? keyPane.cells : [];
+    const plainCells = out?.kind === "tape" ? out.cells : [];
+    Array.from(cipher).forEach((ch, i) => {
+      if (/[A-Za-z]/.test(ch)) {
+        expect(keyCells[i]).toBe(String(plainCells[i]).toUpperCase());
+      } else {
+        expect(keyCells[i]).toBe("");
+      }
+    });
   });
 
   it("refuses an invalid key with a SubstitutionKeyError, and builds no trace", () => {
