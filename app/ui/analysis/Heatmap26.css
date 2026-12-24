@@ -1,0 +1,42 @@
+/* The 26 by 26 grid. Colours come from the tokens in app/ui/tokens.css. The focus ring is drawn in the
+   gap between squares, on the page background, so it never sits on a data colour (UI-SPEC C49). */
+
+.heatmap26 {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 8px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.heatmap26__svg {
+  display: block;
+  overflow: visible;
+}
+
+.heatmap26__cell {
+  outline: none;
+}
+
+.heatmap26__hit {
+  fill: transparent;
+}
+
+.heatmap26__square {
+  stroke: var(--ctrl);
+  stroke-width: 1px;
+}
+
+.heatmap26__ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2px;
+  pointer-events: none;
+}
+
+.heatmap26__label {
+  fill: var(--text-2);
+  font-size: 13px;
+}
