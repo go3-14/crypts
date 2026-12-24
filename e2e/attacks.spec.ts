@@ -130,3 +130,29 @@ test("every link on the index opens its row or live demo, below the sticky heade
   }
   expect(failures).toEqual([]);
 });
+
+test("the No practical attack known list holds the AES full-key row only, and its link reaches that row", async ({
+  page,
+}) => {
+  await page.goto("attacks");
+  const none = page.locator(".attack-index__none");
+  await expect(
+    none.getByRole("heading", { name: "No practical attack known" }),
+  ).toBeVisible();
+  await expect(none.locator(".attack-index__link")).toHaveCount(1);
+  await expect(none.locator(".attack-index__name")).toHaveText(
+    "Full key recovery",
+  );
+  const href = await none
+    .locator(".attack-index__link")
+    .first()
+    .getAttribute("href");
+  expect(href).toMatch(/\/crypts\/ciphers\/aes#attack-full-key$/);
+  // The rule the list states: only the AES full-key row has no known practical attack in any attack map.
+  const noneKnown = PAGES.flatMap(([slug, rows]) =>
+    rows
+      .filter((row) => row.feasibility === "none-known")
+      .map((row) => `${slug}:${row.id}`),
+  );
+  expect(noneKnown).toEqual(["aes:full-key"]);
+});
