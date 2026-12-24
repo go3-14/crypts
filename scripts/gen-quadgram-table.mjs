@@ -1,6 +1,7 @@
 // Builds the 8-bit quadgram table and its meta record from a local copy of Project Gutenberg
 // eBook 2701 (Moby-Dick; or, The Whale). Node built-ins only.
 //
+// The committed JSON is formatted with prettier after this script runs (npm run format:check).
 // Usage: node scripts/gen-quadgram-table.mjs <source.txt> <out.q8> <out.meta.json> <retrieved-date>
 //
 // The source text is read from the path given on the command line. It is never copied into
