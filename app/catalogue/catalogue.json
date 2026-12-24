@@ -12,11 +12,12 @@
   {
     "slug": "affine",
     "name": "Affine cipher",
+    "subtitle": "Each letter x becomes a x + b, mod 26. The multiplier a must have no common factor with 26.",
     "family": "Monoalphabetic",
     "status": "broken",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "substitution",
