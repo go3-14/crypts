@@ -13,7 +13,7 @@ const PAGES = [
   { name: "lab", address: "lab" },
   { name: "planned page", address: "ciphers/enigma" },
 ] as const;
-const WIDTHS = [320, 375, 768, 1024, 1280] as const;
+const WIDTHS = [320, 375, 640, 768, 1024, 1280] as const;
 
 for (const target of PAGES) {
   for (const width of WIDTHS) {

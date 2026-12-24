@@ -379,6 +379,14 @@ p {
   border-bottom: 1px solid var(--hair);
 }
 
+/* On a tablet the family heading sits above its rows, because the row columns need the full width. */
+@media (max-width: 899px) {
+  .family {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+
 .family__head {
   display: flex;
   flex-direction: column;
