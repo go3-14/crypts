@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { buildVigenerePayload } from "../app/algorithms/vigenere/share";
+import { buildCaesarPayload } from "../app/algorithms/caesar/share";
 import { encodeShare } from "../app/share/codec";
 
 // A link opened on the built site, after the page has loaded: the banner placement against the
@@ -379,3 +380,40 @@ for (const mode of ["Encrypt", "Decrypt"] as const) {
     });
   }
 }
+
+// A deep link that carries both the share state and an attack anchor (C22). The state restores the text and the
+// step, and the anchor scrolls the row into view below the sticky header. Neither overwrites the other.
+test("deep link: a Caesar link with an attack anchor restores the text and scrolls to the row", async ({
+  page,
+}) => {
+  const built = encodeShare(
+    buildCaesarPayload({
+      mode: "encrypt",
+      stepId: "enc/start",
+      text: "DEEP LINK TEXT",
+      shift: 7,
+      sectionId: null,
+    }),
+  );
+  if (!built.ok) throw new Error(`the link should encode: ${built.reason}`);
+  await page.goto("ciphers/caesar");
+  await expect(page.locator("#text-input")).toBeVisible();
+  await page.goto(`ciphers/caesar#s1=${built.fragment}&attack-frequency`);
+  await expect(page.locator("#text-input")).toHaveValue("DEEP LINK TEXT");
+  await expect(page.locator('[data-testid="shift-readout"]')).toContainText(
+    "7",
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const row = document.getElementById("attack-frequency");
+        const headerBottom =
+          document.querySelector(".site-header")?.getBoundingClientRect()
+            .bottom ?? 0;
+        return row === null
+          ? false
+          : row.getBoundingClientRect().top >= headerBottom - 1;
+      }),
+    )
+    .toBe(true);
+});
