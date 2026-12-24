@@ -6,8 +6,8 @@ import {
   flagFor,
   type LengthFlag,
   type LengthScore,
-} from "../../../analysis/candidates";
-import { ENGLISH_IOC, RANDOM_IOC } from "../../../analysis/english";
+} from "../../analysis/candidates";
+import { ENGLISH_IOC, RANDOM_IOC } from "../../analysis/english";
 import "./leak.css";
 
 // The chart is drawn in its own coordinate space. Desktop uses the full 720 by 240 space at

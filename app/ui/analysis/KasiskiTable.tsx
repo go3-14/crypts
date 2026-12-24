@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { useState } from "react";
-import type { Repeat } from "../../../analysis/kasiski";
+import type { Repeat } from "../../analysis/kasiski";
 import "./leak.css";
 
 // The table shows this many repeats until the reader asks for all of them.

@@ -15,10 +15,10 @@ import {
   chiSquared,
   columnsOf,
   keyToString,
-} from "../../../analysis/columns";
-import { ENGLISH_FREQUENCY_PERCENT } from "../../../analysis/english";
-import { mostCommon } from "../../../analysis/frequency";
-import { Icon } from "../../../ui/Icon";
+} from "../../analysis/columns";
+import { ENGLISH_FREQUENCY_PERCENT } from "../../analysis/english";
+import { mostCommon } from "../../analysis/frequency";
+import { Icon } from "../Icon";
 import "./leak.css";
 
 const ALPHABET = 26;

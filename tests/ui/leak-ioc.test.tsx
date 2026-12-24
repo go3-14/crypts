@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { render } from "vitest-browser-react";
 import { userEvent } from "vitest/browser";
-import { IocChart } from "../../app/algorithms/vigenere/leak/IocChart";
-import { KasiskiTable } from "../../app/algorithms/vigenere/leak/KasiskiTable";
+import { IocChart } from "../../app/ui/analysis/IocChart";
+import { KasiskiTable } from "../../app/ui/analysis/KasiskiTable";
 import { ANALYSIS_EXAMPLE } from "../../app/algorithms/vigenere/examples";
 import {
   meanIocByLength,

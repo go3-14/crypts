@@ -73,7 +73,7 @@ import { useAddressLink } from "../../share/useAddressLink";
 import { VIGENERE_MANIFEST } from "./manifest";
 import { readLetter, TabulaRecta } from "./views/TabulaRecta";
 import { ShiftView } from "./views/ShiftView";
-import { LeakSection } from "./leak/LeakSection";
+import { LeakSection } from "../../ui/analysis/LeakSection";
 import { Player } from "../../ui/player/Player";
 import {
   InputPanel,

@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
-import type { LengthScore } from "../../../analysis/candidates";
-import type { Repeat } from "../../../analysis/kasiski";
+import type { LengthScore } from "../../analysis/candidates";
+import type { Repeat } from "../../analysis/kasiski";
 import { ColumnHistograms } from "./ColumnHistograms";
 import { IocChart } from "./IocChart";
 import { KasiskiTable } from "./KasiskiTable";
