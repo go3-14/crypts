@@ -6,7 +6,7 @@ const BLOCKING = new Set(["serious", "critical"]);
 const PAGES = [
   { name: "home page", address: "" },
   { name: "Vigenere page", address: "ciphers/vigenere" },
-  { name: "planned page", address: "ciphers/caesar" },
+  { name: "planned page", address: "ciphers/enigma" },
   { name: "404 page", address: "ciphers/no-such-page" },
 ] as const;
 

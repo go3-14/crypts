@@ -151,7 +151,8 @@ test("an unknown slug shows the not-found content", async () => {
 });
 
 test("a planned slug shows the planned page", async () => {
-  await renderAt("/ciphers/caesar");
+  // Caesar is open now, so the planned check uses Enigma, which is still planned (plan 03-11).
+  await renderAt("/ciphers/enigma");
   await expect
     .element(
       page.getByText("This page is planned and not built yet.", {

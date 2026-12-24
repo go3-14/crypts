@@ -1,17 +1,21 @@
-import { useId, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { PLAYER_CHAR_LIMIT } from "../../engine/limits";
 import { findEntry, type CatalogueEntry } from "../../catalogue/catalogue";
-import {
-  AlgorithmBody,
-  AlgorithmHeader,
-} from "../../ui/algorithm/AlgorithmPage";
 import { SectionNav, type SectionItem } from "../../ui/algorithm/SectionNav";
 import { InputPanel, type InputMode } from "../../ui/input/InputPanel";
 import { Player } from "../../ui/player/Player";
 import { StatusBadge } from "../../ui/StatusBadge";
 import { Tex } from "../../ui/Tex";
-import { AttackMap } from "../../ui/attacks/AttackMap";
+import { AttackMap, attackMapAnchorIds } from "../../ui/attacks/AttackMap";
 import {
   BreakSource,
   type BreakSourceValue,
@@ -26,17 +30,42 @@ import { CAESAR_KEY_ROWS } from "./keyRows";
 import { CAESAR_MANIFEST } from "./manifest";
 import { CaesarFrequencyBreak, CaesarLeakCharts } from "./leak/CaesarLeak";
 import { buildCaesarTrace } from "./trace";
+import {
+  applyCaesarPayload,
+  buildCaesarPayload,
+  CAESAR_SHARE_TEXT_LIMIT,
+} from "./share";
 import { caesarReliability, caesarReliabilityCopy } from "./reliability";
 import { CaesarKeyArea, shiftValueText } from "./ui/CaesarKeyArea";
 import { ShiftWheel } from "./ui/ShiftWheel";
+import {
+  BadLinkBanner,
+  bannerOf,
+  type BannerState,
+} from "../../share/BadLinkBanner";
+import { CIPHER_PAGES } from "../../share/cipherPages";
+import type { SharePayloadV1 } from "../../share/codec";
+import { CopyLink } from "../../share/CopyLink";
+import { COPY_LINK_COPY, fillCopy } from "../../share/copyLinkCopy";
+import { PlayerStepBridge } from "../../share/PlayerStepBridge";
+import { readLink, sectionInHash } from "../../share/readLink";
+import { resolveStep } from "../../share/resolveStep";
+import { useAddressLink } from "../../share/useAddressLink";
+import {
+  readShareParam,
+  SHARE_PARAM,
+  useFragmentState,
+  writeFragmentParams,
+} from "../../share/useFragmentState";
 import type { Step } from "../../trace/types";
 import "../../ui/algorithm/sections.css";
 import "./page.css";
 
-// The Caesar page. It is the first page of the Monoalphabetic family, and the frame here is the one
-// the later monoalphabetic pages copy: header, input panel, section navigation, then the four
-// sections in order (Overview, How it works, What it leaks, How it breaks). The page is safe to
-// render in Node at build time, so nothing here touches window, localStorage or a Worker during render.
+// The Caesar page. It is the first page of the Monoalphabetic family. The route draws the algorithm
+// header and the page body around every page, so this page draws neither: it starts at the input panel,
+// then the section navigation, then the four sections in order (Overview, How it works, What it leaks,
+// How it breaks). The page is safe to render in Node at build time, so nothing here touches window,
+// localStorage or a Worker during render.
 
 const SECTIONS: readonly SectionItem[] = [
   { id: "overview", label: "Overview" },
@@ -44,9 +73,17 @@ const SECTIONS: readonly SectionItem[] = [
   { id: "what-it-leaks", label: "What it leaks" },
   { id: "how-it-breaks", label: "How it breaks" },
 ];
+const SECTION_IDS: readonly string[] = SECTIONS.map((section) => section.id);
+// The ids the hash reader may scroll to: the sections, then each attack row and live demo anchor (UI spec,
+// Anchors). The section navigation still uses SECTIONS only, so it tracks sections alone.
+const HASH_IDS: readonly string[] = [
+  ...SECTION_IDS,
+  ...attackMapAnchorIds(CAESAR_ATTACK_MAP),
+];
+// Px from the top of the viewport at which a section counts as the one in view. It is the section
+// navigation's margin with room to spare, so the section the learner is reading is the one copied.
+const SECTION_IN_VIEW_PX = 160;
 
-const SUBTITLE =
-  "Shift every letter by the same amount. The key is one of 26 shifts.";
 const TAPE_PANE_IDS: readonly string[] = ["in", "key", "out"];
 const OUTPUT_PANE_ID = "out";
 const EXAMPLE_OPTIONS = EXAMPLES.map((example) => ({
@@ -93,6 +130,38 @@ function readoutFor(
   if (pair === null) return shiftValueText(shift);
   const letter = String.fromCharCode(65 + shift);
   return `Shift ${shift} (${letter}). ${pair.input} becomes ${pair.output}.`;
+}
+
+// The step id prefix of this page's trace: "enc" or "dec" (trace.ts).
+function defaultStepId(mode: InputMode): string {
+  return mode === "decrypt" ? "dec/start" : "enc/start";
+}
+
+// The section in view, for a link: the last section whose top has reached the margin. Read from the
+// layout only when Copy link is rendered or pressed, never during server rendering.
+function sectionInView(): string | null {
+  if (typeof document === "undefined") return null;
+  let current: string | null = null;
+  for (const id of SECTION_IDS) {
+    const element = document.getElementById(id);
+    if (
+      element !== null &&
+      element.getBoundingClientRect().top <= SECTION_IN_VIEW_PX
+    ) {
+      current = id;
+    }
+  }
+  return current;
+}
+
+// The section a link scrolls to. The first section is the top of the page, so it is not scrolled to.
+function scrollTargetOf(...candidates: (string | null)[]): string | null {
+  for (const id of candidates) {
+    if (id !== null && id !== SECTION_IDS[0] && HASH_IDS.includes(id)) {
+      return id;
+    }
+  }
+  return null;
 }
 
 export default function CaesarPage() {
@@ -158,7 +227,166 @@ export default function CaesarPage() {
       ? `Only the first ${PLAYER_CHAR_LIMIT} characters are shown in the step player.`
       : null;
 
+  // Share link. The fragment is read after mount, and a restored link replaces the input once.
+  const { ready, setValue: setFragment } = useFragmentState();
+  const [banner, setBanner] = useState<BannerState | null>(null);
+  // The step a restored link moves the player to, until the player has moved.
+  const [jumpTo, setJumpTo] = useState<number | null>(null);
+  // The section a link names, scrolled to once the restored page is shown.
+  const [scrollTo, setScrollTo] = useState<string | null>(null);
+  const [addressHandled, setAddressHandled] = useState(false);
+  // The step the player is on, kept for Copy link without re-rendering the page on each step.
+  const stepRef = useRef("");
+  // The step a restored link names, and whether the address still carries a link.
+  const linkStepRef = useRef<string | null>(null);
+  const linkInAddressRef = useRef(false);
+
+  // The page returns to its example. Used when a link that cannot be used arrives after the page has loaded.
+  const resetToExample = () => {
+    setMode("encrypt");
+    setText(CAESAR_EXAMPLE.plaintext);
+    setShift(CAESAR_EXAMPLE.shift);
+    setExampleId(CAESAR_EXAMPLE.id);
+    setBreakSource("practice");
+    setBreakNonce((nonce) => nonce + 1);
+    setJumpTo(null);
+    setPlayerNonce((nonce) => nonce + 1);
+  };
+
+  // Opens the link in the address, or reads a plain section id. A link that does not check keeps the
+  // example and says why. A link that arrives after the page has loaded replaces the learner's edits.
+  // The break always returns to the practice ciphertext, because the break state is never in a link.
+  const applyAddress = (fromNavigation: boolean) => {
+    const read = readLink(readShareParam(window.location.hash));
+    linkInAddressRef.current = read.kind !== "none";
+    const addressSection = sectionInHash(window.location.hash, HASH_IDS);
+    linkStepRef.current = null;
+    if (read.kind === "none") {
+      const target = scrollTargetOf(addressSection);
+      if (target !== null) setScrollTo(target);
+      return;
+    }
+    if (read.kind === "bad") {
+      if (fromNavigation) resetToExample();
+      setBanner(bannerOf(read.reason));
+      return;
+    }
+    const applied = applyCaesarPayload(read.payload);
+    if (!applied.ok) {
+      if (fromNavigation) resetToExample();
+      if (applied.reason === "wrong-cipher") {
+        const target = CIPHER_PAGES[read.payload.a];
+        const href = `${target.route}#${writeFragmentParams(new Map([[SHARE_PARAM, read.fragment]]))}`;
+        setBanner(bannerOf("wrong-cipher", { page: target.name, href }));
+      } else {
+        setBanner(bannerOf("cannot-read"));
+      }
+      return;
+    }
+    const { state } = applied;
+    const lookup = resolveStep(
+      buildCaesarTrace({
+        mode: state.mode,
+        text: state.text,
+        shift: state.shift,
+      }),
+      state.stepId,
+    );
+    setMode(state.mode);
+    setText(state.text);
+    setShift(state.shift);
+    setBreakSource("practice");
+    setBreakNonce((nonce) => nonce + 1);
+    setPlayerNonce((nonce) => nonce + 1);
+    setJumpTo(lookup.index);
+    stepRef.current = lookup.id;
+    linkStepRef.current = lookup.id;
+    if (lookup.exact) {
+      setBanner(null);
+      const target = scrollTargetOf(state.sectionId, addressSection);
+      if (target !== null) setScrollTo(target);
+    } else {
+      setBanner(bannerOf("step-not-found"));
+    }
+  };
+  // Reads the address on load, on hashchange and on router navigation. The page's own dropLink writes are
+  // excluded through noteOwnWrite, so dropping s1 never restores anything. Copy link waits until this page
+  // has handled the address, so a copy never takes the example's link before a shared link is restored.
+  const { noteOwnWrite } = useAddressLink(ready, (fromNavigation) => {
+    applyAddress(fromNavigation);
+    setAddressHandled(true);
+  });
+
+  // The learner has changed what the page shows. A link in the address no longer describes it, so the
+  // address drops s1 and a reload shows the page as it is now.
+  const dropLink = useCallback(() => {
+    if (!linkInAddressRef.current) return;
+    linkInAddressRef.current = false;
+    linkStepRef.current = null;
+    setFragment(null);
+    noteOwnWrite();
+  }, [setFragment, noteOwnWrite]);
+
+  // A change to the text, shift, mode or example also clears the banner for a link.
+  function learnerChanged() {
+    dropLink();
+    setBanner(null);
+  }
+
+  function changeText(next: string) {
+    learnerChanged();
+    setText(next);
+  }
+
+  function changeShift(next: number) {
+    learnerChanged();
+    setShift(next);
+  }
+
+  function changeMode(next: InputMode) {
+    if (next === mode) return;
+    learnerChanged();
+    setMode(next);
+  }
+
+  // The player reports each step. A step other than the one a link named is a change the learner made.
+  const onStep = useCallback(
+    (stepId: string) => {
+      stepRef.current = stepId;
+      if (linkStepRef.current !== null && stepId !== linkStepRef.current) {
+        dropLink();
+      }
+    },
+    [dropLink],
+  );
+  const onJumped = useCallback(() => setJumpTo(null), []);
+
+  // Scrolls to a section or attack anchor a link named, in code, once. The section buttons never write the address.
+  useEffect(() => {
+    if (scrollTo === null) return;
+    setScrollTo(null);
+    document.getElementById(scrollTo)?.scrollIntoView({ block: "start" });
+  }, [scrollTo]);
+
+  // The payload for Copy link. The section comes from the layout at the time it is read. The break state is
+  // not part of the payload, so a ranking, a guess and a reveal never reach the link.
+  const buildShare = (): SharePayloadV1 =>
+    buildCaesarPayload({
+      mode,
+      stepId: stepRef.current || defaultStepId(mode),
+      text,
+      shift,
+      sectionId: sectionInView(),
+    });
+  const shareBlockedReason =
+    text.length > CAESAR_SHARE_TEXT_LIMIT
+      ? fillCopy(COPY_LINK_COPY.overShareLimit, {
+          limit: CAESAR_SHARE_TEXT_LIMIT,
+        })
+      : COPY_LINK_COPY.blocked;
+
   const loadExample = (next: CaesarExample) => {
+    learnerChanged();
     setExampleId(next.id);
     setText(next.plaintext);
     setShift(next.shift);
@@ -167,168 +395,186 @@ export default function CaesarPage() {
   };
 
   return (
-    <>
-      <AlgorithmHeader entry={ENTRY} subtitle={SUBTITLE} />
-      <AlgorithmBody>
-        <div className="caesar-page">
-          <InputPanel
-            mode={mode}
-            onModeChange={setMode}
-            text={text}
-            onTextChange={setText}
-            keyRaw={String(shift)}
-            onKeyChange={() => {}}
-            keyMessage={null}
-            keyLetterCount={1}
-            analysedLetters={
-              Array.from(text)
-                .slice(0, PLAYER_CHAR_LIMIT)
-                .filter((ch) => /[A-Za-z]/.test(ch)).length
-            }
-            limitMessage={limitMessage}
-            examples={EXAMPLE_OPTIONS}
-            selectedExampleId={exampleId}
-            exampleSourceNote={sourceLine(example)}
-            onSelectExample={(id) => {
-              const next = EXAMPLES.find((item) => item.id === id);
-              if (next === undefined) return;
-              if (differsFromExample) {
-                setResetOpen(true);
-              } else {
-                loadExample(next);
-              }
-            }}
-            differsFromExample={differsFromExample}
-            onConfirmReset={() => loadExample(example)}
-            resetOpen={resetOpen}
-            setResetOpen={setResetOpen}
-            acceptedUnverified={false}
-            keyArea={<CaesarKeyArea shift={shift} onShiftChange={setShift} />}
+    <div className="caesar-page">
+      <InputPanel
+        mode={mode}
+        onModeChange={changeMode}
+        text={text}
+        onTextChange={changeText}
+        keyRaw={String(shift)}
+        onKeyChange={() => {}}
+        keyMessage={null}
+        keyLetterCount={1}
+        analysedLetters={
+          Array.from(text)
+            .slice(0, PLAYER_CHAR_LIMIT)
+            .filter((ch) => /[A-Za-z]/.test(ch)).length
+        }
+        limitMessage={limitMessage}
+        examples={EXAMPLE_OPTIONS}
+        selectedExampleId={exampleId}
+        exampleSourceNote={sourceLine(example)}
+        onSelectExample={(id) => {
+          const next = EXAMPLES.find((item) => item.id === id);
+          if (next === undefined) return;
+          if (differsFromExample) {
+            setResetOpen(true);
+          } else {
+            loadExample(next);
+          }
+        }}
+        differsFromExample={differsFromExample}
+        onConfirmReset={() => loadExample(example)}
+        resetOpen={resetOpen}
+        setResetOpen={setResetOpen}
+        acceptedUnverified={false}
+        keyArea={<CaesarKeyArea shift={shift} onShiftChange={changeShift} />}
+        actions={
+          <CopyLink
+            buildPayload={buildShare}
+            pending={!addressHandled}
+            blockedReason={shareBlockedReason}
+            blockedTooLong={text.length > CAESAR_SHARE_TEXT_LIMIT}
           />
+        }
+      />
 
-          <SectionNav sections={SECTIONS} />
+      <SectionNav sections={SECTIONS} />
 
-          <section
-            id="overview"
-            className="page-section"
-            aria-labelledby={`${idBase}-overview`}
-          >
-            <h2 id={`${idBase}-overview`} className="heading">
-              Overview
-            </h2>
-            <p className="page-section__summary">
-              {CAESAR_MANIFEST.summary.join(" ")}
-            </p>
-            <dl className="facts">
-              <dt>Formula</dt>
-              <dd>
-                <Tex math={CAESAR_MANIFEST.facts.formulaGeneral} displayMode />
-                <Tex math={CAESAR_MANIFEST.facts.formulaDecrypt} displayMode />
-              </dd>
-              <dt>Key</dt>
-              <dd>{CAESAR_MANIFEST.facts.keyRule}</dd>
-              <dt>Block size</dt>
-              <dd>{CAESAR_MANIFEST.facts.blockSize}</dd>
-              <dt>Alphabet</dt>
-              <dd>{CAESAR_MANIFEST.facts.alphabet}</dd>
-              <dt>Input rule</dt>
-              <dd>{CAESAR_MANIFEST.facts.inputRule}</dd>
-              <dt>Security status</dt>
-              <dd>
-                <StatusBadge
-                  status={CAESAR_MANIFEST.facts.securityStatus}
-                  asOf={ASOF}
-                />
-              </dd>
-              <dt>Quantum marker</dt>
-              <dd>{CAESAR_MANIFEST.facts.quantum}</dd>
-            </dl>
-            <div className="notes">
-              {CAESAR_MANIFEST.notes.map((note) => (
-                <Collapsible.Root key={note.title} className="note">
-                  <Collapsible.Trigger className="note__trigger">
-                    {note.title}
-                  </Collapsible.Trigger>
-                  <Collapsible.Panel className="note__body">
-                    <p>{note.body}</p>
-                  </Collapsible.Panel>
-                </Collapsible.Root>
-              ))}
-            </div>
-          </section>
-
-          <section
-            id="how-it-works"
-            className="page-section"
-            aria-labelledby={`${idBase}-how`}
-          >
-            <h2 id={`${idBase}-how`} className="heading">
-              How it works
-            </h2>
-            <Player
-              key={playerNonce}
-              trace={trace}
-              listing={caesarLines(mode)}
-              modeLabel={mode === "encrypt" ? "Encrypt" : "Decrypt"}
-              keyLength={null}
-              tapePaneIds={TAPE_PANE_IDS}
-              outputPaneId={OUTPUT_PANE_ID}
-              lineSize={16}
-              keyRows={CAESAR_KEY_ROWS}
-              header={(step, index, lastIndex) => [
-                `${mode === "encrypt" ? "Encrypt" : "Decrypt"}, step ${index} of ${lastIndex}, letter ${letterCounts[index] ?? 0} of ${totalLetters}`,
-                null,
-              ]}
-              renderViews={(step) => {
-                const pair = pairOf(step);
-                return (
-                  <div className="caesar-step-wheel">
-                    <ShiftWheel
-                      shift={shift}
-                      current={plainPosition(pair, mode)}
-                    />
-                    <ShiftReadout shift={shift} pair={pair} />
-                  </div>
-                );
-              }}
+      <section
+        id="overview"
+        className="page-section"
+        aria-labelledby={`${idBase}-overview`}
+      >
+        <h2 id={`${idBase}-overview`} className="heading">
+          Overview
+        </h2>
+        <p className="page-section__summary">
+          {CAESAR_MANIFEST.summary.join(" ")}
+        </p>
+        <dl className="facts">
+          <dt>Formula</dt>
+          <dd>
+            <Tex math={CAESAR_MANIFEST.facts.formulaGeneral} displayMode />
+            <Tex math={CAESAR_MANIFEST.facts.formulaDecrypt} displayMode />
+          </dd>
+          <dt>Key</dt>
+          <dd>{CAESAR_MANIFEST.facts.keyRule}</dd>
+          <dt>Block size</dt>
+          <dd>{CAESAR_MANIFEST.facts.blockSize}</dd>
+          <dt>Alphabet</dt>
+          <dd>{CAESAR_MANIFEST.facts.alphabet}</dd>
+          <dt>Input rule</dt>
+          <dd>{CAESAR_MANIFEST.facts.inputRule}</dd>
+          <dt>Security status</dt>
+          <dd>
+            <StatusBadge
+              status={CAESAR_MANIFEST.facts.securityStatus}
+              asOf={ASOF}
             />
-          </section>
-
-          <section
-            id="what-it-leaks"
-            className="page-section"
-            aria-labelledby={`${idBase}-leaks`}
-          >
-            <h2 id={`${idBase}-leaks`} className="heading">
-              What it leaks
-            </h2>
-            <CaesarLeakCharts />
-          </section>
-
-          <section
-            id="how-it-breaks"
-            className="page-section"
-            aria-labelledby={`${idBase}-breaks`}
-          >
-            <h2 id={`${idBase}-breaks`} className="heading">
-              How it breaks
-            </h2>
-            <AttackMap rows={CAESAR_ATTACK_MAP} />
-            <BreakSource value={breakSource} onChange={changeBreakSource} />
-            <CaesarFrequencyBreak
-              key={breakNonce}
-              breakText={breakText}
-              matchedShift={matchedShift}
-              practiceKey={practiceKey}
-              practiceSourceLine={
-                practiceKey === null ? null : PRACTICE_SOURCE_LINE
-              }
-              reliability={reliabilityCopy}
-            />
-          </section>
+          </dd>
+          <dt>Quantum marker</dt>
+          <dd>{CAESAR_MANIFEST.facts.quantum}</dd>
+        </dl>
+        <div className="notes">
+          {CAESAR_MANIFEST.notes.map((note) => (
+            <Collapsible.Root key={note.title} className="note">
+              <Collapsible.Trigger className="note__trigger">
+                {note.title}
+              </Collapsible.Trigger>
+              <Collapsible.Panel className="note__body">
+                <p>{note.body}</p>
+              </Collapsible.Panel>
+            </Collapsible.Root>
+          ))}
         </div>
-      </AlgorithmBody>
-    </>
+      </section>
+
+      <section
+        id="how-it-works"
+        className="page-section"
+        aria-labelledby={`${idBase}-how`}
+      >
+        <h2 id={`${idBase}-how`} className="heading">
+          How it works
+        </h2>
+        {banner === null ? null : (
+          <BadLinkBanner
+            key={banner.serial}
+            kind={banner.kind}
+            target={banner.target}
+          />
+        )}
+        <Player
+          key={playerNonce}
+          trace={trace}
+          listing={caesarLines(mode)}
+          modeLabel={mode === "encrypt" ? "Encrypt" : "Decrypt"}
+          keyLength={null}
+          tapePaneIds={TAPE_PANE_IDS}
+          outputPaneId={OUTPUT_PANE_ID}
+          lineSize={16}
+          keyRows={CAESAR_KEY_ROWS}
+          header={(step, index, lastIndex) => [
+            `${mode === "encrypt" ? "Encrypt" : "Decrypt"}, step ${index} of ${lastIndex}, letter ${letterCounts[index] ?? 0} of ${totalLetters}`,
+            null,
+          ]}
+          renderViews={(step) => {
+            const pair = pairOf(step);
+            return (
+              <>
+                <PlayerStepBridge
+                  step={step}
+                  jumpTo={jumpTo}
+                  onJumped={onJumped}
+                  onStep={onStep}
+                />
+                <div className="caesar-step-wheel">
+                  <ShiftWheel
+                    shift={shift}
+                    current={plainPosition(pair, mode)}
+                  />
+                  <ShiftReadout shift={shift} pair={pair} />
+                </div>
+              </>
+            );
+          }}
+        />
+      </section>
+
+      <section
+        id="what-it-leaks"
+        className="page-section"
+        aria-labelledby={`${idBase}-leaks`}
+      >
+        <h2 id={`${idBase}-leaks`} className="heading">
+          What it leaks
+        </h2>
+        <CaesarLeakCharts />
+      </section>
+
+      <section
+        id="how-it-breaks"
+        className="page-section"
+        aria-labelledby={`${idBase}-breaks`}
+      >
+        <h2 id={`${idBase}-breaks`} className="heading">
+          How it breaks
+        </h2>
+        <AttackMap rows={CAESAR_ATTACK_MAP} />
+        <BreakSource value={breakSource} onChange={changeBreakSource} />
+        <CaesarFrequencyBreak
+          key={breakNonce}
+          breakText={breakText}
+          matchedShift={matchedShift}
+          practiceKey={practiceKey}
+          practiceSourceLine={
+            practiceKey === null ? null : PRACTICE_SOURCE_LINE
+          }
+          reliability={reliabilityCopy}
+        />
+      </section>
+    </div>
   );
 }
 

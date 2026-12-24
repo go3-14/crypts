@@ -103,14 +103,30 @@
   gap: 8px;
 }
 
+/* The Slider root is a grid: the label keeps its full width, and the control takes the rest of the row. */
 .caesar-key__slider {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  min-height: 40px;
+  touch-action: none;
+}
+
+.caesar-key__label {
+  white-space: nowrap;
+}
+
+.caesar-key__control {
+  position: relative;
   display: flex;
   align-items: center;
+  width: 100%;
+  min-width: 0;
   height: 40px;
-  touch-action: none;
 }
 
 .caesar-key__track {

@@ -2,11 +2,12 @@
   {
     "slug": "caesar",
     "name": "Caesar cipher",
+    "subtitle": "Shift every letter by the same amount. The key is one of 26 shifts.",
     "family": "Monoalphabetic",
     "status": "broken",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "affine",
