@@ -50,6 +50,7 @@ import {
 } from "../../share/BadLinkBanner";
 import { CIPHER_PAGES } from "../../share/cipherPages";
 import { CopyLink } from "../../share/CopyLink";
+import { OpenInLab } from "../../share/OpenInLab";
 import { COPY_LINK_COPY, fillCopy } from "../../share/copyLinkCopy";
 import { PlayerStepBridge } from "../../share/PlayerStepBridge";
 import { readLink, sectionInHash } from "../../share/readLink";
@@ -218,7 +219,7 @@ const LEAK_SUMMARY =
 const LEAK_LIMITS =
   "The frequency shape shows a fixed substitution. It does not show a key, because there is none. A text that looks unfamiliar is not proof that a cipher is strong.";
 const BREAK_BODY =
-  "There is no key to find, so the break is recognition. Frequency analysis also works, as it does on any fixed substitution. The lab shows the letter statistics of any text.";
+  "There is no key to find, so the break is recognition. Frequency analysis also works, as it does on any fixed substitution. Open in the lab to see the letter statistics of the text.";
 
 export default function AtbashPage() {
   const idBase = useId();
@@ -380,6 +381,8 @@ export default function AtbashPage() {
       text,
       sectionId: sectionInView(),
     });
+  // The whole ciphertext for Open in the lab: the mirror of the text in Encrypt mode, the typed text in Decrypt mode.
+  const labCiphertext = mode === "decrypt" ? text : atbash(text);
   const shareBlockedReason =
     text.length > ATBASH_SHARE_TEXT_LIMIT
       ? fillCopy(COPY_LINK_COPY.overShareLimit, {
@@ -431,13 +434,19 @@ export default function AtbashPage() {
         acceptedUnverified={false}
         keyArea={<p className="atbash-key">No key. The mapping is fixed.</p>}
         actions={
-          <CopyLink
-            buildPayload={buildShare}
-            pending={!addressHandled}
-            blockedReason={shareBlockedReason}
-            blockedTooLong={text.length > ATBASH_SHARE_TEXT_LIMIT}
-            warning={COPY_LINK_COPY.warningNoKey}
-          />
+          <>
+            <OpenInLab
+              ciphertext={labCiphertext}
+              page={CIPHER_PAGES.atbash.name}
+            />
+            <CopyLink
+              buildPayload={buildShare}
+              pending={!addressHandled}
+              blockedReason={shareBlockedReason}
+              blockedTooLong={text.length > ATBASH_SHARE_TEXT_LIMIT}
+              warning={COPY_LINK_COPY.warningNoKey}
+            />
+          </>
         }
       />
 
@@ -604,6 +613,7 @@ export default function AtbashPage() {
         </h2>
         <AttackMap rows={ATBASH_ATTACK_MAP} />
         <p className="atbash-break">{BREAK_BODY}</p>
+        <OpenInLab ciphertext={labCiphertext} page={CIPHER_PAGES.atbash.name} />
       </section>
     </div>
   );

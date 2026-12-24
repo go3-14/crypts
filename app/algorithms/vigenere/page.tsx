@@ -59,6 +59,8 @@ import {
   type BannerState,
 } from "../../share/BadLinkBanner";
 import { CopyLink } from "../../share/CopyLink";
+import { OPEN_IN_LAB_COPY, OpenInLab } from "../../share/OpenInLab";
+import { CIPHER_PAGES } from "../../share/cipherPages";
 import { COPY_LINK_COPY, fillCopy } from "../../share/copyLinkCopy";
 import { PlayerStepBridge } from "../../share/PlayerStepBridge";
 import { readLink, sectionInHash } from "../../share/readLink";
@@ -338,6 +340,12 @@ export default function VigenerePage() {
         : limitText(text),
     [mode, text, effectiveKey],
   );
+  // The whole ciphertext for Open in the lab: the output in Encrypt mode, the typed text in Decrypt mode. An
+  // invalid key makes no ciphertext here, so the hand-off is disabled (the visuals keep the last valid key).
+  const labCiphertext = useMemo(() => {
+    if (mode === "decrypt") return text;
+    return keyCheck.ok ? encrypt(text, keyCheck.key) : null;
+  }, [mode, text, keyCheck]);
   const letters = useMemo(() => lettersOf(analysedText), [analysedText]);
   const debouncedLetters = useDebounced(letters, DEBOUNCE_MS);
   const repeats = useMemo(
@@ -936,6 +944,13 @@ export default function VigenerePage() {
         resetOpen={resetOpen}
         setResetOpen={setResetOpen}
         acceptedUnverified={acceptedUnverified}
+        actions={
+          <OpenInLab
+            ciphertext={labCiphertext}
+            page={CIPHER_PAGES.vig.name}
+            unavailableReason={OPEN_IN_LAB_COPY.noKey}
+          />
+        }
       />
       {lengthMessage !== null ? (
         <p className="vigenere-page__notice">{lengthMessage}</p>

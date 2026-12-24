@@ -46,6 +46,7 @@ import {
 import { CIPHER_PAGES } from "../../share/cipherPages";
 import type { SharePayloadV1 } from "../../share/codec";
 import { CopyLink } from "../../share/CopyLink";
+import { OpenInLab } from "../../share/OpenInLab";
 import { COPY_LINK_COPY, fillCopy } from "../../share/copyLinkCopy";
 import { PlayerStepBridge } from "../../share/PlayerStepBridge";
 import { readLink, sectionInHash } from "../../share/readLink";
@@ -430,12 +431,18 @@ export default function CaesarPage() {
         acceptedUnverified={false}
         keyArea={<CaesarKeyArea shift={shift} onShiftChange={changeShift} />}
         actions={
-          <CopyLink
-            buildPayload={buildShare}
-            pending={!addressHandled}
-            blockedReason={shareBlockedReason}
-            blockedTooLong={text.length > CAESAR_SHARE_TEXT_LIMIT}
-          />
+          <>
+            <OpenInLab
+              ciphertext={ownCiphertext}
+              page={CIPHER_PAGES.caesar.name}
+            />
+            <CopyLink
+              buildPayload={buildShare}
+              pending={!addressHandled}
+              blockedReason={shareBlockedReason}
+              blockedTooLong={text.length > CAESAR_SHARE_TEXT_LIMIT}
+            />
+          </>
         }
       />
 
