@@ -6,6 +6,12 @@ import {
   SubstitutionKeyError,
   validateKey,
 } from "../../app/engine/substitution";
+import { PLAYER_CHAR_LIMIT } from "../../app/engine/limits";
+import { traceViolations } from "../../app/trace/invariants";
+import { SUBSTITUTION_EXAMPLE } from "../../app/algorithms/substitution/examples";
+import { buildSubstitutionTrace } from "../../app/algorithms/substitution/trace";
+import { substitutionLines } from "../../app/algorithms/substitution/listing";
+import { SUBSTITUTION_MANIFEST } from "../../app/algorithms/substitution/manifest";
 
 const VALID_KEY = "PHQGIUMEAYLNOFDXJKRCVSTZWB";
 // The QWERTY rearrangement. HELLO maps to ITSSG under it, checked by hand letter by letter.
@@ -147,5 +153,164 @@ describe("encryptSubstitution and decryptSubstitution", () => {
       expect(decryptSubstitution(cipher, VALID_KEY)).toBe(letter);
       expect(inverse.charAt(cipher.charCodeAt(0) - 65)).toBe(letter);
     }
+  });
+});
+
+describe("working example", () => {
+  it("uses a valid key that is not the identity alphabet", () => {
+    const check = validateKey(SUBSTITUTION_EXAMPLE.key);
+    expect(check).toEqual({ valid: true, key: SUBSTITUTION_EXAMPLE.key });
+    expect(SUBSTITUTION_EXAMPLE.key).not.toBe("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+  });
+
+  it("decrypts its own ciphertext back to the Pride and Prejudice opening", () => {
+    const { plaintext, key } = SUBSTITUTION_EXAMPLE;
+    const cipher = encryptSubstitution(plaintext, key);
+    expect(cipher).not.toBe(plaintext);
+    expect(decryptSubstitution(cipher, key)).toBe(plaintext);
+    expect(plaintext.startsWith("It is a truth universally acknowledged")).toBe(
+      true,
+    );
+  });
+
+  it("names the source with Project Gutenberg eBook 1342 and the public domain note", () => {
+    expect(SUBSTITUTION_EXAMPLE.source.publisher).toBe(
+      "Project Gutenberg, eBook 1342",
+    );
+    expect(SUBSTITUTION_EXAMPLE.source.licence).toBe(
+      "Public domain in the United States",
+    );
+  });
+
+  it("keeps the manifest broken and free of attack rows in this slice", () => {
+    expect(SUBSTITUTION_MANIFEST.slug).toBe("substitution");
+    expect(SUBSTITUTION_MANIFEST.facts.securityStatus).toBe("broken");
+    expect(SUBSTITUTION_MANIFEST.attacks).toEqual([]);
+  });
+});
+
+describe("substitution trace", () => {
+  const lineIds = (mode: "encrypt" | "decrypt") =>
+    new Set(substitutionLines(mode).map((line) => line.id));
+  const ids = ["init-key", "check-key", "map", "emit"];
+
+  it("uses exactly the four listing ids init-key, check-key, map and emit", () => {
+    for (const mode of ["encrypt", "decrypt"] as const) {
+      expect(substitutionLines(mode).map((line) => line.id)).toEqual(ids);
+    }
+  });
+
+  it("names only listing ids in every step, and passes the trace checker in both modes", () => {
+    for (const mode of ["encrypt", "decrypt"] as const) {
+      const trace = buildSubstitutionTrace({
+        mode,
+        text: SUBSTITUTION_EXAMPLE.plaintext,
+        key: SUBSTITUTION_EXAMPLE.key,
+      });
+      const known = lineIds(mode);
+      for (let i = 0; i < trace.length; i++) {
+        const step = trace.at(i);
+        expect(known.has(step.line.id)).toBe(true);
+        for (const id of step.ran) {
+          expect(known.has(id)).toBe(true);
+        }
+      }
+      expect(traceViolations(trace, known)).toEqual([]);
+    }
+  });
+
+  it("encrypts the working example to the engine output, letter for letter", () => {
+    const trace = buildSubstitutionTrace({
+      mode: "encrypt",
+      text: SUBSTITUTION_EXAMPLE.plaintext,
+      key: SUBSTITUTION_EXAMPLE.key,
+    });
+    const last = trace.at(trace.length - 1);
+    const out = last.panes.find((pane) => pane.id === "out");
+    expect(out?.kind).toBe("tape");
+    if (out?.kind === "tape") {
+      expect(out.cells.join("")).toBe(
+        encryptSubstitution(
+          SUBSTITUTION_EXAMPLE.plaintext,
+          SUBSTITUTION_EXAMPLE.key,
+        ),
+      );
+    }
+  });
+
+  it("maps the first plaintext letter I through the key to its cipher letter", () => {
+    const trace = buildSubstitutionTrace({
+      mode: "encrypt",
+      text: "It",
+      key: SUBSTITUTION_EXAMPLE.key,
+    });
+    // I is the ninth letter, so the key gives its ninth letter, A.
+    const step = trace.at(trace.find("enc/c1"));
+    expect(step.line.id).toBe("map");
+    expect(step.ran).toEqual(["check-key", "map", "emit"]);
+    expect(step.formula?.worked).toBe("key[I] = A");
+  });
+
+  it("passes a non-letter through unchanged on the check line only", () => {
+    const trace = buildSubstitutionTrace({
+      mode: "encrypt",
+      text: "A, B",
+      key: SUBSTITUTION_EXAMPLE.key,
+    });
+    const comma = trace.at(trace.find("enc/c2"));
+    expect(comma.line.id).toBe("check-key");
+    expect(comma.ran).toEqual(["check-key"]);
+    expect(comma.formula).toBeUndefined();
+  });
+
+  it("builds the decrypt trace from the inverse key and recovers the plaintext", () => {
+    const cipher = encryptSubstitution(
+      SUBSTITUTION_EXAMPLE.plaintext,
+      SUBSTITUTION_EXAMPLE.key,
+    );
+    const trace = buildSubstitutionTrace({
+      mode: "decrypt",
+      text: cipher,
+      key: SUBSTITUTION_EXAMPLE.key,
+    });
+    const last = trace.at(trace.length - 1);
+    const out = last.panes.find((pane) => pane.id === "out");
+    if (out?.kind === "tape") {
+      expect(out.cells.join("")).toBe(SUBSTITUTION_EXAMPLE.plaintext);
+    }
+    const keyPane = trace.at(0).panes.find((pane) => pane.id === "key");
+    expect(keyPane?.kind === "tape" ? keyPane.label : "").toBe("Inverse key");
+    expect(inverseKey(SUBSTITUTION_EXAMPLE.key)).toBe(
+      keyPane?.kind === "tape" ? keyPane.cells.join("") : "",
+    );
+  });
+
+  it("refuses an invalid key with a SubstitutionKeyError, and builds no trace", () => {
+    expect(() =>
+      buildSubstitutionTrace({
+        mode: "encrypt",
+        text: "HELLO",
+        key: "ABC",
+      }),
+    ).toThrow(SubstitutionKeyError);
+  });
+
+  it("builds an empty trace for empty text, with no error", () => {
+    const empty = buildSubstitutionTrace({
+      mode: "encrypt",
+      text: "",
+      key: SUBSTITUTION_EXAMPLE.key,
+    });
+    expect(empty.length).toBe(1);
+    expect(traceViolations(empty, lineIds("encrypt"))).toEqual([]);
+  });
+
+  it("caps the trace at the player character limit", () => {
+    const long = buildSubstitutionTrace({
+      mode: "encrypt",
+      text: "A".repeat(PLAYER_CHAR_LIMIT + 50),
+      key: SUBSTITUTION_EXAMPLE.key,
+    });
+    expect(long.length).toBe(PLAYER_CHAR_LIMIT + 1);
   });
 });
