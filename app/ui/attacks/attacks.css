@@ -177,6 +177,22 @@
   background: var(--recovered-tint);
 }
 
+/* Your pick: a 2px accent outline drawn inside the row, with no fill (UI-SPEC, Color cues). */
+.ranked-table__row--pick > td {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.ranked-table__label--pick {
+  color: var(--text);
+  border: 1px solid var(--text);
+}
+
+/* The break source toggle, above the break view of each monoalphabetic break. */
+.break-source {
+  margin: 16px 0;
+}
+
 .ranked-table__row--matched .ranked-table__key {
   color: var(--recovered-cell-text);
   font-weight: 600;

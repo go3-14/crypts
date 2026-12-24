@@ -42,6 +42,13 @@ function formatCount(value: number): string {
 export function caesarReliabilityCopy(
   lookup: ReliabilityLookup,
 ): ReliabilityCopy {
+  // No letters at all: there is nothing to rank, so no rate applies to the text.
+  if (lookup.requestedLength === 0) {
+    return {
+      lead: "Reliability",
+      body: "This text has no letters, so there are no letters to rank and no success rate to show.",
+    };
+  }
   if (
     lookup.status !== "measured" ||
     lookup.measuredLength === null ||
@@ -56,10 +63,16 @@ export function caesarReliabilityCopy(
   }
   const rowLetters = lookup.measuredLength;
   const own = lookup.requestedLength;
-  let body = `In our tests with ${rowLetters} letters, the ranking put the right shift first in ${formatCount(lookup.successes)} of ${formatCount(lookup.texts)} texts. Band: ${BAND_WORD[lookup.band]}.`;
+  // A text shorter than every measured length gets the smallest row's sentence, with no band. The rate
+  // is for the measured length, and a shorter text is likely to do worse. Such texts were not measured.
   if (lookup.belowRange) {
-    body += ` Measured at ${rowLetters} letters, the shortest measured length, because this text has ${own} letters, which is shorter than every measured length.`;
-  } else if (rowLetters !== own) {
+    return {
+      lead: "Reliability",
+      body: `In our tests with ${rowLetters} letters, the ranking put the right shift first in ${formatCount(lookup.successes)} of ${formatCount(lookup.texts)} texts. This text has ${own} letters, which is shorter than the shortest measured length, ${rowLetters}. A shorter text is likely to do worse, and texts this short were not measured, so no band is given for this text.`,
+    };
+  }
+  let body = `In our tests with ${rowLetters} letters, the ranking put the right shift first in ${formatCount(lookup.successes)} of ${formatCount(lookup.texts)} texts. Band: ${BAND_WORD[lookup.band]}.`;
+  if (rowLetters !== own) {
     body += ` Measured at ${rowLetters} letters, the next shorter measured length, because this text has ${own} letters.`;
   }
   return { lead: "Reliability", body };

@@ -58,6 +58,12 @@ type Props = {
   limit?: number;
   sourceColumn?: RankedSourceColumn;
   practiceKeyRow?: RankedPracticeKeyRow;
+  // The rank of the learner's own pick. That row carries the words Your pick and an outline. Default none.
+  pickRank?: number | null;
+  // The heading of the score column. Default "Score".
+  scoreHeading?: string;
+  // Decimal places of the score and of the gap. Default 3.
+  scoreDecimals?: number;
 };
 
 const SHOWN = 10;
@@ -65,6 +71,7 @@ const PREVIEW_LETTERS = 32;
 const DEFAULT_SCORE_NOTE =
   "Average log-probability of each letter pair in the decrypted text. Higher (closer to 0) reads more like English.";
 const PRACTICE_LABEL = "Matches the practice key";
+const PICK_LABEL = "Your pick";
 
 // The index of the best row by score, ignoring the row at skip. Ties keep the earlier row. -1 when none.
 function bestRowIndex(
@@ -100,6 +107,9 @@ export function RankedTable({
   limit = SHOWN,
   sourceColumn,
   practiceKeyRow,
+  pickRank = null,
+  scoreHeading = "Score",
+  scoreDecimals = 3,
 }: Props) {
   const rows = candidates.slice(0, limit);
   const topIndex = bestRowIndex(rows, direction, -1);
@@ -112,7 +122,7 @@ export function RankedTable({
       ? (direction === "lower"
           ? runnerRow.score - topRow.score
           : topRow.score - runnerRow.score
-        ).toFixed(3)
+        ).toFixed(scoreDecimals)
       : null;
 
   return (
@@ -125,7 +135,7 @@ export function RankedTable({
               <th scope="col">{sourceColumn.label}</th>
             )}
             <th scope="col">{copy.keyColumn}</th>
-            <th scope="col">Score</th>
+            <th scope="col">{scoreHeading}</th>
             <th scope="col">Preview</th>
             <th scope="col">
               <span className="visually-hidden">Action</span>
@@ -140,12 +150,17 @@ export function RankedTable({
               practiceKeyRow.revealed &&
               practiceKeyRow.rank === row.rank;
             const marked = matched || practice;
+            const picked = pickRank !== null && row.rank === pickRank;
             const top = index === topIndex;
+            const rowClass =
+              [
+                marked ? "ranked-table__row--matched" : null,
+                picked ? "ranked-table__row--pick" : null,
+              ]
+                .filter((name) => name !== null)
+                .join(" ") || undefined;
             return (
-              <tr
-                key={row.rank}
-                className={marked ? "ranked-table__row--matched" : undefined}
-              >
+              <tr key={row.rank} className={rowClass}>
                 <td className={top ? "ranked-table__top" : undefined}>
                   {row.rank}
                   {top && (
@@ -189,8 +204,15 @@ export function RankedTable({
                       </span>
                     </div>
                   )}
+                  {picked && (
+                    <div>
+                      <span className="ranked-table__label ranked-table__label--pick">
+                        {PICK_LABEL}
+                      </span>
+                    </div>
+                  )}
                 </td>
-                <td className="mono">{row.score.toFixed(3)}</td>
+                <td className="mono">{row.score.toFixed(scoreDecimals)}</td>
                 <td>
                   <span className="mono role-state-text ranked-table__preview">
                     {row.preview.slice(0, PREVIEW_LETTERS)}

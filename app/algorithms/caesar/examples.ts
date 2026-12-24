@@ -39,5 +39,21 @@ export const CAESAR_EXAMPLE: CaesarExample = {
   },
 };
 
-// The order of the Select options in the UI. The break examples are added with the break in a later plan.
-export const EXAMPLES: readonly CaesarExample[] = [CAESAR_EXAMPLE];
+// A text of 12 letters, the phrase "a good fortune" from the same opening. It is too short to rank reliably,
+// so the reliability note shows the next shorter measured length (10 letters).
+export const CAESAR_TOO_SHORT_EXAMPLE: CaesarExample = {
+  id: "too-short",
+  label: "Too-short example, 12 letters",
+  plaintext: "a good fortune",
+  shift: 3,
+  source: {
+    ...CAESAR_EXAMPLE.source,
+    note: "Chapter 1, the phrase a good fortune from the opening",
+  },
+};
+
+// The order of the Select options in the UI.
+export const EXAMPLES: readonly CaesarExample[] = [
+  CAESAR_EXAMPLE,
+  CAESAR_TOO_SHORT_EXAMPLE,
+];
