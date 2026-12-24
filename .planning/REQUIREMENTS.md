@@ -48,19 +48,19 @@ Topic pages (block cipher structure, hash constructions, primality testing, RSA 
 
 ### Text Analysis Lab (ANLZ)
 
-- [ ] **ANLZ-01**: User can paste any text and see letter frequencies against an English reference
-- [ ] **ANLZ-02**: User can see a 26x26 digram heatmap with exact counts on hover and focus
-- [ ] **ANLZ-03**: User can see the most common digrams and trigrams
-- [ ] **ANLZ-04**: User can see index of coincidence and entropy with reference values for English and random text
-- [ ] **ANLZ-05**: User can see repeated sequences with Kasiski distances and their factors
-- [ ] **ANLZ-06**: User can see autocorrelation and index of coincidence by candidate key length
+- [x] **ANLZ-01**: User can paste any text and see letter frequencies against an English reference
+- [x] **ANLZ-02**: User can see a 26x26 digram heatmap with exact counts on hover and focus
+- [x] **ANLZ-03**: User can see the most common digrams and trigrams
+- [x] **ANLZ-04**: User can see index of coincidence and entropy with reference values for English and random text
+- [x] **ANLZ-05**: User can see repeated sequences with Kasiski distances and their factors
+- [x] **ANLZ-06**: User can see autocorrelation and index of coincidence by candidate key length
 
 ### Monoalphabetic Ciphers (MONO)
 
-- [ ] **MONO-01**: User can explore Caesar [shift wheel, sliding frequency overlay, all 26 shifts ranked by chi-squared]
-- [ ] **MONO-02**: User can explore Atbash [as a keyless, fixed substitution and an affine special case]
-- [ ] **MONO-03**: User can explore affine [invertibility of the multiplier, brute force over 312 keys, solving from two known letter pairs]
-- [ ] **MONO-04**: User can explore simple substitution [frequency and n-gram analysis, hill climbing with restarts and a live score curve]
+- [x] **MONO-01**: User can explore Caesar [shift wheel, sliding frequency overlay, all 26 shifts ranked by chi-squared]
+- [x] **MONO-02**: User can explore Atbash [as a keyless, fixed substitution and an affine special case]
+- [x] **MONO-03**: User can explore affine [invertibility of the multiplier, brute force over 312 keys, solving from two known letter pairs]
+- [x] **MONO-04**: User can explore simple substitution [frequency and n-gram analysis, hill climbing with restarts and a live score curve]
 
 ### Polyalphabetic Ciphers (POLY)
 
@@ -131,7 +131,7 @@ Topic pages (block cipher structure, hash constructions, primality testing, RSA 
 
 - [x] **SITE-01**: User can browse every algorithm by family on the home page, marked secure, legacy or broken, with unfinished pages marked as planned
 - [ ] **SITE-02**: User can search for an algorithm, attack or term
-- [ ] **SITE-03**: User can start from an attack in the attack index and see which algorithms it affects
+- [x] **SITE-03**: User can start from an attack in the attack index and see which algorithms it affects
 - [ ] **SITE-04**: User can share a link that restores the exact input, settings and step, without that data being sent to the server
 - [x] **SITE-05**: User can switch between light and dark themes, following the system setting by default
 - [ ] **SITE-06**: User can look up terms in a glossary linked from the pages
@@ -209,16 +209,16 @@ Each v1 requirement maps to exactly one phase in ROADMAP.md.
 | ATTK-04 | Phase 1 | Complete |
 | ATTK-05 | Phase 1 | Complete |
 | ATTK-06 | Phase 1 | Complete |
-| ANLZ-01 | Phase 3 | Pending |
-| ANLZ-02 | Phase 3 | Pending |
-| ANLZ-03 | Phase 3 | Pending |
-| ANLZ-04 | Phase 3 | Pending |
-| ANLZ-05 | Phase 3 | Pending |
-| ANLZ-06 | Phase 3 | Pending |
-| MONO-01 | Phase 3 | Pending |
-| MONO-02 | Phase 3 | Pending |
-| MONO-03 | Phase 3 | Pending |
-| MONO-04 | Phase 3 | Pending |
+| ANLZ-01 | Phase 3 | Complete |
+| ANLZ-02 | Phase 3 | Complete |
+| ANLZ-03 | Phase 3 | Complete |
+| ANLZ-04 | Phase 3 | Complete |
+| ANLZ-05 | Phase 3 | Complete |
+| ANLZ-06 | Phase 3 | Complete |
+| MONO-01 | Phase 3 | Complete |
+| MONO-02 | Phase 3 | Complete |
+| MONO-03 | Phase 3 | Complete |
+| MONO-04 | Phase 3 | Complete |
 | POLY-01 | Phase 1 | Complete |
 | POLY-02 | Phase 4 | Pending |
 | POLY-03 | Phase 4 | Pending |
@@ -259,7 +259,7 @@ Each v1 requirement maps to exactly one phase in ROADMAP.md.
 | PQC-02 | Phase 10 | Pending |
 | SITE-01 | Phase 1 | Complete |
 | SITE-02 | Phase 11 | Pending |
-| SITE-03 | Phase 3 | Pending |
+| SITE-03 | Phase 3 | Complete |
 | SITE-04 | Phase 2 | Pending |
 | SITE-05 | Phase 1 | Complete |
 | SITE-06 | Phase 11 | Pending |
