@@ -1,4 +1,11 @@
-import { useId, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { Link } from "react-router";
 import { ENGLISH_FREQUENCY_PERCENT } from "../../analysis/english";
@@ -6,6 +13,7 @@ import { letterPercentages } from "../../analysis/frequency";
 import { lettersOf } from "../../analysis/shiftRanking";
 import { PLAYER_CHAR_LIMIT } from "../../engine/limits";
 import { atbash, mappingLines } from "../../engine/affine";
+import { encodeShare, type SharePayloadV1 } from "../../share/codec";
 import { findEntry, type CatalogueEntry } from "../../catalogue/catalogue";
 import { SectionNav, type SectionItem } from "../../ui/algorithm/SectionNav";
 import { InputPanel, type InputMode } from "../../ui/input/InputPanel";
@@ -13,9 +21,14 @@ import { Player } from "../../ui/player/Player";
 import { StatusBadge } from "../../ui/StatusBadge";
 import { Tex } from "../../ui/Tex";
 import { LetterBars } from "../../ui/analysis/LetterBars";
-import { AttackMap, DemoAnchor } from "../../ui/attacks/AttackMap";
+import {
+  AttackMap,
+  DemoAnchor,
+  attackMapAnchorIds,
+} from "../../ui/attacks/AttackMap";
 import type { Step } from "../../trace/types";
 import { MappingPicture } from "../affine/ui/MappingPicture";
+import { buildAffinePayload } from "../affine/share";
 import {
   ATBASH_EXAMPLE,
   ATBASH_EXAMPLES,
@@ -25,6 +38,29 @@ import { atbashLines } from "./listing";
 import { ATBASH_MANIFEST } from "./manifest";
 import { ATBASH_ATTACK_MAP } from "./attack-map";
 import { buildAtbashTrace } from "./trace";
+import {
+  ATBASH_SHARE_TEXT_LIMIT,
+  applyAtbashPayload,
+  buildAtbashPayload,
+} from "./share";
+import {
+  BadLinkBanner,
+  bannerOf,
+  type BannerState,
+} from "../../share/BadLinkBanner";
+import { CIPHER_PAGES } from "../../share/cipherPages";
+import { CopyLink } from "../../share/CopyLink";
+import { COPY_LINK_COPY, fillCopy } from "../../share/copyLinkCopy";
+import { PlayerStepBridge } from "../../share/PlayerStepBridge";
+import { readLink, sectionInHash } from "../../share/readLink";
+import { resolveStep } from "../../share/resolveStep";
+import { useAddressLink } from "../../share/useAddressLink";
+import {
+  readShareParam,
+  SHARE_PARAM,
+  useFragmentState,
+  writeFragmentParams,
+} from "../../share/useFragmentState";
 import "../../ui/algorithm/sections.css";
 import "./page.css";
 
@@ -67,9 +103,34 @@ const PICTURE_SUMMARY =
 const PICTURE_CAPTION =
   "The mirror rule: A is paired with Z, B with Y, and so on. There is no key to change.";
 
-// The link to the affine page with a = 25 and b = 25 (UI-SPEC choice C35). It is built with the affine share
-// codec in Task 3; the link fragment is set there. Until then the link names the affine page only.
-const AFFINE_LINK = "/ciphers/affine";
+const SECTION_IDS: readonly string[] = SECTIONS.map((section) => section.id);
+// The ids the hash reader may scroll to: the sections, then each attack row and live demo anchor (UI spec, Anchors).
+// The section navigation still uses SECTIONS only.
+const HASH_IDS: readonly string[] = [
+  ...SECTION_IDS,
+  ...attackMapAnchorIds(ATBASH_ATTACK_MAP),
+];
+// Px from the top of the viewport at which a section counts as the one in view.
+const SECTION_IN_VIEW_PX = 160;
+
+// The link to the affine page with a = 25 and b = 25 (UI-SPEC choice C35). It is built with the affine share codec,
+// so the affine page reads it like any share link. The link carries the working example and no learner input, so
+// it is the same for every visitor. If the codec ever refused it, the link would open the affine page with its own
+// example, which is still a page the learner can reach.
+const AFFINE_LINK: string = (() => {
+  const built = encodeShare(
+    buildAffinePayload({
+      mode: "encrypt",
+      stepId: "enc/start",
+      text: ATBASH_EXAMPLE.plaintext,
+      a: 25,
+      b: 25,
+      sectionId: null,
+    }),
+  );
+  if (!built.ok) return CIPHER_PAGES.affine.route;
+  return `${CIPHER_PAGES.affine.route}#${writeFragmentParams(new Map([[SHARE_PARAM, built.fragment]]))}`;
+})();
 
 // The source line under the text field. It names the book and the public-domain note, and no key.
 function sourceLine(example: AtbashExample): string {
@@ -106,6 +167,38 @@ function plainIndexOf(step: Step, mode: InputMode): number | null {
   return code - (isUpper ? 65 : 97);
 }
 
+// The step id prefix of this page's trace: "enc" or "dec" (trace.ts).
+function defaultStepId(mode: InputMode): string {
+  return mode === "decrypt" ? "dec/start" : "enc/start";
+}
+
+// The section in view, for a link: the last section whose top has reached the margin. Read from the layout only
+// when Copy link is pressed, never during server rendering.
+function sectionInView(): string | null {
+  if (typeof document === "undefined") return null;
+  let current: string | null = null;
+  for (const id of SECTION_IDS) {
+    const element = document.getElementById(id);
+    if (
+      element !== null &&
+      element.getBoundingClientRect().top <= SECTION_IN_VIEW_PX
+    ) {
+      current = id;
+    }
+  }
+  return current;
+}
+
+// The section a link scrolls to. The first section is the top of the page, so it is not scrolled to.
+function scrollTargetOf(...candidates: (string | null)[]): string | null {
+  for (const id of candidates) {
+    if (id !== null && id !== SECTION_IDS[0] && HASH_IDS.includes(id)) {
+      return id;
+    }
+  }
+  return null;
+}
+
 // The working example in plaintext and in the ciphertext the mirror makes of it. Computed once, at build time.
 const WORKED_PLAINTEXT = lettersOf(ATBASH_EXAMPLE.plaintext);
 const WORKED_CIPHERTEXT = lettersOf(atbash(ATBASH_EXAMPLE.plaintext));
@@ -133,8 +226,21 @@ export default function AtbashPage() {
   const [text, setText] = useState(ATBASH_EXAMPLE.plaintext);
   const [exampleId, setExampleId] = useState(ATBASH_EXAMPLE.id);
   const [resetOpen, setResetOpen] = useState(false);
-  // Changing the example or resetting it remounts the player, so it starts again at step 0.
+  // Changing the example, resetting it or restoring a link remounts the player, so it starts again at its step.
   const [playerNonce, setPlayerNonce] = useState(0);
+  // Share link. The fragment is read after mount, and a restored link replaces the input once.
+  const { ready, setValue: setFragment } = useFragmentState();
+  const [banner, setBanner] = useState<BannerState | null>(null);
+  // The step a restored link moves the player to, until the player has moved.
+  const [jumpTo, setJumpTo] = useState<number | null>(null);
+  // The section a link names, scrolled to once the restored page is shown.
+  const [scrollTo, setScrollTo] = useState<string | null>(null);
+  const [addressHandled, setAddressHandled] = useState(false);
+  // The step the player is on, kept for Copy link without re-rendering the page on each step.
+  const stepRef = useRef("");
+  // The step a restored link names, and whether the address still carries a link.
+  const linkStepRef = useRef<string | null>(null);
+  const linkInAddressRef = useRef(false);
 
   const example =
     ATBASH_EXAMPLES.find((item) => item.id === exampleId) ?? ATBASH_EXAMPLE;
@@ -154,7 +260,135 @@ export default function AtbashPage() {
       ? `Only the first ${PLAYER_CHAR_LIMIT} characters are shown in the step player.`
       : null;
 
+  // The page returns to its example. Used when a link that cannot be used arrives after the page has loaded.
+  const resetToExample = () => {
+    setMode("encrypt");
+    setText(ATBASH_EXAMPLE.plaintext);
+    setExampleId(ATBASH_EXAMPLE.id);
+    setJumpTo(null);
+    setPlayerNonce((nonce) => nonce + 1);
+  };
+
+  // Opens the link in the address, or reads a plain section id. A link that does not check keeps the example and
+  // says why. A link that arrives after the page has loaded replaces the learner's edits.
+  const applyAddress = (fromNavigation: boolean) => {
+    const read = readLink(readShareParam(window.location.hash));
+    linkInAddressRef.current = read.kind !== "none";
+    const addressSection = sectionInHash(window.location.hash, HASH_IDS);
+    linkStepRef.current = null;
+    if (read.kind === "none") {
+      const target = scrollTargetOf(addressSection);
+      if (target !== null) setScrollTo(target);
+      return;
+    }
+    if (read.kind === "bad") {
+      if (fromNavigation) resetToExample();
+      setBanner(bannerOf(read.reason));
+      return;
+    }
+    const applied = applyAtbashPayload(read.payload);
+    if (!applied.ok) {
+      if (fromNavigation) resetToExample();
+      if (applied.reason === "wrong-cipher") {
+        const target = CIPHER_PAGES[read.payload.a];
+        const href = `${target.route}#${writeFragmentParams(new Map([[SHARE_PARAM, read.fragment]]))}`;
+        setBanner(bannerOf("wrong-cipher", { page: target.name, href }));
+      } else {
+        setBanner(bannerOf("cannot-read"));
+      }
+      return;
+    }
+    const { state } = applied;
+    const lookup = resolveStep(
+      buildAtbashTrace({ mode: state.mode, text: state.text }),
+      state.stepId,
+    );
+    setMode(state.mode);
+    setText(state.text);
+    setExampleId(ATBASH_EXAMPLE.id);
+    setPlayerNonce((nonce) => nonce + 1);
+    setJumpTo(lookup.index);
+    stepRef.current = lookup.id;
+    linkStepRef.current = lookup.id;
+    if (lookup.exact) {
+      setBanner(null);
+      const target = scrollTargetOf(state.sectionId, addressSection);
+      if (target !== null) setScrollTo(target);
+    } else {
+      setBanner(bannerOf("step-not-found"));
+    }
+  };
+  // Reads the address on load, on hashchange and on router navigation. Copy link waits until this page has handled
+  // the address, so a copy never takes the example's link before a shared link is restored.
+  const { noteOwnWrite } = useAddressLink(ready, (fromNavigation) => {
+    applyAddress(fromNavigation);
+    setAddressHandled(true);
+  });
+
+  // The learner has changed what the page shows. A link in the address no longer describes it, so the address drops
+  // s1 and a reload shows the page as it is now.
+  const dropLink = useCallback(() => {
+    if (!linkInAddressRef.current) return;
+    linkInAddressRef.current = false;
+    linkStepRef.current = null;
+    setFragment(null);
+    noteOwnWrite();
+  }, [setFragment, noteOwnWrite]);
+
+  // A change to the text or mode, or to the example, also clears the banner for a link.
+  function learnerChanged() {
+    dropLink();
+    setBanner(null);
+  }
+
+  function changeText(next: string) {
+    learnerChanged();
+    setText(next);
+  }
+
+  function changeMode(next: InputMode) {
+    if (next === mode) return;
+    learnerChanged();
+    setMode(next);
+  }
+
+  // The player reports each step. A step other than the one a link named is a change the learner made.
+  const onStep = useCallback(
+    (stepId: string) => {
+      stepRef.current = stepId;
+      if (linkStepRef.current !== null && stepId !== linkStepRef.current) {
+        dropLink();
+      }
+    },
+    [dropLink],
+  );
+  const onJumped = useCallback(() => setJumpTo(null), []);
+
+  // Scrolls to a section or attack anchor a link named, in code, once. The section buttons never write the address.
+  useEffect(() => {
+    if (scrollTo === null) return;
+    setScrollTo(null);
+    document.getElementById(scrollTo)?.scrollIntoView({ block: "start" });
+  }, [scrollTo]);
+
+  // The payload for Copy link. The section comes from the layout at the time it is read. The break state is not
+  // part of the payload, because Atbash has none.
+  const buildShare = (): SharePayloadV1 =>
+    buildAtbashPayload({
+      mode,
+      stepId: stepRef.current || defaultStepId(mode),
+      text,
+      sectionId: sectionInView(),
+    });
+  const shareBlockedReason =
+    text.length > ATBASH_SHARE_TEXT_LIMIT
+      ? fillCopy(COPY_LINK_COPY.overShareLimit, {
+          limit: ATBASH_SHARE_TEXT_LIMIT,
+        })
+      : COPY_LINK_COPY.blocked;
+
   const loadExample = (next: AtbashExample) => {
+    learnerChanged();
     setExampleId(next.id);
     setText(next.plaintext);
     setMode("encrypt");
@@ -165,11 +399,9 @@ export default function AtbashPage() {
     <div className="atbash-page">
       <InputPanel
         mode={mode}
-        onModeChange={(next) => {
-          if (next !== mode) setMode(next);
-        }}
+        onModeChange={changeMode}
         text={text}
-        onTextChange={setText}
+        onTextChange={changeText}
         keyRaw=""
         onKeyChange={() => {}}
         keyMessage={null}
@@ -198,6 +430,14 @@ export default function AtbashPage() {
         setResetOpen={setResetOpen}
         acceptedUnverified={false}
         keyArea={<p className="atbash-key">No key. The mapping is fixed.</p>}
+        actions={
+          <CopyLink
+            buildPayload={buildShare}
+            pending={!addressHandled}
+            blockedReason={shareBlockedReason}
+            blockedTooLong={text.length > ATBASH_SHARE_TEXT_LIMIT}
+          />
+        }
       />
 
       <SectionNav sections={SECTIONS} />
@@ -259,6 +499,13 @@ export default function AtbashPage() {
         <h2 id={`${idBase}-how`} className="heading">
           How it works
         </h2>
+        {banner === null ? null : (
+          <BadLinkBanner
+            key={banner.serial}
+            kind={banner.kind}
+            target={banner.target}
+          />
+        )}
         <Player
           key={playerNonce}
           trace={trace}
@@ -274,6 +521,12 @@ export default function AtbashPage() {
           ]}
           renderViews={(step) => (
             <>
+              <PlayerStepBridge
+                step={step}
+                jumpTo={jumpTo}
+                onJumped={onJumped}
+                onStep={onStep}
+              />
               <MappingPicture
                 targets={MIRROR_TARGETS}
                 lineRole="state"

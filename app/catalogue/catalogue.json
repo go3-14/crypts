@@ -32,11 +32,12 @@
   {
     "slug": "atbash",
     "name": "Atbash cipher",
+    "subtitle": "Each letter is replaced by its mirror in the alphabet: A becomes Z, B becomes Y.",
     "family": "Monoalphabetic",
     "status": "broken",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "vigenere",

@@ -54,6 +54,19 @@ test("the built /ciphers/affine page has exactly one h1, the route's title, and 
   await expect(page.locator(".algorithm-body .algorithm-body")).toHaveCount(0);
 });
 
+test("the built /ciphers/atbash page has exactly one h1, the route's title, and no nested page frame", async ({
+  page,
+}) => {
+  const response = await page.goto("ciphers/atbash");
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Atbash cipher" }),
+  ).toBeVisible();
+  await expect(page.locator(".atbash-page")).toHaveCount(1);
+  await expect(page.locator(".algorithm-body .algorithm-body")).toHaveCount(0);
+});
+
 for (const address of ["ciphers/no-such-page", "ciphers/"]) {
   test(`SITE-07: /${address} shows No page at this address`, async ({
     page,
