@@ -12,11 +12,15 @@ import { Player } from "../../ui/player/Player";
 import { StatusBadge } from "../../ui/StatusBadge";
 import { Tex } from "../../ui/Tex";
 import { AttackMap } from "../../ui/attacks/AttackMap";
-import { ReliabilityNote } from "../../ui/attacks/ReliabilityNote";
+import {
+  BreakSource,
+  type BreakSourceValue,
+} from "../../ui/attacks/BreakSource";
 import { caesarEncrypt } from "../../engine/monoalphabetic";
 import { lettersOf } from "../../analysis/shiftRanking";
 import { CAESAR_ATTACK_MAP } from "./attack-map";
 import { CAESAR_EXAMPLE, EXAMPLES, type CaesarExample } from "./examples";
+import { CAESAR_PRACTICE, PRACTICE_SOURCE } from "./practice";
 import { caesarLines } from "./listing";
 import { CAESAR_KEY_ROWS } from "./keyRows";
 import { CAESAR_MANIFEST } from "./manifest";
@@ -66,6 +70,9 @@ function sourceLine(example: CaesarExample): string {
   return `Source: ${source.title} by ${source.author}, ${source.publisher}. ${source.note}. ${source.licence}. Retrieved ${source.retrieved}.`;
 }
 
+// The source line under the practice ciphertext. It names the passage and the public-domain note, and no key.
+const PRACTICE_SOURCE_LINE = `Source: ${PRACTICE_SOURCE.title} by ${PRACTICE_SOURCE.author}, ${PRACTICE_SOURCE.publisher}. ${PRACTICE_SOURCE.note}. ${PRACTICE_SOURCE.licence}. Retrieved ${PRACTICE_SOURCE.retrieved}.`;
+
 // Letters before and including each step, so the header can count the letter being shown.
 function letterCountsOf(steps: readonly Step[]): number[] {
   const counts: number[] = [];
@@ -97,6 +104,10 @@ export default function CaesarPage() {
   const [resetOpen, setResetOpen] = useState(false);
   // Changing the example or resetting it remounts the player, so it starts again at step 0.
   const [playerNonce, setPlayerNonce] = useState(0);
+  // The ciphertext the break reads. The practice ciphertext is the default on load.
+  const [breakSource, setBreakSource] = useState<BreakSourceValue>("practice");
+  // Changing the source remounts the break, which clears the learner's pick, the ranking and any reveal.
+  const [breakNonce, setBreakNonce] = useState(0);
 
   const example =
     EXAMPLES.find((item) => item.id === exampleId) ?? CAESAR_EXAMPLE;
@@ -113,12 +124,20 @@ export default function CaesarPage() {
     return letterCountsOf(steps);
   }, [trace]);
   const totalLetters = letterCounts[letterCounts.length - 1] ?? 0;
-  // The text the break works on. Encrypt mode breaks the output made with the wheel's shift, which is the
-  // learner's own ciphertext. Decrypt mode breaks the typed text. The practice ciphertext is not built yet.
-  const breakText = useMemo(
+  // The text the break works on. The practice source is the seeded practice ciphertext, whatever the mode.
+  // Otherwise, encrypt mode breaks the output made with the wheel's shift, which is the learner's own
+  // ciphertext, and decrypt mode breaks the typed text.
+  const ownCiphertext = useMemo(
     () => (mode === "encrypt" ? caesarEncrypt(text, shift) : text),
     [mode, text, shift],
   );
+  const breakText =
+    breakSource === "practice" ? CAESAR_PRACTICE.ciphertext : ownCiphertext;
+  // The shift the break text was made with, when the learner knows it: their own encrypt output only.
+  const matchedShift =
+    breakSource === "input" && mode === "encrypt" ? shift : null;
+  // The hidden practice shift, held for the ranking to reveal. Null when the break reads the learner's text.
+  const practiceKey = breakSource === "practice" ? CAESAR_PRACTICE.key : null;
   // The reliability note reads the rate for the letters the break works on, as the rate is per letter count.
   const breakLetterCount = useMemo(
     () => lettersOf(breakText).length,
@@ -128,6 +147,11 @@ export default function CaesarPage() {
     () => caesarReliabilityCopy(caesarReliability(breakLetterCount)),
     [breakLetterCount],
   );
+  const changeBreakSource = (next: BreakSourceValue) => {
+    if (next === breakSource) return;
+    setBreakSource(next);
+    setBreakNonce((nonce) => nonce + 1);
+  };
   const characterCount = Array.from(text).length;
   const limitMessage =
     characterCount > PLAYER_CHAR_LIMIT
@@ -290,13 +314,16 @@ export default function CaesarPage() {
               How it breaks
             </h2>
             <AttackMap rows={CAESAR_ATTACK_MAP} />
-            <ReliabilityNote
-              lead={reliabilityCopy.lead}
-              body={reliabilityCopy.body}
-            />
+            <BreakSource value={breakSource} onChange={changeBreakSource} />
             <CaesarFrequencyBreak
+              key={breakNonce}
               breakText={breakText}
-              matchedShift={mode === "encrypt" ? shift : null}
+              matchedShift={matchedShift}
+              practiceKey={practiceKey}
+              practiceSourceLine={
+                practiceKey === null ? null : PRACTICE_SOURCE_LINE
+              }
+              reliability={reliabilityCopy}
             />
           </section>
         </div>

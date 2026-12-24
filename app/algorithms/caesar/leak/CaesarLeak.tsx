@@ -11,12 +11,14 @@ import { lettersOf, rankShifts } from "../../../analysis/shiftRanking";
 import { caesarDecrypt, caesarEncrypt } from "../../../engine/monoalphabetic";
 import { LetterBars } from "../../../ui/analysis/LetterBars";
 import { DemoAnchor } from "../../../ui/attacks/AttackMap";
+import { ReliabilityNote } from "../../../ui/attacks/ReliabilityNote";
 import {
   RankedTable,
   type RankedCandidate,
   type RankedTableCopy,
 } from "../../../ui/attacks/RankedTable";
 import { CAESAR_EXAMPLE } from "../examples";
+import type { ReliabilityCopy } from "../reliability";
 import "../ui/shift.css";
 import "./CaesarLeak.css";
 
@@ -41,6 +43,10 @@ const AFTER_RANK =
   "The most common letter is often E. That guess fails on short texts, so use the ranking.";
 const TOO_SHORT_TO_RANK =
   "Not enough letters to rank the shifts yet. Type at least two letters.";
+const EMPTY_BEFORE_RANK =
+  "No attack run yet. Run the attack to rank candidate keys for this text. Results appear here.";
+const PRACTICE_NOTE =
+  "This is a practice ciphertext. Its shift is hidden until you press Rank all 26 shifts, and the ranking shows it.";
 const TOO_SHORT_TO_FIT = "Fit: not enough letters to score yet.";
 
 const RANKED_COPY: RankedTableCopy = {
@@ -48,6 +54,10 @@ const RANKED_COPY: RankedTableCopy = {
   matchedLabel: "Matches the key you used",
   noMatchText: () => "",
 };
+
+// The Chi-squared column is one decimal, as the UI-SPEC copy shows it.
+const SCORE_HEADING = "Chi-squared";
+const SCORE_DECIMALS = 1;
 
 const RANKING_SCORE_NOTE =
   "Lower is closer to English. Chi-squared compares the counts of the text with English letter frequencies.";
@@ -118,12 +128,21 @@ export function CaesarLeakCharts() {
 
 // The frequency break. breakText is the ciphertext the learner breaks. matchedShift is the key used to make
 // it (encrypt mode with the learner's own text), or null when no key is known (decrypt mode).
+// practiceKey is the hidden shift of a practice ciphertext, or null when the break reads the learner's own
+// text. It is held here only; the ranking is the one place that shows it, after Rank all 26 shifts is pressed.
+// reliability is the note above the Rank button, or null when there is none to show.
 export function CaesarFrequencyBreak({
   breakText,
   matchedShift,
+  practiceKey = null,
+  practiceSourceLine = null,
+  reliability = null,
 }: {
   breakText: string;
   matchedShift: number | null;
+  practiceKey?: number | null;
+  practiceSourceLine?: string | null;
+  reliability?: ReliabilityCopy | null;
 }) {
   const [decryptShift, setDecryptShift] = useState(0);
   // The break text the ranking was made for. The ranking shows only while the text is unchanged (the
@@ -159,11 +178,25 @@ export function CaesarFrequencyBreak({
   };
   const matchedRank = rankOf(matchedShift);
   const pickRank = rankOf(decryptShift);
+  // The practice row is marked only in the ranking, which is the reveal for a practice ciphertext.
+  const practiceRank = rankOf(practiceKey);
+  const practiceKeyRow =
+    practiceKey !== null && practiceRank !== null && shown
+      ? { rank: practiceRank, revealed: true }
+      : undefined;
 
   return (
     <div className="caesar-break">
       <h3 className="leak-part__heading">Break it by frequency</h3>
       <p>{BREAK_BODY}</p>
+      {practiceKey !== null && (
+        <div className="caesar-break__practice">
+          <p className="caesar-break__note">{PRACTICE_NOTE}</p>
+          {practiceSourceLine !== null && (
+            <p className="caesar-break__note">{practiceSourceLine}</p>
+          )}
+        </div>
+      )}
 
       <DemoAnchor rowIds={["frequency"]}>
         <div className="caesar-break__view">
@@ -231,7 +264,13 @@ export function CaesarFrequencyBreak({
 
       <DemoAnchor rowIds={["brute-force"]}>
         <div className="caesar-break__ranking">
-          {!shown && (
+          {reliability !== null && (
+            <ReliabilityNote lead={reliability.lead} body={reliability.body} />
+          )}
+          {!shown && letters.length === 0 && (
+            <p className="caesar-break__note">{EMPTY_BEFORE_RANK}</p>
+          )}
+          {!shown && letters.length > 0 && (
             <p className="caesar-break__hidden">{HIDDEN_BEFORE_RANK}</p>
           )}
           <div>
@@ -262,12 +301,23 @@ export function CaesarFrequencyBreak({
                 scoreNote={RANKING_SCORE_NOTE}
                 direction="lower"
                 limit={26}
+                pickRank={pickRank}
+                scoreHeading={SCORE_HEADING}
+                scoreDecimals={SCORE_DECIMALS}
+                practiceKeyRow={practiceKeyRow}
               />
               {pickRank !== null && (
                 <p className="caesar-break__pick">
                   {pickRank === 1
                     ? "Your pick is the top rank."
                     : `Your pick, shift ${decryptShift} (${letterOf(decryptShift)}), is rank ${pickRank}.`}
+                </p>
+              )}
+              {practiceKey !== null && (
+                <p className="caesar-break__pick">
+                  {decryptShift === practiceKey
+                    ? `Your pick was the practice shift. The practice shift is ${practiceKey} (${letterOf(practiceKey)}).`
+                    : `Your pick, shift ${decryptShift}, was not the practice shift. The practice shift is ${practiceKey} (${letterOf(practiceKey)}).`}
                 </p>
               )}
               <p className="caesar-break__note">{AFTER_RANK}</p>

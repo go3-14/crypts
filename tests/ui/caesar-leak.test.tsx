@@ -76,6 +76,10 @@ describe("the leak charts and the slide", () => {
 
   test("at decryption shift 3, the E place carries the bar of the ciphertext H", async () => {
     await renderPage();
+    // The break reads the practice ciphertext by default, so this test reads the learner's own ciphertext.
+    await page
+      .getByRole("button", { name: "Ciphertext from the input", exact: true })
+      .click();
     for (let i = 0; i < 3; i++) {
       await page
         .getByRole("button", { name: "Increase decryption shift", exact: true })
