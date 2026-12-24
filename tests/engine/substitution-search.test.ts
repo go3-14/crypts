@@ -40,8 +40,8 @@ const START = "ZYXWVUTSRQPONMLKJIHGFEDCBA";
 
 // English letter weights, A to Z. A toy score: the sum of the weight of each decoded letter.
 const WEIGHT = [
-  8.2, 1.5, 2.8, 4.3, 12.7, 2.2, 2.0, 6.1, 7.0, 0.15, 0.8, 4.0, 2.4, 6.7, 7.5, 1.9, 0.1, 6.0, 6.3,
-  9.1, 2.8, 1.0, 2.4, 0.15, 2.0, 0.07,
+  8.2, 1.5, 2.8, 4.3, 12.7, 2.2, 2.0, 6.1, 7.0, 0.15, 0.8, 4.0, 2.4, 6.7, 7.5,
+  1.9, 0.1, 6.0, 6.3, 9.1, 2.8, 1.0, 2.4, 0.15, 2.0, 0.07,
 ];
 function toyScore(plain: Uint8Array): number {
   let total = 0;
@@ -51,14 +51,18 @@ function toyScore(plain: Uint8Array): number {
 
 describe("hillClimb tracer", () => {
   it("never ends below its start score, and improves on a reversed start", () => {
-    const result = hillClimb(START, toyScore, mulberry32(7), { cipher: CIPHER });
+    const result = hillClimb(START, toyScore, mulberry32(7), {
+      cipher: CIPHER,
+    });
     expect(result.bestScore).toBeGreaterThanOrEqual(result.startScore);
     expect(result.bestScore).toBeGreaterThan(result.startScore);
   });
 
   it("gives the same final key and score for the same seed", () => {
     const first = hillClimb(START, toyScore, mulberry32(7), { cipher: CIPHER });
-    const second = hillClimb(START, toyScore, mulberry32(7), { cipher: CIPHER });
+    const second = hillClimb(START, toyScore, mulberry32(7), {
+      cipher: CIPHER,
+    });
     expect(second.bestKey).toBe(first.bestKey);
     expect(second.bestScore).toBe(first.bestScore);
     expect(second.swaps).toEqual(first.swaps);
@@ -70,7 +74,9 @@ describe("hillClimb tracer", () => {
       calls++;
       return 1;
     };
-    const result = hillClimb(START, constant, mulberry32(3), { cipher: CIPHER });
+    const result = hillClimb(START, constant, mulberry32(3), {
+      cipher: CIPHER,
+    });
     expect(result.swapsTried).toBe(1000);
     expect(result.evaluations).toBe(1001);
     expect(calls).toBe(1001);
@@ -88,6 +94,7 @@ describe("hillClimb tracer", () => {
       cipher: CIPHER,
       onProgress: (snapshot) => snapshots.push(snapshot),
     });
+    expect(calls).toBe(result.evaluations);
     expect(snapshots.map((s) => s.evaluations)).toEqual([500, 1000]);
     expect(snapshots.length).toBe(Math.floor(result.evaluations / 500));
 
@@ -139,14 +146,19 @@ const LOCKS: SearchLock[] = [
 describe("hillClimb with locks", () => {
   it("keeps every locked cipher letter on its plain letter through the whole search", () => {
     const start = lockedStartKey(LOCKS, mulberry32(11));
-    const result = hillClimb(start, toyScore, mulberry32(11), { cipher: CIPHER, locks: LOCKS });
+    const result = hillClimb(start, toyScore, mulberry32(11), {
+      cipher: CIPHER,
+      locks: LOCKS,
+    });
     expect(result.acceptedSwaps).toBeGreaterThan(0);
     expect(validateKey(result.bestKey).valid).toBe(true);
     for (const lock of LOCKS) {
       expect(result.bestKey.charAt(plainIndex(lock.plain))).toBe(lock.cipher);
     }
     for (const swap of result.swaps) {
-      expect(LOCKS.some((lock) => lock.cipher === swap.a || lock.cipher === swap.b)).toBe(false);
+      expect(
+        LOCKS.some((lock) => lock.cipher === swap.a || lock.cipher === swap.b),
+      ).toBe(false);
     }
   });
 
@@ -181,17 +193,27 @@ describe("hillClimb with locks", () => {
       { cipher: "I", plain: "F" },
     ];
     expect(() =>
-      hillClimb(START, counting, mulberry32(1), { cipher: CIPHER, locks: repeatedPlain }),
+      hillClimb(START, counting, mulberry32(1), {
+        cipher: CIPHER,
+        locks: repeatedPlain,
+      }),
     ).toThrow(SubstitutionKeyError);
     expect(() =>
-      hillClimb(START, counting, mulberry32(1), { cipher: CIPHER, locks: repeatedCipher }),
+      hillClimb(START, counting, mulberry32(1), {
+        cipher: CIPHER,
+        locks: repeatedCipher,
+      }),
     ).toThrow(SubstitutionKeyError);
-    expect(() => lockedStartKey(repeatedPlain, mulberry32(1))).toThrow(SubstitutionKeyError);
+    expect(() => lockedStartKey(repeatedPlain, mulberry32(1))).toThrow(
+      SubstitutionKeyError,
+    );
     expect(calls).toBe(0);
   });
 
   it("refuses a lock letter that is not A to Z with a SearchError", () => {
-    expect(() => lockedStartKey([{ cipher: "1", plain: "E" }], mulberry32(1))).toThrow(SearchError);
+    expect(() =>
+      lockedStartKey([{ cipher: "1", plain: "E" }], mulberry32(1)),
+    ).toThrow(SearchError);
   });
 
   it("refuses a start key that disagrees with a lock with a SearchError", () => {
@@ -206,10 +228,16 @@ describe("hillClimb with locks", () => {
   it("runs no climb when exactly one cipher letter is free, and returns the locked key", () => {
     // Every plain letter except X (plain index 23) is locked. The one free cipher letter, Z, must stand
     // for X, so the key is fully determined and equals KEY.
-    const locks = locksFromKey(KEY, Array.from({ length: 26 }, (_, p) => p).filter((p) => p !== 23));
+    const locks = locksFromKey(
+      KEY,
+      Array.from({ length: 26 }, (_, p) => p).filter((p) => p !== 23),
+    );
     const start = lockedStartKey(locks, mulberry32(4));
     expect(start).toBe(KEY);
-    const result = hillClimb(start, toyScore, mulberry32(4), { cipher: CIPHER, locks });
+    const result = hillClimb(start, toyScore, mulberry32(4), {
+      cipher: CIPHER,
+      locks,
+    });
     expect(result.noClimb).toEqual({ reason: "fewer-than-two-free", free: 1 });
     expect(result.swapsTried).toBe(0);
     expect(result.bestKey).toBe(KEY);
@@ -217,8 +245,14 @@ describe("hillClimb with locks", () => {
   });
 
   it("runs no climb when no cipher letter is free, with no error", () => {
-    const locks = locksFromKey(KEY, Array.from({ length: 26 }, (_, p) => p));
-    const result = hillClimb(KEY, toyScore, mulberry32(4), { cipher: CIPHER, locks });
+    const locks = locksFromKey(
+      KEY,
+      Array.from({ length: 26 }, (_, p) => p),
+    );
+    const result = hillClimb(KEY, toyScore, mulberry32(4), {
+      cipher: CIPHER,
+      locks,
+    });
     expect(result.noClimb).toEqual({ reason: "fewer-than-two-free", free: 0 });
     expect(result.bestKey).toBe(KEY);
     expect(result.evaluations).toBe(1);
@@ -234,18 +268,28 @@ const FOUR_FIFTY = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".repeat(18).slice(0, 450);
 describe("runRestarts bounds, ties and the 400 letter cap", () => {
   it("refuses 0, 61 and a fraction of restarts with a SearchError, and never clamps them", () => {
     for (const restarts of [0, 61, 2.5]) {
-      expect(() => runRestarts(CIPHER_TEXT, toyScore, { restarts, seed: 1 })).toThrow(SearchError);
+      expect(() =>
+        runRestarts(CIPHER_TEXT, toyScore, { restarts, seed: 1 }),
+      ).toThrow(SearchError);
     }
   });
 
   it("accepts 1 and 60 restarts and returns that many restart results", () => {
-    expect(runRestarts(CIPHER_TEXT, toyScore, { restarts: 1, seed: 1 }).restarts.length).toBe(1);
-    expect(runRestarts(CIPHER_TEXT, toyScore, { restarts: 60, seed: 1 }).restarts.length).toBe(60);
+    expect(
+      runRestarts(CIPHER_TEXT, toyScore, { restarts: 1, seed: 1 }).restarts
+        .length,
+    ).toBe(1);
+    expect(
+      runRestarts(CIPHER_TEXT, toyScore, { restarts: 60, seed: 1 }).restarts
+        .length,
+    ).toBe(60);
   });
 
   it("defaults to 20 restarts when none is passed", () => {
     expect(DEFAULT_RESTARTS).toBe(20);
-    expect(runRestarts(CIPHER_TEXT, toyScore, { seed: 1 }).restarts.length).toBe(20);
+    expect(
+      runRestarts(CIPHER_TEXT, toyScore, { seed: 1 }).restarts.length,
+    ).toBe(20);
   });
 
   it("names the highest restart score as the best candidate", () => {
@@ -269,7 +313,10 @@ describe("runRestarts bounds, ties and the 400 letter cap", () => {
       seen.add(plain.length);
       return toyScore(plain);
     };
-    const result = runRestarts(FOUR_FIFTY, lengthProbe, { restarts: 1, seed: 2 });
+    const result = runRestarts(FOUR_FIFTY, lengthProbe, {
+      restarts: 1,
+      seed: 2,
+    });
     expect(SEARCH_TEXT_LETTER_LIMIT).toBe(400);
     expect(result.truncated).toBe(true);
     expect(result.totalLetters).toBe(450);
@@ -278,7 +325,10 @@ describe("runRestarts bounds, ties and the 400 letter cap", () => {
   });
 
   it("does not truncate a text of exactly 400 letters", () => {
-    const result = runRestarts(FOUR_HUNDRED, toyScore, { restarts: 1, seed: 2 });
+    const result = runRestarts(FOUR_HUNDRED, toyScore, {
+      restarts: 1,
+      seed: 2,
+    });
     expect(result.truncated).toBe(false);
     expect(result.totalLetters).toBe(400);
     expect(result.scoredLetters).toBe(400);
@@ -323,7 +373,11 @@ describe("replay and reproduction", () => {
   });
 
   it("reproduces a restart exactly from its seed, with locks", () => {
-    const result = runRestarts(CIPHER_TEXT, toyScore, { restarts: 4, seed: 9, locks: LOCKS });
+    const result = runRestarts(CIPHER_TEXT, toyScore, {
+      restarts: 4,
+      seed: 9,
+      locks: LOCKS,
+    });
     for (const r of result.restarts) {
       const again = rerunRestart(CIPHER_TEXT, toyScore, r.seed, LOCKS);
       expect(again.startKey).toBe(r.startKey);
@@ -334,8 +388,16 @@ describe("replay and reproduction", () => {
   });
 
   it("gives the same result for the same seed, text and locks", () => {
-    const first = runRestarts(CIPHER_TEXT, toyScore, { restarts: 5, seed: 17, locks: LOCKS });
-    const second = runRestarts(CIPHER_TEXT, toyScore, { restarts: 5, seed: 17, locks: LOCKS });
+    const first = runRestarts(CIPHER_TEXT, toyScore, {
+      restarts: 5,
+      seed: 17,
+      locks: LOCKS,
+    });
+    const second = runRestarts(CIPHER_TEXT, toyScore, {
+      restarts: 5,
+      seed: 17,
+      locks: LOCKS,
+    });
     expect(second).toEqual(first);
   });
 
@@ -343,12 +405,18 @@ describe("replay and reproduction", () => {
     const letters = prepareText(CIPHER_TEXT).letters;
     for (const key of [KEY, START, "QWERTYUIOPASDFGHJKLZXCVBNM"]) {
       const plainText = decryptSubstitution(CIPHER_TEXT, key);
-      expect(scoreKey(letters, key, toyScore)).toBe(toyScore(lettersOf(plainText)));
+      expect(scoreKey(letters, key, toyScore)).toBe(
+        toyScore(lettersOf(plainText)),
+      );
     }
   });
 
   it("keeps every lock in every restart's start key, best key and swaps", () => {
-    const result = runRestarts(CIPHER_TEXT, toyScore, { restarts: 6, seed: 21, locks: LOCKS });
+    const result = runRestarts(CIPHER_TEXT, toyScore, {
+      restarts: 6,
+      seed: 21,
+      locks: LOCKS,
+    });
     for (const r of result.restarts) {
       for (const lock of LOCKS) {
         const index = plainIndex(lock.plain);
@@ -356,7 +424,11 @@ describe("replay and reproduction", () => {
         expect(r.bestKey.charAt(index)).toBe(lock.cipher);
       }
       for (const swap of r.swaps) {
-        expect(LOCKS.some((lock) => lock.cipher === swap.a || lock.cipher === swap.b)).toBe(false);
+        expect(
+          LOCKS.some(
+            (lock) => lock.cipher === swap.a || lock.cipher === swap.b,
+          ),
+        ).toBe(false);
       }
     }
   });
