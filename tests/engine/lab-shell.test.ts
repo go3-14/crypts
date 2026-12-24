@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import routes from "../../app/routes";
 import config from "../../react-router.config";
 
-// Build-time checks for the /lab shell: the route table and the pre-render list.
+// Build-time checks for the /lab shell: the route table, the pre-render list and the post-build alias.
 // These read configuration and source text, so they run in the node project.
 
 const root = new URL("../../", import.meta.url);
@@ -40,5 +40,24 @@ describe("/lab pre-rendering", () => {
     const source = readFileSync(new URL("app/routes/lab.tsx", root), "utf8");
     expect(source).toContain("Loading this page");
     expect(source).toContain('lazy(() => import("../lab/LabPage"))');
+  });
+});
+
+describe("/lab post-build alias", () => {
+  it("writes lab.html after the lab page is flattened and before the policy step", () => {
+    const source = readFileSync(new URL("scripts/postbuild.mjs", root), "utf8");
+    expect(source).toContain("function copyLabPage(");
+    const flatten = source.indexOf("flattenNested(root);\n  const styled");
+    const alias = source.indexOf("copyLabPage(root);");
+    const policy = source.indexOf("injectPolicy(file, root)");
+    expect(flatten).toBeGreaterThan(-1);
+    expect(alias).toBeGreaterThan(flatten);
+    expect(policy).toBeGreaterThan(alias);
+  });
+
+  it("keeps the Content-Security-Policy source unchanged", () => {
+    const source = readFileSync(new URL("scripts/postbuild.mjs", root), "utf8");
+    expect(source.match(/"default-src 'none'"/g)?.length).toBe(1);
+    expect(source).toContain("\"connect-src 'self'\"");
   });
 });
