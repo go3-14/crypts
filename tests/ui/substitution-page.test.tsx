@@ -40,24 +40,10 @@ function keyMessage(): string | null {
   );
 }
 
-test("the page title is Simple substitution cipher, with the subtitle and the Broken status", async () => {
+test("the page draws no header or body frame, because the route draws them (plan 03-25)", async () => {
   await renderPage();
-  await expect
-    .element(
-      page.getByRole("heading", {
-        level: 1,
-        name: "Simple substitution cipher",
-      }),
-    )
-    .toBeVisible();
-  await expect
-    .element(
-      page.getByText(
-        "Each plaintext letter is replaced by one fixed cipher letter. The key is a rearrangement of the alphabet.",
-      ),
-    )
-    .toBeVisible();
-  await expect.element(page.getByText("Broken").first()).toBeVisible();
+  expect(document.querySelector("h1")).toBeNull();
+  expect(document.querySelector(".substitution-page")).not.toBeNull();
 });
 
 test("the four sections appear in order: Overview, How it works, What it leaks, How it breaks", async () => {
@@ -217,16 +203,43 @@ test("What it leaks shows two frequency charts with 26 bars each, and the counts
   );
 });
 
-test("How it breaks has the break source, the hand board, the search, and no attack rows yet", async () => {
+test("How it breaks has the three attack rows, the break source, the hand board, the search and the give-up control", async () => {
   await renderPage();
   const breaks = document.getElementById("how-it-breaks");
   expect(breaks?.querySelector("h2")?.textContent).toBe("How it breaks");
-  // Buttons in this section: two break source options, 26 lock toggles, the restarts step buttons (2), Run
-  // search and, in practice mode, Check the board. Cancel search shows only while a run is live.
-  expect(breaks?.querySelectorAll("button").length ?? 0).toBe(32);
-  expect(breaks?.querySelector("h3")?.textContent).toBe("Break it by hand");
+  const rowIds = Array.from(
+    breaks?.querySelectorAll("tr[id^='attack-']") ?? [],
+  ).map((row) => row.id);
+  expect(rowIds).toEqual([
+    "attack-frequency",
+    "attack-language-score-search",
+    "attack-known-plaintext",
+  ]);
+  expect(document.getElementById("demo-frequency")).not.toBeNull();
+  expect(document.getElementById("demo-language-score-search")).not.toBeNull();
+  expect(document.getElementById("demo-known-plaintext")).toBeNull();
+  expect(document.body.textContent ?? "").toMatch(
+    /Brute force over every key is not listed/,
+  );
   expect(document.body.textContent ?? "").toMatch(/Run search/);
   expect(document.body.textContent ?? "").not.toMatch(/Cancel search/);
+  // The practice source is the default, so the give-up control is offered and the key stays hidden.
+  expect(
+    Array.from(breaks?.querySelectorAll("button") ?? []).some(
+      (button) =>
+        button.textContent?.trim() === "Give up and show the practice key",
+    ),
+  ).toBe(true);
+});
+
+test("Mapping as text lists all 26 pairs for the key, closed by default", async () => {
+  await renderPage();
+  const pairs = document.querySelectorAll(
+    ".substitution-mapping-text__list li",
+  );
+  expect(pairs.length).toBe(26);
+  expect(pairs[0]?.textContent).toBe(`A goes to ${KEY[0]}.`);
+  expect(pairs[25]?.textContent).toBe(`Z goes to ${KEY[25]}.`);
 });
 
 test("the inverse key is closed by default, and opens to show the inverse of the working key", async () => {

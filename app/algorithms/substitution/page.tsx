@@ -15,16 +15,20 @@ import {
 import { letterPercentages } from "../../analysis/frequency";
 import { ENGLISH_FREQUENCY_PERCENT } from "../../analysis/english";
 import { findEntry, type CatalogueEntry } from "../../catalogue/catalogue";
-import {
-  AlgorithmBody,
-  AlgorithmHeader,
-} from "../../ui/algorithm/AlgorithmPage";
 import { SectionNav, type SectionItem } from "../../ui/algorithm/SectionNav";
 import { InputPanel, type InputMode } from "../../ui/input/InputPanel";
 import { Player } from "../../ui/player/Player";
 import { LetterBars } from "../../ui/analysis/LetterBars";
 import { StatusBadge } from "../../ui/StatusBadge";
 import { Tex } from "../../ui/Tex";
+import type { Step } from "../../trace/types";
+import { MappingPicture } from "../affine/ui/MappingPicture";
+import {
+  AttackMap,
+  attackMapAnchorIds,
+  DemoAnchor,
+} from "../../ui/attacks/AttackMap";
+import { sectionInHash } from "../../share/readLink";
 import {
   SUBSTITUTION_EXAMPLE,
   EXAMPLES,
@@ -39,7 +43,9 @@ import {
   PRACTICE_SOURCE,
 } from "./practice";
 import { HandBoard } from "./ui/HandBoard";
+import { ResultsPanel } from "./ui/ResultsPanel";
 import { SearchRunner } from "./ui/SearchRunner";
+import { SUBSTITUTION_ATTACK_MAP } from "./attack-map";
 import { useSearchRun } from "./ui/useSearchRun";
 import { SUBSTITUTION_MANIFEST } from "./manifest";
 import { buildSubstitutionTrace } from "./trace";
@@ -50,11 +56,10 @@ import {
 import "../../ui/algorithm/sections.css";
 import "./page.css";
 
-// The simple substitution page: header, input panel with the 26 letter key, section navigation, then the
-// four sections in order (Overview, How it works, What it leaks, How it breaks). The key check, the trace,
-// the working example, the frequency leak and the hand board are in place. The search and the attack
-// rows arrive with later plans. The page is safe to render in Node at build time, so nothing here touches
-// window, localStorage or a Worker during render.
+// The simple substitution page: input panel with the 26 letter key, section navigation, then the four sections
+// in order (Overview, How it works, What it leaks, How it breaks). The route draws the header and the page
+// body around it, so this page draws neither (see app/routes/cipher.tsx). The page is safe to render in Node
+// at build time, so nothing here touches window, localStorage or a Worker during render.
 
 const SECTIONS: readonly SectionItem[] = [
   { id: "overview", label: "Overview" },
@@ -63,8 +68,19 @@ const SECTIONS: readonly SectionItem[] = [
   { id: "how-it-breaks", label: "How it breaks" },
 ];
 
-const SUBTITLE =
-  "Each plaintext letter is replaced by one fixed cipher letter. The key is a rearrangement of the alphabet.";
+const LETTERS: readonly string[] = Array.from({ length: 26 }, (_, i) =>
+  String.fromCharCode(65 + i),
+);
+// The ids the hash reader may scroll to: the sections, then each attack row and live demo anchor (UI spec,
+// Anchors). The section navigation still uses SECTIONS only.
+const HASH_IDS: readonly string[] = [
+  ...SECTIONS.map((section) => section.id),
+  ...attackMapAnchorIds(SUBSTITUTION_ATTACK_MAP),
+];
+const ATTACK_MAP_NOTE =
+  "Brute force over every key is not listed. 26 factorial keys is not feasible, and no feasibility word describes that case, so the search above is the practical method.";
+const MAPPING_CAPTION =
+  "Each plaintext letter in the top row joins its cipher letter in the bottom row.";
 const TAPE_PANE_IDS: readonly string[] = ["in", "key", "out"];
 const OUTPUT_PANE_ID = "out";
 const EXAMPLE_OPTIONS = EXAMPLES.map((example) => ({
@@ -139,6 +155,26 @@ function freshSeed(): number {
   return values[0] ?? 1;
 }
 
+// The plaintext letter index, 0 to 25, that the player's current step works on, or null for a step that is not a
+// letter (a pass-through step, or the start). In encrypt the plaintext is the input letter. In decrypt it is the
+// output letter, because the output holds the plaintext.
+function plainIndexOf(step: Step, mode: InputMode): number | null {
+  const read = step.marks.find(
+    (mark) => mark.mark === "read" && mark.ref.pane === "in",
+  );
+  if (read === undefined || typeof read.ref.cell !== "number") return null;
+  const pane = step.panes.find(
+    (item) => item.id === (mode === "encrypt" ? "in" : "out"),
+  );
+  if (pane === undefined || pane.kind !== "tape") return null;
+  const value = pane.cells[read.ref.cell];
+  if (typeof value !== "string" || value.length !== 1) return null;
+  const code = value.charCodeAt(0);
+  if (code >= 65 && code <= 90) return code - 65;
+  if (code >= 97 && code <= 122) return code - 97;
+  return null;
+}
+
 // The locks the search keeps: each row whose guess is locked, as a cipher letter and its plain letter.
 // A locked row with no guess has nothing to keep, so it is left out.
 function locksOf(board: HandBoardState): SearchLock[] {
@@ -177,6 +213,11 @@ export default function SubstitutionPage() {
   const keyMessage = check.valid ? null : substitutionKeyErrorText(check);
   // The inverse of the last valid key. The results and the inverse key row always use it.
   const inverse = useMemo(() => inverseKey(validKey), [validKey]);
+  // The mapping picture and the mapping text follow the last valid key, as the output does.
+  const keyTargets = useMemo(
+    () => Array.from(validKey, (ch) => ch.charCodeAt(0) - 65),
+    [validKey],
+  );
   const differsFromExample =
     text !== example.plaintext || keyRaw !== example.key || mode !== "encrypt";
 
@@ -204,6 +245,18 @@ export default function SubstitutionPage() {
   useEffect(() => {
     clearSearch();
   }, [breakText, clearSearch]);
+  // An address that names a section or an attack row scrolls to it once the page has loaded. The section
+  // navigation still tracks the four sections only.
+  useEffect(() => {
+    const target = sectionInHash(window.location.hash, HASH_IDS);
+    if (target === null) return;
+    document.getElementById(target)?.scrollIntoView({ block: "start" });
+  }, []);
+  // The learner's own output is made with validKey, so the results mark the candidate that equals it. The
+  // practice source has a hidden key, which the results check and reveal only on the learner's request.
+  const keyUsed =
+    mode === "encrypt" && breakSource === "input" ? validKey : null;
+  const practiceKey = breakSource === "practice" ? PRACTICE_KEY : null;
   const characterCount = Array.from(text).length;
   const analysedCount = asciiLetters(
     Array.from(text).slice(0, PLAYER_CHAR_LIMIT).join(""),
@@ -254,218 +307,252 @@ export default function SubstitutionPage() {
 
   return (
     <>
-      <AlgorithmHeader entry={ENTRY} subtitle={SUBTITLE} />
-      <AlgorithmBody>
-        <div className="substitution-page">
-          <InputPanel
-            mode={mode}
-            onModeChange={setMode}
-            text={text}
-            onTextChange={setText}
-            keyRaw={keyRaw}
-            onKeyChange={onKeyChange}
-            keyMessage={keyMessage}
-            keyLetterCount={SUBSTITUTION_KEY_LENGTH}
-            analysedLetters={analysedCount}
-            limitMessage={limitMessage}
-            examples={EXAMPLE_OPTIONS}
-            selectedExampleId={exampleId}
-            exampleSourceNote={sourceLine(example)}
-            onSelectExample={(id) => {
-              const next = EXAMPLES.find((item) => item.id === id);
-              if (next === undefined) return;
-              if (differsFromExample) {
-                setResetOpen(true);
-              } else {
-                loadExample(next);
-              }
-            }}
-            differsFromExample={differsFromExample}
-            onConfirmReset={() => loadExample(example)}
-            resetOpen={resetOpen}
-            setResetOpen={setResetOpen}
-            acceptedUnverified={false}
-            keyArea={
-              <SubstitutionKeyArea
-                value={keyRaw}
-                onChange={onKeyChange}
-                invalid={!check.valid}
-                inverse={inverse}
-              />
+      <div className="substitution-page">
+        <InputPanel
+          mode={mode}
+          onModeChange={setMode}
+          text={text}
+          onTextChange={setText}
+          keyRaw={keyRaw}
+          onKeyChange={onKeyChange}
+          keyMessage={keyMessage}
+          keyLetterCount={SUBSTITUTION_KEY_LENGTH}
+          analysedLetters={analysedCount}
+          limitMessage={limitMessage}
+          examples={EXAMPLE_OPTIONS}
+          selectedExampleId={exampleId}
+          exampleSourceNote={sourceLine(example)}
+          onSelectExample={(id) => {
+            const next = EXAMPLES.find((item) => item.id === id);
+            if (next === undefined) return;
+            if (differsFromExample) {
+              setResetOpen(true);
+            } else {
+              loadExample(next);
             }
+          }}
+          differsFromExample={differsFromExample}
+          onConfirmReset={() => loadExample(example)}
+          resetOpen={resetOpen}
+          setResetOpen={setResetOpen}
+          acceptedUnverified={false}
+          keyArea={
+            <SubstitutionKeyArea
+              value={keyRaw}
+              onChange={onKeyChange}
+              invalid={!check.valid}
+              inverse={inverse}
+            />
+          }
+        />
+
+        <SectionNav sections={SECTIONS} />
+
+        <section
+          id="overview"
+          className="page-section"
+          aria-labelledby={`${idBase}-overview`}
+        >
+          <h2 id={`${idBase}-overview`} className="heading">
+            Overview
+          </h2>
+          <p className="page-section__summary">
+            {SUBSTITUTION_MANIFEST.summary.join(" ")}
+          </p>
+          <dl className="facts">
+            <dt>Formula</dt>
+            <dd>
+              <Tex
+                math={SUBSTITUTION_MANIFEST.facts.formulaGeneral}
+                displayMode
+              />
+              <Tex
+                math={SUBSTITUTION_MANIFEST.facts.formulaDecrypt}
+                displayMode
+              />
+            </dd>
+            <dt>Key</dt>
+            <dd>{SUBSTITUTION_MANIFEST.facts.keyRule}</dd>
+            <dt>Block size</dt>
+            <dd>{SUBSTITUTION_MANIFEST.facts.blockSize}</dd>
+            <dt>Alphabet</dt>
+            <dd>{SUBSTITUTION_MANIFEST.facts.alphabet}</dd>
+            <dt>Input rule</dt>
+            <dd>{SUBSTITUTION_MANIFEST.facts.inputRule}</dd>
+            <dt>Security status</dt>
+            <dd>
+              <StatusBadge
+                status={SUBSTITUTION_MANIFEST.facts.securityStatus}
+                asOf={ASOF}
+              />
+            </dd>
+            <dt>Quantum marker</dt>
+            <dd>{SUBSTITUTION_MANIFEST.facts.quantum}</dd>
+          </dl>
+          <div className="notes">
+            {SUBSTITUTION_MANIFEST.notes.map((note) => (
+              <Collapsible.Root key={note.title} className="note">
+                <Collapsible.Trigger className="note__trigger">
+                  {note.title}
+                </Collapsible.Trigger>
+                <Collapsible.Panel className="note__body">
+                  <p>{note.body}</p>
+                </Collapsible.Panel>
+              </Collapsible.Root>
+            ))}
+          </div>
+        </section>
+
+        <section
+          id="how-it-works"
+          className="page-section"
+          aria-labelledby={`${idBase}-how`}
+        >
+          <h2 id={`${idBase}-how`} className="heading">
+            How it works
+          </h2>
+          {keyMessage !== null ? (
+            <output
+              className="substitution-banner"
+              data-testid="last-valid-banner"
+            >
+              Showing results for the last valid key: {validKey}.
+            </output>
+          ) : null}
+          <Player
+            key={playerNonce}
+            trace={trace}
+            listing={substitutionLines(mode)}
+            modeLabel={mode === "encrypt" ? "Encrypt" : "Decrypt"}
+            keyLength={null}
+            tapePaneIds={TAPE_PANE_IDS}
+            outputPaneId={OUTPUT_PANE_ID}
+            lineSize={16}
+            renderViews={(step) => (
+              <MappingPicture
+                targets={keyTargets}
+                current={plainIndexOf(step, mode)}
+                summary="The mapping for the key in the input panel. Each plaintext letter joins its cipher letter. Mapping as text lists every pair."
+                caption={<p className="label-muted">{MAPPING_CAPTION}</p>}
+              />
+            )}
           />
+          <Collapsible.Root className="note substitution-mapping-text">
+            <Collapsible.Trigger className="note__trigger">
+              Mapping as text
+            </Collapsible.Trigger>
+            <Collapsible.Panel className="note__body" keepMounted>
+              <ul className="substitution-mapping-text__list mono">
+                {Array.from(validKey, (cipher, index) => (
+                  <li key={LETTERS[index]}>
+                    {`${LETTERS[index] ?? ""} goes to ${cipher}.`}
+                  </li>
+                ))}
+              </ul>
+            </Collapsible.Panel>
+          </Collapsible.Root>
+        </section>
 
-          <SectionNav sections={SECTIONS} />
-
-          <section
-            id="overview"
-            className="page-section"
-            aria-labelledby={`${idBase}-overview`}
-          >
-            <h2 id={`${idBase}-overview`} className="heading">
-              Overview
-            </h2>
-            <p className="page-section__summary">
-              {SUBSTITUTION_MANIFEST.summary.join(" ")}
-            </p>
-            <dl className="facts">
-              <dt>Formula</dt>
-              <dd>
-                <Tex
-                  math={SUBSTITUTION_MANIFEST.facts.formulaGeneral}
-                  displayMode
-                />
-                <Tex
-                  math={SUBSTITUTION_MANIFEST.facts.formulaDecrypt}
-                  displayMode
-                />
-              </dd>
-              <dt>Key</dt>
-              <dd>{SUBSTITUTION_MANIFEST.facts.keyRule}</dd>
-              <dt>Block size</dt>
-              <dd>{SUBSTITUTION_MANIFEST.facts.blockSize}</dd>
-              <dt>Alphabet</dt>
-              <dd>{SUBSTITUTION_MANIFEST.facts.alphabet}</dd>
-              <dt>Input rule</dt>
-              <dd>{SUBSTITUTION_MANIFEST.facts.inputRule}</dd>
-              <dt>Security status</dt>
-              <dd>
-                <StatusBadge
-                  status={SUBSTITUTION_MANIFEST.facts.securityStatus}
-                  asOf={ASOF}
-                />
-              </dd>
-              <dt>Quantum marker</dt>
-              <dd>{SUBSTITUTION_MANIFEST.facts.quantum}</dd>
-            </dl>
-            <div className="notes">
-              {SUBSTITUTION_MANIFEST.notes.map((note) => (
-                <Collapsible.Root key={note.title} className="note">
-                  <Collapsible.Trigger className="note__trigger">
-                    {note.title}
-                  </Collapsible.Trigger>
-                  <Collapsible.Panel className="note__body">
-                    <p>{note.body}</p>
-                  </Collapsible.Panel>
-                </Collapsible.Root>
-              ))}
+        <section
+          id="what-it-leaks"
+          className="page-section"
+          aria-labelledby={`${idBase}-leaks`}
+        >
+          <h2 id={`${idBase}-leaks`} className="heading">
+            What it leaks
+          </h2>
+          <p>{LEAK_SUMMARY}</p>
+          <div className="substitution-leak">
+            <div>
+              <h3 className="leak-part__heading">Plaintext</h3>
+              <LetterBars
+                values={EXAMPLE_PLAIN_PERCENT}
+                reference={ENGLISH_FREQUENCY_PERCENT}
+                // oxlint-disable-next-line jsx-a11y/aria-role -- LetterBars role is the data role (plain or cipher), not ARIA.
+                role="plain"
+                yMax={LEAK_Y_MAX}
+                label="Plaintext"
+              />
             </div>
-          </section>
-
-          <section
-            id="how-it-works"
-            className="page-section"
-            aria-labelledby={`${idBase}-how`}
-          >
-            <h2 id={`${idBase}-how`} className="heading">
-              How it works
-            </h2>
-            {keyMessage !== null ? (
-              <output
-                className="substitution-banner"
-                data-testid="last-valid-banner"
-              >
-                Showing results for the last valid key: {validKey}.
-              </output>
-            ) : null}
-            <Player
-              key={playerNonce}
-              trace={trace}
-              listing={substitutionLines(mode)}
-              modeLabel={mode === "encrypt" ? "Encrypt" : "Decrypt"}
-              keyLength={null}
-              tapePaneIds={TAPE_PANE_IDS}
-              outputPaneId={OUTPUT_PANE_ID}
-              lineSize={16}
-              renderViews={() => null}
-            />
-          </section>
-
-          <section
-            id="what-it-leaks"
-            className="page-section"
-            aria-labelledby={`${idBase}-leaks`}
-          >
-            <h2 id={`${idBase}-leaks`} className="heading">
-              What it leaks
-            </h2>
-            <p>{LEAK_SUMMARY}</p>
-            <div className="substitution-leak">
-              <div>
-                <h3 className="leak-part__heading">Plaintext</h3>
-                <LetterBars
-                  values={EXAMPLE_PLAIN_PERCENT}
-                  reference={ENGLISH_FREQUENCY_PERCENT}
-                  // oxlint-disable-next-line jsx-a11y/aria-role -- LetterBars role is the data role (plain or cipher), not ARIA.
-                  role="plain"
-                  yMax={LEAK_Y_MAX}
-                  label="Plaintext"
-                />
-              </div>
-              <div>
-                <h3 className="leak-part__heading">Ciphertext</h3>
-                <LetterBars
-                  values={EXAMPLE_CIPHER_PERCENT}
-                  reference={ENGLISH_FREQUENCY_PERCENT}
-                  // oxlint-disable-next-line jsx-a11y/aria-role -- LetterBars role is the data role (plain or cipher), not ARIA.
-                  role="cipher"
-                  yMax={LEAK_Y_MAX}
-                  label="Ciphertext"
-                />
-              </div>
+            <div>
+              <h3 className="leak-part__heading">Ciphertext</h3>
+              <LetterBars
+                values={EXAMPLE_CIPHER_PERCENT}
+                reference={ENGLISH_FREQUENCY_PERCENT}
+                // oxlint-disable-next-line jsx-a11y/aria-role -- LetterBars role is the data role (plain or cipher), not ARIA.
+                role="cipher"
+                yMax={LEAK_Y_MAX}
+                label="Ciphertext"
+              />
             </div>
-            <p>
-              Each letter count is the same as the plaintext count, moved to the
-              cipher letter that stands for it.
-            </p>
-            <p>{LEAK_LIMITS}</p>
-          </section>
+          </div>
+          <p>
+            Each letter count is the same as the plaintext count, moved to the
+            cipher letter that stands for it.
+          </p>
+          <p>{LEAK_LIMITS}</p>
+        </section>
 
-          <section
-            id="how-it-breaks"
-            className="page-section"
-            aria-labelledby={`${idBase}-breaks`}
-          >
-            <h2 id={`${idBase}-breaks`} className="heading">
-              How it breaks
-            </h2>
-            <BreakSource
-              value={breakSource}
-              text={breakText}
-              onChange={changeBreakSource}
-            />
-            {breakSource === "practice" ? (
-              <p className="label-muted">{practiceSourceLine()}</p>
-            ) : null}
-            {breakSource === "input" && mode === "encrypt" ? (
-              <p className="label-muted">
-                Your ciphertext was made with the key shown in the key area
-                above. That is expected, so this break uses a key you can see.
-                Use Practice ciphertext to break a text whose key is hidden.
-              </p>
-            ) : null}
-            <h3 className="leak-part__heading">Break it by hand</h3>
-            <p>
-              Pick a guess for each ciphertext letter. Use the counts and the
-              English order as hints. Locked guesses stay when you run the
-              search.
+        <section
+          id="how-it-breaks"
+          className="page-section"
+          aria-labelledby={`${idBase}-breaks`}
+        >
+          <h2 id={`${idBase}-breaks`} className="heading">
+            How it breaks
+          </h2>
+          <AttackMap rows={SUBSTITUTION_ATTACK_MAP} />
+          <p className="label-muted">{ATTACK_MAP_NOTE}</p>
+          <BreakSource
+            value={breakSource}
+            text={breakText}
+            onChange={changeBreakSource}
+          />
+          {breakSource === "practice" ? (
+            <p className="label-muted">{practiceSourceLine()}</p>
+          ) : null}
+          {breakSource === "input" && mode === "encrypt" ? (
+            <p className="label-muted">
+              Your ciphertext was made with the key shown in the key area above.
+              That is expected, so this break uses a key you can see. Use
+              Practice ciphertext to break a text whose key is hidden.
             </p>
+          ) : null}
+          <h3 className="leak-part__heading">Break it by hand</h3>
+          <p>
+            Pick a guess for each ciphertext letter. Use the counts and the
+            English order as hints. Locked guesses stay when you run the search.
+          </p>
+          <DemoAnchor rowIds={["frequency"]}>
             <HandBoard
               key={`${playerNonce}-${boardNonce}`}
               ciphertext={breakText}
               state={boardState}
               onStateChange={setBoardState}
-              practiceKey={breakSource === "practice" ? PRACTICE_KEY : null}
+              practiceKey={practiceKey}
             />
-            <SearchRunner
-              run={search.run}
-              letterCount={breakLetters}
-              onRun={startSearch}
-              onStop={search.stop}
-            />
-          </section>
-        </div>
-      </AlgorithmBody>
+          </DemoAnchor>
+          <DemoAnchor rowIds={["language-score-search"]}>
+            <>
+              <SearchRunner
+                run={search.run}
+                letterCount={breakLetters}
+                onRun={startSearch}
+                onStop={search.stop}
+              />
+              <ResultsPanel
+                key={`${breakSource}:${breakText}`}
+                run={search.run}
+                breakText={breakText}
+                letterCount={breakLetters}
+                keyUsed={keyUsed}
+                practiceKey={practiceKey}
+                onUseKey={onKeyChange}
+              />
+            </>
+          </DemoAnchor>
+        </section>
+      </div>
     </>
   );
 }
