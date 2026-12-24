@@ -395,6 +395,7 @@
 
 .search-results {
   display: grid;
+  margin-top: 24px;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
@@ -613,4 +614,10 @@
   .replay__step-text {
     min-height: 48px;
   }
+}
+
+/* A break step starts further from the block above it than its own text does. */
+.page-section > .leak-part__heading,
+.search-runner > .leak-part__heading {
+  margin-top: 16px;
 }

@@ -532,7 +532,7 @@
 .number-field__group {
   display: inline-flex;
   align-items: stretch;
-  border: 1px solid var(--hair);
+  border: 1px solid var(--ctrl);
   border-radius: 12px;
   overflow: hidden;
   background: var(--bg);

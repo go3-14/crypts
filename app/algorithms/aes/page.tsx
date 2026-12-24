@@ -2,6 +2,7 @@
 // picture, transport and the dependency card), the key schedule, the flip one bit panel, and the last two
 // sections: What it leaks (the counter sample, plan 14) and How it breaks (the attacks, plan 19). The
 // page passes values only; it computes no leak sample and runs no attack itself.
+import { withPowers } from "../../ui/withPowers";
 import {
   Fragment,
   useCallback,
@@ -285,22 +286,6 @@ function formulaOf(
   return result.worked === null
     ? { general: result.general }
     : { general: result.general, worked: result.worked };
-}
-
-// Writes the power of two in a sentence as a superscript, so 2^64 reads as 2 to the 64 (the manifest
-// keeps plain text, and this only changes how the page shows it).
-function withPowers(text: string): ReactNode {
-  return text.split(/(2\^\d+)/).map((part, index) => {
-    const match = /^2\^(\d+)$/.exec(part);
-    if (match?.[1] === undefined) {
-      return <Fragment key={index}>{part}</Fragment>;
-    }
-    return (
-      <Fragment key={index}>
-        2<sup>{match[1]}</sup>
-      </Fragment>
-    );
-  });
 }
 
 // The AES page. The trace is derived from the session with useMemo, and the page keeps no copy of it.

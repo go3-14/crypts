@@ -504,7 +504,7 @@ export default function AffinePage() {
 
   const rowCaption = (
     <p className="affine-caption">
-      Each letter x in the top row joins a x + b (mod 26) in the bottom row.
+      Each plaintext letter x joins the ciphertext letter a x + b (mod 26).
     </p>
   );
   const picture = mapping !== null && (
@@ -755,7 +755,7 @@ export default function AffinePage() {
 }
 
 // The source line under the practice ciphertext. It names the passage and the public-domain note, and no key.
-const PRACTICE_SOURCE_LINE = `Source: ${PRACTICE_SOURCE.title}, ${PRACTICE_SOURCE.publisher}, passage ${PRACTICE_SOURCE.note} from the example data. ${PRACTICE_SOURCE.licence}. The key is not shown.`;
+const PRACTICE_SOURCE_LINE = `Source: ${PRACTICE_SOURCE.title}, ${PRACTICE_SOURCE.publisher}. ${PRACTICE_SOURCE.note}. ${PRACTICE_SOURCE.licence}. The key is not shown.`;
 
 // The note under the learner's own ciphertext in Encrypt mode. The key used is visible on the page, and that is
 // expected, because the learner's own ciphertext was made with it.

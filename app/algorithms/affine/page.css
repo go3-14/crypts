@@ -44,19 +44,19 @@
 }
 
 .affine-solve__heading {
-  margin: 0;
+  margin: 16px 0 0;
 }
 
 .affine-solve__body,
 .affine-solve__note {
   margin: 0;
   font-size: 16px;
-  color: var(--text-2);
   max-width: 68ch;
 }
 
 .affine-solve__note {
   font-size: 13px;
+  color: var(--text-2);
 }
 
 .affine-solve__fields {
@@ -86,9 +86,9 @@
 .affine-solve__input {
   min-height: 40px;
   padding: 0 8px;
-  border: 1px solid var(--hair);
-  border-radius: 8px;
-  background: var(--surface-1);
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 16px;
@@ -145,14 +145,6 @@
 }
 
 .affine-solve__use {
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid var(--hair);
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--text);
-  font-size: 16px;
-  cursor: pointer;
   align-self: flex-start;
 }
 
@@ -166,19 +158,19 @@
 }
 
 .affine-search__heading {
-  margin: 0;
+  margin: 16px 0 0;
 }
 
 .affine-search__body,
 .affine-search__note {
   margin: 0;
   font-size: 16px;
-  color: var(--text-2);
   max-width: 68ch;
 }
 
 .affine-search__note {
   font-size: 13px;
+  color: var(--text-2);
 }
 
 .affine-check__row {
@@ -189,23 +181,6 @@
 
 .affine-check__row--give-up {
   margin-top: 16px;
-}
-
-.affine-check__button,
-.affine-check__give-up {
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid var(--hair);
-  background: var(--surface-2);
-  color: var(--text);
-  font-size: 16px;
-  cursor: pointer;
-}
-
-.affine-check__give-up {
-  background: transparent;
-  color: var(--text-2);
 }
 
 .affine-check__message {

@@ -103,7 +103,7 @@ test("with a valid key the picture has its caption, a role marker on each row la
   await expect
     .element(
       page.getByText(
-        "Each letter x in the top row joins a x + b (mod 26) in the bottom row.",
+        "Each plaintext letter x joins the ciphertext letter a x + b (mod 26).",
       ),
     )
     .toBeVisible();

@@ -218,7 +218,7 @@ function PracticeKeyCheck({
       <div className="affine-check__row">
         <button
           type="button"
-          className="affine-check__button"
+          className="attack-btn attack-btn--secondary affine-check__button"
           onClick={() => {
             const match = keyA === practiceKey.a && keyB === practiceKey.b;
             setChecked(match ? "match" : "mismatch");
@@ -240,7 +240,7 @@ function PracticeKeyCheck({
       <div className="affine-check__row affine-check__row--give-up">
         <button
           type="button"
-          className="affine-check__give-up"
+          className="attack-btn attack-btn--secondary affine-check__give-up"
           onClick={() => setDialogOpen(true)}
         >
           Give up and show the practice key

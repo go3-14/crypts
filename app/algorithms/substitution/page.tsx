@@ -86,6 +86,7 @@ import {
   substitutionKeyErrorText,
 } from "./ui/SubstitutionKeyArea";
 import "../../ui/algorithm/sections.css";
+import { withPowers } from "../../ui/withPowers";
 import "./page.css";
 
 // The simple substitution page: input panel with the 26 letter key, section navigation, then the four sections
@@ -111,8 +112,7 @@ const HASH_IDS: readonly string[] = [
 ];
 const ATTACK_MAP_NOTE =
   "Brute force over every key is not listed. Trying 26 factorial keys one by one is not feasible. The search below does not need to: it follows the language score instead.";
-const MAPPING_CAPTION =
-  "Each plaintext letter in the top row joins its cipher letter in the bottom row.";
+const MAPPING_CAPTION = "Each plaintext letter joins its cipher letter.";
 const TAPE_PANE_IDS: readonly string[] = ["in", "key", "out"];
 const OUTPUT_PANE_ID = "out";
 const EXAMPLE_OPTIONS = EXAMPLES.map((example) => ({
@@ -610,7 +610,7 @@ export default function SubstitutionPage() {
             Overview
           </h2>
           <p className="page-section__summary">
-            {SUBSTITUTION_MANIFEST.summary.join(" ")}
+            {withPowers(SUBSTITUTION_MANIFEST.summary.join(" "))}
           </p>
           <dl className="facts">
             <dt>Formula</dt>
@@ -625,7 +625,7 @@ export default function SubstitutionPage() {
               />
             </dd>
             <dt>Key</dt>
-            <dd>{SUBSTITUTION_MANIFEST.facts.keyRule}</dd>
+            <dd>{withPowers(SUBSTITUTION_MANIFEST.facts.keyRule)}</dd>
             <dt>Block size</dt>
             <dd>{SUBSTITUTION_MANIFEST.facts.blockSize}</dd>
             <dt>Alphabet</dt>
@@ -732,7 +732,9 @@ export default function SubstitutionPage() {
           <p>{LEAK_SUMMARY}</p>
           <div className="substitution-leak">
             <div>
-              <h3 className="leak-part__heading">Plaintext</h3>
+              <h3 className="leak-part__heading">
+                Plaintext letter frequencies
+              </h3>
               <LetterBars
                 values={EXAMPLE_PLAIN_PERCENT}
                 reference={ENGLISH_FREQUENCY_PERCENT}
@@ -743,7 +745,9 @@ export default function SubstitutionPage() {
               />
             </div>
             <div>
-              <h3 className="leak-part__heading">Ciphertext</h3>
+              <h3 className="leak-part__heading">
+                Ciphertext letter frequencies, same text
+              </h3>
               <LetterBars
                 values={EXAMPLE_CIPHER_PERCENT}
                 reference={ENGLISH_FREQUENCY_PERCENT}

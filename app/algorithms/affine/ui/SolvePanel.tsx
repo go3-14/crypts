@@ -176,7 +176,7 @@ function SolvedResult({
         <p className="affine-solve__message">{ONE_KEY_COPY(key.a, key.b)}</p>
         <button
           type="button"
-          className="affine-solve__use"
+          className="attack-btn attack-btn--secondary affine-solve__use"
           onClick={() => onUseKey(key)}
         >
           Use this key
@@ -197,7 +197,7 @@ function SolvedResult({
             <span className="affine-solve__key">{keyText(key)}</span>
             <button
               type="button"
-              className="affine-solve__use"
+              className="attack-btn attack-btn--secondary affine-solve__use"
               onClick={() => onUseKey(key)}
             >
               Use this key
