@@ -137,6 +137,7 @@ test("each classical page carries its output to the lab and names itself", async
     ["ciphers/affine", "Affine cipher"],
     ["ciphers/atbash", "Atbash cipher"],
     ["ciphers/vigenere", "Vigenère cipher"],
+    ["ciphers/substitution", "Simple substitution cipher"],
   ];
   for (const [route, name] of pages) {
     await page.goto(route);

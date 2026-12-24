@@ -6,6 +6,7 @@ const PAGES = [
   { name: "home page", address: "" },
   { name: "Vigenere page", address: "ciphers/vigenere" },
   { name: "AES page", address: "ciphers/aes" },
+  { name: "substitution page", address: "ciphers/substitution" },
   { name: "planned page", address: "ciphers/enigma" },
 ] as const;
 const WIDTHS = [320, 375, 768, 1024, 1280] as const;
