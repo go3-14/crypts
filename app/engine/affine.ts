@@ -162,6 +162,13 @@ export function decryptAffine(text: string, a: number, b: number): string {
   return mapLetters(text, (c) => (inverse * mod26(c - b)) % ALPHABET_SIZE);
 }
 
+// Atbash, the affine cipher with a = 25 and b = 25: A becomes Z, B becomes Y, and so on (MONO-02). It
+// is its own inverse, because 25 times 25 is 1 mod 26. The mapping is the one encryptAffine makes, so
+// there is one implementation of the mirror.
+export function atbash(text: string): string {
+  return encryptAffine(text, 25, 25);
+}
+
 // One valid key: a is one of the twelve multipliers and b is a shift from 0 to 25.
 export interface AffineKey {
   a: number;

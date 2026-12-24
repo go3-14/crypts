@@ -1,0 +1,51 @@
+/* Styles for the Atbash page only. The section frame is in app/ui/algorithm/sections.css, and the shared picture
+   styles are in app/algorithms/affine/ui/mapping-picture.css. */
+
+.atbash-page {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-width: 0;
+}
+
+.atbash-caption {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.atbash-key {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.atbash-link {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text);
+  max-width: 68ch;
+}
+
+.atbash-break {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text-2);
+  max-width: 68ch;
+}
+
+.atbash-leak__charts {
+  display: grid;
+  gap: 24px;
+}
+
+@media (min-width: 900px) {
+  .atbash-leak__charts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.atbash-leak__caption {
+  margin: 0;
+  color: var(--text-2);
+}

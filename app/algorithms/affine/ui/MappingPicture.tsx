@@ -7,6 +7,14 @@
 import type { ReactNode } from "react";
 import "./mapping-picture.css";
 
+// "key" draws key amber lines, the mapping a key makes. "state" draws grey dotted lines, for a fixed rule
+// with no key, such as Atbash (UI-SPEC choice C34).
+export type MappingLineRole = "key" | "state";
+
+// "alphabetical" reads the cipher row A to Z (the default). "reversed" reads it Z to A, so the mirror rule
+// of Atbash draws straight down (UI-SPEC, Atbash page).
+export type CipherOrder = "alphabetical" | "reversed";
+
 export interface MappingPictureProps {
   // targets[p] is the cipher index, 0 to 25, that plaintext letter p is joined to. Exactly 26 entries.
   targets: readonly number[];
@@ -21,11 +29,25 @@ export interface MappingPictureProps {
   ciphertextLabel?: string;
   // Extra text, such as a caption, placed under the picture before the collision tags.
   caption?: ReactNode;
+  // The look of the lines. The default is "key".
+  lineRole?: MappingLineRole;
+  // The order of the cipher row. The default is "alphabetical".
+  cipherOrder?: CipherOrder;
 }
 
 const LETTERS: readonly string[] = Array.from({ length: 26 }, (_, i) =>
   String.fromCharCode(65 + i),
 );
+
+// The slot, counted from the left, where the cipher letter with this index (0 to 25) is drawn.
+function slotOf(letterIndex: number, order: CipherOrder): number {
+  return order === "reversed" ? 25 - letterIndex : letterIndex;
+}
+
+// The cipher letter index (0 to 25) drawn in this slot, counted from the left.
+function letterAtSlot(slot: number, order: CipherOrder): number {
+  return order === "reversed" ? 25 - slot : slot;
+}
 
 // Wide layout: 20px cells, 520px across, and a 120px gap between the rows for the lines.
 const CELL = 20;
@@ -58,9 +80,14 @@ function cellClass(
   );
 }
 
-function lineClass(current: boolean, colliding: boolean): string {
+function lineClass(
+  current: boolean,
+  colliding: boolean,
+  role: MappingLineRole,
+): string {
   return classes(
     "mapping-picture__line",
+    role === "state" && "mapping-picture__line--state",
     current && "mapping-picture__line--current",
     colliding && "mapping-picture__line--colliding",
   );
@@ -75,15 +102,21 @@ function reachCounts(targets: readonly number[]): number[] {
   return counts;
 }
 
+interface LayoutProps {
+  targets: readonly number[];
+  current: number | null;
+  collidingSet: ReadonlySet<number>;
+  lineRole: MappingLineRole;
+  cipherOrder: CipherOrder;
+}
+
 function WideLayout({
   targets,
   current,
   collidingSet,
-}: {
-  targets: readonly number[];
-  current: number | null;
-  collidingSet: ReadonlySet<number>;
-}) {
+  lineRole,
+  cipherOrder,
+}: LayoutProps) {
   return (
     <svg
       className="mapping-picture__svg"
@@ -117,24 +150,31 @@ function WideLayout({
           <line
             key={`line-${LETTERS[p]}`}
             data-line={LETTERS[p]}
-            className={lineClass(isCurrent, isColliding)}
+            className={lineClass(isCurrent, isColliding, lineRole)}
             x1={p * CELL + CELL / 2}
             y1={CELL}
-            x2={target * CELL + CELL / 2}
+            x2={slotOf(target, cipherOrder) * CELL + CELL / 2}
             y2={WIDE_BOTTOM_Y}
           />
         );
       })}
-      {LETTERS.map((letter, c) => {
+      {LETTERS.map((_, slot) => {
+        const c = letterAtSlot(slot, cipherOrder);
+        const letter = LETTERS[c] ?? "";
         const isCurrent = current !== null && targets[current] === c;
         return (
           <g
             key={`bottom-${letter}`}
             className={cellClass("cipher", isCurrent, collidingSet.has(c))}
           >
-            <rect x={c * CELL} y={WIDE_BOTTOM_Y} width={CELL} height={CELL} />
+            <rect
+              x={slot * CELL}
+              y={WIDE_BOTTOM_Y}
+              width={CELL}
+              height={CELL}
+            />
             <text
-              x={c * CELL + CELL / 2}
+              x={slot * CELL + CELL / 2}
               y={WIDE_BOTTOM_Y + CELL / 2}
               textAnchor="middle"
               dominantBaseline="central"
@@ -152,11 +192,9 @@ function TallLayout({
   targets,
   current,
   collidingSet,
-}: {
-  targets: readonly number[];
-  current: number | null;
-  collidingSet: ReadonlySet<number>;
-}) {
+  lineRole,
+  cipherOrder,
+}: LayoutProps) {
   return (
     <svg
       className="mapping-picture__svg"
@@ -191,17 +229,19 @@ function TallLayout({
           <line
             key={`tall-line-${LETTERS[p]}`}
             data-line={LETTERS[p]}
-            className={lineClass(isCurrent, isColliding)}
+            className={lineClass(isCurrent, isColliding, lineRole)}
             x1={CELL}
             y1={p * PITCH + CELL / 2}
             x2={TALL_RIGHT_X}
-            y2={target * PITCH + CELL / 2}
+            y2={slotOf(target, cipherOrder) * PITCH + CELL / 2}
           />
         );
       })}
-      {LETTERS.map((letter, c) => {
+      {LETTERS.map((_, slot) => {
+        const c = letterAtSlot(slot, cipherOrder);
+        const letter = LETTERS[c] ?? "";
         const isCurrent = current !== null && targets[current] === c;
-        const y = c * PITCH;
+        const y = slot * PITCH;
         return (
           <g
             key={`right-${letter}`}
@@ -241,18 +281,23 @@ export function MappingPicture({
   plaintextLabel = "Plaintext alphabet",
   ciphertextLabel = "Ciphertext alphabet",
   caption = null,
+  lineRole = "key",
+  cipherOrder = "alphabetical",
 }: MappingPictureProps) {
   const collidingSet = new Set(colliding);
   const counts = reachCounts(targets);
+  const layout: LayoutProps = {
+    targets,
+    current,
+    collidingSet,
+    lineRole,
+    cipherOrder,
+  };
   return (
     <figure className="mapping-picture">
       <div className="mapping-picture__wide" data-variant="wide">
         <RowLabel role="plain" text={plaintextLabel} />
-        <WideLayout
-          targets={targets}
-          current={current}
-          collidingSet={collidingSet}
-        />
+        <WideLayout {...layout} />
         <RowLabel role="cipher" text={ciphertextLabel} />
       </div>
       <div className="mapping-picture__tall" data-variant="tall">
@@ -260,11 +305,7 @@ export function MappingPicture({
           <RowLabel role="plain" text={plaintextLabel} />
           <RowLabel role="cipher" text={ciphertextLabel} />
         </div>
-        <TallLayout
-          targets={targets}
-          current={current}
-          collidingSet={collidingSet}
-        />
+        <TallLayout {...layout} />
       </div>
       {caption !== null && (
         <div className="mapping-picture__caption">{caption}</div>
