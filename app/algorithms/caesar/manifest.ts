@@ -1,7 +1,7 @@
 import type { AlgorithmManifest } from "../types";
+import { CAESAR_ATTACK_MAP } from "./attack-map";
 
-// The Caesar page's manifest: the summary, the facts table and the two notes. The attack map is
-// empty in this slice. The break, and its rows, arrive with plan 03-08.
+// The Caesar page's manifest: the summary, the facts table, the two notes and the attack map rows.
 export const CAESAR_MANIFEST: AlgorithmManifest = {
   slug: "caesar",
   summary: [
@@ -29,5 +29,5 @@ export const CAESAR_MANIFEST: AlgorithmManifest = {
       body: "Chi-squared compares the count of each letter with its expected count in English. The smaller the total, the closer the text is to English. The page uses it to rank shifts and to fit the bars.",
     },
   ],
-  attacks: [],
+  attacks: CAESAR_ATTACK_MAP,
 };
