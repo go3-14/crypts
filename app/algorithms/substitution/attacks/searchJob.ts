@@ -3,13 +3,16 @@
 // loaded the quadgram table, and the tests call it with a fake clock. Pure: no DOM types, no React and no
 // worker globals, so the throttle, the stop and the error paths are checked in Node.
 import {
+  prepareText,
   runRestarts,
+  scoreKey,
   SearchError,
   type RestartResult,
   type ScoreFn,
   type SearchLock,
   type SearchProgress,
 } from "../../../engine/substitution-search";
+import { validateKey } from "../../../engine/substitution";
 
 // Progress is posted at most once per window, so the page gets about 13 messages a second at most
 // (research: 10 to 20 a second). The engine's own snapshots come every 500 evaluations.
@@ -23,6 +26,9 @@ export interface SearchStartMessage {
   readonly locks: readonly SearchLock[];
   readonly restarts: number;
   readonly seed: number;
+  // Optional. A key the learner used, scored by the worker for the same letters the search scored, so the
+  // page can compare the search's best key with it. Absent for a run that makes no comparison.
+  readonly compareKey?: string;
 }
 
 export interface SearchJobParams {
@@ -30,6 +36,7 @@ export interface SearchJobParams {
   readonly locks: readonly SearchLock[];
   readonly restarts: number;
   readonly seed: number;
+  readonly compareKey?: string;
 }
 
 export type SearchErrorKind = "load" | "input" | "internal";
@@ -62,6 +69,10 @@ export type SearchJobMessage =
       readonly totalLetters: number;
       readonly scoredLetters: number;
       readonly truncated: boolean;
+      // The compare key as the job accepted it, and its score over the scored letters. Both are null when no
+      // valid compare key was sent.
+      readonly compareKey: string | null;
+      readonly compareScore: number | null;
     }
   | {
       readonly type: "stopped";
@@ -127,6 +138,15 @@ export function runSearchJob(
         hooks.post({ type: "restart", jobId, result: restart });
       },
     });
+    // The key the learner used is scored over the same letters as the search: the first 400 letters.
+    const compareKey =
+      params.compareKey !== undefined && validateKey(params.compareKey).valid
+        ? params.compareKey
+        : null;
+    const compareScore =
+      compareKey === null
+        ? null
+        : scoreKey(prepareText(params.text).letters, compareKey, scoreFn);
     hooks.post({
       type: "done",
       jobId,
@@ -135,6 +155,8 @@ export function runSearchJob(
       totalLetters: result.totalLetters,
       scoredLetters: result.scoredLetters,
       truncated: result.truncated,
+      compareKey,
+      compareScore,
     });
   } catch (error) {
     if (error instanceof StopSignal) {

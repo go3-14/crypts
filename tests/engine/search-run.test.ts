@@ -87,10 +87,29 @@ describe("the search run state", () => {
       totalLetters: 6,
       scoredLetters: 6,
       truncated: false,
+      compareKey: null,
+      compareScore: null,
     });
     expect(run.status).toBe("finished");
     expect(run.finished?.restarts).toBe(2);
     expect(run.reason).toBeNull();
+  });
+
+  it("a done message carries the compare key and its score into the finished state", () => {
+    let run = startingRun(4, "CIPHER", [], 2);
+    run = applySearchMessage(run, {
+      type: "done",
+      jobId: 4,
+      bestCandidate: { key: KEY, score: -1700, restart: 1 },
+      restarts: 2,
+      totalLetters: 6,
+      scoredLetters: 6,
+      truncated: false,
+      compareKey: "BCDEFGHIJKLMNOPQRSTUVWXYZA",
+      compareScore: -1800,
+    });
+    expect(run.finished?.compareKey).toBe("BCDEFGHIJKLMNOPQRSTUVWXYZA");
+    expect(run.finished?.compareScore).toBe(-1800);
   });
 
   it("a stop keeps the restarts already finished and gives the stop reason", () => {

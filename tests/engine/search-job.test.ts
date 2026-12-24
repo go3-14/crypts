@@ -13,6 +13,7 @@ import {
   type SearchJobHooks,
 } from "../../app/algorithms/substitution/attacks/searchJob";
 import { encryptSubstitution } from "../../app/engine/substitution";
+import { prepareText, scoreKey } from "../../app/engine/substitution-search";
 
 const BINARY_PATH = fileURLToPath(
   new URL("../../app/analysis/data/english-quadgrams.q8", import.meta.url),
@@ -148,5 +149,66 @@ describe("the attack registry", () => {
     }
     expect(ids.filter((id) => id === "language-score-search")).toHaveLength(1);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("the compare score on the done message", () => {
+  const score = loadQuadgrams(committedBinary(), meta);
+  const KEY = "QWERTYUIOPASDFGHJKLZXCVBNM";
+  // Longer than the scoring limit, so the first 400 letters are the ones scored.
+  const LONG_PLAIN = ENGLISH + ENGLISH;
+  const cipher = encryptSubstitution(LONG_PLAIN, KEY);
+
+  function doneOf(params: {
+    text: string;
+    compareKey?: string;
+  }): Extract<SearchJobMessage, { type: "done" }> {
+    const messages: SearchJobMessage[] = [];
+    runSearchJob(
+      1,
+      {
+        text: params.text,
+        locks: [],
+        restarts: 2,
+        seed: 5,
+        ...(params.compareKey === undefined
+          ? {}
+          : { compareKey: params.compareKey }),
+      },
+      score,
+      {
+        now: () => 0,
+        post: (message) => messages.push(message),
+        isCancelled: () => false,
+      },
+    );
+    const done = messages[messages.length - 1];
+    if (done?.type !== "done") throw new Error("the run did not finish");
+    return done;
+  }
+
+  it("is null for a run that sends no compare key, and behaves as before", () => {
+    const done = doneOf({ text: cipher });
+    expect(done.compareKey).toBeNull();
+    expect(done.compareScore).toBeNull();
+    expect(done.restarts).toBe(2);
+  });
+
+  it("scores the compare key over the same first 400 letters the search scored", () => {
+    const done = doneOf({ text: cipher, compareKey: KEY });
+    expect(done.compareKey).toBe(KEY);
+    expect(prepareText(cipher).truncated).toBe(true);
+    expect(done.compareScore).toBe(
+      scoreKey(prepareText(cipher).letters, KEY, score),
+    );
+  });
+
+  it("gives no compare score for a compare key that is not a rearrangement", () => {
+    const done = doneOf({
+      text: cipher,
+      compareKey: "AAAAAAAAAAAAAAAAAAAAAAAAAA",
+    });
+    expect(done.compareKey).toBeNull();
+    expect(done.compareScore).toBeNull();
   });
 });

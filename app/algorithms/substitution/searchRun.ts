@@ -39,6 +39,9 @@ export interface SearchFinished {
   readonly totalLetters: number;
   readonly scoredLetters: number;
   readonly truncated: boolean;
+  // The key the learner used and its score over the scored letters. Null when the run made no comparison.
+  readonly compareKey: string | null;
+  readonly compareScore: number | null;
 }
 
 export interface SearchRun {
@@ -140,6 +143,8 @@ export function applySearchMessage(
           totalLetters: message.totalLetters,
           scoredLetters: message.scoredLetters,
           truncated: message.truncated,
+          compareKey: message.compareKey,
+          compareScore: message.compareScore,
         },
         reason: null,
       };
