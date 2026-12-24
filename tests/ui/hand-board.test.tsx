@@ -1,7 +1,11 @@
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { MemoryRouter } from "react-router";
+import SubstitutionPage from "../../app/algorithms/substitution/page";
+import { SUBSTITUTION_EXAMPLE } from "../../app/algorithms/substitution/examples";
 import { HandBoard } from "../../app/algorithms/substitution/ui/HandBoard";
+import { encryptSubstitution } from "../../app/engine/substitution";
 
 // Five ciphertext letters. C, H, Q and Z are present, so the board has rows with and without counts.
 const CIPHER = "CHQZZ";
@@ -165,4 +169,83 @@ test("the table fits its wrapper with no horizontal scroll", async () => {
   expect((wrapper?.scrollWidth ?? 0) <= (wrapper?.clientWidth ?? 0) + 1).toBe(
     true,
   );
+});
+
+// The page. The board breaks the page's output in Encrypt mode, so the working example's ciphertext is
+// the board's text. Its first letter is I, which the working key maps to A.
+const WORKING_KEY = SUBSTITUTION_EXAMPLE.key;
+const FIRST_CIPHER = encryptSubstitution(
+  SUBSTITUTION_EXAMPLE.plaintext.slice(0, 1),
+  WORKING_KEY,
+);
+
+async function renderPage() {
+  await render(
+    <MemoryRouter initialEntries={["/ciphers/substitution"]}>
+      <SubstitutionPage />
+    </MemoryRouter>,
+  );
+}
+
+function keyField(): HTMLTextAreaElement {
+  const el = document.querySelector<HTMLTextAreaElement>(
+    "textarea.substitution-key__field",
+  );
+  if (el === null) throw new Error("the key field is not on the page");
+  return el;
+}
+
+function outputText(): string {
+  return document.querySelector('[data-pane-id="out"]')?.textContent ?? "";
+}
+
+test("a guess on the page board does not change the key field or the output", async () => {
+  await renderPage();
+  const before = outputText();
+  await page.getByLabelText(`Your guess for ${FIRST_CIPHER}`).fill("E");
+  await expect
+    .element(page.getByLabelText(`Your guess for ${FIRST_CIPHER}`))
+    .toHaveValue("E");
+  expect(keyField().value).toBe(WORKING_KEY);
+  expect(outputText()).toBe(before);
+});
+
+test("the page board starts empty and its section holds no key text", async () => {
+  await renderPage();
+  const fields = document.querySelectorAll<HTMLInputElement>(
+    'input[aria-label^="Your guess for "]',
+  );
+  expect(fields.length).toBe(26);
+  expect(Array.from(fields).every((field) => field.value === "")).toBe(true);
+  const section = document.querySelector("#how-it-breaks")?.textContent ?? "";
+  expect(section).toContain("Break it by hand");
+  expect(section).not.toContain(WORKING_KEY);
+});
+
+test("the page board breaks the output, so a guess shows on the first plaintext letter", async () => {
+  await renderPage();
+  await page.getByLabelText(`Your guess for ${FIRST_CIPHER}`).fill("Q");
+  await expect
+    .element(page.getByLabelText(`Your guess for ${FIRST_CIPHER}`))
+    .toHaveValue("Q");
+  const plain =
+    document.querySelector('[data-testid="plain-so-far"]')?.textContent ?? "";
+  expect(plain.startsWith("Q")).toBe(true);
+});
+
+test("a conflicting guess on the page board is refused and the key stays", async () => {
+  await renderPage();
+  await page.getByLabelText(`Your guess for ${FIRST_CIPHER}`).fill("Q");
+  const other = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    .replace(FIRST_CIPHER, "")
+    .charAt(0);
+  await page.getByLabelText(`Your guess for ${other}`).fill("Q");
+  expect(
+    (
+      document.querySelector(
+        `input[aria-label="Your guess for ${other}"]`,
+      ) as HTMLInputElement
+    ).value,
+  ).toBe("");
+  expect(keyField().value).toBe(WORKING_KEY);
 });

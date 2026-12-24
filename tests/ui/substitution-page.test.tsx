@@ -217,12 +217,12 @@ test("What it leaks shows two frequency charts with 26 bars each, and the counts
   );
 });
 
-test("How it breaks has its heading and no attack rows or search in this slice", async () => {
+test("How it breaks has its heading, the hand board, and no search or attack rows yet", async () => {
   await renderPage();
   const breaks = document.getElementById("how-it-breaks");
   expect(breaks?.querySelector("h2")?.textContent).toBe("How it breaks");
-  expect(breaks?.querySelectorAll("button").length ?? 0).toBe(0);
-  expect(document.body.textContent ?? "").not.toMatch(
-    /Run search|Break it by hand/,
-  );
+  // The hand board adds one lock toggle per row (26). No other button is in this section yet.
+  expect(breaks?.querySelectorAll("button").length ?? 0).toBe(26);
+  expect(breaks?.querySelector("h3")?.textContent).toBe("Break it by hand");
+  expect(document.body.textContent ?? "").not.toMatch(/Run search/);
 });
