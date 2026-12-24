@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import catalogue from "../app/catalogue/catalogue.json" with { type: "json" };
 import { encodeShare } from "../app/share/codec";
 import { buildVigenerePayload } from "../app/algorithms/vigenere/share";
@@ -219,3 +219,232 @@ for (const width of [320, 375, 768, 1024, 1280]) {
     expect(measured.warningInside, "warning inside the viewport").toBe(true);
   });
 }
+
+// The lab and the four new classical pages, each given a distinctive text and key and run through every control
+// that starts a worker, loads a file or copies a link (Copy link, Open in the lab, the search and the practice
+// check). Nothing the learner typed may reach a request, the address or storage. The copied link is read from the
+// clipboard stub, so the fragment itself is the value checked against each request.
+const PRIVACY_TEXT = "PRIVACYMARKERTEXTXQZ";
+const PRIVACY_KEY = "BDFHJLNPRTVXZACEGIKMOQSUWY";
+
+// Records every request URL and body, and the console and page errors, from before the first navigation.
+function watchPrivacy(page: Page) {
+  const requests: string[] = [];
+  const problems: string[] = [];
+  page.on("request", (request) => {
+    requests.push(request.url());
+    const body = request.postData();
+    if (body !== null) requests.push(body);
+  });
+  page.on("pageerror", (error) =>
+    problems.push(`page error: ${error.message}`),
+  );
+  page.on("console", (message) => {
+    if (message.type() === "error") problems.push(`console: ${message.text()}`);
+  });
+  return { requests, problems };
+}
+
+// Every value in localStorage and sessionStorage, keys included, and the page title.
+async function storedAndTitle(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const parts: string[] = [document.title];
+    for (const store of [window.localStorage, window.sessionStorage]) {
+      for (let index = 0; index < store.length; index++) {
+        const key = store.key(index) ?? "";
+        parts.push(key, store.getItem(key) ?? "");
+      }
+    }
+    return parts.join("\n");
+  });
+}
+
+// Stubs the clipboard so the copied link is kept in the page, not on the system clipboard.
+async function stubClipboard(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          (window as unknown as { __copied: string }).__copied = text;
+        },
+      },
+    });
+  });
+}
+
+async function copiedLink(page: Page): Promise<string> {
+  return page.evaluate(
+    () => (window as unknown as { __copied: string }).__copied,
+  );
+}
+
+// The checks that hold after every control on a page has been used.
+async function expectNothingLeaked(
+  page: Page,
+  baseURL: string | undefined,
+  watched: { requests: string[]; problems: string[] },
+  fragment: string,
+) {
+  const base = new URL(baseURL ?? "");
+  const offOrigin = watched.requests.filter((url) => {
+    if (LOCAL_SCHEMES.some((scheme) => url.startsWith(scheme))) return false;
+    return url.startsWith("http") && new URL(url).origin !== base.origin;
+  });
+  expect(offOrigin, "requests to other origins").toEqual([]);
+
+  const carrying = watched.requests.filter(
+    (value) =>
+      value.includes(PRIVACY_TEXT) ||
+      value.includes(PRIVACY_KEY) ||
+      (fragment !== "" && value.includes(fragment)),
+  );
+  expect(carrying, "requests with the text, the key or the link").toEqual([]);
+
+  const address = page.url();
+  expect(address, "address with the text").not.toContain(PRIVACY_TEXT);
+  expect(address, "address with the key").not.toContain(PRIVACY_KEY);
+  expect(new URL(address).search, "query string").toBe("");
+  // Copy link writes to the clipboard only, so the address keeps no share parameter.
+  expect(new URL(address).hash, "address fragment").not.toContain("s1=");
+
+  const stored = await storedAndTitle(page);
+  expect(stored, "storage or title with the text").not.toContain(PRIVACY_TEXT);
+  expect(stored, "storage or title with the key").not.toContain(PRIVACY_KEY);
+  expect(
+    fragment !== "" && stored.includes(fragment),
+    "storage with the link",
+  ).toBe(false);
+
+  expect(watched.problems, "page errors and console errors").toEqual([]);
+}
+
+test("privacy: the lab keeps its text out of requests, the address and storage", async ({
+  page,
+  baseURL,
+}) => {
+  const watched = watchPrivacy(page);
+  await page.goto("lab");
+  await expect(page.locator("#lab-text")).toBeVisible();
+  await page.locator("#lab-text").fill(PRIVACY_TEXT);
+  await expect(page.locator("#lab-text")).toHaveValue(PRIVACY_TEXT);
+  await page.waitForLoadState("networkidle");
+  await expectNothingLeaked(page, baseURL, watched, "");
+});
+
+test("privacy: Caesar text sends no request, address or storage with the text, and Copy link and Open in the lab keep it local", async ({
+  page,
+  baseURL,
+}) => {
+  await stubClipboard(page);
+  const watched = watchPrivacy(page);
+  await page.goto("ciphers/caesar");
+  await page.locator("#text-input").fill(PRIVACY_TEXT);
+  await page.getByRole("button", { name: "Decrypt", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Copy link", exact: true })
+    .first()
+    .click();
+  await expect(page.getByText("Link copied.")).toBeVisible();
+  const fragment = (await copiedLink(page)).split("#s1=")[1] ?? "";
+  expect(fragment).not.toBe("");
+  await page
+    .getByRole("button", { name: "Open in the lab", exact: true })
+    .first()
+    .click();
+  await expect(page.locator("#lab-text")).toHaveValue(PRIVACY_TEXT);
+  await page.waitForLoadState("networkidle");
+  await expectNothingLeaked(page, baseURL, watched, fragment);
+});
+
+test("privacy: Atbash text sends no request, address or storage with the text, and Copy link and Open in the lab keep it local", async ({
+  page,
+  baseURL,
+}) => {
+  await stubClipboard(page);
+  const watched = watchPrivacy(page);
+  await page.goto("ciphers/atbash");
+  await page.locator("#text-input").fill(PRIVACY_TEXT);
+  await page
+    .getByRole("button", { name: "Copy link", exact: true })
+    .first()
+    .click();
+  await expect(page.getByText("Link copied.")).toBeVisible();
+  const fragment = (await copiedLink(page)).split("#s1=")[1] ?? "";
+  expect(fragment).not.toBe("");
+  await page
+    .getByRole("button", { name: "Open in the lab", exact: true })
+    .first()
+    .click();
+  // Encrypt mode carries the page's ciphertext, so the lab receives a text, not the typed marker.
+  await expect(page.locator("#lab-text")).not.toHaveValue("");
+  await page.waitForLoadState("networkidle");
+  await expectNothingLeaked(page, baseURL, watched, fragment);
+});
+
+test("privacy: Affine text and key send no request, address or storage with them, through Copy link, the attack run, the practice check and Open in the lab", async ({
+  page,
+  baseURL,
+}) => {
+  await stubClipboard(page);
+  const watched = watchPrivacy(page);
+  await page.goto("ciphers/affine");
+  await page.locator("#text-input").fill(PRIVACY_TEXT);
+  await page.getByLabel("a (multiplier)").fill("7");
+  await page.getByLabel("b (shift)").fill("11");
+  await page
+    .getByRole("button", { name: "Copy link", exact: true })
+    .first()
+    .click();
+  await expect(page.getByText("Link copied.")).toBeVisible();
+  const fragment = (await copiedLink(page)).split("#s1=")[1] ?? "";
+  expect(fragment).not.toBe("");
+
+  // The 312-key search runs in its worker, and the practice check is the second control that uses the break.
+  await page.getByRole("button", { name: "Run attack", exact: true }).click();
+  await page.waitForLoadState("networkidle");
+  await page
+    .getByRole("button", { name: "Check this key", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Open in the lab", exact: true })
+    .first()
+    .click();
+  // Encrypt mode carries the page's ciphertext, so the lab receives a text, not the typed marker.
+  await expect(page.locator("#lab-text")).not.toHaveValue("");
+  await page.waitForLoadState("networkidle");
+  await expectNothingLeaked(page, baseURL, watched, fragment);
+});
+
+test("privacy: substitution text and key send no request, address or storage with them, through Copy link, the search, the table load and Open in the lab", async ({
+  page,
+  baseURL,
+}) => {
+  await stubClipboard(page);
+  const watched = watchPrivacy(page);
+  await page.goto("ciphers/substitution");
+  await page.locator("#text-input").fill(PRIVACY_TEXT);
+  await page.locator("textarea.substitution-key__field").fill(PRIVACY_KEY);
+  await page
+    .getByRole("button", { name: "Copy link", exact: true })
+    .first()
+    .click();
+  await expect(page.getByText("Link copied.")).toBeVisible();
+  const fragment = (await copiedLink(page)).split("#s1=")[1] ?? "";
+  expect(fragment).not.toBe("");
+
+  // The search loads the quadgram table through its worker on the first Run. The search reads the practice text,
+  // so the typed text reaches no request from it.
+  await page.getByRole("button", { name: "Run search", exact: true }).click();
+  await expect(page.getByText("Finished.", { exact: false })).toBeVisible({
+    timeout: 30_000,
+  });
+  await page
+    .getByRole("button", { name: "Open in the lab", exact: true })
+    .first()
+    .click();
+  // Encrypt mode carries the page's ciphertext, so the lab receives a text, not the typed marker.
+  await expect(page.locator("#lab-text")).not.toHaveValue("");
+  await page.waitForLoadState("networkidle");
+  await expectNothingLeaked(page, baseURL, watched, fragment);
+});
