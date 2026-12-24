@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { Select } from "@base-ui/react/select";
+import { ANALYSIS_CHAR_LIMIT } from "../engine/limits";
 import { ANALYSIS_EXAMPLE } from "../algorithms/vigenere/examples";
 import { parseLabHandoff } from "../share/routerState";
+import { ReplaceDialog } from "../ui/input/ReplaceDialog";
 import { labLetters } from "./model";
+import { LabSectionNav } from "./LabSectionNav";
 import "../ui/algorithm/algorithm.css";
 import "../ui/algorithm/sections.css";
 import "../ui/input/input.css";
@@ -28,6 +31,21 @@ const EXAMPLE_SOURCE: Record<ExampleId, string> = {
     "Source: Pride and Prejudice, Project Gutenberg eBook 1342, opening passage. Public domain in the United States.",
 };
 
+// Wording of the two confirmations. The clear dialog names what will be removed.
+const CLEAR_COPY = {
+  title: "Clear this text?",
+  body: "The text in the box is removed. It is not saved anywhere, so it cannot be recovered.",
+  confirmLabel: "Clear text",
+  cancelLabel: "Keep my text",
+};
+
+const REPLACE_COPY = {
+  title: "Replace input",
+  body: "Replace your text with the example? Your current text will be lost.",
+  confirmLabel: "Replace input",
+  cancelLabel: "Keep my input",
+};
+
 // The measures in section order. Each id is an anchor for the sticky section nav. The bodies are
 // filled by the section components in the next plan.
 const SECTIONS: readonly { id: string; heading: string }[] = [
@@ -40,6 +58,11 @@ const SECTIONS: readonly { id: string; heading: string }[] = [
   { id: "key-length", heading: "Index of coincidence by key length" },
 ];
 
+// Groups the digits of a count in threes, for the limit copy: 4000 reads as 4,000.
+function groupDigits(value: number): string {
+  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
 export default function LabPage() {
   const location = useLocation();
   // The router state is read once, from the first render. Router state is untrusted, so it goes through
@@ -48,6 +71,9 @@ export default function LabPage() {
 
   const [exampleId, setExampleId] = useState<ExampleId>("cipher");
   const [text, setText] = useState<string>(EXAMPLE_TEXT.cipher);
+  const [clearOpen, setClearOpen] = useState(false);
+  // An example picked from the select waits here until the learner confirms the replacement.
+  const [pendingExample, setPendingExample] = useState<ExampleId | null>(null);
 
   useEffect(() => {
     const handoff = parseLabHandoff(carried.current);
@@ -57,9 +83,19 @@ export default function LabPage() {
   }, []);
 
   const characterCount = Array.from(text).length;
-  const letterCount = labLetters(text).length;
+  // Over the limit the lab computes nothing from the text. Refused input is never cut silently (C46).
+  const overLimit = characterCount > ANALYSIS_CHAR_LIMIT;
+  const letterCount = overLimit ? 0 : labLetters(text).length;
   const sourceNote =
     text === EXAMPLE_TEXT[exampleId] ? EXAMPLE_SOURCE[exampleId] : null;
+
+  function chooseExample(id: ExampleId) {
+    if (EXAMPLE_TEXT[id] === text) {
+      setExampleId(id);
+      return;
+    }
+    setPendingExample(id);
+  }
 
   return (
     <div className="lab-body">
@@ -74,8 +110,7 @@ export default function LabPage() {
               value={exampleId}
               onValueChange={(value) => {
                 if (value === "cipher" || value === "plain") {
-                  setExampleId(value);
-                  setText(EXAMPLE_TEXT[value]);
+                  chooseExample(value);
                 }
               }}
             >
@@ -119,6 +154,17 @@ export default function LabPage() {
               </Select.Portal>
             </Select.Root>
           </div>
+          {text !== "" ? (
+            <div className="input-panel__example">
+              <button
+                type="button"
+                className="control-button"
+                onClick={() => setClearOpen(true)}
+              >
+                Clear the text
+              </button>
+            </div>
+          ) : null}
         </div>
 
         <div className="input-field input-field--text">
@@ -127,17 +173,29 @@ export default function LabPage() {
           </label>
           <textarea
             id="lab-text"
-            className="mono text-field lab-text-field"
+            className="mono text-field"
             rows={6}
             spellCheck={false}
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
-          <p className="label-muted" data-testid="text-count">
-            {characterCount} characters. Letters analysed: {letterCount}. Only A
-            to Z are counted, in either case.
-          </p>
-          {sourceNote !== null ? (
+          {overLimit ? (
+            <p
+              className="field-message field-message--danger"
+              data-testid="text-limit"
+            >
+              This text has {groupDigits(characterCount)} characters. The lab
+              reads up to {groupDigits(ANALYSIS_CHAR_LIMIT)} characters and
+              shows no figures for a longer text. Paste a shorter part to
+              analyse it.
+            </p>
+          ) : (
+            <p className="label-muted" data-testid="text-count">
+              {characterCount} characters. Letters analysed: {letterCount}. Only
+              A to Z are counted, in either case.
+            </p>
+          )}
+          {sourceNote !== null && !overLimit ? (
             <p
               className="label-muted input-source"
               data-testid="example-source"
@@ -158,6 +216,8 @@ export default function LabPage() {
         </div>
       </section>
 
+      <LabSectionNav />
+
       {SECTIONS.map((section) => (
         <section
           key={section.id}
@@ -171,10 +231,41 @@ export default function LabPage() {
           <p className="label-muted" data-testid="lab-section-body">
             {text === ""
               ? "Paste text to see this measure."
-              : "Measures for this section are not built yet."}
+              : overLimit
+                ? "Paste a shorter text to see this measure."
+                : "Measures for this section are not built yet."}
           </p>
         </section>
       ))}
+
+      <ReplaceDialog
+        open={clearOpen}
+        title={CLEAR_COPY.title}
+        body={CLEAR_COPY.body}
+        confirmLabel={CLEAR_COPY.confirmLabel}
+        cancelLabel={CLEAR_COPY.cancelLabel}
+        onConfirm={() => {
+          setText("");
+          setClearOpen(false);
+        }}
+        onCancel={() => setClearOpen(false)}
+      />
+
+      <ReplaceDialog
+        open={pendingExample !== null}
+        title={REPLACE_COPY.title}
+        body={REPLACE_COPY.body}
+        confirmLabel={REPLACE_COPY.confirmLabel}
+        cancelLabel={REPLACE_COPY.cancelLabel}
+        onConfirm={() => {
+          if (pendingExample !== null) {
+            setExampleId(pendingExample);
+            setText(EXAMPLE_TEXT[pendingExample]);
+          }
+          setPendingExample(null);
+        }}
+        onCancel={() => setPendingExample(null)}
+      />
     </div>
   );
 }
