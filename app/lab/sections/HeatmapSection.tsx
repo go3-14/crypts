@@ -22,6 +22,10 @@ function percentOf(count: number, total: number): string {
   return total === 0 ? "0.0" : ((100 * count) / total).toFixed(1);
 }
 
+function timesText(count: number): string {
+  return `${count} ${count === 1 ? "time" : "times"}`;
+}
+
 export function HeatmapSection({ model }: { model: LabModel }) {
   const [readout, setReadout] = useState<Readout | null>(null);
   const [scrollCue, setScrollCue] = useState(false);
@@ -43,11 +47,11 @@ export function HeatmapSection({ model }: { model: LabModel }) {
   }, []);
 
   const cellName = ({ row, col, value }: HeatmapCell) =>
-    `${LETTERS[row]} then ${LETTERS[col]}: ${value} times, ${percentOf(value, total)} percent of ${total} pairs.`;
+    `${LETTERS[row]} then ${LETTERS[col]}: ${timesText(value)}, ${percentOf(value, total)} percent of ${total} pairs.`;
 
   const onFocus = (cell: HeatmapCell, source: HeatmapSource) => {
     setReadout({
-      text: `${LETTERS[cell.row]}${LETTERS[cell.col]}: ${cell.value} times, ${percentOf(cell.value, total)} percent of ${total} pairs.`,
+      text: `${LETTERS[cell.row]}${LETTERS[cell.col]}: ${timesText(cell.value)}, ${percentOf(cell.value, total)} percent of ${total} pairs.`,
       live: source === "keyboard",
     });
   };
@@ -59,9 +63,9 @@ export function HeatmapSection({ model }: { model: LabModel }) {
   return (
     <div className="lab-heatmap">
       <p className="label-muted">
-        Rows are the first letter of a pair, columns the second. Darker cells
-        are more common. Spaces and punctuation are removed first, so a pair can
-        span a word break.
+        Rows are the first letter of a pair, columns the second. Cells that
+        stand out more from the background are more common. Spaces and
+        punctuation are removed first, so a pair can span a word break.
       </p>
 
       <div ref={box} className="lab-heatmap__box">

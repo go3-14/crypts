@@ -522,7 +522,7 @@ The lab is a tool, not a cipher page. It has no status badge, no attack map and 
 
 **Section 1: Letter frequencies (`letters`).** Heading "Letter frequencies". Caption (Body, muted): "Bars show the share of each letter in your text. The dashed line shows standard English letter frequencies." Chart: LetterBars with the text bars in intermediate grey and the English reference line dashed `text-2`. Height 160px desktop, 120px phone. Text alternative (Collapsible "Show the values", open by default on phone, closed on desktop): a table of 26 rows, letter, count and percentage, with the English percentage beside it.
 
-**Section 2: Digram heatmap (`digrams`).** Heading "Digram heatmap". Caption (Body): "Rows are the first letter of a pair, columns the second. Darker cells are more common. Spaces and punctuation are removed first, so a pair can span a word break."
+**Section 2: Digram heatmap (`digrams`).** Heading "Digram heatmap". Caption (Body): "Rows are the first letter of a pair, columns the second. Cells that stand out more from the background are more common. Spaces and punctuation are removed first, so a pair can span a word break."
 - The heatmap: a 26 by 26 SVG grid (C48, C49), 20px cells with a 4px gap (24px pitch; each cell element is 24px, so the pointer target is 24px) and a 24px label column and header row, row and column labels in mono 13px. One tab stop for the whole grid (roving grid, arrow keys move within it, Home and End move to the row ends, Ctrl+Home and Ctrl+End to the corners). Each cell has a name: "{P} then {Q}: {n} times, {pct} percent of {total} pairs."
 - Readout (Body, below the heatmap, polite only on keyboard focus and not during pointer hover): "{P}{Q}: {n} times, {pct} percent of {total} pairs." Before any cell is focused or hovered: "Move over a cell, or focus it with the arrow keys, to see its count."
 - Scale: square-root from zero to the largest count. Zero cells use surface-2 fill and the 1px ctrl outline.
@@ -1054,7 +1054,7 @@ Pseudocode listing (search, shown in the search view):
 | Letters caption | Bars show the share of each letter in your text. The dashed line shows standard English letter frequencies. |
 | Values toggle | Show the values |
 | Digram heading | Digram heatmap |
-| Digram caption | Rows are the first letter of a pair, columns the second. Darker cells are more common. Spaces and punctuation are removed first, so a pair can span a word break. |
+| Digram caption | Rows are the first letter of a pair, columns the second. Cells that stand out more from the background are more common. Spaces and punctuation are removed first, so a pair can span a word break. |
 | Digram cell name | {P} then {Q}: {n} times, {pct} percent of {total} pairs. |
 | Digram readout, idle | Move over a cell, or focus it with the arrow keys, to see its count. |
 | Digram readout | {P}{Q}: {n} times, {pct} percent of {total} pairs. |

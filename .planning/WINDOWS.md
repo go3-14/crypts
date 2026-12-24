@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 5
+open_count: 4
 waived_count: 0
-fixed_count: 3
+fixed_count: 4
 total_count: 8
-last_updated: 2026-12-24T11:06:55.822Z
+last_updated: 2026-12-24T11:27:53.049Z
 ---
 
 # Broken Windows Ledger
@@ -20,7 +20,7 @@ last_updated: 2026-12-24T11:06:55.822Z
 | 3 | 03 | stub | app/algorithms/caesar/page.tsx | 251 | Caesar How it breaks section has its heading only; attack map, frequency break and ranking come in plan 03-08 | fixed |  | 2026-12-24T10:14:38.446Z | 2026-12-24T11:06:55.822Z |
 | 4 | 03 | stub | app/algorithms/caesar/leak/CaesarLeak.tsx |  | Caesar break runs on the learner's own ciphertext only; the practice ciphertext, the Break this ciphertext toggle and the hidden practice key are not built (plan 03-10) | open |  | 2026-12-24T11:03:42.125Z |  |
 | 5 | 03 | deviation | app/algorithms/caesar/leak/CaesarLeak.tsx |  | Sliding frequency comparison placed under How it breaks per D-02 and the UI spec, not under What it leaks as plan 03-08 Task 2 wrote; What it leaks holds the two fixed charts | open |  | 2026-12-24T11:03:42.286Z |  |
-| 6 | 03 | stub | app/lab/LabPage.tsx | 236 | Lab section bodies show a placeholder until plan 03-19 fills the measures | open |  | 2026-12-24T11:06:55.497Z |  |
+| 6 | 03 | stub | app/lab/LabPage.tsx | 236 | Lab section bodies show a placeholder until plan 03-19 fills the measures | fixed |  | 2026-12-24T11:06:55.497Z | 2026-12-24T11:27:53.049Z |
 | 7 | 03 | stub | app/algorithms/substitution/page.tsx |  | Substitution How it breaks section has its heading only; the board, search and attack map come in plans 03-22 to 03-25 | open |  | 2026-12-24T11:06:55.573Z |  |
 | 8 | 03 | stub | app/algorithms/substitution/page.tsx |  | Substitution step player draws no key picture; the mapping picture is assigned to plan 03-25 | open |  | 2026-12-24T11:06:55.660Z |  |
 
@@ -98,10 +98,10 @@ last_updated: 2026-12-24T11:06:55.822Z
     "file": "app/lab/LabPage.tsx",
     "line": 236,
     "description": "Lab section bodies show a placeholder until plan 03-19 fills the measures",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-24T11:06:55.497Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-24T11:27:53.049Z",
     "milestone": "v1.5"
   },
   {
