@@ -30,7 +30,7 @@ export const PRACTICE_SOURCE = {
   url: "https://www.gutenberg.org/ebooks/1342",
   licence: "Public domain in the United States",
   retrieved: "2026-12-24",
-  note: "Chapter 1, the paragraph beginning Mr. Bennet was so odd",
+  note: "Chapter 1, the closing paragraph",
 } as const;
 
 export type PracticeText = {
