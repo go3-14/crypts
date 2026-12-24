@@ -31,6 +31,14 @@ import { KeySearch } from "./ui/KeySearch";
 import { SolvePanel } from "./ui/SolvePanel";
 import { letterValues } from "./attacks/bruteForce";
 import { MappingPicture } from "./ui/MappingPicture";
+import { AttackMap, DemoAnchor } from "../../ui/attacks/AttackMap";
+import {
+  BreakSource,
+  type BreakSourceValue,
+} from "../../ui/attacks/BreakSource";
+import { AFFINE_ATTACK_MAP } from "./attack-map";
+import { AFFINE_PRACTICE, PRACTICE_SOURCE } from "./practice";
+import { AffineLeakCharts } from "./leak/AffineLeak";
 import "../../ui/algorithm/sections.css";
 import "./page.css";
 
@@ -128,6 +136,8 @@ export default function AffinePage() {
   const [resetOpen, setResetOpen] = useState(false);
   // Changing the example or resetting it remounts the player, so it starts again at step 0.
   const [playerNonce, setPlayerNonce] = useState(0);
+  // The ciphertext the break reads. The practice ciphertext is the default on load.
+  const [breakSource, setBreakSource] = useState<BreakSourceValue>("practice");
 
   const example =
     AFFINE_EXAMPLES.find((item) => item.id === exampleId) ?? AFFINE_EXAMPLE;
@@ -171,12 +181,29 @@ export default function AffinePage() {
   // The text the search decrypts. Encrypt mode breaks the output made with the key in the key area, which
   // is the learner's own ciphertext. Decrypt mode breaks the typed text. Only the first 4,000 characters
   // are analysed (the lab limit). A key that is not valid makes no ciphertext, so there is nothing to break.
-  const breakText = useMemo(() => {
+  const ownText = useMemo(() => {
     const limited = Array.from(text).slice(0, ANALYSIS_CHAR_LIMIT).join("");
     if (mode === "decrypt") return limited;
     if (aNum === null || bNum === null || !isValidMultiplier(aNum)) return null;
     return encryptAffine(limited, aNum, bNum);
   }, [text, mode, aNum, bNum]);
+  // The practice source breaks the stored practice ciphertext, whatever the mode and the key area hold.
+  const breakText =
+    breakSource === "practice" ? AFFINE_PRACTICE.ciphertext : ownText;
+  // The key the break text was made with, when the learner knows it: their own Encrypt output only.
+  const matchedKey: AffineKey | null =
+    breakSource === "input" &&
+    mode === "encrypt" &&
+    aNum !== null &&
+    bNum !== null &&
+    isValidMultiplier(aNum)
+      ? { a: aNum, b: bNum }
+      : null;
+  // The hidden key of the practice ciphertext. Null when the break reads the learner's own text.
+  const practiceKey: AffineKey | null =
+    breakSource === "practice"
+      ? { a: AFFINE_PRACTICE.a, b: AFFINE_PRACTICE.b }
+      : null;
   const breakProblem =
     breakText === null
       ? "Fix the key to run the attack."
@@ -386,6 +413,9 @@ export default function AffinePage() {
             <h2 id={`${idBase}-leaks`} className="heading">
               What it leaks
             </h2>
+            <DemoAnchor rowIds={["frequency"]}>
+              <AffineLeakCharts a={aNum} b={bNum} />
+            </DemoAnchor>
           </section>
 
           <section
@@ -396,21 +426,41 @@ export default function AffinePage() {
             <h2 id={`${idBase}-breaks`} className="heading">
               How it breaks
             </h2>
+            <AttackMap rows={AFFINE_ATTACK_MAP} />
+            <BreakSource value={breakSource} onChange={setBreakSource} />
+            {breakSource === "practice" && (
+              <p className="affine-break-source">{PRACTICE_SOURCE_LINE}</p>
+            )}
+            {breakSource === "input" && mode === "encrypt" && (
+              <p className="affine-break-source">{OWN_CIPHERTEXT_NOTE}</p>
+            )}
             <KeySearch
-              key={breakText ?? "no-break-text"}
+              key={`${breakSource}:${breakText ?? "no-break-text"}`}
               breakText={breakText}
               breakProblem={breakProblem}
               keyA={aNum}
               keyB={bNum}
+              matchedKey={matchedKey}
+              practiceKey={practiceKey}
               onUseKey={useKey}
             />
-            <SolvePanel onUseKey={useKey} />
+            <DemoAnchor rowIds={["known-plaintext"]}>
+              <SolvePanel onUseKey={useKey} />
+            </DemoAnchor>
           </section>
         </div>
       </AlgorithmBody>
     </>
   );
 }
+
+// The source line under the practice ciphertext. It names the passage and the public-domain note, and no key.
+const PRACTICE_SOURCE_LINE = `Source: ${PRACTICE_SOURCE.title}, ${PRACTICE_SOURCE.publisher}, passage ${PRACTICE_SOURCE.note} from the example data. ${PRACTICE_SOURCE.licence}. The key is not shown.`;
+
+// The note under the learner's own ciphertext in Encrypt mode. The key used is visible on the page, and that is
+// expected, because the learner's own ciphertext was made with it.
+const OWN_CIPHERTEXT_NOTE =
+  "Your ciphertext was made with the key shown in the key area above. That is expected, so this break uses a key you can see. Use Practice ciphertext to break a text whose key is hidden.";
 
 // The letters as words: "A and N", or "A, K and R". Used in the collision captions.
 function joinLetters(letters: readonly string[]): string {
