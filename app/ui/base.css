@@ -136,6 +136,11 @@ p {
   display: block;
 }
 
+/* Hidden from 640px up, where the desktop header row shows the links instead. */
+.site-links-row {
+  display: none;
+}
+
 /* Site links (the attack index and the lab). The header row shows them from 640px up; the phone row
    below the header shows them below 640px. CSS picks the row, so only one is in the accessibility tree
    and the tab order at any width. */
@@ -146,6 +151,10 @@ p {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.site-links > li {
+  display: flex;
 }
 
 .site-links__link {
@@ -441,6 +450,16 @@ p {
 
   .site-header__nav {
     display: none;
+  }
+
+  /* The phone links row is the first block of the page content, so it scrolls away with the page. */
+  .site-links-row {
+    display: block;
+    margin-bottom: 16px;
+  }
+
+  .site-links-row .site-links__link {
+    min-height: 44px;
   }
 
   .site-main {

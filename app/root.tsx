@@ -54,6 +54,9 @@ export default function App() {
         <ThemeSwitch />
       </header>
       <main className="site-main">
+        <nav aria-label="Site links" className="site-links-row">
+          <SiteLinks variant="header" />
+        </nav>
         <Outlet />
       </main>
     </CSPProvider>
