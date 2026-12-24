@@ -1,0 +1,155 @@
+/* The Caesar key area: the shift wheel, its Shift Slider and the step buttons. Font sizes stay on
+   the type scale (13, 16, 20 and 28 px). */
+
+.caesar-key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.shift-wheel {
+  display: block;
+  width: 240px;
+  height: 240px;
+  flex: none;
+  overflow: visible;
+}
+
+.shift-wheel__edge {
+  fill: none;
+  stroke: var(--hair);
+  stroke-width: 1;
+}
+
+.shift-wheel__letter {
+  font-size: 13px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: currentColor;
+}
+
+.shift-wheel__plain {
+  color: var(--plain-text);
+}
+
+.shift-wheel__cipher-letter {
+  color: var(--cipher-text);
+}
+
+.shift-wheel__key {
+  color: var(--key-text);
+  font-weight: 600;
+}
+
+.shift-wheel__key-mark {
+  fill: var(--key-text);
+  opacity: 0.18;
+  stroke: var(--key-text);
+  stroke-width: 1;
+}
+
+.shift-wheel__cipher {
+  transform-origin: 120px 120px;
+  transition: transform 200ms ease;
+}
+
+.shift-wheel__cipher--instant {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shift-wheel__cipher {
+    transition: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .shift-wheel {
+    width: 216px;
+    height: 216px;
+  }
+}
+
+.caesar-key__controls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  max-width: 320px;
+}
+
+.caesar-key__label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.caesar-key__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.caesar-key__slider {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  touch-action: none;
+}
+
+.caesar-key__track {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--ctrl);
+}
+
+.caesar-key__indicator {
+  position: absolute;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--key-text);
+}
+
+.caesar-key__thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--key-text);
+  outline-offset: 3px;
+}
+
+.caesar-key__thumb:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.caesar-key__step {
+  flex: none;
+  min-width: 40px;
+  min-height: 40px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--surface-1);
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.caesar-key__step:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.caesar-key__helper {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-3);
+  text-align: center;
+}

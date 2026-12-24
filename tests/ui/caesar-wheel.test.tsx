@@ -41,7 +41,7 @@ test("the Slider is named Shift and its value text reads Shift 3 (D). H becomes 
 
 test("arrow keys, Home, End and Page keys move the shift by the documented amounts", async () => {
   await render(<KeyAreaHarness />);
-  await thumb().element().focus();
+  thumb().element().focus();
 
   await userEvent.keyboard("{ArrowRight}");
   await expect.element(thumb()).toHaveAttribute("aria-valuenow", "4");
@@ -99,13 +99,13 @@ test("the player step key does not advance the step while the Shift Slider has f
   );
   const stepIndex = page.getByTestId("step-index");
 
-  await thumb().element().focus();
+  thumb().element().focus();
   await userEvent.keyboard("{ArrowRight}");
   await expect.element(stepIndex).toHaveTextContent("0");
   await expect.element(thumb()).toHaveAttribute("aria-valuenow", "4");
 
   // Control: the same key moves the player when focus is outside the Slider.
-  await page.getByTestId("outside").element().focus();
+  page.getByTestId("outside").element().focus();
   await userEvent.keyboard("{ArrowRight}");
   await expect.element(stepIndex).toHaveTextContent("1");
 });
