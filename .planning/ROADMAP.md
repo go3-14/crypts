@@ -137,7 +137,7 @@ Plans:
   3. User can turn the Caesar shift wheel, slide the frequency overlay, see all 26 shifts ranked by chi-squared, and see Atbash explained as a keyless special case of affine.
   4. User can break affine by trying all 312 keys or solving from two known letter pairs, and can watch hill climbing with restarts recover a substitution key with a live score curve.
   5. User can start from an attack in the attack index and see which algorithms it affects. New algorithm pages appear there automatically.
-**Plans**: 15/32 plans executed
+**Plans**: 18/32 plans executed
 Plans:
 **Wave 1**
 - [x] 03-01-PLAN.md: Shared slots: InputPanel key and actions, RankedTable props, lock icon (wave 1)
@@ -163,9 +163,9 @@ Plans:
 - [x] 03-22-PLAN.md: Hand board with locks, conflicts and hints (wave 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 03-10-PLAN.md: Caesar seeded practice text, break source, hidden key rules (wave 5)
-- [ ] 03-13-PLAN.md: Affine page: mapping picture, invalid multiplier, 312-key search in the attack worker, solve panel (wave 5)
-- [ ] 03-23-PLAN.md: Hill climb engine: locks, restart bounds, ties, length cap (wave 5)
+- [x] 03-10-PLAN.md: Caesar seeded practice text, break source, hidden key rules (wave 5)
+- [x] 03-13-PLAN.md: Affine page: mapping picture, invalid multiplier, 312-key search in the attack worker, solve panel (wave 5)
+- [x] 03-23-PLAN.md: Hill climb engine: locks, restart bounds, ties, length cap (wave 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 03-11-PLAN.md: Caesar completion: Copy link, catalogue flag, test expectations (wave 6)
@@ -333,7 +333,7 @@ Numeric order, with the parallel options listed in the Overview.
 |-------|----------------|--------|-----------|
 | 1. Live Site and First Cipher | 12/12 | Complete    | 2026-12-23 |
 | 2. AES and Trace Format Freeze | 27/27 | In Progress | - |
-| 3. Monoalphabetic Ciphers and Analysis Lab | 15/32 | In Progress | - |
+| 3. Monoalphabetic Ciphers and Analysis Lab | 18/32 | In Progress | - |
 | 4. Remaining Classical Ciphers | 0/TBD | Not started | - |
 | 5. Stream Ciphers | 0/TBD | Not started | - |
 | 6. Block Ciphers | 0/TBD | Not started | - |
