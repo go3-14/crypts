@@ -515,7 +515,7 @@ The lab is a tool, not a cipher page. It has no status badge, no attack map and 
 
 **Lab hand-off (decision D).** "Open in the lab" on a classical page navigates to `/lab` with the text in router state (`navigate("/lab", { state })`). The address is `/lab` with no fragment and no query string, so the text never reaches the address bar, a shared link or the query string.
 - Reload in the same tab: the text stays, because router state survives a reload in that history entry. The label still reads "Ciphertext from the {page} page".
-- A new tab, a shared address, or a bookmark: the state is not there. The lab opens the Vigenère analysis example (C45) and shows the message in Copywriting ("The text from the {page} page is not in this tab").
+- A new tab, a shared address, or a bookmark: the state is not there. The lab opens the Vigenère analysis example (C45) and shows no message. The lab cannot tell a lost hand-off from an ordinary visit, because the state that would say so is what is missing (decided at the end of the build).
 - A page's text is at most 400 characters (the Phase 2 player limit), far below the 2,000-character link cap, so the state carries the whole text. The state is validated as a string and checked against the 4,000-character lab limit (C46).
 
 **Section navigation (sticky).** Seven entries in this order, using the Phase 1 SectionNav component: "Letters", "Digrams", "Common pairs", "Index and entropy", "Repeats", "Autocorrelation", "Key length". Each entry targets its section id: `letters`, `digrams`, `common-pairs`, `index-entropy`, `repeats`, `autocorrelation`, `key-length`. The section nav does not write the fragment (Phase 1 rule), so plain fragment links still work for these ids.
@@ -641,7 +641,9 @@ Tone: short, direct, technically precise. Audience knows CS basics. No hype, no 
 - Bands are words, never colour alone: "Usually works" (90 percent of texts or more), "Marginal" (50 to 89 percent), "Often fails" (under 50 percent). The thresholds are design choices recorded here (C63).
 - The rates are research measurements from 03-RESEARCH.md. The build must reproduce them within sampling error and store them in a committed file with its source and date (Open Items 1). Copy shows only values in that file.
 
-Measured rows used by the copy (research measurements, the build must reproduce them):
+The pages read the committed measurement files (`reliability.json` in each algorithm's `attacks` folder). Those files are the source of truth, and their figures differ from the research table below: for substitution at 20 restarts they are 1, 13, 105, 210 and 268 of 300 at 40, 80, 120, 200 and 400 letters.
+
+Research rows, kept for reference:
 
 | Page and scoring | Length (letters) | Result | Rate | Band |
 |---|---|---|---|---|
@@ -697,7 +699,6 @@ The worked too-short case: 40 letters, the shortest measured length, in "Often f
 | Clear dialog heading | Clear this text? |
 | Clear dialog body | The text in the box is removed. It is not saved anywhere, so it cannot be recovered. |
 | Clear dialog buttons | Clear text (danger), Keep my text (secondary) |
-| Carried text missing (lab) | The text from the {page} page is not in this tab. It was kept only in that page's history entry. Open it again from the page, or paste text. The lab shows the example. |
 | Copy link, button | Copy link |
 | Copy link warning | Anyone with this link can see the input and key. (as Phase 2, now shown on the new pages as well as Vigenère and AES). Atbash has no key, so it says: Anyone with this link can see the input. |
 | Copy link states | As Phase 2: "Link copied.", "Could not copy automatically. Select the link below and copy it.", "Too long to share" with the count line |
@@ -839,7 +840,7 @@ Worked step (decrypt, for the break view): ciphertext letter c is drawn at posit
 | Try-keys heading | Try all 312 keys |
 | Try-keys body | The page tries every valid key, decrypts the break text with each one and ranks the results. The run is in the background, so the page stays responsive. |
 | Progress (keys) | Trying keys: {n} of 312 |
-| Attack done | Finished. 312 keys were tried. |
+| Attack done | Finished. 10 of 312 keys shown. |
 | Attack partial | Partial. Cancelled after {n} of 312 keys. |
 | Score explanation | Average natural log probability of each letter pair in the decrypted text. Higher (closer to 0) reads more like English. Scores compare keys for the same text only. |
 | Reliability (affine) | Not measured. The affine rate for the bigram ranking appears here when the build stores it, with the same wording and bands as Caesar, using the word "keys" in place of "shifts". |
@@ -1051,7 +1052,6 @@ Pseudocode listing (search, shown in the search view):
 | Empty state heading | Nothing to analyse yet |
 | Empty state body | Paste text above. Letters A to Z are counted, in either case. Spaces, digits, punctuation and accented letters are not counted. |
 | Empty state, sections | Paste text to see this measure. |
-| Carried text missing | The text from the {page} page is not in this tab. It was kept only in that page's history entry. Open it again from the page, or paste text. The lab shows the example. |
 | Letters heading | Letter frequencies |
 | Letters caption | Bars show the share of each letter in your text. The dashed line shows standard English letter frequencies. |
 | Values toggle | Show the values, and Hide the values while they are open |
@@ -1152,7 +1152,7 @@ Applicable state considerations resolved: 47 covered, 3 backstop, 0 unresolved.
 | error | Substitution search stopped (interactive-control) | ✅ covered | "The search stopped: {reason}. Your input is unchanged." |
 | error | Lab over the 4,000 character limit (form) | ✅ covered | The over-limit message names the characters and the limit; the first 4,000 are analysed and named |
 | error | Worker unavailable on the new pages (interactive-control) | 🧪 backstop | Browser test with Worker support removed; the fallback copy shows and the visuals keep working |
-| error | Carried text missing in a new tab (static-content) | ✅ covered | The carried-text message and the example |
+| error | Carried text missing in a new tab (static-content) | ✅ covered | The example, with no message, because the lab cannot tell this from an ordinary visit |
 | populated | Caesar tape and wheel (static-content) | ✅ covered | Working example (encrypt, shift 3, H becomes K) fills the tape and the wheel |
 | populated | Mapping picture (static-content) | ✅ covered | Valid default key a = 5, b = 8 draws 26 lines, one per cipher letter |
 | populated | Attack index with pages from Phases 1 to 3 (list-collection) | ✅ covered | Vigenère and AES rows plus the new pages; the count line is computed |

@@ -177,7 +177,7 @@ test("Try all 312 keys on the input ciphertext ranks the key the text was made w
   await page.getByRole("button", { name: "Ciphertext from the input" }).click();
   await page.getByRole("button", { name: "Run attack" }).click();
   await expect
-    .element(page.getByText("Finished. 10 keys shown.", { exact: true }))
+    .element(page.getByText("Finished. 10 of 312 keys shown.", { exact: true }))
     .toBeVisible();
   const keys = Array.from(
     document.querySelectorAll(".attack-runner tbody tr"),
@@ -190,7 +190,7 @@ test("Try all 312 keys on the default practice ciphertext ranks the practice key
   await renderPage();
   await page.getByRole("button", { name: "Run attack" }).click();
   await expect
-    .element(page.getByText("Finished. 10 keys shown.", { exact: true }))
+    .element(page.getByText("Finished. 10 of 312 keys shown.", { exact: true }))
     .toBeVisible();
   const keys = Array.from(
     document.querySelectorAll(".attack-runner tbody tr"),

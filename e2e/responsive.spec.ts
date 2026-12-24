@@ -33,3 +33,23 @@ for (const target of PAGES) {
     });
   }
 }
+
+test("on a 320 pixel phone every ranked restart shows its score and its button without sideways scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("ciphers/substitution");
+  await page.getByRole("button", { name: "Run search", exact: true }).click();
+  const table = page.locator(".search-results__ranked .ranked-table-wrap");
+  await expect(table).toBeVisible({ timeout: 60_000 });
+  const fit = await table.evaluate((el) => ({
+    scroll: el.scrollWidth,
+    client: el.clientWidth,
+  }));
+  expect(fit.scroll).toBeLessThanOrEqual(fit.client);
+  const row = table.locator("tbody tr").first();
+  await expect(row).toContainText(/-\d+\.\d/);
+  const button = await row.getByRole("button").boundingBox();
+  expect(button).not.toBeNull();
+  expect((button?.x ?? 0) + (button?.width ?? 999)).toBeLessThanOrEqual(320);
+});

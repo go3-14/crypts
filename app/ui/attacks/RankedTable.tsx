@@ -161,7 +161,10 @@ export function RankedTable({
                 .join(" ") || undefined;
             return (
               <tr key={row.rank} className={rowClass}>
-                <td className={top ? "ranked-table__top" : undefined}>
+                <td
+                  data-label="Rank"
+                  className={top ? "ranked-table__top" : undefined}
+                >
                   {row.rank}
                   {top && (
                     <>
@@ -173,9 +176,11 @@ export function RankedTable({
                   )}
                 </td>
                 {sourceColumn !== undefined && (
-                  <td>{sourceColumn.value(row)}</td>
+                  <td data-label={sourceColumn.label}>
+                    {sourceColumn.value(row)}
+                  </td>
                 )}
-                <td>
+                <td className="ranked-table__cell--key">
                   <span
                     className={
                       marked
@@ -212,13 +217,15 @@ export function RankedTable({
                     </div>
                   )}
                 </td>
-                <td className="mono">{row.score.toFixed(scoreDecimals)}</td>
-                <td>
+                <td data-label={scoreHeading} className="mono">
+                  {row.score.toFixed(scoreDecimals)}
+                </td>
+                <td className="ranked-table__cell--preview">
                   <span className="mono role-state-text ranked-table__preview">
                     {row.preview.slice(0, PREVIEW_LETTERS)}
                   </span>
                 </td>
-                <td>
+                <td className="ranked-table__cell--action">
                   <button
                     type="button"
                     className="attack-btn attack-btn--secondary"

@@ -32,7 +32,7 @@ const RANKED_COPY = {
 };
 const RUNNER_COPY = {
   progressLabel: "Trying keys",
-  resultNoun: "keys",
+  resultNoun: "of 312 keys",
   emptyBody:
     "Run the search to see the best keys here. Each key is a candidate, not the answer.",
 };
