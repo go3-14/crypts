@@ -39,6 +39,13 @@ describe("the Caesar practice text", () => {
     expect(ranking[0]?.shift).toBe(CAESAR_PRACTICE.key);
   });
 
+  test("the stored shift is not 0, so the practice text is really encrypted", () => {
+    expect(CAESAR_PRACTICE.key).not.toBe(0);
+    expect(lettersOf(CAESAR_PRACTICE.ciphertext)).not.toBe(
+      lettersOf(PRACTICE_PASSAGE).slice(0, CAESAR_PRACTICE.letters),
+    );
+  });
+
   test("a length below 200 letters is refused with a typed too-short error", () => {
     expect(() => makePractice(PRACTICE_SEED, 199)).toThrow(PracticeLengthError);
     try {

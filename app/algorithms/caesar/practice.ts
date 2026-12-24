@@ -11,8 +11,10 @@
 // not a secret: the example data ships with the site, so the rule is about the page, not about the code.
 import { caesarEncrypt } from "../../engine/monoalphabetic";
 
-// The seed the page uses. Its shift is checked by a test: the ranking puts that shift first.
-export const PRACTICE_SEED = 1813;
+// The seed the page uses. Its shift is checked by a test: the ranking puts that shift first. The seed is
+// 1814, which draws shift 11. Seed 1813 drew shift 0, which leaves the practice text unencrypted, so it was
+// not used.
+export const PRACTICE_SEED = 1814;
 // The shortest practice text the UI-SPEC allows, in letters.
 export const PRACTICE_MIN_LETTERS = 200;
 // The length the page breaks. It is cut at the end of the word that reaches this many letters.
