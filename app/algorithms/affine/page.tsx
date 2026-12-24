@@ -427,7 +427,11 @@ export default function AffinePage() {
               How it breaks
             </h2>
             <AttackMap rows={AFFINE_ATTACK_MAP} />
-            <BreakSource value={breakSource} onChange={setBreakSource} />
+            <BreakSource
+              value={breakSource}
+              text={breakText}
+              onChange={setBreakSource}
+            />
             {breakSource === "practice" && (
               <p className="affine-break-source">{PRACTICE_SOURCE_LINE}</p>
             )}

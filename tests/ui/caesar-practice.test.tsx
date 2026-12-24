@@ -236,3 +236,33 @@ test("no three words of the practice plaintext are on the page before the rankin
   }
   expect(leaks).toEqual([]);
 });
+
+test("the control has a visible label and shows the ciphertext it selects", async () => {
+  await renderPage();
+  await expect
+    .element(page.getByText("Break this ciphertext", { exact: true }))
+    .toBeVisible();
+  const box = page.getByRole("region", { name: "Ciphertext to break" });
+  await expect.element(box).toHaveTextContent(CAESAR_PRACTICE.ciphertext);
+  await page.getByRole("button", { name: "Ciphertext from the input" }).click();
+  await expect.poll(() => box.element().textContent).toMatch(/^Lw lv d wuxwk/);
+});
+
+test("each slider shows its value beside it", async () => {
+  await renderPage();
+  const values = () =>
+    Array.from(
+      document.querySelectorAll(".caesar-key__value"),
+      (el) => el.textContent,
+    );
+  expect(values()).toEqual([
+    "Shift 3 (D). H becomes K.",
+    "Decrypting with shift 0. Each ciphertext letter moves back 0 places.",
+  ]);
+  await page.getByRole("button", { name: "Increase decryption shift" }).click();
+  await expect
+    .poll(() => values()[1])
+    .toBe(
+      "Decrypting with shift 1. Each ciphertext letter moves back 1 place.",
+    );
+});

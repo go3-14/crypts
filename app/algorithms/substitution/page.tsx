@@ -429,7 +429,11 @@ export default function SubstitutionPage() {
             <h2 id={`${idBase}-breaks`} className="heading">
               How it breaks
             </h2>
-            <BreakSource value={breakSource} onChange={changeBreakSource} />
+            <BreakSource
+              value={breakSource}
+              text={breakText}
+              onChange={changeBreakSource}
+            />
             {breakSource === "practice" ? (
               <p className="label-muted">{practiceSourceLine()}</p>
             ) : null}

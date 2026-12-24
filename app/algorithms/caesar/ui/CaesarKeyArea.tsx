@@ -88,6 +88,10 @@ export function CaesarKeyArea({
             +
           </button>
         </div>
+        {/* The Slider already reads this value aloud, so the visible copy is hidden from a screen reader. */}
+        <p className="caesar-key__value" aria-hidden="true">
+          {shiftValueText(shift)}
+        </p>
         <p className="caesar-key__helper" id={helperId}>
           One shift from 0 to 25. Each letter moves this many places.
         </p>

@@ -190,7 +190,34 @@
 
 /* The break source toggle, above the break view of each monoalphabetic break. */
 .break-source {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
   margin: 16px 0;
+}
+
+.break-source > p {
+  margin: 0;
+}
+
+.break-source__options {
+  max-width: 100%;
+}
+
+/* Four lines, then it scrolls. */
+.break-source__text {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: calc(4 * 24px + 24px);
+  padding: 12px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--surface-1);
+  font-size: 16px;
+  line-height: 24px;
+  white-space: pre-wrap;
 }
 
 .ranked-table__row--matched .ranked-table__key {

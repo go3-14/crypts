@@ -562,7 +562,11 @@ export default function CaesarPage() {
           How it breaks
         </h2>
         <AttackMap rows={CAESAR_ATTACK_MAP} />
-        <BreakSource value={breakSource} onChange={changeBreakSource} />
+        <BreakSource
+          value={breakSource}
+          text={breakText}
+          onChange={changeBreakSource}
+        />
         <CaesarFrequencyBreak
           key={breakNonce}
           breakText={breakText}

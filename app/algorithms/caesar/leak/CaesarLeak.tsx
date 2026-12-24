@@ -126,6 +126,11 @@ export function CaesarLeakCharts() {
   );
 }
 
+// The value of the decryption Slider, read by a screen reader and shown under the control.
+function decryptValueText(shift: number): string {
+  return `Decrypting with shift ${shift}. Each ciphertext letter moves back ${shift} ${shift === 1 ? "place" : "places"}.`;
+}
+
 // The frequency break. breakText is the ciphertext the learner breaks. matchedShift is the key used to make
 // it (encrypt mode with the learner's own text), or null when no key is known (decrypt mode).
 // practiceKey is the hidden shift of a practice ciphertext, or null when the break reads the learner's own
@@ -232,7 +237,7 @@ export function CaesarFrequencyBreak({
                     <Slider.Thumb
                       className="caesar-key__thumb"
                       getAriaValueText={(_formatted, value) =>
-                        `Decrypting with shift ${value}. Each ciphertext letter moves back ${value} places.`
+                        decryptValueText(value)
                       }
                     />
                   </Slider.Track>
@@ -258,6 +263,9 @@ export function CaesarFrequencyBreak({
               </button>
             </div>
           </div>
+          <p className="caesar-key__value" aria-hidden="true">
+            {decryptValueText(decryptShift)}
+          </p>
           <p className="caesar-break__fit">{fitText(letters, decryptShift)}</p>
         </div>
       </DemoAnchor>

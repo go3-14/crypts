@@ -173,6 +173,13 @@
   outline-offset: 2px;
 }
 
+.caesar-key__value {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
 .caesar-key__helper {
   margin: 0;
   font-size: 13px;
