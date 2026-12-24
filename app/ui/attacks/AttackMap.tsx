@@ -1,7 +1,7 @@
 // The attack map table. Every page shows the same eight columns. Cause and feasibility are separate
 // columns. On phone widths the CSS turns each row into a stacked block: the name as a heading line,
 // then each other field as a label and value pair (the data-label attribute supplies the label).
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router";
 import type {
   AttackCause,
@@ -66,6 +66,22 @@ export function attackAnchor(rowId: string): string {
 // The public anchor of a live demo: demo-<rowId>. Pages wrap the demo in an element with this id.
 export function demoAnchor(rowId: string): string {
   return `demo-${rowId}`;
+}
+
+// Wraps a live demo in one static block per demo anchor, for the rows given. Each block only carries an
+// id and replaces its child one for one, so the page's flex gap and layout do not change. The blocks are in
+// the pre-rendered page before any run.
+export function DemoAnchor({
+  rowIds,
+  children,
+}: {
+  rowIds: readonly string[];
+  children: ReactNode;
+}) {
+  return rowIds.reduceRight<ReactNode>(
+    (inner, rowId) => <div id={demoAnchor(rowId)}>{inner}</div>,
+    children,
+  );
 }
 
 // Every anchor a page's hash reader may scroll to for these rows: each row's attack anchor, then the

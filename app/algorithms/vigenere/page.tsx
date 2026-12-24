@@ -81,7 +81,11 @@ import {
   type InputMode,
 } from "../../ui/input/InputPanel";
 import { SectionNav, type SectionItem } from "../../ui/algorithm/SectionNav";
-import { AttackMap } from "../../ui/attacks/AttackMap";
+import {
+  AttackMap,
+  DemoAnchor,
+  attackMapAnchorIds,
+} from "../../ui/attacks/AttackMap";
 import { AttackRunner, type AttackMode } from "../../ui/attacks/AttackRunner";
 import {
   RankedTable,
@@ -104,6 +108,12 @@ const SECTIONS: readonly SectionItem[] = [
   { id: "how-it-breaks", label: "How it breaks" },
 ];
 const SECTION_IDS: readonly string[] = SECTIONS.map((section) => section.id);
+// The ids the hash reader may scroll to: the sections, then each attack row and live demo anchor (UI spec, Anchors).
+// The section navigation still uses SECTIONS only.
+const HASH_IDS: readonly string[] = [
+  ...SECTION_IDS,
+  ...attackMapAnchorIds(VIGENERE_ATTACK_MAP),
+];
 const AES_PAGE_NAME = "AES";
 const AES_ROUTE = "/ciphers/aes";
 
@@ -116,7 +126,7 @@ function defaultStepId(mode: InputMode): string {
 // The section a link scrolls to. The first section is the top of the page, so it is not scrolled to.
 function scrollTargetOf(...candidates: (string | null)[]): string | null {
   for (const id of candidates) {
-    if (id !== null && id !== SECTION_IDS[0] && SECTION_IDS.includes(id))
+    if (id !== null && id !== SECTION_IDS[0] && HASH_IDS.includes(id))
       return id;
   }
   return null;
@@ -384,7 +394,7 @@ export default function VigenerePage() {
   const applyAddress = (fromNavigation: boolean) => {
     const read = readLink(readShareParam(window.location.hash));
     linkInAddressRef.current = read.kind !== "none";
-    const addressSection = sectionInHash(window.location.hash, SECTION_IDS);
+    const addressSection = sectionInHash(window.location.hash, HASH_IDS);
     if (read.kind === "none") {
       linkStepRef.current = null;
       const target = scrollTargetOf(addressSection);
@@ -1067,16 +1077,18 @@ export default function VigenerePage() {
         <h2 id={`${idBase}-leaks`} className="heading">
           What it leaks
         </h2>
-        <LeakSection
-          letters={debouncedLetters}
-          repeats={repeats}
-          scores={scores}
-          suggested={suggested}
-          top={top}
-          keyLength={suggested ?? 1}
-          onUseKey={useCandidate}
-          narrow={narrow}
-        />
+        <DemoAnchor rowIds={["kasiski", "ioc-by-length"]}>
+          <LeakSection
+            letters={debouncedLetters}
+            repeats={repeats}
+            scores={scores}
+            suggested={suggested}
+            top={top}
+            keyLength={suggested ?? 1}
+            onUseKey={useCandidate}
+            narrow={narrow}
+          />
+        </DemoAnchor>
       </section>
 
       <section
@@ -1088,36 +1100,40 @@ export default function VigenerePage() {
           How it breaks
         </h2>
         <AttackMap rows={VIGENERE_ATTACK_MAP} />
-        <AttackRunner
-          title="Run an attack on this ciphertext"
-          copy={RUNNER_COPY}
-          modes={modes}
-          selectedMode={attackMode}
-          onModeChange={(next) => {
-            setAttackMode(next);
-          }}
-          runnable={runnable}
-          disabledReason={disabledReason}
-          state={attack.state}
-          notice={attackNotice}
-          progressUnit={
-            attackMode === ATTACK_KEYS.bruteForce ? "keys tried" : "steps"
-          }
-          topResult={candidates[0]?.key ?? null}
-          onRun={runAttack}
-          onCancel={attack.cancel}
-          renderResult={renderResult}
-          resultCount={resultCount}
-          footer={
-            <button
-              type="button"
-              className="link-button"
-              onClick={() => requestExample(SHORT_EXAMPLE.id)}
-            >
-              Load a too-short example
-            </button>
-          }
-        />
+        <DemoAnchor
+          rowIds={["column-frequency", "known-plaintext", "brute-force"]}
+        >
+          <AttackRunner
+            title="Run an attack on this ciphertext"
+            copy={RUNNER_COPY}
+            modes={modes}
+            selectedMode={attackMode}
+            onModeChange={(next) => {
+              setAttackMode(next);
+            }}
+            runnable={runnable}
+            disabledReason={disabledReason}
+            state={attack.state}
+            notice={attackNotice}
+            progressUnit={
+              attackMode === ATTACK_KEYS.bruteForce ? "keys tried" : "steps"
+            }
+            topResult={candidates[0]?.key ?? null}
+            onRun={runAttack}
+            onCancel={attack.cancel}
+            renderResult={renderResult}
+            resultCount={resultCount}
+            footer={
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => requestExample(SHORT_EXAMPLE.id)}
+              >
+                Load a too-short example
+              </button>
+            }
+          />
+        </DemoAnchor>
       </section>
     </div>
   );
