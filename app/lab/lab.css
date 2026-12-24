@@ -1,0 +1,33 @@
+/* Text analysis lab. Colours come from the tokens in app/ui/tokens.css only. Font sizes stay on the
+   type scale (13, 16, 20 and 28 px). */
+
+.lab-page {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px 0 0;
+}
+
+.lab-header {
+  display: grid;
+  gap: 8px;
+}
+
+.lab-header__lead {
+  margin: 0;
+  max-width: 68ch;
+}
+
+.lab-body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+@media (max-width: 639px) {
+  .lab-page {
+    padding: 16px 0 0;
+  }
+}

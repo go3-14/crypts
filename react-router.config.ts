@@ -11,5 +11,9 @@ const catalogue = JSON.parse(
 export default {
   ssr: false,
   basename: "/crypts/",
-  prerender: ["/", ...catalogue.map((entry) => "/ciphers/" + entry.slug)],
+  prerender: [
+    "/",
+    "/lab",
+    ...catalogue.map((entry) => "/ciphers/" + entry.slug),
+  ],
 } satisfies Config;

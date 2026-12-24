@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 4
+open_count: 5
 waived_count: 0
-fixed_count: 1
-total_count: 5
-last_updated: 2026-12-24T11:03:42.286Z
+fixed_count: 3
+total_count: 8
+last_updated: 2026-12-24T11:06:55.822Z
 ---
 
 # Broken Windows Ledger
@@ -16,10 +16,13 @@ last_updated: 2026-12-24T11:03:42.286Z
 | id | phase | kind | file | line | description | status | reason | recorded_at | resolved_at |
 |----|-------|------|------|------|-------------|--------|--------|-------------|-------------|
 | 1 | 01 | stub | app/routes/cipher.tsx | 18 | Non-vigenere slug renders placeholder text 'This page is not built yet.' until plan 01-03 adds catalogue-driven rendering | fixed |  | 2026-12-22T20:37:05.289Z | 2026-12-22T22:11:58.764Z |
-| 2 | 03 | stub | app/algorithms/caesar/page.tsx | 241 | Caesar What it leaks section has its heading only; leak charts and summary come in plan 03-08 | open |  | 2026-12-24T10:14:38.362Z |  |
-| 3 | 03 | stub | app/algorithms/caesar/page.tsx | 251 | Caesar How it breaks section has its heading only; attack map, frequency break and ranking come in plan 03-08 | open |  | 2026-12-24T10:14:38.446Z |  |
+| 2 | 03 | stub | app/algorithms/caesar/page.tsx | 241 | Caesar What it leaks section has its heading only; leak charts and summary come in plan 03-08 | fixed |  | 2026-12-24T10:14:38.362Z | 2026-12-24T11:06:55.743Z |
+| 3 | 03 | stub | app/algorithms/caesar/page.tsx | 251 | Caesar How it breaks section has its heading only; attack map, frequency break and ranking come in plan 03-08 | fixed |  | 2026-12-24T10:14:38.446Z | 2026-12-24T11:06:55.822Z |
 | 4 | 03 | stub | app/algorithms/caesar/leak/CaesarLeak.tsx |  | Caesar break runs on the learner's own ciphertext only; the practice ciphertext, the Break this ciphertext toggle and the hidden practice key are not built (plan 03-10) | open |  | 2026-12-24T11:03:42.125Z |  |
 | 5 | 03 | deviation | app/algorithms/caesar/leak/CaesarLeak.tsx |  | Sliding frequency comparison placed under How it breaks per D-02 and the UI spec, not under What it leaks as plan 03-08 Task 2 wrote; What it leaks holds the two fixed charts | open |  | 2026-12-24T11:03:42.286Z |  |
+| 6 | 03 | stub | app/lab/LabPage.tsx | 236 | Lab section bodies show a placeholder until plan 03-19 fills the measures | open |  | 2026-12-24T11:06:55.497Z |  |
+| 7 | 03 | stub | app/algorithms/substitution/page.tsx |  | Substitution How it breaks section has its heading only; the board, search and attack map come in plans 03-22 to 03-25 | open |  | 2026-12-24T11:06:55.573Z |  |
+| 8 | 03 | stub | app/algorithms/substitution/page.tsx |  | Substitution step player draws no key picture; the mapping picture is assigned to plan 03-25 | open |  | 2026-12-24T11:06:55.660Z |  |
 
 ````json
 [
@@ -43,10 +46,10 @@ last_updated: 2026-12-24T11:03:42.286Z
     "file": "app/algorithms/caesar/page.tsx",
     "line": 241,
     "description": "Caesar What it leaks section has its heading only; leak charts and summary come in plan 03-08",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-24T10:14:38.362Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-24T11:06:55.743Z",
     "milestone": "v1.5"
   },
   {
@@ -56,10 +59,10 @@ last_updated: 2026-12-24T11:03:42.286Z
     "file": "app/algorithms/caesar/page.tsx",
     "line": 251,
     "description": "Caesar How it breaks section has its heading only; attack map, frequency break and ranking come in plan 03-08",
-    "status": "open",
+    "status": "fixed",
     "reason": "",
     "recorded_at": "2026-12-24T10:14:38.446Z",
-    "resolved_at": null,
+    "resolved_at": "2026-12-24T11:06:55.822Z",
     "milestone": "v1.5"
   },
   {
@@ -85,6 +88,45 @@ last_updated: 2026-12-24T11:03:42.286Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-24T11:03:42.286Z",
+    "resolved_at": null,
+    "milestone": "v1.5"
+  },
+  {
+    "id": 6,
+    "kind": "stub",
+    "phase": "03",
+    "file": "app/lab/LabPage.tsx",
+    "line": 236,
+    "description": "Lab section bodies show a placeholder until plan 03-19 fills the measures",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-24T11:06:55.497Z",
+    "resolved_at": null,
+    "milestone": "v1.5"
+  },
+  {
+    "id": 7,
+    "kind": "stub",
+    "phase": "03",
+    "file": "app/algorithms/substitution/page.tsx",
+    "line": null,
+    "description": "Substitution How it breaks section has its heading only; the board, search and attack map come in plans 03-22 to 03-25",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-24T11:06:55.573Z",
+    "resolved_at": null,
+    "milestone": "v1.5"
+  },
+  {
+    "id": 8,
+    "kind": "stub",
+    "phase": "03",
+    "file": "app/algorithms/substitution/page.tsx",
+    "line": null,
+    "description": "Substitution step player draws no key picture; the mapping picture is assigned to plan 03-25",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-24T11:06:55.660Z",
     "resolved_at": null,
     "milestone": "v1.5"
   }
