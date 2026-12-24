@@ -114,8 +114,7 @@ describe("the affine reliability note", () => {
     const above = Boolean(
       note &&
       heading &&
-      note.compareDocumentPosition(heading) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
+      note.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(above).toBe(true);
     expect(runButton().disabled).toBe(false);

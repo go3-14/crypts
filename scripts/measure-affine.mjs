@@ -100,7 +100,15 @@ function rankKeys(attack, ciphertext) {
 
 // The number of texts whose first-ranked key is the key they were encrypted with. The generator is reset
 // to the seed, so the same seed always gives the same count.
-function countSuccesses({ letters, length, texts, seed, keys, encrypt, attack }) {
+function countSuccesses({
+  letters,
+  length,
+  texts,
+  seed,
+  keys,
+  encrypt,
+  attack,
+}) {
   const next = mulberry32(seed);
   const span = letters.length - length + 1;
   let successes = 0;
@@ -131,9 +139,7 @@ async function main() {
   }
 
   const engine = await loadEngine("app/engine/affine.ts");
-  const brute = await loadEngine(
-    "app/algorithms/affine/attacks/bruteForce.ts",
-  );
+  const brute = await loadEngine("app/algorithms/affine/attacks/bruteForce.ts");
   const keys = engine.listAffineKeys();
   if (keys.length !== KEY_COUNT) {
     throw new Error(`expected ${KEY_COUNT} keys, found ${keys.length}`);
