@@ -5,6 +5,7 @@ import {
   isValidShift,
   ShiftError,
 } from "../../engine/monoalphabetic";
+import { characterName } from "../../trace/cellText";
 import { arrayTrace } from "../../trace/index";
 import type { CellRef, Link, Mark, Pane, Step, Trace } from "../../trace/types";
 import { CAESAR_LISTING_ID } from "./listing";
@@ -187,7 +188,7 @@ export function buildCaesarTrace(input: CaesarTraceInput): Trace {
         panes: panes(position),
         marks,
         links,
-        note: `${ch} is not a letter from A to Z. It passes through unchanged, and the shift does not change.${doneSuffix}`,
+        note: `${characterName(ch)} is not a letter from A to Z. It passes through unchanged, and the shift does not change.${doneSuffix}`,
       });
     }
   }

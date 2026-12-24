@@ -32,10 +32,6 @@
   overflow-x: auto;
 }
 
-.facts .katex-display {
-  margin: 4px 0;
-}
-
 .notes {
   display: flex;
   flex-direction: column;
@@ -77,4 +73,14 @@
   .facts dt {
     margin-top: 8px;
   }
+}
+
+/* Formulas line up with the other facts instead of floating in the centre. */
+.facts .katex-display {
+  margin: 0 0 8px;
+  text-align: left;
+}
+
+.facts .katex-display > .katex {
+  text-align: left;
 }

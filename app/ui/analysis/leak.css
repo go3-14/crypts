@@ -23,6 +23,7 @@
 
 .leak-part {
   display: grid;
+  align-content: start;
   gap: 12px;
   min-width: 0;
 }

@@ -494,6 +494,11 @@ export default function AffinePage() {
     setPlayerNonce((nonce) => nonce + 1);
   };
 
+  const rowCaption = (
+    <p className="affine-caption">
+      Each letter x in the top row joins a x + b (mod 26) in the bottom row.
+    </p>
+  );
   const picture = mapping !== null && (
     <MappingPicture
       targets={pictureTargets}
@@ -501,10 +506,7 @@ export default function AffinePage() {
       summary={pictureSummary}
       caption={
         <>
-          <p className="affine-caption">
-            Each letter x in the top row joins a x + b (mod 26) in the bottom
-            row.
-          </p>
+          {rowCaption}
           {mapping.collisions.map((collision) => (
             <p key={collision.cipher} className="affine-caption">
               {`${joinLetters(collision.plain)} ${collision.plain.length === 2 ? "both" : "all"} become ${collision.cipher}. A letter cannot be decrypted from a ciphertext letter that two plaintext letters share.`}
@@ -661,6 +663,7 @@ export default function AffinePage() {
                   colliding={colliding}
                   current={plainIndexOf(step, mode)}
                   summary={pictureSummary}
+                  caption={rowCaption}
                 />
               </>
             )}
@@ -671,7 +674,7 @@ export default function AffinePage() {
             <Collapsible.Trigger className="note__trigger">
               Mapping as text
             </Collapsible.Trigger>
-            <Collapsible.Panel className="note__body">
+            <Collapsible.Panel className="note__body" keepMounted>
               <ul className="affine-mapping-text__list">
                 {mapping.pairs.map((pair) => (
                   <li key={pair.plain}>

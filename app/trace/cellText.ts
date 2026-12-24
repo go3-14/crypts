@@ -24,6 +24,14 @@ export function tapeCellText(value: Value, format: Format): string {
   }
 }
 
+// How a sentence names one character. A space, a tab or a line break has no visible form, so it is named in
+// words. The words start with a capital, because the character opens the sentence.
+export function characterName(ch: string): string {
+  if (ch === "\n" || ch === "\r") return "A line break";
+  if (ch === "\t") return "A tab";
+  return /^\s$/.test(ch) ? "A space" : ch;
+}
+
 // The text of one 32-bit word. hex: eight lowercase digits, as the key schedule has always shown.
 // dec: decimal. bin: 32 binary digits. char: the four bytes, most significant first, each as its
 // printable ASCII character (0x20 to 0x7e) or a middle dot when the byte is not printable.

@@ -129,41 +129,6 @@
   font-size: 16px;
 }
 
-.number-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-items: flex-start;
-}
-
-.number-field__group {
-  display: inline-flex;
-  align-items: stretch;
-  border: 1px solid var(--hair);
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--bg);
-}
-
-.number-field__step {
-  width: 40px;
-  border: 0;
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.number-field__input {
-  width: 72px;
-  padding: 8px;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  text-align: center;
-}
-
 .link-button {
   padding: 0;
   border: 0;

@@ -181,7 +181,7 @@ export function SearchRunner({
             <NumberField.Group className="number-field__group">
               <NumberField.Decrement
                 className="number-field__step"
-                aria-label="Less Restarts"
+                aria-label="Fewer restarts"
               >
                 −
               </NumberField.Decrement>
@@ -191,7 +191,7 @@ export function SearchRunner({
               />
               <NumberField.Increment
                 className="number-field__step"
-                aria-label="More Restarts"
+                aria-label="More restarts"
               >
                 +
               </NumberField.Increment>

@@ -37,6 +37,13 @@
   min-width: 0;
 }
 
+@media (min-width: 900px) {
+  .substitution-leak {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 /* The hand board in How it breaks. One row per ciphertext letter. The guess field and the lock toggle are
    40 pixels high on desktop and 44 pixels on a phone, where each row stacks as label and value pairs. */
 .hand-board {
@@ -95,6 +102,11 @@
   min-width: 0;
   min-height: 40px;
   max-width: 96px;
+  padding: 0 12px;
+  border: 1px solid var(--ctrl);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
   font-size: 16px;
   text-transform: uppercase;
   font-variant-ligatures: none;
@@ -116,8 +128,19 @@
   gap: 4px;
   min-width: 40px;
   min-height: 40px;
-  padding: 0 8px;
+  padding: 0 12px;
+  border: 1px solid var(--ctrl);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
   font-size: 13px;
+  cursor: pointer;
+}
+
+.hand-board__lock[data-pressed] {
+  background: var(--surface-2);
+  font-weight: 600;
 }
 
 .hand-board__count,

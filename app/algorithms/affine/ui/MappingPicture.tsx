@@ -223,6 +223,16 @@ function TallLayout({
   );
 }
 
+// A row label with its role marker, a circle for plaintext and a triangle for ciphertext, so the role does not
+// rest on colour alone.
+function RowLabel({ role, text }: { role: "plain" | "cipher"; text: string }) {
+  return (
+    <p className={`mapping-picture__label role-${role}-text`}>
+      <span aria-hidden="true">{role === "plain" ? "●" : "▲"}</span> {text}
+    </p>
+  );
+}
+
 export function MappingPicture({
   targets,
   current = null,
@@ -237,18 +247,18 @@ export function MappingPicture({
   return (
     <figure className="mapping-picture">
       <div className="mapping-picture__wide" data-variant="wide">
-        <p className="mapping-picture__label">{plaintextLabel}</p>
+        <RowLabel role="plain" text={plaintextLabel} />
         <WideLayout
           targets={targets}
           current={current}
           collidingSet={collidingSet}
         />
-        <p className="mapping-picture__label">{ciphertextLabel}</p>
+        <RowLabel role="cipher" text={ciphertextLabel} />
       </div>
       <div className="mapping-picture__tall" data-variant="tall">
         <div className="mapping-picture__columns">
-          <p className="mapping-picture__label">{plaintextLabel}</p>
-          <p className="mapping-picture__label">{ciphertextLabel}</p>
+          <RowLabel role="plain" text={plaintextLabel} />
+          <RowLabel role="cipher" text={ciphertextLabel} />
         </div>
         <TallLayout
           targets={targets}

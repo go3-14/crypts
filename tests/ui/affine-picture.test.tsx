@@ -97,3 +97,23 @@ test("the page frame has the four sections in order, Overview, How it works, Wha
   // The route draws the title and the page body, so the page itself draws no h1.
   expect(document.querySelectorAll("h1")).toHaveLength(0);
 });
+
+test("with a valid key the picture has its caption, a role marker on each row label, and the text list in the page", async () => {
+  await renderPage();
+  await expect
+    .element(
+      page.getByText(
+        "Each letter x in the top row joins a x + b (mod 26) in the bottom row.",
+      ),
+    )
+    .toBeVisible();
+  const labels = Array.from(
+    document.querySelectorAll('[data-variant="wide"] .mapping-picture__label'),
+    (label) => label.textContent,
+  );
+  expect(labels).toEqual(["● Plaintext alphabet", "▲ Ciphertext alphabet"]);
+  // The list is in the page while its note is closed.
+  expect(
+    document.querySelectorAll(".affine-mapping-text__list li"),
+  ).toHaveLength(26);
+});

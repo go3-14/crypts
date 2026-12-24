@@ -78,7 +78,7 @@ const HASH_IDS: readonly string[] = [
   ...attackMapAnchorIds(SUBSTITUTION_ATTACK_MAP),
 ];
 const ATTACK_MAP_NOTE =
-  "Brute force over every key is not listed. 26 factorial keys is not feasible, and no feasibility word describes that case, so the search above is the practical method.";
+  "Brute force over every key is not listed. Trying 26 factorial keys one by one is not feasible. The search below does not need to: it follows the language score instead.";
 const MAPPING_CAPTION =
   "Each plaintext letter in the top row joins its cipher letter in the bottom row.";
 const TAPE_PANE_IDS: readonly string[] = ["in", "key", "out"];
