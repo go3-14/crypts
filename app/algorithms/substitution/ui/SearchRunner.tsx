@@ -16,6 +16,15 @@ import {
   UNAVAILABLE_REASON,
   type SearchRun,
 } from "../searchRun";
+import {
+  bandWord,
+  percentWords,
+  restartStudyRows,
+  substitutionReliability,
+  substitutionReliabilityCopy,
+} from "../reliability";
+import { ReliabilityNote } from "../../../ui/attacks/ReliabilityNote";
+import "../../../ui/analysis/leak.css";
 import "../../../ui/attacks/attacks.css";
 import "../page.css";
 
@@ -136,6 +145,12 @@ export function SearchRunner({
     : tooShort
       ? TOO_SHORT_REASON
       : null;
+  // The expected rate for this text and restart count, read from the committed measurement. It never
+  // disables Run (CONTEXT D-10).
+  const reliability = substitutionReliabilityCopy(
+    substitutionReliability(letterCount, restarts),
+  );
+  const studyRows = restartStudyRows();
 
   return (
     <div className="search-runner">
@@ -156,6 +171,8 @@ export function SearchRunner({
           {`The search scores the first ${SEARCH_TEXT_LETTER_LIMIT} letters of your text. Your text has ${letterCount} letters. The key it finds is applied to all of them.`}
         </p>
       ) : null}
+
+      <ReliabilityNote lead={reliability.lead} body={reliability.body} />
 
       <div className="search-runner__controls">
         <div className="number-field">
@@ -222,6 +239,34 @@ export function SearchRunner({
           {reason}
         </p>
       )}
+
+      <div className="leak-table-wrap">
+        <table className="leak-table" aria-label="Restart study">
+          <caption>
+            {`Restart study, ${studyRows[0]?.texts ?? 0} texts a row. The 20 restart rows here are a separate sample from the main table, so they can differ from the note above.`}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Letters</th>
+              <th scope="col">Restarts</th>
+              <th scope="col">Recovered</th>
+              <th scope="col">Rate</th>
+              <th scope="col">Band</th>
+            </tr>
+          </thead>
+          <tbody>
+            {studyRows.map((row) => (
+              <tr key={`${row.letters}-${row.restarts}`}>
+                <td>{row.letters}</td>
+                <td>{row.restarts}</td>
+                <td>{`${row.successes} of ${row.texts}`}</td>
+                <td>{percentWords(row.rate)}</td>
+                <td>{bandWord(row.band)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <div className="search-runner__status" aria-live="polite">
         <Status run={run} />
