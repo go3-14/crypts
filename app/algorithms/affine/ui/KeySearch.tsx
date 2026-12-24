@@ -4,6 +4,7 @@ import {
   type AttackMode,
 } from "../../../ui/attacks/AttackRunner";
 import { DemoAnchor } from "../../../ui/attacks/AttackMap";
+import { ReliabilityNote } from "../../../ui/attacks/ReliabilityNote";
 import {
   RankedTable,
   type RankedCandidate,
@@ -12,6 +13,7 @@ import { ReplaceDialog } from "../../../ui/input/ReplaceDialog";
 import { useAttack, type AttackState } from "../../../workers/useAttack";
 import type { AffineKey } from "../../../engine/affine";
 import type { AffineBruteForceResult } from "../attacks/bruteForce";
+import type { AffineReliabilityCopy } from "../reliability";
 
 // The 312-key search and the check of a key. The search runs in the attack worker through the shared
 // runner. The check compares the key in the key area with the practice key, and the practice key is shown
@@ -74,6 +76,7 @@ function candidatesOf(state: AttackState): SearchCandidate[] {
 export function KeySearch({
   breakText,
   breakProblem,
+  reliability,
   keyA,
   keyB,
   matchedKey,
@@ -83,6 +86,9 @@ export function KeySearch({
   // The text the search decrypts, or null when there is none to search (see breakProblem).
   breakText: string | null;
   breakProblem: string | null;
+  // The reliability note for the break text's letter count. It sits above the section and never blocks
+  // the search (CONTEXT D-10).
+  reliability: AffineReliabilityCopy;
   // The key in the key area, for the check. Null when a or b is not a whole number from 0 to 25.
   keyA: number | null;
   keyB: number | null;
@@ -153,6 +159,7 @@ export function KeySearch({
 
   return (
     <div className="affine-search">
+      <ReliabilityNote lead={reliability.lead} body={reliability.body} />
       <h3 className="heading affine-search__heading">Try all 312 keys</h3>
       <p className="affine-search__body">
         The page tries every valid key, decrypts the break text with each one

@@ -39,6 +39,7 @@ import {
 import { AFFINE_ATTACK_MAP } from "./attack-map";
 import { AFFINE_PRACTICE, PRACTICE_SOURCE } from "./practice";
 import { AffineLeakCharts } from "./leak/AffineLeak";
+import { affineReliability, affineReliabilityCopy } from "./reliability";
 import "../../ui/algorithm/sections.css";
 import "./page.css";
 
@@ -204,6 +205,19 @@ export default function AffinePage() {
     breakSource === "practice"
       ? { a: AFFINE_PRACTICE.a, b: AFFINE_PRACTICE.b }
       : null;
+  // The reliability note reads the rate for the letters the break works on. An invalid key makes no
+  // ciphertext, so the note reads the letters the input would give: the ciphertext has the same count.
+  const breakLetterCount = useMemo(
+    () =>
+      letterValues(
+        breakText ?? Array.from(text).slice(0, ANALYSIS_CHAR_LIMIT).join(""),
+      ).length,
+    [breakText, text],
+  );
+  const reliabilityCopy = useMemo(
+    () => affineReliabilityCopy(affineReliability(breakLetterCount)),
+    [breakLetterCount],
+  );
   const breakProblem =
     breakText === null
       ? "Fix the key to run the attack."
@@ -442,6 +456,7 @@ export default function AffinePage() {
               key={`${breakSource}:${breakText ?? "no-break-text"}`}
               breakText={breakText}
               breakProblem={breakProblem}
+              reliability={reliabilityCopy}
               keyA={aNum}
               keyB={bNum}
               matchedKey={matchedKey}
