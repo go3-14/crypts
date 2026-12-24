@@ -58,9 +58,10 @@ function capital(index: number): string {
   return String.fromCharCode(65 + index);
 }
 
-// The affine trace on the frozen envelope (app/trace/FORMAT.md). The key is shown as one tape of
-// key cells, "a = 5, b = 8" for each letter, because the envelope has no constant pane. The input
-// tape and the output tape are as on the Caesar page. The output tape is limited per step by
+// The affine trace on the frozen envelope (app/trace/FORMAT.md). The key is shown as two tapes of
+// key cells, one for a and one for b, each holding its number for every letter. The envelope has no
+// constant pane, and a cell of about 36px cannot hold "a = 5, b = 8" (plan 03-13, wave 3 note). The
+// input tape and the output tape are as on the Caesar page. The output tape is limited per step by
 // `filled`.
 export function buildAffineTrace(input: AffineTraceInput): Trace {
   assertAffineKey(input.a, input.b);
@@ -74,11 +75,15 @@ export function buildAffineTrace(input: AffineTraceInput): Trace {
   const chars = Array.from(input.text).slice(0, PLAYER_CHAR_LIMIT);
   const displayed = chars.join("");
   const count = chars.length;
-  const keyText = `a = ${a}, b = ${b}`;
+  const aText = String(a);
+  const bText = String(b);
 
   const inputCells: string[] = chars;
-  const keyCells: string[] = chars.map((ch) =>
-    letterIndex(ch) < 0 ? "" : keyText,
+  const keyACells: string[] = chars.map((ch) =>
+    letterIndex(ch) < 0 ? "" : aText,
+  );
+  const keyBCells: string[] = chars.map((ch) =>
+    letterIndex(ch) < 0 ? "" : bText,
   );
   const outputCells: string[] = chars.map((ch) =>
     encrypting ? encryptAffine(ch, a, b) : decryptAffine(ch, a, b),
@@ -103,11 +108,19 @@ export function buildAffineTrace(input: AffineTraceInput): Trace {
     },
     {
       kind: "tape",
-      id: "key",
-      label: "Key",
+      id: "key-a",
+      label: "Key a",
       role: "key",
       format: "char",
-      cells: keyCells,
+      cells: keyACells,
+    },
+    {
+      kind: "tape",
+      id: "key-b",
+      label: "Key b",
+      role: "key",
+      format: "char",
+      cells: keyBCells,
     },
     {
       kind: "tape",
@@ -155,7 +168,8 @@ export function buildAffineTrace(input: AffineTraceInput): Trace {
       : "";
 
     const inCell: CellRef = { pane: "in", cell: i };
-    const keyCell: CellRef = { pane: "key", cell: i };
+    const keyACell: CellRef = { pane: "key-a", cell: i };
+    const keyBCell: CellRef = { pane: "key-b", cell: i };
     const outCell: CellRef = { pane: "out", cell: i };
 
     if (inIndex >= 0) {
@@ -175,10 +189,13 @@ export function buildAffineTrace(input: AffineTraceInput): Trace {
         : `${inLetter} is ciphertext letter ${inIndex}. Subtract b = ${b}, then multiply by the inverse of a, ${inverse}: (${inverse} x (${inIndex} - ${b})) mod 26 = ${outIndex}, which is ${outLetter}.`;
       const marks: Mark[] = [
         { ref: inCell, mark: "read" },
-        { ref: keyCell, mark: "read" },
+        { ref: keyACell, mark: "read" },
+        { ref: keyBCell, mark: "read" },
         { ref: outCell, mark: "write" },
       ];
-      const links: Link[] = [{ to: outCell, from: [inCell, keyCell], worked }];
+      const links: Link[] = [
+        { to: outCell, from: [inCell, keyACell, keyBCell], worked },
+      ];
       steps.push({
         id: `${prefix}/c${position}`,
         line: {
