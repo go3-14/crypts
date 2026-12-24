@@ -1,14 +1,23 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import catalogue from "../app/catalogue/catalogue.json" with { type: "json" };
 
 // Only serious and critical violations fail the build. Lesser findings are reported in the summary.
 const BLOCKING = new Set(["serious", "critical"]);
+// Every open page in the catalogue is checked, so a page is covered from the day it opens.
 const PAGES = [
   { name: "home page", address: "" },
-  { name: "Vigenere page", address: "ciphers/vigenere" },
-  { name: "planned page", address: "ciphers/caesar" },
+  ...catalogue
+    .filter((entry) => entry.available)
+    .map((entry) => ({
+      name: `${entry.slug} page`,
+      address: `ciphers/${entry.slug}`,
+    })),
+  { name: "lab", address: "lab" },
+  { name: "attack index", address: "attacks" },
+  { name: "planned page", address: "ciphers/enigma" },
   { name: "404 page", address: "ciphers/no-such-page" },
-] as const;
+];
 
 async function blockingViolations(page: Page) {
   const results = await new AxeBuilder({ page })

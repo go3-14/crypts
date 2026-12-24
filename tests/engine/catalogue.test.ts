@@ -73,9 +73,19 @@ describe("catalogue data", () => {
     }
   });
 
-  it("marks exactly two entries available, the Vigenere cipher and AES", () => {
+  it("marks exactly six entries available, the Caesar, Atbash, affine, substitution and Vigenere ciphers and AES", () => {
     const available = ENTRIES.filter((entry) => entry.available);
-    expect(available.map((entry) => entry.slug)).toEqual(["vigenere", "aes"]);
+    expect(available.map((entry) => entry.slug).sort()).toEqual([
+      "aes",
+      "affine",
+      "atbash",
+      "caesar",
+      "substitution",
+      "vigenere",
+    ]);
+    expect(findEntry("atbash")?.subtitle).toBe(
+      "Each letter is replaced by its mirror in the alphabet: A becomes Z, B becomes Y.",
+    );
     expect(findEntry("vigenere")?.subtitle).toBeTruthy();
     expect(findEntry("aes")?.subtitle).toBe(
       "A block cipher for one 16-byte block at a time, with 128, 192 or 256-bit keys.",
@@ -104,9 +114,9 @@ describe("catalogue accessors", () => {
     expect(findEntry("")).toBeUndefined();
   });
 
-  it("summaryLine reads 42 pages in 10 families with 2 open", () => {
-    expect(summaryLine()).toBe("42 pages in 10 families. 2 open.");
-    expect(openCount()).toBe(2);
+  it("summaryLine reads 42 pages in 10 families with 6 open", () => {
+    expect(summaryLine()).toBe("42 pages in 10 families. 6 open.");
+    expect(openCount()).toBe(6);
   });
 
   it("filterByStatus returns the topic entries", () => {

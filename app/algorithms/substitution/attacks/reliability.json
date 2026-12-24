@@ -1,0 +1,112 @@
+{
+  "source": {
+    "title": "Pride and Prejudice",
+    "author": "Jane Austen",
+    "url": "https://www.gutenberg.org/cache/epub/1342/pg1342.txt",
+    "licence": "Public domain in the USA, Project Gutenberg eBook 1342",
+    "retrieved": "2026-12-24",
+    "corpusSha256": "db9ada266958b1876bb95abedc2e9531813daafcb2ff9c6cf1218d1bfe856883",
+    "corpusLetters": 563924
+  },
+  "measured": "2026-12-24",
+  "seed": 2026,
+  "restarts": 20,
+  "measure": {
+    "ranking": "runRestarts from app/engine/substitution-search.ts, scored with the quadgram table app/analysis/data/english-quadgrams.q8 (loadQuadgrams)",
+    "success": "the best candidate (highest score, earliest restart on a tie) decrypts the ciphertext to exactly the plaintext letters of the sample. Only letters that occur in the sample can change the decryption, so a letter that never occurs cannot be determined and does not count",
+    "sampling": "text i of length L is drawn from its own generator seeded from the run seed, L and i, so a part gives the same counts as the whole range",
+    "script": "scripts/measure-substitution.mjs"
+  },
+  "rows": [
+    {
+      "letters": 40,
+      "texts": 300,
+      "successes": 1,
+      "rate": 0.003
+    },
+    {
+      "letters": 80,
+      "texts": 300,
+      "successes": 13,
+      "rate": 0.043
+    },
+    {
+      "letters": 120,
+      "texts": 300,
+      "successes": 105,
+      "rate": 0.35
+    },
+    {
+      "letters": 200,
+      "texts": 300,
+      "successes": 210,
+      "rate": 0.7
+    },
+    {
+      "letters": 400,
+      "texts": 300,
+      "successes": 268,
+      "rate": 0.893
+    }
+  ],
+  "restartStudy": {
+    "rows": [
+      {
+        "letters": 40,
+        "texts": 200,
+        "successes": 1,
+        "rate": 0.005,
+        "restarts": 20
+      },
+      {
+        "letters": 40,
+        "texts": 200,
+        "successes": 3,
+        "rate": 0.015,
+        "restarts": 60
+      },
+      {
+        "letters": 80,
+        "texts": 200,
+        "successes": 8,
+        "rate": 0.04,
+        "restarts": 20
+      },
+      {
+        "letters": 80,
+        "texts": 200,
+        "successes": 21,
+        "rate": 0.105,
+        "restarts": 60
+      },
+      {
+        "letters": 120,
+        "texts": 200,
+        "successes": 66,
+        "rate": 0.33,
+        "restarts": 20
+      },
+      {
+        "letters": 120,
+        "texts": 200,
+        "successes": 106,
+        "rate": 0.53,
+        "restarts": 60
+      },
+      {
+        "letters": 200,
+        "texts": 200,
+        "successes": 146,
+        "rate": 0.73,
+        "restarts": 20
+      },
+      {
+        "letters": 200,
+        "texts": 200,
+        "successes": 157,
+        "rate": 0.785,
+        "restarts": 60
+      }
+    ]
+  }
+}

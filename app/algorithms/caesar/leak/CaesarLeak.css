@@ -1,0 +1,51 @@
+/* Styles for the Caesar leak charts and the frequency break. Colours and type come from the token and
+   role classes in app/ui; this file adds layout only. Font sizes stay on the type scale (13, 16, 20, 28). */
+
+.caesar-leak__charts {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  .caesar-leak__charts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.caesar-break {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.caesar-break__view {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.caesar-break__fit,
+.caesar-break__pick {
+  margin: 0;
+  font-size: 16px;
+}
+
+.caesar-break__ranking {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.caesar-break__hidden,
+.caesar-break__note {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text-2);
+}
+
+.caesar-break__heading {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}

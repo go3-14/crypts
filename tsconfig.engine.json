@@ -16,6 +16,7 @@
     "app/engine/**/*.ts",
     "app/trace/**/*.ts",
     "app/analysis/**/*.ts",
+    "app/lab/**/*.ts",
     "app/attacks/**/*.ts",
     "app/player/**/*.ts",
     "app/share/**/*.ts",

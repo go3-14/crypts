@@ -14,6 +14,7 @@ import hexagon from "@material-symbols/svg-400/outlined/hexagon.svg?raw";
 import info from "@material-symbols/svg-400/outlined/info.svg?raw";
 import keyboard from "@material-symbols/svg-400/outlined/keyboard.svg?raw";
 import lastPage from "@material-symbols/svg-400/outlined/last_page.svg?raw";
+import lock from "@material-symbols/svg-400/outlined/lock.svg?raw";
 import lightMode from "@material-symbols/svg-400/outlined/light_mode.svg?raw";
 import menuBook from "@material-symbols/svg-400/outlined/menu_book.svg?raw";
 import moreHoriz from "@material-symbols/svg-400/outlined/more_horiz.svg?raw";
@@ -39,6 +40,7 @@ const ICONS = {
   keyboard,
   last_page: lastPage,
   light_mode: lightMode,
+  lock,
   menu_book: menuBook,
   more_horiz: moreHoriz,
   pause,

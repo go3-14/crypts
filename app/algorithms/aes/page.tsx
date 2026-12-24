@@ -2,6 +2,7 @@
 // picture, transport and the dependency card), the key schedule, the flip one bit panel, and the last two
 // sections: What it leaks (the counter sample, plan 14) and How it breaks (the attacks, plan 19). The
 // page passes values only; it computes no leak sample and runs no attack itself.
+import { withPowers } from "../../ui/withPowers";
 import {
   Fragment,
   useCallback,
@@ -68,9 +69,12 @@ import {
   bannerOf,
   type BannerState,
 } from "../../share/BadLinkBanner";
+import { CIPHER_PAGES } from "../../share/cipherPages";
 import { CopyLink } from "../../share/CopyLink";
 import { PlayerStepBridge } from "../../share/PlayerStepBridge";
 import { readLink, sectionInHash } from "../../share/readLink";
+import { attackMapAnchorIds } from "../../ui/attacks/AttackMap";
+import { AES_ATTACK_MAP } from "./attack-map";
 import { resolveStep } from "../../share/resolveStep";
 import {
   SHARE_PARAM,
@@ -111,11 +115,15 @@ const SECTIONS: readonly SectionItem[] = [
   { id: "how-it-breaks", label: "How it breaks" },
 ];
 const SECTION_IDS: readonly string[] = SECTIONS.map((section) => section.id);
+// The ids the hash reader may scroll to: the sections, then each attack row and live demo anchor (UI spec, Anchors).
+// sectionInView below still reads SECTION_IDS only, so the section navigation tracks sections alone.
+const HASH_IDS: readonly string[] = [
+  ...SECTION_IDS,
+  ...attackMapAnchorIds(AES_ATTACK_MAP),
+];
 // Px from the top of the viewport at which a section counts as the one in view. It is the section
 // navigation's margin with room to spare, so the section the learner is reading is the one copied.
 const SECTION_IN_VIEW_PX = 160;
-const VIGENERE_PAGE_NAME = "Vigenère";
-const VIGENERE_ROUTE = "/ciphers/vigenere";
 
 // The example notes end with this claim. The input panel adds it again when the output matches, so the
 // page passes the source alone and the claim is never shown twice or shown when it does not hold.
@@ -183,7 +191,7 @@ function sectionInView(): string | null {
 // The section a link scrolls to. The first section is the top of the page, so it is not scrolled to.
 function scrollTargetOf(...candidates: (string | null)[]): string | null {
   for (const id of candidates) {
-    if (id !== null && id !== SECTION_IDS[0] && SECTION_IDS.includes(id))
+    if (id !== null && id !== SECTION_IDS[0] && HASH_IDS.includes(id))
       return id;
   }
   return null;
@@ -280,22 +288,6 @@ function formulaOf(
     : { general: result.general, worked: result.worked };
 }
 
-// Writes the power of two in a sentence as a superscript, so 2^64 reads as 2 to the 64 (the manifest
-// keeps plain text, and this only changes how the page shows it).
-function withPowers(text: string): ReactNode {
-  return text.split(/(2\^\d+)/).map((part, index) => {
-    const match = /^2\^(\d+)$/.exec(part);
-    if (match?.[1] === undefined) {
-      return <Fragment key={index}>{part}</Fragment>;
-    }
-    return (
-      <Fragment key={index}>
-        2<sup>{match[1]}</sup>
-      </Fragment>
-    );
-  });
-}
-
 // The AES page. The trace is derived from the session with useMemo, and the page keeps no copy of it.
 export default function AesPage() {
   const idBase = useId();
@@ -366,7 +358,7 @@ export default function AesPage() {
   const applyAddress = (fromNavigation: boolean) => {
     const read = readLink(readShareParam(window.location.hash));
     linkInAddressRef.current = read.kind !== "none";
-    const addressSection = sectionInHash(window.location.hash, SECTION_IDS);
+    const addressSection = sectionInHash(window.location.hash, HASH_IDS);
     if (read.kind === "none") {
       linkStepRef.current = null;
       const target = scrollTargetOf(addressSection);
@@ -383,8 +375,10 @@ export default function AesPage() {
     if (!applied.ok) {
       if (fromNavigation) resetToExample();
       if (applied.reason === "wrong-cipher") {
-        const href = `${VIGENERE_ROUTE}#${writeFragmentParams(new Map([[SHARE_PARAM, read.fragment]]))}`;
-        setBanner(bannerOf("wrong-cipher", { page: VIGENERE_PAGE_NAME, href }));
+        // The page the link belongs to, from the shared map, so the banner names it for any cipher.
+        const target = CIPHER_PAGES[read.payload.a];
+        const href = `${target.route}#${writeFragmentParams(new Map([[SHARE_PARAM, read.fragment]]))}`;
+        setBanner(bannerOf("wrong-cipher", { page: target.name, href }));
       } else {
         setBanner(bannerOf("cannot-read"));
       }

@@ -1,0 +1,137 @@
+import { deflateSync, strToU8 } from "fflate";
+import { describe, expect, it } from "vitest";
+import { base64urlEncode } from "../../../app/share/base64url";
+import {
+  SHARE_PREFIX,
+  decodeShare,
+  encodeShare,
+} from "../../../app/share/codec";
+
+// A 300 letter passage. The caesar link carries it in the input field.
+const PASSAGE = "ATTACK AT DAWN ".repeat(20);
+
+// Builds a version 1 fragment from raw bytes, so a test can send a payload the
+// encoder would refuse. The bytes are ASCII only, so strToU8 is exact here.
+function linkOfJson(json: string): string {
+  return SHARE_PREFIX + base64urlEncode(deflateSync(strToU8(json)));
+}
+
+// The step id "shift" is the caesar page step used in the working example (plan 03-05).
+const CAESAR_PAYLOAD = {
+  v: 1 as const,
+  a: "caesar" as const,
+  m: "e" as const,
+  s: "shift",
+  i: PASSAGE,
+  k: "3",
+  f: "text" as const,
+  sec: "how-it-works",
+};
+
+// The encoder and decoder must both accept a payload for the algorithm, so a
+// round trip is checked in both directions.
+function roundTrip(payload: Parameters<typeof encodeShare>[0]) {
+  const built = encodeShare(payload);
+  expect(built.ok).toBe(true);
+  if (!built.ok) throw new Error(`encode refused: ${built.reason}`);
+  return decodeShare(built.fragment);
+}
+
+describe("monoalphabetic share payloads", () => {
+  it("round trips a caesar payload with the shift step and the text format", () => {
+    const decoded = roundTrip(CAESAR_PAYLOAD);
+    expect(decoded).toEqual({ ok: true, payload: CAESAR_PAYLOAD });
+  });
+
+  it("round trips atbash, affine and substitution payloads with f set to text", () => {
+    const cases = [
+      {
+        v: 1 as const,
+        a: "atbash" as const,
+        m: "e" as const,
+        s: "reverse",
+        i: "HELLO WORLD",
+        // The reversed alphabet, as the Atbash share payload sets it (plan 03-16).
+        k: "ZYXWVUTSRQPONMLKJIHGFEDCBA",
+        f: "text" as const,
+      },
+      {
+        v: 1 as const,
+        a: "affine" as const,
+        m: "d" as const,
+        s: "candidates",
+        i: "HELLO WORLD",
+        k: "5,8",
+        f: "text" as const,
+      },
+      {
+        v: 1 as const,
+        a: "subst" as const,
+        m: "e" as const,
+        s: "mapping",
+        i: "HELLO WORLD",
+        k: "QWERTYUIOPASDFGHJKLZXCVBNM",
+        f: "text" as const,
+      },
+    ];
+    for (const payload of cases) {
+      expect(roundTrip(payload)).toEqual({ ok: true, payload });
+    }
+  });
+
+  it("refuses an algorithm value outside the picklist", () => {
+    // The encoder refuses it, so the link is built by hand the way a tampered link would be.
+    const json = JSON.stringify({
+      v: 1,
+      a: "des",
+      m: "e",
+      s: "enc/start",
+      i: "00",
+      k: "00",
+      f: "hex",
+    });
+    expect(decodeShare(linkOfJson(json))).toEqual({
+      ok: false,
+      reason: "bad-schema",
+    });
+  });
+
+  it("keeps the 2000 character cap on the input field", () => {
+    const tooLong = { ...CAESAR_PAYLOAD, i: "A".repeat(2001) };
+    expect(encodeShare(tooLong)).toEqual({
+      ok: false,
+      reason: "invalid-payload",
+    });
+
+    const json = JSON.stringify({ ...CAESAR_PAYLOAD, i: "A".repeat(2001) });
+    expect(decodeShare(linkOfJson(json))).toEqual({
+      ok: false,
+      reason: "bad-schema",
+    });
+  });
+
+  it("still decodes the existing Vigenere and AES payloads unchanged", () => {
+    const vig = {
+      v: 1 as const,
+      a: "vig" as const,
+      m: "e" as const,
+      s: "enc/c3",
+      i: "ATTACK AT DAWN",
+      k: "LEMON",
+      f: "text" as const,
+    };
+    expect(roundTrip(vig)).toEqual({ ok: true, payload: vig });
+
+    const aes = {
+      v: 1 as const,
+      a: "aes" as const,
+      m: "e" as const,
+      s: "enc/start",
+      i: "00112233445566778899aabbccddeeff",
+      k: "000102030405060708090a0b0c0d0e0f",
+      f: "hex" as const,
+      n: 128 as const,
+    };
+    expect(roundTrip(aes)).toEqual({ ok: true, payload: aes });
+  });
+});

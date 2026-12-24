@@ -59,6 +59,8 @@ import {
   type BannerState,
 } from "../../share/BadLinkBanner";
 import { CopyLink } from "../../share/CopyLink";
+import { OPEN_IN_LAB_COPY, OpenInLab } from "../../share/OpenInLab";
+import { CIPHER_PAGES } from "../../share/cipherPages";
 import { COPY_LINK_COPY, fillCopy } from "../../share/copyLinkCopy";
 import { PlayerStepBridge } from "../../share/PlayerStepBridge";
 import { readLink, sectionInHash } from "../../share/readLink";
@@ -73,7 +75,7 @@ import { useAddressLink } from "../../share/useAddressLink";
 import { VIGENERE_MANIFEST } from "./manifest";
 import { readLetter, TabulaRecta } from "./views/TabulaRecta";
 import { ShiftView } from "./views/ShiftView";
-import { LeakSection } from "./leak/LeakSection";
+import { LeakSection } from "../../ui/analysis/LeakSection";
 import { Player } from "../../ui/player/Player";
 import {
   InputPanel,
@@ -81,7 +83,12 @@ import {
   type InputMode,
 } from "../../ui/input/InputPanel";
 import { SectionNav, type SectionItem } from "../../ui/algorithm/SectionNav";
-import { AttackMap } from "../../ui/attacks/AttackMap";
+import {
+  demoAnchor,
+  AttackMap,
+  DemoAnchor,
+  attackMapAnchorIds,
+} from "../../ui/attacks/AttackMap";
 import { AttackRunner, type AttackMode } from "../../ui/attacks/AttackRunner";
 import {
   RankedTable,
@@ -104,8 +111,12 @@ const SECTIONS: readonly SectionItem[] = [
   { id: "how-it-breaks", label: "How it breaks" },
 ];
 const SECTION_IDS: readonly string[] = SECTIONS.map((section) => section.id);
-const AES_PAGE_NAME = "AES";
-const AES_ROUTE = "/ciphers/aes";
+// The ids the hash reader may scroll to: the sections, then each attack row and live demo anchor (UI spec, Anchors).
+// The section navigation still uses SECTIONS only.
+const HASH_IDS: readonly string[] = [
+  ...SECTION_IDS,
+  ...attackMapAnchorIds(VIGENERE_ATTACK_MAP),
+];
 
 // The banner state the page shows above How it works.
 // The step id prefix of this page's trace: "enc" or "dec" (trace.ts).
@@ -116,7 +127,7 @@ function defaultStepId(mode: InputMode): string {
 // The section a link scrolls to. The first section is the top of the page, so it is not scrolled to.
 function scrollTargetOf(...candidates: (string | null)[]): string | null {
   for (const id of candidates) {
-    if (id !== null && id !== SECTION_IDS[0] && SECTION_IDS.includes(id))
+    if (id !== null && id !== SECTION_IDS[0] && HASH_IDS.includes(id))
       return id;
   }
   return null;
@@ -148,6 +159,13 @@ const ATTACK_KEYS = {
   knownPlaintext: "known-plaintext",
   bruteForce: "brute-force",
 } as const;
+
+// The live demos share one runner, so a link to one of them also selects its attack.
+const DEMO_ATTACK: Readonly<Record<string, string>> = {
+  [demoAnchor("column-frequency")]: ATTACK_KEYS.ciphertextOnly,
+  [demoAnchor("known-plaintext")]: ATTACK_KEYS.knownPlaintext,
+  [demoAnchor("brute-force")]: ATTACK_KEYS.bruteForce,
+};
 
 // The example selector needs only an id and a label for each example.
 const EXAMPLE_OPTIONS: readonly ExampleOption[] = EXAMPLES.map((item) => ({
@@ -328,6 +346,12 @@ export default function VigenerePage() {
         : limitText(text),
     [mode, text, effectiveKey],
   );
+  // The whole ciphertext for Open in the lab: the output in Encrypt mode, the typed text in Decrypt mode. An
+  // invalid key makes no ciphertext here, so the hand-off is disabled (the visuals keep the last valid key).
+  const labCiphertext = useMemo(() => {
+    if (mode === "decrypt") return text;
+    return keyCheck.ok ? encrypt(text, keyCheck.key) : null;
+  }, [mode, text, keyCheck]);
   const letters = useMemo(() => lettersOf(analysedText), [analysedText]);
   const debouncedLetters = useDebounced(letters, DEBOUNCE_MS);
   const repeats = useMemo(
@@ -381,14 +405,19 @@ export default function VigenerePage() {
     setJumpTo(null);
     setPlayerNonce((previous) => previous + 1);
   };
+  const openTarget = (target: string) => {
+    const attackOfDemo = DEMO_ATTACK[target];
+    if (attackOfDemo !== undefined) setAttackMode(attackOfDemo);
+    setScrollTo(target);
+  };
   const applyAddress = (fromNavigation: boolean) => {
     const read = readLink(readShareParam(window.location.hash));
     linkInAddressRef.current = read.kind !== "none";
-    const addressSection = sectionInHash(window.location.hash, SECTION_IDS);
+    const addressSection = sectionInHash(window.location.hash, HASH_IDS);
     if (read.kind === "none") {
       linkStepRef.current = null;
       const target = scrollTargetOf(addressSection);
-      if (target !== null) setScrollTo(target);
+      if (target !== null) openTarget(target);
       return;
     }
     linkStepRef.current = null;
@@ -401,8 +430,10 @@ export default function VigenerePage() {
     if (!applied.ok) {
       if (fromNavigation) resetToExample();
       if (applied.reason === "wrong-cipher") {
-        const href = `${AES_ROUTE}#${writeFragmentParams(new Map([[SHARE_PARAM, read.fragment]]))}`;
-        setBanner(bannerOf("wrong-cipher", { page: AES_PAGE_NAME, href }));
+        // The page the link belongs to, from the shared map, so the banner names it for any cipher.
+        const target = CIPHER_PAGES[read.payload.a];
+        const href = `${target.route}#${writeFragmentParams(new Map([[SHARE_PARAM, read.fragment]]))}`;
+        setBanner(bannerOf("wrong-cipher", { page: target.name, href }));
       } else {
         setBanner(bannerOf("cannot-read"));
       }
@@ -429,7 +460,7 @@ export default function VigenerePage() {
     if (lookup.exact) {
       setBanner(null);
       const target = scrollTargetOf(addressSection);
-      if (target !== null) setScrollTo(target);
+      if (target !== null) openTarget(target);
     } else {
       setBanner(bannerOf("step-not-found"));
     }
@@ -926,6 +957,13 @@ export default function VigenerePage() {
         resetOpen={resetOpen}
         setResetOpen={setResetOpen}
         acceptedUnverified={acceptedUnverified}
+        actions={
+          <OpenInLab
+            ciphertext={labCiphertext}
+            page={CIPHER_PAGES.vig.name}
+            unavailableReason={OPEN_IN_LAB_COPY.noKey}
+          />
+        }
       />
       {lengthMessage !== null ? (
         <p className="vigenere-page__notice">{lengthMessage}</p>
@@ -1067,16 +1105,18 @@ export default function VigenerePage() {
         <h2 id={`${idBase}-leaks`} className="heading">
           What it leaks
         </h2>
-        <LeakSection
-          letters={debouncedLetters}
-          repeats={repeats}
-          scores={scores}
-          suggested={suggested}
-          top={top}
-          keyLength={suggested ?? 1}
-          onUseKey={useCandidate}
-          narrow={narrow}
-        />
+        <DemoAnchor rowIds={["kasiski", "ioc-by-length"]}>
+          <LeakSection
+            letters={debouncedLetters}
+            repeats={repeats}
+            scores={scores}
+            suggested={suggested}
+            top={top}
+            keyLength={suggested ?? 1}
+            onUseKey={useCandidate}
+            narrow={narrow}
+          />
+        </DemoAnchor>
       </section>
 
       <section
@@ -1088,36 +1128,40 @@ export default function VigenerePage() {
           How it breaks
         </h2>
         <AttackMap rows={VIGENERE_ATTACK_MAP} />
-        <AttackRunner
-          title="Run an attack on this ciphertext"
-          copy={RUNNER_COPY}
-          modes={modes}
-          selectedMode={attackMode}
-          onModeChange={(next) => {
-            setAttackMode(next);
-          }}
-          runnable={runnable}
-          disabledReason={disabledReason}
-          state={attack.state}
-          notice={attackNotice}
-          progressUnit={
-            attackMode === ATTACK_KEYS.bruteForce ? "keys tried" : "steps"
-          }
-          topResult={candidates[0]?.key ?? null}
-          onRun={runAttack}
-          onCancel={attack.cancel}
-          renderResult={renderResult}
-          resultCount={resultCount}
-          footer={
-            <button
-              type="button"
-              className="link-button"
-              onClick={() => requestExample(SHORT_EXAMPLE.id)}
-            >
-              Load a too-short example
-            </button>
-          }
-        />
+        <DemoAnchor
+          rowIds={["column-frequency", "known-plaintext", "brute-force"]}
+        >
+          <AttackRunner
+            title="Run an attack on this ciphertext"
+            copy={RUNNER_COPY}
+            modes={modes}
+            selectedMode={attackMode}
+            onModeChange={(next) => {
+              setAttackMode(next);
+            }}
+            runnable={runnable}
+            disabledReason={disabledReason}
+            state={attack.state}
+            notice={attackNotice}
+            progressUnit={
+              attackMode === ATTACK_KEYS.bruteForce ? "keys tried" : "steps"
+            }
+            topResult={candidates[0]?.key ?? null}
+            onRun={runAttack}
+            onCancel={attack.cancel}
+            renderResult={renderResult}
+            resultCount={resultCount}
+            footer={
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => requestExample(SHORT_EXAMPLE.id)}
+              >
+                Load a too-short example
+              </button>
+            }
+          />
+        </DemoAnchor>
       </section>
     </div>
   );
@@ -1145,6 +1189,7 @@ function NumberFieldControl({
         {label}
       </label>
       <NumberField.Root
+        id={id}
         value={value}
         min={min}
         max={max}
@@ -1161,7 +1206,7 @@ function NumberFieldControl({
           >
             −
           </NumberField.Decrement>
-          <NumberField.Input id={id} className="number-field__input mono" />
+          <NumberField.Input className="number-field__input mono" />
           <NumberField.Increment
             className="number-field__step"
             aria-label={`More ${label}`}

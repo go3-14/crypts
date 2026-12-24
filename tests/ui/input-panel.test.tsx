@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -21,6 +21,8 @@ type HarnessProps = {
   differsFromExample?: boolean;
   acceptedUnverified?: boolean;
   onConfirmReset?: () => void;
+  keyArea?: ReactNode;
+  actions?: ReactNode;
 };
 
 // Keeps the reset dialog state the way the algorithm page does.
@@ -31,6 +33,8 @@ function Harness({
   differsFromExample = false,
   acceptedUnverified = false,
   onConfirmReset = () => {},
+  keyArea,
+  actions,
 }: HarnessProps) {
   const [resetOpen, setResetOpen] = useState(false);
   const [mode, setMode] = useState<InputMode>("encrypt");
@@ -63,6 +67,8 @@ function Harness({
       resetOpen={resetOpen}
       setResetOpen={setResetOpen}
       acceptedUnverified={acceptedUnverified}
+      keyArea={keyArea}
+      actions={actions}
     />
   );
 }
@@ -161,6 +167,42 @@ test("Keep my input closes the dialog without replacing the input", async () => 
     .element(page.getByRole("dialog", { name: "Replace input" }))
     .not.toBeInTheDocument();
   expect(onConfirmReset).not.toHaveBeenCalled();
+});
+
+test("a keyArea slot replaces the text key field and Reset to example still works", async () => {
+  const onConfirmReset = vi.fn();
+  await render(
+    <Harness
+      differsFromExample={false}
+      onConfirmReset={onConfirmReset}
+      keyArea={<p data-testid="stub-key-area">Stub key area</p>}
+    />,
+  );
+  await expect
+    .element(page.getByTestId("stub-key-area"))
+    .toHaveTextContent("Stub key area");
+  expect(document.getElementById("key-input")).toBeNull();
+  await page.getByRole("button", { name: "Reset to example" }).click();
+  expect(onConfirmReset).toHaveBeenCalledTimes(1);
+});
+
+test("an actions node renders in the third row and nothing renders without it", async () => {
+  await render(
+    <Harness actions={<button type="button">Stub action</button>} />,
+  );
+  await expect
+    .element(
+      page
+        .getByTestId("input-actions")
+        .getByRole("button", { name: "Stub action" }),
+    )
+    .toBeVisible();
+});
+
+test("without actions the third row is absent", async () => {
+  await render(<Harness />);
+  expect(document.querySelector("[data-testid='input-actions']")).toBeNull();
+  expect(document.getElementById("key-input")).not.toBeNull();
 });
 
 test("an accepted candidate that is not verified is labelled beside the key", async () => {

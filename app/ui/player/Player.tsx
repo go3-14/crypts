@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { Dialog } from "@base-ui/react/dialog";
 import type { Pane, Step, TapePane, Trace } from "../../trace/types";
 import { segmentStartsOf } from "../../trace/segments";
 import { PlayerProvider, usePlayer } from "./PlayerProvider";
+import { KeyboardMap } from "./KeyboardMap";
 import { PseudocodePanel, type ListingLine } from "./PseudocodePanel";
 import { Transport } from "./Transport";
 import { WorkedStep } from "./WorkedStep";
@@ -288,38 +288,7 @@ export function Player(props: PlayerProps) {
           onOpenKeys={openKeys}
         />
       </PlayerProvider>
-      <Dialog.Root open={keysOpen} onOpenChange={setKeysOpen}>
-        <Dialog.Portal>
-          <Dialog.Backdrop className="dialog-backdrop" />
-          <Dialog.Popup className="dialog-popup keyboard-map">
-            <Dialog.Title className="heading">Keyboard keys</Dialog.Title>
-            <Dialog.Description className="dialog-body">
-              These shortcuts apply when focus is inside the step player.
-            </Dialog.Description>
-            <table className="keyboard-map__table">
-              <thead>
-                <tr>
-                  <th scope="col">Key</th>
-                  <th scope="col">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {keyRows.map(([key, action]) => (
-                  <tr key={key}>
-                    <th scope="row">
-                      <kbd>{key}</kbd>
-                    </th>
-                    <td>{action}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="dialog-actions">
-              <Dialog.Close className="control-button">Close</Dialog.Close>
-            </div>
-          </Dialog.Popup>
-        </Dialog.Portal>
-      </Dialog.Root>
+      <KeyboardMap open={keysOpen} onOpenChange={setKeysOpen} rows={keyRows} />
     </>
   );
 }

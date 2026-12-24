@@ -1,0 +1,62 @@
+*** START OF THE TEST FIXTURE ***
+
+The lab bench was quiet once the others had gone home. A single lamp hung over the long table,
+and a pot of cold tea sat beside a stack of printed sheets. Each sheet held a short message in
+capital letters, and each message was split into groups of five, the way the clerks had always
+written them. Nobody had labelled the sheets, so the first task was to sort them by the paper
+they were printed on. The thin cream sheets came from the north office, and the grey ones came
+from the harbour depot.
+
+Mira picked up the first cream sheet and read it twice before she put it down. The message was
+short, and it repeated a pattern she recognised from a course she had taken years before. Every
+letter stood for another letter, and the mapping never changed from one line to the next. She
+wrote a first guess on a card: the most common symbol might stand for the most common letter in
+ordinary speech. That guess was only a starting point. It would need checking against the rest
+of the sheet, and against the grey sheets too, because the clerks had been careless with that
+paper and some lines had been copied by hand.
+
+By midnight she had a column of tallies, a list of pairs that appeared more than once, and a
+sketch of a table with the alphabet written twice, once in order and once shuffled. Each row of
+the table was a guess, and each guess had a small reason behind it. Where two letters turned up
+side by side very often, she wondered whether they formed a common pair in the language. Where a
+word appeared three times, she wondered whether it was a name, a place or a common phrase that
+the clerks had used every day.
+
+The next morning the harbour clerk arrived with a basket of grey sheets and a question. He
+wanted to know whether the messages could be read without the original key, which had been lost
+in a flood the previous spring. Mira told him that the answer depended on the length of each
+message. A short line could mean almost anything, but a long passage carried a steady signal.
+Every letter in English has a typical share of the text, and the shares are far from equal. The
+letter E is common, the letter Z is rare, and the pairs TH, HE and IN appear again and again in
+ordinary prose.
+
+She explained the idea with a simple example. Suppose a passage of two thousand letters is
+written with one fixed substitution, so that every A becomes a different letter, every B becomes
+another, and so on. The shape of the letter counts does not vanish. It is only moved around the
+alphabet. If the most frequent cipher letter appears one time in eight, then it probably stands
+for a common letter, and the next most frequent letter probably stands for another common letter.
+Those guesses are not proof, but they narrow the search a great deal, and a patient reader can
+then test each guess against the words that the guesses produce.
+
+The clerk asked how many guesses that might take. Mira did not give a number. She said that
+a good method tries a change, keeps it only when the text looks more like English afterwards, and
+repeats the step many times. Some changes make the text worse, and the method rejects them. Some
+changes make the text better only for a short while, and the method may need a fresh start with a
+new random key. Running the process more than once, from different starting points, is a simple
+way to reduce the chance that the search settles on a poor answer.
+
+Before he left, the clerk asked the question that every student asks. What if the text is not
+English at all, or what if the writer used a different language for each sheet? Mira laughed
+and said that a sheet in another language would still show its own pattern of letter shares,
+and that a careful reader would notice the mismatch quickly. A mixed message would be harder,
+because the pattern would change partway through. In that case the best first step was to split
+the message into blocks and measure each block on its own, rather than trust the whole sheet.
+
+She wrote a short note at the end of the day and left it on the table for the next shift. The
+note said that the cream sheets used one key, the grey sheets used another, and the two keys
+should be compared before anyone spent time on either. It also said that the lamp needed a new
+bulb, and that the tea had gone cold for the third time that week. The last line of the note
+asked the next reader to keep the sheets in order, because the order was the only record of
+where each message had come from.
+
+*** END OF THE TEST FIXTURE ***

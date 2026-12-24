@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { render } from "vitest-browser-react";
 import { userEvent } from "vitest/browser";
-import { IocChart } from "../../app/algorithms/vigenere/leak/IocChart";
-import { KasiskiTable } from "../../app/algorithms/vigenere/leak/KasiskiTable";
+import { IocChart } from "../../app/ui/analysis/IocChart";
+import { KasiskiTable } from "../../app/ui/analysis/KasiskiTable";
 import { ANALYSIS_EXAMPLE } from "../../app/algorithms/vigenere/examples";
 import {
   meanIocByLength,
@@ -41,7 +41,37 @@ function fakeRepeat(i: number): Repeat {
   };
 }
 
+function svgTextsOf(root: ParentNode): string[] {
+  return Array.from(root.querySelectorAll("svg text"), (text) =>
+    (text.textContent ?? "").trim(),
+  );
+}
+
 describe("KasiskiTable", () => {
+  test("with no wording props the caption and Show all label keep the Vigenere words", async () => {
+    const repeats = Array.from({ length: 12 }, (_, i) => fakeRepeat(i));
+    const { container } = await render(<KasiskiTable repeats={repeats} />);
+    expect(container.querySelector("caption")?.textContent).toBe(
+      "Repeated sequences",
+    );
+    expect(requireButton(container, "Show all 12")).toBeDefined();
+  });
+
+  test("with lab wording props the empty copy is the lab copy", async () => {
+    const { container } = await render(
+      <KasiskiTable
+        repeats={[]}
+        emptyHeading="No repeats found"
+        emptyBody="Repeated sequences of 3 or more letters are needed. Try a longer text."
+      />,
+    );
+    expect(container.querySelector("h4")?.textContent).toBe("No repeats found");
+    expect(container.textContent).toContain(
+      "Repeated sequences of 3 or more letters are needed. Try a longer text.",
+    );
+    expect(container.textContent).not.toContain("Kasiski needs");
+  });
+
   test("CIPHERCIPHER shows the sequence with positions counted from 1", async () => {
     const repeats = repeatedSequences("CIPHERCIPHER");
     const { container } = await render(<KasiskiTable repeats={repeats} />);
@@ -74,6 +104,34 @@ describe("KasiskiTable", () => {
 });
 
 describe("IocChart", () => {
+  test("the labels of two nearby bars do not overlap", async () => {
+    const near = scores.map((score) => ({
+      ...score,
+      meanIoc: score.length === 6 ? 0.064 : score.length === 7 ? 0.066 : 0.04,
+    }));
+    const { container } = await render(
+      <IocChart
+        scores={near}
+        suggested={6}
+        top={7}
+        suggestedWord="Candidate key length"
+      />,
+    );
+    const [first, second] = Array.from(
+      container.querySelectorAll(".leak-ioc__flag"),
+      (label) => label.getBoundingClientRect(),
+    );
+    if (first === undefined || second === undefined) {
+      throw new Error("a label is missing");
+    }
+    const apart =
+      first.right <= second.left ||
+      second.right <= first.left ||
+      first.bottom <= second.top ||
+      second.bottom <= first.top;
+    expect(apart).toBe(true);
+  });
+
   const letters = lettersOf(encrypt(ANALYSIS_EXAMPLE.plaintext, "CIPHER"));
   const scores = meanIocByLength(letters);
   const top = topLength(scores);
@@ -95,6 +153,38 @@ describe("IocChart", () => {
     );
     expect(cellsOf(topRow)[2]).toBe("Top");
     expect(container.textContent).toContain("Suggested");
+  });
+
+  test("with no wording props the chart marks read Top and Suggested", async () => {
+    const { container } = await render(
+      <IocChart
+        scores={scores}
+        suggested={suggested}
+        top={top}
+        narrow={false}
+      />,
+    );
+    const texts = svgTextsOf(container);
+    expect(texts).toContain("Top");
+    expect(texts).toContain("Suggested");
+  });
+
+  test("with lab wording props the Suggested mark reads Candidate key length", async () => {
+    const { container } = await render(
+      <IocChart
+        scores={scores}
+        suggested={suggested}
+        top={top}
+        narrow={false}
+        topWord="Top"
+        multipleWord="Multiple of top"
+        suggestedWord="Candidate key length"
+      />,
+    );
+    const texts = svgTextsOf(container);
+    expect(texts).toContain("Candidate key length");
+    expect(texts).not.toContain("Suggested");
+    expect(texts).toContain("Top");
   });
 
   test("all means null shows Nothing to analyse yet and no bars", async () => {

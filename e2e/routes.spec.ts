@@ -28,6 +28,45 @@ for (const address of ["ciphers/vigenere", "ciphers/vigenere/"]) {
   });
 }
 
+test("the built /ciphers/caesar page has exactly one h1, the route's title, and no nested page frame", async ({
+  page,
+}) => {
+  const response = await page.goto("ciphers/caesar");
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Caesar cipher" }),
+  ).toBeVisible();
+  await expect(page.locator(".caesar-page")).toHaveCount(1);
+  await expect(page.locator(".algorithm-body .algorithm-body")).toHaveCount(0);
+});
+
+test("the built /ciphers/affine page has exactly one h1, the route's title, and no nested page frame", async ({
+  page,
+}) => {
+  const response = await page.goto("ciphers/affine");
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Affine cipher" }),
+  ).toBeVisible();
+  await expect(page.locator(".affine-page")).toHaveCount(1);
+  await expect(page.locator(".algorithm-body .algorithm-body")).toHaveCount(0);
+});
+
+test("the built /ciphers/atbash page has exactly one h1, the route's title, and no nested page frame", async ({
+  page,
+}) => {
+  const response = await page.goto("ciphers/atbash");
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Atbash cipher" }),
+  ).toBeVisible();
+  await expect(page.locator(".atbash-page")).toHaveCount(1);
+  await expect(page.locator(".algorithm-body .algorithm-body")).toHaveCount(0);
+});
+
 for (const address of ["ciphers/no-such-page", "ciphers/"]) {
   test(`SITE-07: /${address} shows No page at this address`, async ({
     page,

@@ -4,6 +4,7 @@
 //   2. move the nested crypts/ directory (the router basename) to the artifact root
 //   3. copy ciphers/<slug>/index.html to ciphers/<slug>.html, so both URL forms load
 //      and link each lazy algorithm page's stylesheets in its head, so it never shows unstyled
+//      The lab (lab/index.html) gets the same stylesheet links and a lab.html copy
 //   4. hash every inline script per HTML file and insert one Content-Security-Policy meta tag
 //      directly after the charset meta tag
 //   5. write an empty .nojekyll marker
@@ -97,7 +98,16 @@ function stylesOf(manifest, key, seen = new Set()) {
   return [...new Set([...nested, ...(chunk.css ?? [])])];
 }
 
-// The algorithm page is a lazy chunk, so its stylesheets would otherwise load after its markup.
+// The lazy pages whose stylesheets go in the head: each algorithm page, and the text lab.
+// Returns the pre-rendered HTML file for a manifest key, or undefined when the key is not a lazy page.
+function pageFileFor(artifact, key) {
+  const slug = /^app\/algorithms\/([a-z0-9-]+)\/page\.tsx$/.exec(key)?.[1];
+  if (slug !== undefined) return join(artifact, "ciphers", slug, "index.html");
+  if (key === "app/lab/LabPage.tsx") return join(artifact, "lab", "index.html");
+  return undefined;
+}
+
+// The lazy page is a lazy chunk, so its stylesheets would otherwise load after its markup.
 function linkPageStyles(artifact) {
   const manifestFile = join(artifact, ".vite", "manifest.json");
   if (!existsSync(manifestFile)) {
@@ -106,9 +116,8 @@ function linkPageStyles(artifact) {
   const manifest = JSON.parse(readFileSync(manifestFile, "utf8"));
   let linked = 0;
   for (const key of Object.keys(manifest)) {
-    const slug = /^app\/algorithms\/([a-z0-9-]+)\/page\.tsx$/.exec(key)?.[1];
-    if (slug === undefined) continue;
-    const file = join(artifact, "ciphers", slug, "index.html");
+    const file = pageFileFor(artifact, key);
+    if (file === undefined) continue;
     const html = readFileSync(file, "utf8");
     const base = /href="([^"]*\/)assets\/[^"]+\.css"/.exec(html)?.[1];
     if (base === undefined) throw new Error(`no stylesheet link in ${file}`);
@@ -135,6 +144,30 @@ function copyCipherPages(artifact) {
     copied += 1;
   }
   return copied;
+}
+
+// The lab is pre-rendered as lab/index.html. The copy lab.html lets /lab load in either form, as the
+// cipher pages do. A missing lab page fails the build, because the route was not pre-rendered.
+function copyLabPage(artifact) {
+  const index = join(artifact, "lab", "index.html");
+  if (!existsSync(index)) {
+    throw new Error(
+      "lab/index.html is missing; the /lab route was not pre-rendered",
+    );
+  }
+  copyFileSync(index, join(artifact, "lab.html"));
+}
+
+// The attack index is pre-rendered as attacks/index.html. The copy attacks.html is written as the lab copy is.
+// A script in the head (app/ui/theme.ts) drops ".html" from the address before the router reads it. A missing page fails the build, because the route was not pre-rendered.
+function copyAttacksPage(artifact) {
+  const index = join(artifact, "attacks", "index.html");
+  if (!existsSync(index)) {
+    throw new Error(
+      "attacks/index.html is missing; the /attacks route was not pre-rendered",
+    );
+  }
+  copyFileSync(index, join(artifact, "attacks.html"));
 }
 
 function injectPolicy(file, artifact) {
@@ -183,6 +216,8 @@ function main() {
   flattenNested(root);
   const styled = linkPageStyles(root);
   const cipherPages = copyCipherPages(root);
+  copyLabPage(root);
+  copyAttacksPage(root);
 
   const htmlFiles = walk(root).filter((file) => file.endsWith(".html"));
   for (const file of htmlFiles) {

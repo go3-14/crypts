@@ -48,10 +48,19 @@ export type InputPanelProps = {
   resetOpen: boolean;
   setResetOpen: (open: boolean) => void;
   acceptedUnverified: boolean;
+  // Optional key area that replaces the text key field (Caesar wheel, affine fields, substitution alphabet).
+  // Without it the panel renders the text key field exactly as before.
+  keyArea?: ReactNode;
+  // Optional action row (Open in the lab, Copy link). Renders nothing when not given.
+  actions?: ReactNode;
 };
 
 // Filled markers, so each role is also told apart by shape and not by colour alone.
-function Marker({ shape }: { shape: "circle" | "triangle" | "diamond" }) {
+export function Marker({
+  shape,
+}: {
+  shape: "circle" | "triangle" | "diamond";
+}) {
   return (
     <svg
       className="input-marker"
@@ -92,7 +101,11 @@ export function InputPanel({
   resetOpen,
   setResetOpen,
   acceptedUnverified,
+  keyArea,
+  actions,
 }: InputPanelProps) {
+  const hasKeyArea = keyArea !== undefined;
+  const hasActions = actions !== undefined && actions !== null;
   // The visible message is immediate. The polite live region is updated only
   // after 300ms without a change, so a screen reader does not announce each keystroke.
   const [announced, setAnnounced] = useState("");
@@ -252,32 +265,48 @@ export function InputPanel({
         </div>
 
         <div className="input-field input-field--key">
-          <div className="field-head">
-            <label htmlFor="key-input" className="field-label role-key-text">
-              <Marker shape="diamond" />
-              Key
-            </label>
-            {acceptedUnverified ? (
-              <span className="field-tag" data-testid="accepted-unverified">
-                Accepted candidate, not verified
-              </span>
-            ) : null}
-          </div>
-          <input
-            id="key-input"
-            type="text"
-            className={`mono key-field${keyMessage ? " key-field--invalid" : ""}`}
-            value={keyRaw}
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            aria-invalid={keyMessage !== null}
-            aria-describedby={keyDescribedBy}
-            onChange={(event) => onKeyChange(event.target.value)}
-          />
-          <p className="label-muted" id="key-helper">
-            Letters A to Z. Key length: {keyLetterCount}.
-          </p>
+          {hasKeyArea ? (
+            <>
+              {acceptedUnverified ? (
+                <span className="field-tag" data-testid="accepted-unverified">
+                  Accepted candidate, not verified
+                </span>
+              ) : null}
+              {keyArea}
+            </>
+          ) : (
+            <>
+              <div className="field-head">
+                <label
+                  htmlFor="key-input"
+                  className="field-label role-key-text"
+                >
+                  <Marker shape="diamond" />
+                  Key
+                </label>
+                {acceptedUnverified ? (
+                  <span className="field-tag" data-testid="accepted-unverified">
+                    Accepted candidate, not verified
+                  </span>
+                ) : null}
+              </div>
+              <input
+                id="key-input"
+                type="text"
+                className={`mono key-field${keyMessage ? " key-field--invalid" : ""}`}
+                value={keyRaw}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                aria-invalid={keyMessage !== null}
+                aria-describedby={keyDescribedBy}
+                onChange={(event) => onKeyChange(event.target.value)}
+              />
+              <p className="label-muted" id="key-helper">
+                Letters A to Z. Key length: {keyLetterCount}.
+              </p>
+            </>
+          )}
           {keyMessage ? (
             <p
               className="field-message field-message--danger"
@@ -297,6 +326,12 @@ export function InputPanel({
           </p>
         </div>
       </div>
+
+      {hasActions ? (
+        <div className="input-panel__actions" data-testid="input-actions">
+          {actions}
+        </div>
+      ) : null}
 
       <ReplaceDialog
         open={resetOpen}

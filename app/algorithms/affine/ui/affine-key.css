@@ -1,0 +1,78 @@
+/* The affine key area in the input panel. The page's own styles are in app/algorithms/affine/page.css. */
+
+.affine-key {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.affine-key__fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.affine-key__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.affine-key__label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.affine-key__number {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.affine-key__input {
+  width: 72px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 16px;
+  text-align: center;
+}
+
+.affine-key__input--invalid {
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+.affine-key__step {
+  min-width: 40px;
+  min-height: 40px;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.affine-key__helper {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.affine-key__message {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.affine-key__message--error {
+  color: var(--danger);
+}

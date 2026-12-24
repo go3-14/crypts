@@ -1,5 +1,6 @@
 import { PLAYER_CHAR_LIMIT } from "../../engine/limits";
 import { checkKey, decrypt, encrypt } from "../../engine/vigenere";
+import { characterName } from "../../trace/cellText";
 import { arrayTrace } from "../../trace/index";
 import type { CellRef, Link, Mark, Pane, Step, Trace } from "../../trace/types";
 import { VIGENERE_LISTING_ID } from "./listing";
@@ -205,7 +206,7 @@ export function buildVigenereTrace(input: VigenereTraceInput): Trace {
         panes: panes(position),
         marks,
         links,
-        note: `${ch} is not a letter from A to Z. It passes through unchanged, and the key does not advance.${doneSuffix}`,
+        note: `${characterName(ch)} is not a letter from A to Z. It passes through unchanged, and the key does not advance.${doneSuffix}`,
       });
     }
   }

@@ -2,38 +2,42 @@
   {
     "slug": "caesar",
     "name": "Caesar cipher",
+    "subtitle": "Shift every letter by the same amount. The key is one of 26 shifts.",
     "family": "Monoalphabetic",
     "status": "broken",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "affine",
     "name": "Affine cipher",
+    "subtitle": "Each letter x becomes a x + b, mod 26. The multiplier a must have no common factor with 26.",
     "family": "Monoalphabetic",
     "status": "broken",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "substitution",
     "name": "Simple substitution cipher",
+    "subtitle": "Each plaintext letter is replaced by one fixed cipher letter. The key is a rearrangement of the alphabet.",
     "family": "Monoalphabetic",
     "status": "broken",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "atbash",
     "name": "Atbash cipher",
+    "subtitle": "Each letter is replaced by its mirror in the alphabet: A becomes Z, B becomes Y.",
     "family": "Monoalphabetic",
     "status": "broken",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "vigenere",

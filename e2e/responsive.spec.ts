@@ -6,9 +6,15 @@ const PAGES = [
   { name: "home page", address: "" },
   { name: "Vigenere page", address: "ciphers/vigenere" },
   { name: "AES page", address: "ciphers/aes" },
-  { name: "planned page", address: "ciphers/caesar" },
+  { name: "substitution page", address: "ciphers/substitution" },
+  { name: "Caesar page", address: "ciphers/caesar" },
+  { name: "affine page", address: "ciphers/affine" },
+  { name: "Atbash page", address: "ciphers/atbash" },
+  { name: "lab", address: "lab" },
+  { name: "attack index", address: "attacks" },
+  { name: "planned page", address: "ciphers/enigma" },
 ] as const;
-const WIDTHS = [320, 375, 768, 1024, 1280] as const;
+const WIDTHS = [320, 375, 640, 768, 1024, 1280] as const;
 
 for (const target of PAGES) {
   for (const width of WIDTHS) {
@@ -27,3 +33,23 @@ for (const target of PAGES) {
     });
   }
 }
+
+test("on a 320 pixel phone every ranked restart shows its score and its button without sideways scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("ciphers/substitution");
+  await page.getByRole("button", { name: "Run search", exact: true }).click();
+  const table = page.locator(".search-results__ranked .ranked-table-wrap");
+  await expect(table).toBeVisible({ timeout: 60_000 });
+  const fit = await table.evaluate((el) => ({
+    scroll: el.scrollWidth,
+    client: el.clientWidth,
+  }));
+  expect(fit.scroll).toBeLessThanOrEqual(fit.client);
+  const row = table.locator("tbody tr").first();
+  await expect(row).toContainText(/-\d+\.\d/);
+  const button = await row.getByRole("button").boundingBox();
+  expect(button).not.toBeNull();
+  expect((button?.x ?? 0) + (button?.width ?? 999)).toBeLessThanOrEqual(320);
+});

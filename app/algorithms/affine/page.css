@@ -1,0 +1,194 @@
+/* Styles for the affine page only. The section frame is in app/ui/algorithm/sections.css. Shared picture
+   styles are in ui/mapping-picture.css and the key area in ui/affine-key.css. */
+
+.affine-page {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-width: 0;
+}
+
+.affine-caption {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.affine-no-output {
+  margin: 0;
+  font-size: 16px;
+  color: var(--danger);
+}
+
+.affine-mapping-text__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 2;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+}
+
+@media (min-width: 640px) {
+  .affine-mapping-text__list {
+    columns: 3;
+  }
+}
+
+/* The two-pair solve. Four letter fields in one row, two by two on the phone. */
+.affine-solve {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.affine-solve__heading {
+  margin: 16px 0 0;
+}
+
+.affine-solve__body,
+.affine-solve__note {
+  margin: 0;
+  font-size: 16px;
+  max-width: 68ch;
+}
+
+.affine-solve__note {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.affine-solve__fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 639px) {
+  .affine-solve__fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.affine-solve__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.affine-solve__label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.affine-solve__input {
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 16px;
+  text-transform: uppercase;
+}
+
+@media (max-width: 639px) {
+  .affine-solve__input {
+    min-height: 44px;
+  }
+}
+
+.affine-solve__results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.affine-solve__message,
+.affine-solve__rejected {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.affine-solve__rejected {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.affine-solve__message--error {
+  color: var(--danger);
+}
+
+.affine-solve__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.affine-solve__item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 40px;
+}
+
+.affine-solve__key {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 16px;
+}
+
+.affine-solve__use {
+  align-self: flex-start;
+}
+
+/* The 312-key search and the check of a key. */
+.affine-search,
+.affine-check {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.affine-search__heading {
+  margin: 16px 0 0;
+}
+
+.affine-search__body,
+.affine-search__note {
+  margin: 0;
+  font-size: 16px;
+  max-width: 68ch;
+}
+
+.affine-search__note {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.affine-check__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.affine-check__row--give-up {
+  margin-top: 16px;
+}
+
+.affine-check__message {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.affine-break-source {
+  color: var(--text-2);
+}

@@ -1,0 +1,73 @@
+{
+  "source": {
+    "title": "Pride and Prejudice",
+    "author": "Jane Austen",
+    "url": "https://www.gutenberg.org/cache/epub/1342/pg1342.txt",
+    "licence": "Public domain in the USA, Project Gutenberg eBook 1342",
+    "retrieved": "2026-12-24",
+    "corpusSha256": "db9ada266958b1876bb95abedc2e9531813daafcb2ff9c6cf1218d1bfe856883",
+    "corpusLetters": 563924
+  },
+  "seed": 2026,
+  "measure": {
+    "ranking": "affineBruteForce (mean bigram log probability over all 312 valid keys, app/analysis/bigram.ts)",
+    "success": "the first-ranked candidate equals the key the text was encrypted with. A tie at the top goes to the earlier key in listAffineKeys order, as the page ranks it",
+    "script": "scripts/measure-affine.mjs"
+  },
+  "rows": [
+    {
+      "letters": 10,
+      "texts": 1000,
+      "successes": 771,
+      "rate": 0.771
+    },
+    {
+      "letters": 20,
+      "texts": 1000,
+      "successes": 996,
+      "rate": 0.996
+    },
+    {
+      "letters": 30,
+      "texts": 1000,
+      "successes": 1000,
+      "rate": 1
+    },
+    {
+      "letters": 40,
+      "texts": 1000,
+      "successes": 1000,
+      "rate": 1
+    },
+    {
+      "letters": 60,
+      "texts": 1000,
+      "successes": 1000,
+      "rate": 1
+    },
+    {
+      "letters": 80,
+      "texts": 1000,
+      "successes": 1000,
+      "rate": 1
+    },
+    {
+      "letters": 120,
+      "texts": 1000,
+      "successes": 1000,
+      "rate": 1
+    },
+    {
+      "letters": 200,
+      "texts": 1000,
+      "successes": 1000,
+      "rate": 1
+    },
+    {
+      "letters": 400,
+      "texts": 1000,
+      "successes": 1000,
+      "rate": 1
+    }
+  ]
+}

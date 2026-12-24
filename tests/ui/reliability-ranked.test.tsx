@@ -300,3 +300,175 @@ test("KnownPlaintextView marks a complete key as recovered", async () => {
     )
     .toBeVisible();
 });
+
+// Twenty-six candidates, one per letter of the Caesar range, best first.
+const TWENTY_SIX: RankedCandidate[] = Array.from(
+  { length: 26 },
+  (_, index) => ({
+    rank: index + 1,
+    key: `KEY${index + 1}`,
+    score: -100 - index,
+    preview: "ATTACKATDAWN",
+  }),
+);
+
+test("RankedTable with no new prop shows ten rows, the Phase 2 explanation and literal markup in the preview", async () => {
+  // The first row is shown, so a markup-like preview there must render as text.
+  const markupCandidates: RankedCandidate[] = TWENTY_SIX.slice(0, 12).map(
+    (candidate, index) =>
+      index === 0 ? { ...candidate, preview: "<b>ATT</b>" } : candidate,
+  );
+  await render(
+    <RankedTable
+      candidates={markupCandidates}
+      matchedRank={null}
+      closestRank={null}
+      closestCorrect={null}
+      keyLength={6}
+      copy={RANKED_COPY}
+      onUseKey={() => {}}
+    />,
+  );
+  expect(document.querySelectorAll(".ranked-table tbody tr").length).toBe(10);
+  await expect
+    .element(
+      page.getByText(
+        "Average log-probability of each letter pair in the decrypted text.",
+        { exact: false },
+      ),
+    )
+    .toBeVisible();
+  expect(document.querySelector(".ranked-table b")).toBeNull();
+  await expect.element(page.getByText("<b>ATT</b>")).toBeVisible();
+});
+
+test("limit 26 shows all 26 rows", async () => {
+  await render(
+    <RankedTable
+      candidates={TWENTY_SIX}
+      matchedRank={null}
+      closestRank={null}
+      closestCorrect={null}
+      keyLength={6}
+      copy={RANKED_COPY}
+      onUseKey={() => {}}
+      limit={26}
+    />,
+  );
+  expect(document.querySelectorAll(".ranked-table tbody tr").length).toBe(26);
+});
+
+test("direction lower puts the smallest score in the Top row", async () => {
+  const lowerCandidates: RankedCandidate[] = [
+    { rank: 1, key: "ALPHA", score: 5, preview: "AAAA" },
+    { rank: 2, key: "BETA", score: 3, preview: "BBBB" },
+    { rank: 3, key: "GAMMA", score: 4, preview: "CCCC" },
+  ];
+  await render(
+    <RankedTable
+      candidates={lowerCandidates}
+      matchedRank={null}
+      closestRank={null}
+      closestCorrect={null}
+      keyLength={6}
+      copy={RANKED_COPY}
+      onUseKey={() => {}}
+      direction="lower"
+    />,
+  );
+  const topRow = document
+    .querySelector(".ranked-table__label--top")
+    ?.closest("tr");
+  expect(topRow?.textContent).toContain("BETA");
+  await expect
+    .element(
+      page.getByText("Gap between rank 2 and rank 3: 1.000.", { exact: true }),
+    )
+    .toBeVisible();
+});
+
+test("sourceColumn adds a Restart column with each row's value", async () => {
+  await render(
+    <RankedTable
+      candidates={CANDIDATES}
+      matchedRank={null}
+      closestRank={null}
+      closestCorrect={null}
+      keyLength={6}
+      copy={RANKED_COPY}
+      onUseKey={() => {}}
+      sourceColumn={{
+        label: "Restart",
+        value: (candidate) => `Run ${candidate.rank}`,
+      }}
+    />,
+  );
+  await expect
+    .element(page.getByRole("columnheader", { name: "Restart", exact: true }))
+    .toBeVisible();
+  await expect.element(page.getByText("Run 2", { exact: true })).toBeVisible();
+});
+
+test("practiceKeyRow marks its row only when revealed is true", async () => {
+  await render(
+    <RankedTable
+      candidates={CANDIDATES}
+      matchedRank={null}
+      closestRank={null}
+      closestCorrect={null}
+      keyLength={6}
+      copy={RANKED_COPY}
+      onUseKey={() => {}}
+      practiceKeyRow={{ rank: 2, revealed: true }}
+    />,
+  );
+  await expect
+    .element(page.getByText("Matches the practice key", { exact: true }))
+    .toBeVisible();
+});
+
+test("practiceKeyRow marks nothing while revealed is false", async () => {
+  await render(
+    <RankedTable
+      candidates={CANDIDATES}
+      matchedRank={null}
+      closestRank={null}
+      closestCorrect={null}
+      keyLength={6}
+      copy={RANKED_COPY}
+      onUseKey={() => {}}
+      practiceKeyRow={{ rank: 2, revealed: false }}
+    />,
+  );
+  await expect
+    .element(page.getByText("Matches the practice key", { exact: true }))
+    .not.toBeInTheDocument();
+});
+
+test("scoreNote replaces the explanation text and nothing else", async () => {
+  await render(
+    <RankedTable
+      candidates={CANDIDATES}
+      matchedRank={null}
+      closestRank={null}
+      closestCorrect={null}
+      keyLength={6}
+      copy={RANKED_COPY}
+      onUseKey={() => {}}
+      scoreNote="Chi-squared: lower is closer to the English shape."
+    />,
+  );
+  await expect
+    .element(
+      page.getByText("Chi-squared: lower is closer to the English shape.", {
+        exact: true,
+      }),
+    )
+    .toBeVisible();
+  expect(document.body.textContent).not.toContain("Average log-probability");
+  await expect
+    .element(
+      page.getByText("The ranking uses only the ciphertext.", { exact: false }),
+    )
+    .toBeVisible();
+});

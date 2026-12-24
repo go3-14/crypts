@@ -137,7 +137,71 @@ Plans:
   3. User can turn the Caesar shift wheel, slide the frequency overlay, see all 26 shifts ranked by chi-squared, and see Atbash explained as a keyless special case of affine.
   4. User can break affine by trying all 312 keys or solving from two known letter pairs, and can watch hill climbing with restarts recover a substitution key with a live score curve.
   5. User can start from an attack in the attack index and see which algorithms it affects. New algorithm pages appear there automatically.
-**Plans**: TBD
+**Plans**: 32/32 plans executed
+Plans:
+**Wave 1**
+- [x] 03-01-PLAN.md: Shared slots: InputPanel key and actions, RankedTable props, lock icon (wave 1)
+- [x] 03-02-PLAN.md: n-gram data generators, quadgram table, English reference, digram and trigram counting (wave 1)
+- [x] 03-03-PLAN.md: Share payload widened to four algorithms, cipher page map, lab hand-off validator, Atbash key value (wave 1)
+- [x] 03-04-PLAN.md: Leak charts moved to shared UI with wording props, LetterBars (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 03-05-PLAN.md: Caesar tracer: engine, trace, shift wheel, page frame (wave 2)
+- [x] 03-06-PLAN.md: Attack rows get technique ids and public anchors, Vigenere and AES hash readers (wave 2)
+- [x] 03-17-PLAN.md: Lab engine model: counts, IoC, entropy, autocorrelation, key length, repeats, tie order (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 03-07-PLAN.md: Affine engine, trace, example, mapping lines with collisions, typed refusal of non-integer keys (wave 3)
+- [x] 03-08-PLAN.md: Caesar break: sliding frequency comparison, 26-shift chi-squared ranking with timing check, attack rows (wave 3)
+- [x] 03-18-PLAN.md: Lab route, pre-render, router-state hand-off, working example default, limit and clear rules (wave 3)
+- [x] 03-21-PLAN.md: Substitution tracer: key check, cipher, 26-letter key entry, frequency leak (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 03-09-PLAN.md: Caesar measured success rates from a committed script, shared corpus helper, reliability lookup, note (wave 4)
+- [x] 03-12-PLAN.md: Affine 312 key list and two-pair solver with brute-force property test (wave 4)
+- [x] 03-19-PLAN.md: Lab sections: heatmap, measures, repeats, autocorrelation, text alternatives, timing check (wave 4)
+- [x] 03-22-PLAN.md: Hand board with locks, conflicts and hints (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 03-10-PLAN.md: Caesar seeded practice text, break source, hidden key rules (wave 5)
+- [x] 03-13-PLAN.md: Affine page: mapping picture, invalid multiplier, 312-key search in the attack worker, solve panel (wave 5)
+- [x] 03-23-PLAN.md: Hill climb engine: locks, restart bounds, ties, length cap (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 03-11-PLAN.md: Caesar completion: Copy link, catalogue flag, test expectations (wave 6)
+- [x] 03-14-PLAN.md: Affine leak, attack rows, seeded practice text (wave 6)
+- [x] 03-24-PLAN.md: Search worker, quadgram loader, Run and Stop, preload and error states (wave 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [x] 03-15-PLAN.md: Affine measured rates from the corpus helper, note, Copy link, catalogue flag (wave 7)
+- [x] 03-25-PLAN.md: Score curve, ranked restarts, results, substitution attack rows (wave 7)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [x] 03-16-PLAN.md: Atbash as affine 25 and 25: engine, short page, rows, Copy link, catalogue flag (wave 8)
+- [x] 03-26-PLAN.md: Substitution measured success rates from the corpus helper, restart study, note (wave 8)
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [x] 03-20-PLAN.md: Open in the lab on Caesar, affine, Atbash and Vigenere (wave 9)
+- [x] 03-27-PLAN.md: Too-short example run in the search worker, tested first, with comparison block (wave 9)
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [x] 03-28-PLAN.md: Replay of the best restart, one accepted swap per step (wave 10)
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [x] 03-29-PLAN.md: Substitution completion, catalogue flag, shared wrong-cipher banner (wave 11)
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [x] 03-30-PLAN.md: Header and home links, phone second row, computed open count (wave 12)
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [x] 03-31-PLAN.md: Attack index derived from attack maps, filters, route and alias (wave 13)
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [x] 03-32-PLAN.md: Final verification: e2e, aliases, lab buttons, privacy, trial, phase gate, human-check list (wave 14)
+
+**Cross-cutting constraints:** <!-- gsd:generated -->
+- The page is not public until the phase merges. The site deploys only from master, and this branch merges once after the whole phase, so the page and its links reach the live site only at that merge.
+
 **UI hint**: yes
 **Notes**: Confirm the source and licence of the n-gram data used for scoring.
 
@@ -269,7 +333,7 @@ Numeric order, with the parallel options listed in the Overview.
 |-------|----------------|--------|-----------|
 | 1. Live Site and First Cipher | 12/12 | Complete    | 2026-12-23 |
 | 2. AES and Trace Format Freeze | 27/27 | In Progress | - |
-| 3. Monoalphabetic Ciphers and Analysis Lab | 0/TBD | Not started | - |
+| 3. Monoalphabetic Ciphers and Analysis Lab | 32/32 | In Progress | - |
 | 4. Remaining Classical Ciphers | 0/TBD | Not started | - |
 | 5. Stream Ciphers | 0/TBD | Not started | - |
 | 6. Block Ciphers | 0/TBD | Not started | - |

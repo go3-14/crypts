@@ -14,7 +14,12 @@ const SPEED_ITEMS = [
 ];
 
 export interface TransportProps {
+  // Opens the keyboard map. Absent, the keyboard button is not drawn (a player with no keyboard map).
   onOpenKeys?: () => void;
+  // The name of the step slider. Absent, it reads "Step".
+  sliderLabel?: string;
+  // The counter text for a step and the last step. Absent, it reads "Step {index} of {last}".
+  counterText?: (index: number, lastIndex: number) => string;
 }
 
 interface IconButtonProps {
@@ -44,7 +49,11 @@ function IconButton({ label, icon, onClick }: IconButtonProps) {
 }
 
 // The transport bar. It also owns the playback timer, so only one Transport per player.
-export function Transport({ onOpenKeys }: TransportProps) {
+export function Transport({
+  onOpenKeys,
+  sliderLabel = "Step",
+  counterText,
+}: TransportProps) {
   usePlayback();
 
   const index = usePlayer((state) => state.index);
@@ -103,14 +112,16 @@ export function Transport({ onOpenKeys }: TransportProps) {
             <Slider.Indicator className="slider-indicator" />
             <Slider.Thumb
               className="slider-thumb"
-              getAriaLabel={() => "Step"}
+              getAriaLabel={() => sliderLabel}
             />
           </Slider.Track>
         </Slider.Control>
       </Slider.Root>
 
       <span className="transport__counter label-muted">
-        {`Step ${index} of ${lastIndex}`}
+        {counterText !== undefined
+          ? counterText(index, lastIndex)
+          : `Step ${index} of ${lastIndex}`}
       </span>
 
       <Select.Root
@@ -142,15 +153,17 @@ export function Transport({ onOpenKeys }: TransportProps) {
         </Select.Portal>
       </Select.Root>
 
-      <button
-        type="button"
-        className="transport__button"
-        aria-label="Keyboard keys"
-        data-transport-button=""
-        onClick={() => onOpenKeys?.()}
-      >
-        <Icon name="keyboard" size={20} />
-      </button>
+      {onOpenKeys !== undefined ? (
+        <button
+          type="button"
+          className="transport__button"
+          aria-label="Keyboard keys"
+          data-transport-button=""
+          onClick={() => onOpenKeys()}
+        >
+          <Icon name="keyboard" size={20} />
+        </button>
+      ) : null}
     </div>
   );
 }

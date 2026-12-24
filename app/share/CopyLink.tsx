@@ -91,6 +91,7 @@ export function CopyLink({
   blockedReason = COPY_LINK_COPY.blocked,
   blockedTooLong = false,
   pending = false,
+  warning = COPY_LINK_COPY.warning,
 }: {
   buildPayload: () => SharePayloadV1 | null;
   onCopied?: (fragment: string) => void;
@@ -100,6 +101,8 @@ export function CopyLink({
   pending?: boolean;
   // True when the blocked state is the length of the text, so the button reads "Too long to share".
   blockedTooLong?: boolean;
+  // What a link shows to anyone who has it. A cipher with no key says so.
+  warning?: string;
 }) {
   const id = useId();
   const warningId = `${id}-warning`;
@@ -173,7 +176,7 @@ export function CopyLink({
             : COPY_LINK_COPY.button}
         </button>
         <p id={warningId} className="copy-link__warning">
-          {COPY_LINK_COPY.warning}
+          {warning}
         </p>
       </div>
       <p id={lengthId} className="copy-link__length">

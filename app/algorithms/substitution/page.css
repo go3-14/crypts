@@ -1,0 +1,623 @@
+/* Styles for the substitution page only. The section frame is in app/ui/algorithm/sections.css. */
+
+.substitution-page {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-width: 0;
+}
+
+/* The key area in the input panel. The field takes the full column, and its text wraps inside it, so a
+   26 letter key stays inside a 320 pixel screen. */
+.substitution-key {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.substitution-key__field {
+  min-width: 0;
+  resize: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-variant-ligatures: none;
+  letter-spacing: 0.02em;
+}
+
+.substitution-key__helper {
+  margin: 0;
+}
+
+/* The two frequency charts in What it leaks, one above the other. */
+.substitution-leak {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .substitution-leak {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* The hand board in How it breaks. One row per ciphertext letter. The guess field and the lock toggle are
+   40 pixels high on desktop and 44 pixels on a phone, where each letter takes two short lines. */
+.hand-board {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.hand-board__caption {
+  caption-side: top;
+  text-align: left;
+  margin-bottom: 8px;
+}
+
+.hand-board__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.hand-board__table th,
+.hand-board__table td {
+  padding: 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--hair);
+}
+
+.hand-board__table thead th {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.hand-board__cipher {
+  width: 88px;
+}
+
+.hand-board__letter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: "JetBrains Mono Variable", monospace;
+  font-size: 16px;
+  color: var(--cipher-graphic);
+}
+
+.hand-board__marker {
+  font-size: 13px;
+}
+
+.hand-board__field {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  max-width: 96px;
+  padding: 0 12px;
+  border: 1px solid var(--ctrl);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  text-transform: uppercase;
+  font-variant-ligatures: none;
+}
+
+.hand-board__field[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.hand-board__error {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.hand-board__lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--ctrl);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.hand-board__lock[data-pressed] {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.hand-board__count,
+.hand-board__hints p {
+  margin: 0;
+}
+
+.hand-board__hints {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hand-board__plain-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.hand-board__tag {
+  padding: 0 6px;
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.hand-board__plain {
+  margin: 0;
+  max-height: 160px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  font-variant-ligatures: none;
+}
+
+.hand-board__guessed {
+  color: var(--state-graphic);
+  background: var(--state-tint);
+}
+
+@media (max-width: 480px) {
+  .hand-board__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .hand-board__caption {
+    display: block;
+  }
+
+  /* Two lines a letter: the letter, its count and share, the guess and the lock, then the rank under them. */
+  .hand-board__table,
+  .hand-board__table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .hand-board__row {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 56px 92px;
+    column-gap: 8px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--hair);
+  }
+
+  .hand-board__table td,
+  .hand-board__table .hand-board__cipher {
+    grid-row: 1 / 3;
+    width: auto;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .hand-board__table td[data-label="Count"],
+  .hand-board__table td[data-label="Share"] {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 13px;
+  }
+
+  .hand-board__table td[data-label="Share"] {
+    grid-row: 2;
+  }
+
+  .hand-board__table td[data-label="Count"]::before,
+  .hand-board__table td[data-label="Share"]::before {
+    content: attr(data-label) " ";
+    color: var(--text-2);
+  }
+
+  .hand-board__table td[data-label="English rank"] {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    padding-top: 4px;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+
+  .hand-board__table td[data-label="Your guess"] {
+    display: contents;
+  }
+
+  .hand-board__error {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
+  .hand-board__field {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    min-height: 44px;
+    text-align: center;
+  }
+
+  .hand-board__lock {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    padding: 0 4px;
+  }
+}
+
+/* The last valid key banner, shown above the step player while the typed key does not check. */
+.substitution-banner {
+  display: block;
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* The inverse key on request under the key field. The row wraps at 320 pixels. */
+.substitution-key__inverse-row {
+  margin: 0;
+  overflow-wrap: anywhere;
+  letter-spacing: 0.02em;
+  font-variant-ligatures: none;
+}
+
+/* The hand board's check line (plan 03-24). The count is plain text and names no letter. */
+.hand-board__check {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.hand-board__check-result {
+  margin: 0;
+}
+
+/* The search runner (plan 03-24, UI-SPEC "Search for the key"). The bar is 4px with an accent fill and no
+   transition, so it never animates the learner's attention away from the status line. */
+.search-runner {
+  display: grid;
+  gap: 12px;
+}
+
+.search-runner p {
+  margin: 0;
+}
+
+.search-runner__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.search-runner__note {
+  color: var(--text-2);
+}
+
+.search-runner__heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.search-runner__status {
+  display: grid;
+  gap: 8px;
+}
+
+.search-runner__bar {
+  height: 4px;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: 4px;
+}
+
+.search-runner__bar-fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+/* The search results (plan 03-25, UI-SPEC "Search for the key"). The curve is an SVG with its text in 13px mono,
+   and it scales with its box. The best text box holds four lines and scrolls. */
+.score-curve {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.score-curve__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 240px;
+  overflow: visible;
+}
+
+.score-curve__line {
+  stroke: var(--state-graphic);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.score-curve__grid {
+  stroke: var(--hair);
+  stroke-width: 1;
+}
+
+.score-curve__marker {
+  stroke: var(--text-2);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.score-curve__tick,
+.score-curve__marker-label,
+.score-curve__axis {
+  font-size: 13px;
+  fill: var(--text-2);
+}
+
+.score-curve__tick {
+  font-variant-numeric: tabular-nums;
+}
+
+.search-results {
+  display: grid;
+  margin-top: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.search-results p {
+  margin: 0;
+}
+
+.search-results__partial {
+  color: var(--text-2);
+}
+
+.search-results__text {
+  max-height: 96px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.search-results__key {
+  font-size: 16px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.search-results__tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.search-results__best,
+.search-results__check,
+.search-results__practice {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.substitution-mapping-text__list {
+  margin: 0;
+  padding-left: 20px;
+  columns: 2;
+  font-size: 13px;
+}
+
+.search-results__message,
+.search-results__reveal {
+  display: grid;
+  gap: 4px;
+}
+
+.search-results__line {
+  display: block;
+}
+
+/* The too-short comparison block (plan 03-27): a boxed result with its heading and its sentences. */
+.search-results__comparison {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+}
+
+.search-results__comparison p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The results blocks may narrow to the page. A wide ranked table scrolls inside its own box, and the page does not. */
+.search-results,
+.search-results__curve,
+.search-results__best,
+.search-results__ranked,
+.search-results__practice,
+.search-results__comparison,
+.score-curve {
+  min-width: 0;
+}
+
+.search-results__ranked .ranked-table-wrap {
+  position: relative;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.score-curve__y-label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.score-curve__frame {
+  min-width: 0;
+  width: 100%;
+}
+
+/* The replay of the best restart (plan 03-28). The key row shows each plain letter above its cipher letter, and
+   the pairs wrap on a phone. The swapped cipher letters are outlined and tinted (key role). The text sits in
+   a box of 4 lines that scrolls inside itself, so a 400 letter text never widens the page. */
+.replay {
+  display: flex;
+  margin-top: 24px;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.replay__player {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.replay__label {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.replay__notice {
+  margin: 0;
+}
+
+.replay-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-width: 0;
+}
+
+.replay-key__pair {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 28px;
+}
+
+.replay-key__plain {
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-2);
+}
+
+.replay-key__cipher {
+  display: inline-block;
+  width: 28px;
+  padding: 2px 0;
+  text-align: center;
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 16px;
+  line-height: 24px;
+  font-variant-ligatures: none;
+  color: var(--key-cell-text);
+  background: var(--key-tint);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+.replay-key__cipher--swapped {
+  outline-color: var(--key-graphic);
+  font-weight: 600;
+}
+
+.replay__text {
+  position: relative;
+  max-height: 96px;
+  overflow: auto;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--hair);
+  overflow-wrap: anywhere;
+}
+
+.replay__text {
+  white-space: pre-wrap;
+  font-size: 16px;
+  line-height: 24px;
+  font-variant-ligatures: none;
+}
+
+.replay__char {
+  outline: 2px solid transparent;
+  outline-offset: 0;
+}
+
+.replay__char--changed {
+  color: var(--recovered-cell-text);
+  background: var(--recovered-tint);
+  outline-color: var(--recovered-graphic);
+}
+
+/* Room for four lines on a phone, so the controls and the page do not move as the text changes. */
+.replay__step-text {
+  margin: 0;
+  min-height: 96px;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+@media (min-width: 640px) {
+  .replay__step-text {
+    min-height: 48px;
+  }
+}
+
+/* A break step starts further from the block above it than its own text does. */
+.page-section > .leak-part__heading,
+.search-runner > .leak-part__heading {
+  margin-top: 16px;
+}
