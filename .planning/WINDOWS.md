@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 1
+open_count: 2
 waived_count: 0
 fixed_count: 8
-total_count: 9
-last_updated: 2026-12-24T12:35:05.530Z
+total_count: 10
+last_updated: 2026-12-24T13:21:32.518Z
 ---
 
 # Broken Windows Ledger
@@ -24,6 +24,7 @@ last_updated: 2026-12-24T12:35:05.530Z
 | 7 | 03 | stub | app/algorithms/substitution/page.tsx |  | Substitution How it breaks section has its heading only; the board, search and attack map come in plans 03-22 to 03-25 | fixed |  | 2026-12-24T11:06:55.573Z | 2026-12-24T12:35:05.378Z |
 | 8 | 03 | stub | app/algorithms/substitution/page.tsx |  | Substitution step player draws no key picture; the mapping picture is assigned to plan 03-25 | fixed |  | 2026-12-24T11:06:55.660Z | 2026-12-24T12:35:05.454Z |
 | 9 | 03 | stub | app/algorithms/affine/page.tsx |  | Affine What it leaks section has its heading only; the leak charts, attack map and practice text come in plan 03-14 | fixed |  | 2026-12-24T11:42:51.415Z | 2026-12-24T12:35:05.530Z |
+| 10 | 03 | stub | app/ui/analysis/LetterBars.tsx |  | Lab letter chart and autocorrelation chart: axis text is about 5 pixels tall at 360 pixels wide, because the drawing is scaled down. Make it readable. | open |  | 2026-12-24T13:21:32.518Z |  |
 
 ````json
 [
@@ -142,6 +143,19 @@ last_updated: 2026-12-24T12:35:05.530Z
     "reason": "",
     "recorded_at": "2026-12-24T11:42:51.415Z",
     "resolved_at": "2026-12-24T12:35:05.530Z",
+    "milestone": "v1.5"
+  },
+  {
+    "id": 10,
+    "kind": "stub",
+    "phase": "03",
+    "file": "app/ui/analysis/LetterBars.tsx",
+    "line": null,
+    "description": "Lab letter chart and autocorrelation chart: axis text is about 5 pixels tall at 360 pixels wide, because the drawing is scaled down. Make it readable.",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-24T13:21:32.518Z",
+    "resolved_at": null,
     "milestone": "v1.5"
   }
 ]
