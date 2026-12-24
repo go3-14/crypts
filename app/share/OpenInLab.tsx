@@ -13,6 +13,8 @@ export const OPEN_IN_LAB_COPY = {
   helper:
     "Opens the text in the lab. It stays in this browser and is not in the address.",
   noText: "Enter some text first. Then the lab can open it.",
+  // For a page whose key is not valid, so it makes no ciphertext.
+  noKey: "Fix the key first. No ciphertext is made with this key.",
 } as const;
 
 export type OpenInLabProps = {

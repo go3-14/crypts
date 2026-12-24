@@ -58,6 +58,7 @@ import {
   type BannerState,
 } from "../../share/BadLinkBanner";
 import { CIPHER_PAGES } from "../../share/cipherPages";
+import { OPEN_IN_LAB_COPY, OpenInLab } from "../../share/OpenInLab";
 import type { SharePayloadV1 } from "../../share/codec";
 import { CopyLink } from "../../share/CopyLink";
 import { COPY_LINK_COPY, fillCopy } from "../../share/copyLinkCopy";
@@ -271,6 +272,12 @@ export default function AffinePage() {
     if (mode === "decrypt") return limited;
     if (aNum === null || bNum === null || !isValidMultiplier(aNum)) return null;
     return encryptAffine(limited, aNum, bNum);
+  }, [text, mode, aNum, bNum]);
+  // The whole ciphertext for Open in the lab, not the 4,000 character break limit: the output in Encrypt mode,
+  // the typed text in Decrypt mode. An invalid multiplier makes no ciphertext, so the hand-off is disabled.
+  const labCiphertext = useMemo(() => {
+    if (aNum === null || bNum === null || !isValidMultiplier(aNum)) return null;
+    return mode === "decrypt" ? text : encryptAffine(text, aNum, bNum);
   }, [text, mode, aNum, bNum]);
   // The practice source breaks the stored practice ciphertext, whatever the mode and the key area hold.
   const breakText =
@@ -555,12 +562,19 @@ export default function AffinePage() {
           <AffineKeyArea a={a} b={b} onAChange={changeA} onBChange={changeB} />
         }
         actions={
-          <CopyLink
-            buildPayload={buildShare}
-            pending={!addressHandled}
-            blockedReason={shareBlockedReason}
-            blockedTooLong={text.length > AFFINE_SHARE_TEXT_LIMIT}
-          />
+          <>
+            <OpenInLab
+              ciphertext={labCiphertext}
+              page={CIPHER_PAGES.affine.name}
+              unavailableReason={OPEN_IN_LAB_COPY.noKey}
+            />
+            <CopyLink
+              buildPayload={buildShare}
+              pending={!addressHandled}
+              blockedReason={shareBlockedReason}
+              blockedTooLong={text.length > AFFINE_SHARE_TEXT_LIMIT}
+            />
+          </>
         }
       />
 
