@@ -1,4 +1,4 @@
-// Ranked candidate keys with their scores, the gap between the first two, and the check against the
+// Ranked candidate keys with their scores, the gap between the top two, and the check against the
 // key the learner used. Only a candidate that matches the key used in encrypt mode takes the
 // recovered role; every other candidate stays in the intermediate role.
 import { RoleMarker } from "./Markers";
@@ -25,6 +25,21 @@ export type RankedTableCopy = {
   ) => string;
 };
 
+// "higher" means a larger score is better (log-probability); "lower" means a smaller one is (chi-squared).
+export type RankedDirection = "higher" | "lower";
+
+// An optional extra column, such as the restart a substitution candidate came from.
+export type RankedSourceColumn = {
+  label: string;
+  value: (candidate: RankedCandidate) => string;
+};
+
+// Marks the practice key's row. Shown only once the learner has revealed it (after a matching check or give up).
+export type RankedPracticeKeyRow = {
+  rank: number;
+  revealed: boolean;
+};
+
 type Props = {
   candidates: readonly RankedCandidate[];
   // Rank of the candidate equal to the key used in encrypt mode; null when none or in decrypt mode.
@@ -35,10 +50,42 @@ type Props = {
   keyLength: number;
   onUseKey: (key: string) => void;
   copy: RankedTableCopy;
+  // The explanation of the score. Replaces the default sentence and nothing else.
+  scoreNote?: string;
+  // Which score is best. Sets the Top row and the sign of the gap line. Default "higher".
+  direction?: RankedDirection;
+  // How many rows to show. Default 10.
+  limit?: number;
+  sourceColumn?: RankedSourceColumn;
+  practiceKeyRow?: RankedPracticeKeyRow;
 };
 
 const SHOWN = 10;
 const PREVIEW_LETTERS = 32;
+const DEFAULT_SCORE_NOTE =
+  "Average log-probability of each letter pair in the decrypted text. Higher (closer to 0) reads more like English.";
+const PRACTICE_LABEL = "Matches the practice key";
+
+// The index of the best row by score, ignoring the row at skip. Ties keep the earlier row. -1 when none.
+function bestRowIndex(
+  rows: readonly RankedCandidate[],
+  direction: RankedDirection,
+  skip: number,
+): number {
+  let best = -1;
+  let bestScore = 0;
+  for (const [index, row] of rows.entries()) {
+    if (index === skip) continue;
+    const better =
+      best === -1 ||
+      (direction === "lower" ? row.score < bestScore : row.score > bestScore);
+    if (better) {
+      best = index;
+      bestScore = row.score;
+    }
+  }
+  return best;
+}
 
 export function RankedTable({
   candidates,
@@ -48,13 +95,24 @@ export function RankedTable({
   keyLength,
   onUseKey,
   copy,
+  scoreNote = DEFAULT_SCORE_NOTE,
+  direction = "higher",
+  limit = SHOWN,
+  sourceColumn,
+  practiceKeyRow,
 }: Props) {
-  const rows = candidates.slice(0, SHOWN);
-  const first = rows[0];
-  const second = rows[1];
+  const rows = candidates.slice(0, limit);
+  const topIndex = bestRowIndex(rows, direction, -1);
+  const runnerIndex = bestRowIndex(rows, direction, topIndex);
+  const topRow = rows[topIndex];
+  const runnerRow = rows[runnerIndex];
+  // The gap is always the margin in the favourable direction, so it is positive for a clear winner.
   const gap =
-    first !== undefined && second !== undefined
-      ? (first.score - second.score).toFixed(3)
+    topRow !== undefined && runnerRow !== undefined
+      ? (direction === "lower"
+          ? runnerRow.score - topRow.score
+          : topRow.score - runnerRow.score
+        ).toFixed(3)
       : null;
 
   return (
@@ -63,6 +121,9 @@ export function RankedTable({
         <thead>
           <tr>
             <th scope="col">Rank</th>
+            {sourceColumn !== undefined && (
+              <th scope="col">{sourceColumn.label}</th>
+            )}
             <th scope="col">{copy.keyColumn}</th>
             <th scope="col">Score</th>
             <th scope="col">Preview</th>
@@ -72,13 +133,18 @@ export function RankedTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => {
+          {rows.map((row, index) => {
             const matched = row.rank === matchedRank;
-            const top = row.rank === 1;
+            const practice =
+              practiceKeyRow !== undefined &&
+              practiceKeyRow.revealed &&
+              practiceKeyRow.rank === row.rank;
+            const marked = matched || practice;
+            const top = index === topIndex;
             return (
               <tr
                 key={row.rank}
-                className={matched ? "ranked-table__row--matched" : undefined}
+                className={marked ? "ranked-table__row--matched" : undefined}
               >
                 <td className={top ? "ranked-table__top" : undefined}>
                   {row.rank}
@@ -91,16 +157,19 @@ export function RankedTable({
                     </>
                   )}
                 </td>
+                {sourceColumn !== undefined && (
+                  <td>{sourceColumn.value(row)}</td>
+                )}
                 <td>
                   <span
                     className={
-                      matched
+                      marked
                         ? "ranked-table__key role-recovered-text"
                         : "ranked-table__key role-state-text"
                     }
                   >
                     <span className="mono">
-                      <RoleMarker kind={matched ? "star" : "hollow-square"} />{" "}
+                      <RoleMarker kind={marked ? "star" : "hollow-square"} />{" "}
                       {row.key}
                     </span>
                   </span>
@@ -109,6 +178,14 @@ export function RankedTable({
                       <span className="ranked-table__label ranked-table__label--matched">
                         <RoleMarker kind="star" />
                         {copy.matchedLabel}
+                      </span>
+                    </div>
+                  )}
+                  {practice && (
+                    <div>
+                      <span className="ranked-table__label ranked-table__label--matched">
+                        <RoleMarker kind="star" />
+                        {PRACTICE_LABEL}
                       </span>
                     </div>
                   )}
@@ -134,9 +211,9 @@ export function RankedTable({
         </tbody>
       </table>
       <div className="ranked-table__note">
-        {gap !== null && (
+        {gap !== null && topRow !== undefined && runnerRow !== undefined && (
           <p className="ranked-table__gap">
-            Gap between rank 1 and rank 2: {gap}.
+            Gap between rank {topRow.rank} and rank {runnerRow.rank}: {gap}.
           </p>
         )}
         {matchedRank === null &&
@@ -144,10 +221,7 @@ export function RankedTable({
           closestCorrect !== null && (
             <p>{copy.noMatchText(closestRank, closestCorrect, keyLength)}</p>
           )}
-        <p>
-          Average log-probability of each letter pair in the decrypted text.
-          Higher (closer to 0) reads more like English.
-        </p>
+        <p>{scoreNote}</p>
         <p>
           The ranking uses only the ciphertext. The page compares it with your
           key afterwards.
