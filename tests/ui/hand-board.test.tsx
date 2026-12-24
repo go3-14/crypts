@@ -162,12 +162,43 @@ test("the plaintext so far shows the guessed letters and a middle dot for each u
   expect(plainSoFar()).toBe("Q····");
 });
 
-test("the table fits its wrapper with no horizontal scroll", async () => {
-  await renderBoard();
+// The board at a fixed width, as on a tablet (768 pixels) or a phone (360 pixels). The wrapper and the
+// window are both set, so the table layout and the stacked phone layout are the ones a learner sees.
+async function renderBoardAt(width: number) {
+  await render(
+    <div style={{ width: `${width}px` }}>
+      <HandBoard ciphertext={CIPHER} />
+    </div>,
+  );
+}
+
+test("at 768 pixels the table fits with no horizontal scroll, and a row keeps its field and toggle on one line", async () => {
+  // The stacked phone layout follows the window width, so the window is set as well as the wrapper.
+  await page.viewport(768, 900);
+  await renderBoardAt(768);
   const wrapper = document.querySelector<HTMLElement>(".hand-board");
   expect(wrapper, "the board wrapper is rendered").not.toBeNull();
   expect((wrapper?.scrollWidth ?? 0) <= (wrapper?.clientWidth ?? 0) + 1).toBe(
     true,
+  );
+  const fieldBox = field("C").getBoundingClientRect();
+  const toggleBox = lockToggle("C").getBoundingClientRect();
+  expect(Math.abs(fieldBox.top - toggleBox.top)).toBeLessThan(8);
+  expect(fieldBox.height).toBeGreaterThanOrEqual(40);
+  expect(toggleBox.height).toBeGreaterThanOrEqual(40);
+});
+
+test("at 360 pixels the rows stack with no horizontal scroll and 44 pixel targets", async () => {
+  // The stacked phone layout follows the window width, so the window is set as well as the wrapper.
+  await page.viewport(360, 900);
+  await renderBoardAt(360);
+  const wrapper = document.querySelector<HTMLElement>(".hand-board");
+  expect((wrapper?.scrollWidth ?? 0) <= (wrapper?.clientWidth ?? 0) + 1).toBe(
+    true,
+  );
+  expect(field("C").getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  expect(lockToggle("C").getBoundingClientRect().height).toBeGreaterThanOrEqual(
+    44,
   );
 });
 
