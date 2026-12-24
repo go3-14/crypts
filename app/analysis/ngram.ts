@@ -48,6 +48,68 @@ export function letterValues(text: string): number[] {
   return values;
 }
 
+// Counts of consecutive letter pairs in a text, as a 26 by 26 matrix: counts[a][b] is how often
+// letter b follows letter a (0 = A ... 25 = Z). Letters are taken from letterValues, so pairs can
+// span a removed space or punctuation mark, as in the bigram table. Fewer than two letters gives an
+// all-zero matrix.
+export function digramCounts(text: string): number[][] {
+  const matrix = Array.from({ length: ALPHABET }, () =>
+    new Array<number>(ALPHABET).fill(0),
+  );
+  const v = letterValues(text);
+  for (let i = 0; i + 1 < v.length; i++) {
+    const a = v[i] ?? 0;
+    const b = v[i + 1] ?? 0;
+    const row = matrix[a];
+    if (row) {
+      row[b] = (row[b] ?? 0) + 1;
+    }
+  }
+  return matrix;
+}
+
+// Counts of each run of three consecutive letters, keyed by the three uppercase letters.
+// Fewer than three letters gives an empty map.
+export function trigramCounts(text: string): Map<string, number> {
+  const counts = new Map<string, number>();
+  const v = letterValues(text);
+  for (let i = 0; i + 2 < v.length; i++) {
+    const key = String.fromCharCode(
+      65 + (v[i] ?? 0),
+      65 + (v[i + 1] ?? 0),
+      65 + (v[i + 2] ?? 0),
+    );
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+}
+
+// The n most frequent n-grams, highest count first. Ties are ordered alphabetically.
+export function topNgrams(
+  counts: ReadonlyMap<string, number>,
+  n: number,
+): { ngram: string; count: number }[] {
+  const entries = [...counts.entries()].map(([ngram, count]) => ({
+    ngram,
+    count,
+  }));
+  entries.sort(byCountThenName);
+  return entries.slice(0, Math.max(0, n));
+}
+
+function byCountThenName(
+  x: { ngram: string; count: number },
+  y: { ngram: string; count: number },
+): number {
+  if (x.count !== y.count) {
+    return y.count - x.count;
+  }
+  if (x.ngram === y.ngram) {
+    return 0;
+  }
+  return x.ngram < y.ngram ? -1 : 1;
+}
+
 // The sum of table values over every window of four consecutive letters.
 // Returns null when there are fewer than four letters, because no window exists.
 export function quadgramScore(

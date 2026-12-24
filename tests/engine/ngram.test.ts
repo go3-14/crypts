@@ -131,7 +131,7 @@ describe("letterValues and quadgramScore", () => {
     // A table that is 1 for ABCD and 2 for BCDE, and 0 elsewhere. The text ABCDE has two windows.
     const table = new Float64Array(QUADGRAM_TABLE_SIZE);
     const index = (s: string) =>
-      [...s].reduce((acc, ch) => acc * 26 + letter(ch), 0);
+      s.split("").reduce((acc, ch) => acc * 26 + letter(ch), 0);
     table[index("ABCD")] = 1;
     table[index("BCDE")] = 2;
     expect(quadgramScore("ABCDE", table)).toBe(3);
