@@ -8,9 +8,21 @@ export const SHARE_PREFIX = "v1.";
 export const MAX_LINK_FRAGMENT_CHARS = 2000;
 export const MAX_INFLATED_BYTES = 16384;
 
+// The algorithm values a link may carry. aes and vig are the Phase 2 values and stay
+// unchanged. The four classical values were added in Phase 3 as an additive change,
+// so version 1 links from before still decode.
+export const SHARE_ALGORITHMS = [
+  "aes",
+  "vig",
+  "caesar",
+  "atbash",
+  "affine",
+  "subst",
+] as const;
+
 export const SharePayloadSchema = v.strictObject({
   v: v.literal(1),
-  a: v.picklist(["aes", "vig"]),
+  a: v.picklist(SHARE_ALGORITHMS),
   m: v.picklist(["e", "d"]),
   s: v.pipe(v.string(), v.maxLength(40)),
   i: v.pipe(v.string(), v.maxLength(2000)),
