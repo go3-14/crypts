@@ -137,7 +137,7 @@ Plans:
   3. User can turn the Caesar shift wheel, slide the frequency overlay, see all 26 shifts ranked by chi-squared, and see Atbash explained as a keyless special case of affine.
   4. User can break affine by trying all 312 keys or solving from two known letter pairs, and can watch hill climbing with restarts recover a substitution key with a live score curve.
   5. User can start from an attack in the attack index and see which algorithms it affects. New algorithm pages appear there automatically.
-**Plans**: 18/32 plans executed
+**Plans**: 21/32 plans executed
 Plans:
 **Wave 1**
 - [x] 03-01-PLAN.md: Shared slots: InputPanel key and actions, RankedTable props, lock icon (wave 1)
@@ -168,9 +168,9 @@ Plans:
 - [x] 03-23-PLAN.md: Hill climb engine: locks, restart bounds, ties, length cap (wave 5)
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 03-11-PLAN.md: Caesar completion: Copy link, catalogue flag, test expectations (wave 6)
-- [ ] 03-14-PLAN.md: Affine leak, attack rows, seeded practice text (wave 6)
-- [ ] 03-24-PLAN.md: Search worker, quadgram loader, Run and Stop, preload and error states (wave 6)
+- [x] 03-11-PLAN.md: Caesar completion: Copy link, catalogue flag, test expectations (wave 6)
+- [x] 03-14-PLAN.md: Affine leak, attack rows, seeded practice text (wave 6)
+- [x] 03-24-PLAN.md: Search worker, quadgram loader, Run and Stop, preload and error states (wave 6)
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 03-15-PLAN.md: Affine measured rates from the corpus helper, note, Copy link, catalogue flag (wave 7)
@@ -333,7 +333,7 @@ Numeric order, with the parallel options listed in the Overview.
 |-------|----------------|--------|-----------|
 | 1. Live Site and First Cipher | 12/12 | Complete    | 2026-12-23 |
 | 2. AES and Trace Format Freeze | 27/27 | In Progress | - |
-| 3. Monoalphabetic Ciphers and Analysis Lab | 18/32 | In Progress | - |
+| 3. Monoalphabetic Ciphers and Analysis Lab | 21/32 | In Progress | - |
 | 4. Remaining Classical Ciphers | 0/TBD | Not started | - |
 | 5. Stream Ciphers | 0/TBD | Not started | - |
 | 6. Block Ciphers | 0/TBD | Not started | - |
