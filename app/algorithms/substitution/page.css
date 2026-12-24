@@ -458,12 +458,29 @@
   display: block;
 }
 
+/* The too-short comparison block (plan 03-27): a boxed result with its heading and its sentences. */
+.search-results__comparison {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+}
+
+.search-results__comparison p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 /* The results blocks may narrow to the page. A wide ranked table scrolls inside its own box, and the page does not. */
 .search-results,
 .search-results__curve,
 .search-results__best,
 .search-results__ranked,
 .search-results__practice,
+.search-results__comparison,
 .score-curve {
   min-width: 0;
 }
