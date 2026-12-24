@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import catalogue from "../app/catalogue/catalogue.json" with { type: "json" };
 import { encodeShare } from "../app/share/codec";
 import { buildVigenerePayload } from "../app/algorithms/vigenere/share";
