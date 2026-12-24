@@ -222,18 +222,25 @@ export function AttackRunner({
       </output>
       <h2 className="attack-runner__title">{title}</h2>
 
-      <ToggleGroup
-        aria-label="Attack"
-        className="attack-toggle"
-        value={[selectedMode]}
-        onValueChange={handleModeChange}
-      >
-        {modes.map((mode) => (
-          <Toggle key={mode.id} value={mode.id} className="attack-toggle__item">
-            {mode.label}
-          </Toggle>
-        ))}
-      </ToggleGroup>
+      {/* One mode leaves nothing to choose, so the choice is drawn only for two or more. */}
+      {modes.length > 1 && (
+        <ToggleGroup
+          aria-label="Attack"
+          className="attack-toggle"
+          value={[selectedMode]}
+          onValueChange={handleModeChange}
+        >
+          {modes.map((mode) => (
+            <Toggle
+              key={mode.id}
+              value={mode.id}
+              className="attack-toggle__item"
+            >
+              {mode.label}
+            </Toggle>
+          ))}
+        </ToggleGroup>
+      )}
 
       {activeMode !== undefined && (
         <div className="attack-runner__controls">{activeMode.controls}</div>

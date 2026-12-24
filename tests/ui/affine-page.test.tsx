@@ -235,3 +235,8 @@ test("the give-up control shows the practice key only after the confirmation", a
   await page.getByRole("button", { name: "Show the key" }).click();
   await expect.element(page.getByText(line, { exact: false })).toBeVisible();
 });
+
+test("the search has one way to run, so it shows no choice of attack", async () => {
+  await renderPage();
+  expect(document.querySelector('[aria-label="Attack"]')).toBeNull();
+});

@@ -65,7 +65,7 @@ describe("LetterBars", () => {
     };
     for (const role of ["plain", "cipher", "state"] as const) {
       const { container } = await render(
-        <LetterBars values={ZERO} role={role} />,
+        <LetterBars values={ZERO} role={role} label="Text" />,
       );
       const drawn = barsIn(container);
       expect(drawn.length).toBe(26);
@@ -78,6 +78,16 @@ describe("LetterBars", () => {
         container.querySelector(`[data-marker="${expected[role].marker}"]`),
       ).not.toBeNull();
     }
+  });
+
+  test("the marker stands beside a visible label, and is absent without one", async () => {
+    const labelled = await render(
+      <LetterBars values={ZERO} role="plain" label="Plaintext" />,
+    );
+    const marker = labelled.container.querySelector("[data-marker]");
+    expect(marker?.parentElement?.textContent).toBe("Plaintext");
+    const bare = await render(<LetterBars values={ZERO} role="plain" />);
+    expect(bare.container.querySelector("[data-marker]")).toBeNull();
   });
 
   test("an all-zero input draws 26 zero-height outlined bars and names no most common letter", async () => {

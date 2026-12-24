@@ -237,9 +237,3 @@
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-
-/* LetterBars draws a role marker above its bars. The lab has no role, so the marker is hidden here. */
-
-.lab-letters .letter-bars > div:first-child {
-  display: none;
-}

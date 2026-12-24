@@ -157,16 +157,22 @@ export function LetterBars({
 
   return (
     <figure className="letter-bars" style={{ margin: 0 }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "8px",
-          marginBlockEnd: "4px",
-        }}
-      >
-        <MarkerIcon shape={look.marker} />
-      </div>
+      {/* The marker is a key for the label beside it. Alone it would mean nothing, so it needs a label. */}
+      {label === undefined ? null : (
+        <div
+          className="label-muted"
+          aria-hidden="true"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            marginBlockEnd: "4px",
+          }}
+        >
+          <MarkerIcon shape={look.marker} />
+          {label}
+        </div>
+      )}
 
       <svg
         aria-hidden="true"
