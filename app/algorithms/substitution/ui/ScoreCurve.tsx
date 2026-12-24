@@ -61,7 +61,7 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
 
   return (
     <figure className="score-curve">
-      <p className="label">Score by swap</p>
+      <p className="field-label">Score by swap</p>
       <svg
         className="score-curve__svg"
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
@@ -78,7 +78,7 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
               y2={baseline}
             />
             <text
-              className="score-curve__tick"
+              className="score-curve__tick mono"
               x={x(tick)}
               y={baseline + 16}
               textAnchor="middle"
@@ -97,7 +97,7 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
               y2={y(tick)}
             />
             <text
-              className="score-curve__tick"
+              className="score-curve__tick mono"
               x={MARGIN.left - 8}
               y={y(tick)}
               textAnchor="end"
@@ -117,7 +117,7 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
               y2={baseline}
             />
             <text
-              className="score-curve__marker-label"
+              className="score-curve__marker-label mono"
               transform={`translate(${x(marker.x) + 4}, ${MARGIN.top + 4}) rotate(90)`}
             >
               {`Restart ${marker.restart}`}
@@ -131,7 +131,7 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
           data-drawn={drawn.length}
         />
         <text
-          className="score-curve__axis"
+          className="score-curve__axis mono"
           x={(MARGIN.left + WIDTH - MARGIN.right) / 2}
           y={HEIGHT - 6}
           textAnchor="middle"
@@ -139,7 +139,7 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
           {X_LABEL}
         </text>
         <text
-          className="score-curve__axis"
+          className="score-curve__axis mono"
           transform={`translate(14, ${(MARGIN.top + baseline) / 2}) rotate(-90)`}
           textAnchor="middle"
         >
