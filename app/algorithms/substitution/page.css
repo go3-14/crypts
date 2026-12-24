@@ -36,3 +36,181 @@
   gap: 24px;
   min-width: 0;
 }
+
+/* The hand board in How it breaks. One row per ciphertext letter. The guess field and the lock toggle are
+   40 pixels high on desktop and 44 pixels on a phone, where each row stacks as label and value pairs. */
+.hand-board {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.hand-board__caption {
+  caption-side: top;
+  text-align: left;
+  margin-bottom: 8px;
+}
+
+.hand-board__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.hand-board__table th,
+.hand-board__table td {
+  padding: 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--hair);
+}
+
+.hand-board__table thead th {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.hand-board__cipher {
+  width: 88px;
+}
+
+.hand-board__letter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: "JetBrains Mono Variable", monospace;
+  font-size: 16px;
+  color: var(--cipher-graphic);
+}
+
+.hand-board__marker {
+  font-size: 13px;
+}
+
+.hand-board__field {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  max-width: 96px;
+  font-size: 16px;
+  text-transform: uppercase;
+  font-variant-ligatures: none;
+}
+
+.hand-board__field[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.hand-board__error {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.hand-board__lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+.hand-board__count,
+.hand-board__hints p {
+  margin: 0;
+}
+
+.hand-board__hints {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hand-board__plain-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.hand-board__tag {
+  padding: 0 6px;
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.hand-board__plain {
+  margin: 0;
+  max-height: 160px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  font-variant-ligatures: none;
+}
+
+.hand-board__guessed {
+  color: var(--state-graphic);
+  background: var(--state-tint);
+}
+
+@media (max-width: 480px) {
+  .hand-board__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .hand-board__table,
+  .hand-board__table tbody,
+  .hand-board__table tr,
+  .hand-board__table th,
+  .hand-board__table td {
+    display: block;
+    width: 100%;
+  }
+
+  .hand-board__row {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--hair);
+  }
+
+  .hand-board__table td,
+  .hand-board__table .hand-board__cipher {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    border-bottom: 0;
+    width: auto;
+  }
+
+  .hand-board__table td::before {
+    content: attr(data-label);
+    font-size: 13px;
+    color: var(--text-2);
+  }
+
+  .hand-board__field {
+    min-height: 44px;
+    max-width: 7rem;
+  }
+
+  .hand-board__lock {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
