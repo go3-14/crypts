@@ -42,9 +42,11 @@
   gap: 8px;
 }
 
+/* Each column label takes half the width and wraps, so two labels never overlap on a 320px phone. */
 .mapping-picture__columns .mapping-picture__label {
-  width: 20px;
-  white-space: nowrap;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .mapping-picture__columns .mapping-picture__label:last-child {
