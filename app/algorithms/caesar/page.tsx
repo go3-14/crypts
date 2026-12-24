@@ -17,6 +17,7 @@ import { CAESAR_KEY_ROWS } from "./keyRows";
 import { CAESAR_MANIFEST } from "./manifest";
 import { buildCaesarTrace } from "./trace";
 import { CaesarKeyArea, shiftValueText } from "./ui/CaesarKeyArea";
+import { ShiftWheel } from "./ui/ShiftWheel";
 import type { Step } from "../../trace/types";
 import "./page.css";
 
@@ -231,9 +232,18 @@ export default function CaesarPage() {
                 `${mode === "encrypt" ? "Encrypt" : "Decrypt"}, step ${index} of ${lastIndex}, letter ${letterCounts[index] ?? 0} of ${totalLetters}`,
                 null,
               ]}
-              renderViews={(step) => (
-                <ShiftReadout shift={shift} pair={pairOf(step)} />
-              )}
+              renderViews={(step) => {
+                const pair = pairOf(step);
+                return (
+                  <div className="caesar-step-wheel">
+                    <ShiftWheel
+                      shift={shift}
+                      current={plainPosition(pair, mode)}
+                    />
+                    <ShiftReadout shift={shift} pair={pair} />
+                  </div>
+                );
+              }}
             />
           </section>
 
@@ -260,6 +270,17 @@ export default function CaesarPage() {
       </AlgorithmBody>
     </>
   );
+}
+
+// The position of the plaintext letter of a pair. The plaintext letter is the input when encrypting and
+// the output when decrypting.
+function plainPosition(
+  pair: { input: string; output: string } | null,
+  mode: InputMode,
+): number | null {
+  if (pair === null) return null;
+  const letter = mode === "encrypt" ? pair.input : pair.output;
+  return (letter.charCodeAt(0) & 31) - 1;
 }
 
 // The readout beside the tape. It is a plain paragraph, so the pair the player is on is also text.

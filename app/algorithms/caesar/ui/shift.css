@@ -30,6 +30,17 @@
   fill: currentColor;
 }
 
+.shift-wheel__letter--current {
+  font-weight: 600;
+}
+
+/* The pair the step player is on. The outline and the bold letters carry it without colour. */
+.shift-wheel__current {
+  fill: var(--surface-2);
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
 .shift-wheel__plain {
   color: var(--plain-text);
 }

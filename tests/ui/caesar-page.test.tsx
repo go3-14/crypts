@@ -86,3 +86,41 @@ test("the page shows no practice shift or ranking before the break exists", asyn
   expect(text).not.toMatch(/practice shift/i);
   expect(text).not.toMatch(/Rank all 26 shifts/);
 });
+
+test("the wheel in the step player outlines the current pair, stays at the shift, and clears between letters", async () => {
+  await renderPage();
+  const wheel = () =>
+    document.querySelector<SVGSVGElement>("#how-it-works svg.shift-wheel");
+  const pair = () =>
+    wheel()?.querySelector("[data-current]")?.getAttribute("data-current") ??
+    null;
+  const turn = () =>
+    wheel()?.querySelector<SVGGElement>(".shift-wheel__cipher")?.style
+      .transform;
+
+  const before = turn();
+  expect(pair()).toBeNull();
+  const forward = page.getByRole("button", { name: "Step forward" });
+  // "It is": I, t, then a space, which has no pair.
+  await forward.click();
+  await expect.poll(pair).toBe("IL");
+  await forward.click();
+  await expect.poll(pair).toBe("TW");
+  expect(turn()).toBe(before);
+  await forward.click();
+  await expect.poll(pair).toBeNull();
+});
+
+test("in Decrypt mode the outlined pair is still plaintext over ciphertext", async () => {
+  await renderPage();
+  await page.getByRole("button", { name: "Decrypt", exact: true }).click();
+  await page.getByRole("button", { name: "Step forward" }).click();
+  // Ciphertext I with shift 3 gives plaintext F, so F sits over I.
+  await expect
+    .poll(() =>
+      document
+        .querySelector("#how-it-works [data-current]")
+        ?.getAttribute("data-current"),
+    )
+    .toBe("FI");
+});
