@@ -202,7 +202,7 @@ describe("affine trace", () => {
     expect(traceViolations(empty, new Set(encryptIds))).toEqual([]);
   });
 
-  it("maps H to R and I to W with a = 5 and b = 8, and shows the key on each letter", () => {
+  it("maps H to R and I to W with a = 5 and b = 8, and shows a and b on each letter in two key rows", () => {
     const two = buildAffineTrace({ mode: "encrypt", text: "HI", a: 5, b: 8 });
     const first = two.at(two.find("enc/c1"));
     expect(first.note).toContain("(5 x 7 + 8) mod 26 = 17, which is R");
@@ -213,9 +213,15 @@ describe("affine trace", () => {
     if (lastOut?.kind === "tape") {
       expect(lastOut.cells.join("")).toBe("RW");
     }
-    const key = first.panes.find((pane) => pane.id === "key");
-    if (key?.kind === "tape") {
-      expect(key.cells[0]).toBe("a = 5, b = 8");
+    const keyA = first.panes.find((pane) => pane.id === "key-a");
+    const keyB = first.panes.find((pane) => pane.id === "key-b");
+    expect(keyA?.kind === "tape" && keyA.role).toBe("key");
+    expect(keyB?.kind === "tape" && keyB.role).toBe("key");
+    if (keyA?.kind === "tape" && keyB?.kind === "tape") {
+      expect(keyA.cells[0]).toBe("5");
+      expect(keyB.cells[0]).toBe("8");
+      expect(keyA.cells.join("")).toBe("55");
+      expect(keyB.cells.join("")).toBe("88");
     }
   });
 
