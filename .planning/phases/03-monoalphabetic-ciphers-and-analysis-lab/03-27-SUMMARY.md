@@ -148,7 +148,7 @@ The catalogue flip for the substitution page was restored before the final commi
 
 ## Screenshots
 
-Taken on a temporary build with the page open, from `/home/gopi/Work/dev_shit/crypts/.claude/worktrees/agent-a05c356daa32c04fa` through the example select, then Run search:
+Taken on a temporary build with the page open, from `./.claude/worktrees/agent-a05c356daa32c04fa` through the example select, then Run search:
 
 - `/tmp/claude-1000/s/499901115786/scratchpad/a05-shots/cmp-1280-dark.png`
 - `/tmp/claude-1000/s/499901115786/scratchpad/a05-shots/cmp-1280-light.png`

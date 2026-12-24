@@ -72,7 +72,7 @@ The phase's e2e, privacy and trial checks pass on the built site: lab, attack in
 
 ## Command record
 
-Every command was run from the worktree `/home/gopi/Work/dev_shit/crypts/.claude/worktrees/agent-a7059dd4e6926bebb`.
+Every command was run from the worktree `./.claude/worktrees/agent-a7059dd4e6926bebb`.
 
 | Command | Exit | Result |
 |---|---|---|

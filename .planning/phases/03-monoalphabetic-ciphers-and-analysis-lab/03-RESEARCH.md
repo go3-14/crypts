@@ -431,7 +431,7 @@ The Caesar chi-squared figures at 10 and 30 letters agree with PITFALLS.md (77 a
 
 ## Project Constraints (from CLAUDE.md)
 
-These directives come from `/home/gopi/Work/dev_shit/crypts/.claude/CLAUDE.md` (read at session start). The planner must verify each plan against them.
+These directives come from `./.claude/CLAUDE.md` (read at session start). The planner must verify each plan against them.
 
 - Stack: Vite, React and TypeScript, built as a static site. No backend.
 - Crypto engine: pure TypeScript, separate from the UI. It must not depend on the DOM or `window`.
