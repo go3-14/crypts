@@ -20,6 +20,7 @@ import {
   curveOf,
   matchingLetters,
   rankRestarts,
+  sameTextAsTop,
 } from "../results";
 import type { SearchRun } from "../searchRun";
 import { ScoreCurve } from "./ScoreCurve";
@@ -87,6 +88,8 @@ export function ResultsPanel({
     () => rankRestarts(run.restarts, breakText),
     [run.restarts, breakText],
   );
+
+  const same = sameTextAsTop(ranked);
 
   const candidates: RankedCandidate[] = ranked.map((row) => ({
     rank: row.rank,
@@ -233,6 +236,11 @@ export function ResultsPanel({
               value: (row) => String(restartByRank.get(row.rank) ?? ""),
             }}
           />
+          {same.count > 1 ? (
+            <p className="label-muted">
+              {`${same.count} restarts reached the same text.${same.keysDiffer ? " Their keys differ only for letters that do not occur in it, so the score cannot tell them apart." : ""}`}
+            </p>
+          ) : null}
           {ranked.length > RANKED_SHOWN ? (
             <button
               type="button"

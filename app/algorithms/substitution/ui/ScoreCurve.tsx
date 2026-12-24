@@ -4,8 +4,8 @@
 // width of the box the curve sits in, so its 13px text is drawn at 13px on every width instead of shrinking on a phone.
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { scaleLinear } from "d3-scale";
-import { line } from "d3-shape";
-import { decimate, type CurveMarker, type CurvePoint } from "../results";
+import { curveStepAfter, line } from "d3-shape";
+import { thinCurve, type CurveMarker, type CurvePoint } from "../results";
 import "../page.css";
 
 const FALLBACK_WIDTH = 640;
@@ -13,13 +13,15 @@ const MIN_WIDTH = 280;
 const MAX_WIDTH = 960;
 // The UI-SPEC heights: 240px on desktop, 200px on phone.
 const PHONE_WIDTH = 480;
-const MARGIN = { top: 20, right: 16, bottom: 44, left: 60 };
+const MARGIN = { top: 28, right: 16, bottom: 44, left: 72 };
 const X_LABEL = "Swaps tried";
 const Y_LABEL = "Score (higher is closer to English)";
 const EMPTY_COPY = "The curve appears here once the search has scored a swap.";
-// The gap, in pixels, a restart label needs above the next one, so rotated labels never overlap. Restarts closer
-// than this keep their dashed marker, and the table under the curve lists every restart.
-const LABEL_GAP = 18;
+// Restart labels sit above the plot, clear of the line. "Restart 1" is used when every marker has this much room.
+// Otherwise the row is headed "Restart" and each marker shows its number.
+const FULL_LABEL_WIDTH = 88;
+// The room a bare number needs. Restarts closer than this keep their dashed marker, and the table lists them all.
+const LABEL_GAP = 20;
 // About one x tick every 80 pixels, and never fewer than two, so tick labels do not run together on a phone.
 const TICK_PIXELS = 80;
 
@@ -64,7 +66,7 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
     );
   }
 
-  const drawn = decimate(points);
+  const drawn = thinCurve(points);
   let maxX = 1;
   let minY = Number.POSITIVE_INFINITY;
   let maxY = Number.NEGATIVE_INFINITY;
@@ -90,6 +92,7 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
 
   const path =
     line<CurvePoint>()
+      .curve(curveStepAfter)
       .x((point) => x(point.x))
       .y((point) => y(point.y))(drawn) ?? "";
   const yFormat = y.tickFormat(4);
@@ -97,7 +100,11 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
     2,
     Math.floor((width - MARGIN.left - MARGIN.right) / TICK_PIXELS),
   );
-  // Marker labels that have room above the previous label. The first restart is always labelled.
+  const fullLabels = markers.every(
+    (marker, i) =>
+      x(markers[i + 1]?.x ?? maxX) - x(marker.x) >= FULL_LABEL_WIDTH,
+  );
+  // Marker labels that have room beside the previous label. The first restart is always labelled.
   const labelled = new Set<number>();
   let lastLabelX = Number.NEGATIVE_INFINITY;
   for (const marker of markers) {
@@ -159,6 +166,16 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
               </text>
             </g>
           ))}
+          {markers.length > 0 && !fullLabels ? (
+            <text
+              className="score-curve__marker-label mono"
+              x={MARGIN.left - 12}
+              y={MARGIN.top - 8}
+              textAnchor="end"
+            >
+              Restart
+            </text>
+          ) : null}
           {markers.map((marker) => (
             <g key={`restart-${marker.restart}`}>
               <line
@@ -171,9 +188,11 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
               {labelled.has(marker.restart) ? (
                 <text
                   className="score-curve__marker-label mono"
-                  transform={`translate(${x(marker.x) + 4}, ${MARGIN.top + 4}) rotate(90)`}
+                  x={x(marker.x)}
+                  y={MARGIN.top - 8}
+                  textAnchor={fullLabels ? "start" : "middle"}
                 >
-                  {`Restart ${marker.restart}`}
+                  {fullLabels ? `Restart ${marker.restart}` : marker.restart}
                 </text>
               ) : null}
             </g>

@@ -12,6 +12,8 @@ export const CURVE_POINT_LIMIT = 500;
 export interface CurvePoint {
   readonly x: number;
   readonly y: number;
+  // Set on the first and last point of a restart. Thinning never drops them, or the drop would be drawn as a slope.
+  readonly corner?: true;
 }
 
 // A dashed marker where a restart begins, at the number of swaps tried before it.
@@ -41,23 +43,41 @@ export function decimate<T>(
   return kept;
 }
 
+// Thins a curve to at most limit points. The corners of every restart stay, and the rest are spaced evenly.
+export function thinCurve(
+  points: readonly CurvePoint[],
+  limit: number = CURVE_POINT_LIMIT,
+): CurvePoint[] {
+  if (points.length <= limit) return [...points];
+  const corners = points.filter((point) => point.corner === true).length;
+  const room = limit - corners;
+  if (corners === 0 || room < 2) return decimate(points, limit);
+  const kept = new Set(
+    decimate(
+      points.filter((point) => point.corner !== true),
+      room,
+    ),
+  );
+  return points.filter((point) => point.corner === true || kept.has(point));
+}
+
 // The curve of the finished restarts. Each restart starts counting swaps where the last one stopped, so its
 // first point sits at its start score. Between two restarts the line drops from the last best score to the
-// next start score, which is how the restart drop shows. Each accepted swap is drawn as a step at the swap
-// position. A restart whose accepted swaps were cut from the log ends with a straight line to its best score.
+// next start score, which is how the restart drop shows. There is one point for
+// each accepted swap, and the chart draws it as a step, because the score holds until the next accepted swap. A
+// restart whose accepted swaps were cut from the log steps to its best score at its end.
 export function restartSeries(restarts: readonly RestartResult[]): CurveSeries {
   const points: CurvePoint[] = [];
   const markers: CurveMarker[] = [];
   let offset = 0;
   for (const restart of restarts) {
     markers.push({ x: offset, restart: restart.restart });
-    points.push({ x: offset, y: restart.startScore });
+    points.push({ x: offset, y: restart.startScore, corner: true });
     for (const swap of restart.swaps) {
-      const x = offset + swap.tried;
-      points.push({ x, y: swap.before }, { x, y: swap.after });
+      points.push({ x: offset + swap.tried, y: swap.after });
     }
     const end = offset + restart.swapsTried;
-    points.push({ x: end, y: restart.bestScore });
+    points.push({ x: end, y: restart.bestScore, corner: true });
     offset = end;
   }
   return { points, markers };
@@ -138,6 +158,21 @@ export function bestOf(run: SearchRun): BestSoFar | null {
   }
   const top = sortRestarts(run.restarts)[0];
   return top === undefined ? null : { key: top.bestKey, score: top.bestScore };
+}
+
+// The restarts whose key turns the break text into the same text as the top key, the top one included, and
+// whether their keys are all equal. Keys that give the same text can differ only for letters that never occur.
+export function sameTextAsTop(ranked: readonly RankedRestart[]): {
+  count: number;
+  keysDiffer: boolean;
+} {
+  const top = ranked[0];
+  if (top === undefined) return { count: 0, keysDiffer: false };
+  const same = ranked.filter((row) => row.preview === top.preview);
+  return {
+    count: same.length,
+    keysDiffer: same.some((row) => row.key !== top.key),
+  };
 }
 
 // The cipher letters the practice ciphertext uses, as capitals.

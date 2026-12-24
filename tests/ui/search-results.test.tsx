@@ -8,6 +8,8 @@ import { ResultsPanel } from "../../app/algorithms/substitution/ui/ResultsPanel"
 import { SearchRunner } from "../../app/algorithms/substitution/ui/SearchRunner";
 import {
   decimate,
+  restartSeries,
+  thinCurve,
   type CurvePoint,
 } from "../../app/algorithms/substitution/results";
 import {
@@ -96,6 +98,76 @@ describe("the score curve", () => {
     const summary = document.querySelector("figcaption");
     expect(summary?.textContent).toBe("Best score so far: -123.4.");
     expect(summary?.className).toContain("visually-hidden");
+  });
+});
+
+describe("the shape of the finished curve", () => {
+  // Each restart climbs 100 accepted swaps, then tries 400 more that gain nothing.
+  const long = Array.from({ length: 20 }, (_, r): RestartResult => ({
+    restart: r + 1,
+    seed: r,
+    startKey: PRACTICE_KEY,
+    startScore: -300,
+    bestKey: PRACTICE_KEY,
+    bestScore: -200,
+    evaluations: 501,
+    swapsTried: 500,
+    acceptedSwaps: 100,
+    swaps: Array.from({ length: 100 }, (_s, i) => ({
+      a: "A",
+      b: "B",
+      tried: i + 1,
+      before: -300 + i,
+      after: -299 + i,
+    })),
+    swapLogTruncated: false,
+    noClimb: null,
+  }));
+
+  test("thinning keeps where every restart ends and starts, so each drop is vertical", () => {
+    const { points } = restartSeries(long);
+    expect(points.length).toBeGreaterThan(500);
+    const drawn = thinCurve(points);
+    expect(drawn.length).toBeLessThanOrEqual(500);
+    let drops = 0;
+    for (let i = 1; i < drawn.length; i++) {
+      const [from, to] = [drawn[i - 1]!, drawn[i]!];
+      if (to.y < from.y) {
+        drops += 1;
+        expect(to.x).toBe(from.x);
+      }
+    }
+    expect(drops).toBe(19);
+  });
+
+  test("the line is drawn as steps, never as a slope", async () => {
+    const { points, markers } = restartSeries(long);
+    await render(
+      <ScoreCurve points={points} markers={markers} bestScore={-200} />,
+    );
+    const d =
+      document.querySelector("path.score-curve__line")?.getAttribute("d") ?? "";
+    const at = d
+      .slice(1)
+      .split("L")
+      .map((pair) => pair.split(",").map(Number));
+    expect(at.length).toBeGreaterThan(100);
+    for (let i = 1; i < at.length; i++) {
+      const [x0, y0] = at[i - 1]!;
+      const [x1, y1] = at[i]!;
+      expect(x0 === x1 || y0 === y1).toBe(true);
+    }
+  });
+
+  test("crowded restarts show their numbers in a row headed Restart", async () => {
+    const { points, markers } = restartSeries(long);
+    await render(
+      <ScoreCurve points={points} markers={markers} bestScore={-200} />,
+    );
+    const labels = Array.from(
+      document.querySelectorAll(".score-curve__marker-label"),
+    ).map((el) => el.textContent);
+    expect(labels.slice(0, 2)).toEqual(["Restart", "1"]);
   });
 });
 
@@ -372,4 +444,23 @@ describe("the search runner with a short text", () => {
       .element(page.getByRole("button", { name: "Run search" }))
       .toBeEnabled();
   });
+});
+
+test("restarts that reach the same text with different keys say why the score ties", async () => {
+  // J and X never occur in the practice passage, so swapping their cipher letters changes nothing.
+  const letters = PRACTICE_KEY.split("");
+  [letters[9], letters[23]] = [letters[23]!, letters[9]!];
+  const list = [
+    restart(1, PRACTICE_KEY, -240),
+    restart(2, letters.join(""), -240),
+    restart(3, OTHER_KEY, -300),
+  ];
+  await render(panel(finishedRun(list, PRACTICE_KEY, -240)));
+  await expect
+    .element(
+      page.getByText(
+        "2 restarts reached the same text. Their keys differ only for letters that do not occur in it, so the score cannot tell them apart.",
+      ),
+    )
+    .toBeVisible();
 });
