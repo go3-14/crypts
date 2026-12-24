@@ -280,3 +280,27 @@ test("a conflicting guess on the page board is refused and the key stays", async
   ).toBe("");
   expect(keyField().value).toBe(WORKING_KEY);
 });
+
+// A phone keyboard often sends no usable key press, only an input event with the whole field value.
+function onScreenInput(letter: string, value: string) {
+  const el = field(letter);
+  const setValue = Object.getOwnPropertyDescriptor(
+    HTMLInputElement.prototype,
+    "value",
+  )?.set;
+  setValue?.call(el, value);
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+test("an on-screen keyboard replaces the guess wherever the cursor is", async () => {
+  await renderBoard();
+  const guess = page.getByLabelText("Your guess for C");
+  onScreenInput("C", "a");
+  await expect.element(guess).toHaveValue("A");
+  onScreenInput("C", "bA");
+  await expect.element(guess).toHaveValue("B");
+  onScreenInput("C", "Bd");
+  await expect.element(guess).toHaveValue("D");
+  onScreenInput("C", "Dd");
+  await expect.element(guess).toHaveValue("D");
+});

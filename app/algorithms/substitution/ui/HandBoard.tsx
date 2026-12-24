@@ -100,7 +100,8 @@ export function HandBoard({ ciphertext }: { ciphertext: string }) {
   };
 
   // The change path covers input that is not a key press, such as a paste or an on-screen keyboard.
-  // The last character typed is the guess. A value that is not a letter changes nothing.
+  // The field can hold the old guess and the new letter in either order, because the cursor can be in
+  // front of the old guess. The old guess is taken out once, and the last character left is the guess.
   const onGuessChange = (
     event: ChangeEvent<HTMLInputElement>,
     cipher: number,
@@ -110,7 +111,8 @@ export function HandBoard({ ciphertext }: { ciphertext: string }) {
       apply({ type: "clearGuess", cipher });
       return;
     }
-    apply({ type: "setGuess", cipher, letter: Array.from(value).pop() ?? "" });
+    const typed = value.replace(state.guesses[cipher] ?? "", "");
+    apply({ type: "setGuess", cipher, letter: Array.from(typed).pop() ?? "" });
   };
 
   return (
