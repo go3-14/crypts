@@ -111,6 +111,12 @@
   stroke-dasharray: 6 4;
 }
 
+/* A fixed rule with no key (Atbash): grey and dotted, so it is told apart from key amber by shape too. */
+.mapping-picture__line--state {
+  stroke: var(--state-graphic);
+  stroke-dasharray: 1 3;
+}
+
 .mapping-picture__line--current {
   stroke: var(--text);
   stroke-width: 3px;
