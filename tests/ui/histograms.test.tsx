@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { userEvent } from "vitest/browser";
-import { ColumnHistograms } from "../../app/algorithms/vigenere/leak/ColumnHistograms";
+import { ColumnHistograms } from "../../app/ui/analysis/ColumnHistograms";
 import { ANALYSIS_EXAMPLE } from "../../app/algorithms/vigenere/examples";
 import { columnsOf } from "../../app/analysis/columns";
 import { mostCommon } from "../../app/analysis/frequency";
