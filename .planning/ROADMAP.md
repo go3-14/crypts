@@ -137,7 +137,7 @@ Plans:
   3. User can turn the Caesar shift wheel, slide the frequency overlay, see all 26 shifts ranked by chi-squared, and see Atbash explained as a keyless special case of affine.
   4. User can break affine by trying all 312 keys or solving from two known letter pairs, and can watch hill climbing with restarts recover a substitution key with a live score curve.
   5. User can start from an attack in the attack index and see which algorithms it affects. New algorithm pages appear there automatically.
-**Plans**: 28/32 plans executed
+**Plans**: 29/32 plans executed
 Plans:
 **Wave 1**
 - [x] 03-01-PLAN.md: Shared slots: InputPanel key and actions, RankedTable props, lock icon (wave 1)
@@ -188,7 +188,7 @@ Plans:
 - [x] 03-28-PLAN.md: Replay of the best restart, one accepted swap per step (wave 10)
 
 **Wave 11** *(blocked on Wave 10 completion)*
-- [ ] 03-29-PLAN.md: Substitution completion, catalogue flag, shared wrong-cipher banner (wave 11)
+- [x] 03-29-PLAN.md: Substitution completion, catalogue flag, shared wrong-cipher banner (wave 11)
 
 **Wave 12** *(blocked on Wave 11 completion)*
 - [ ] 03-30-PLAN.md: Header and home links, phone second row, computed open count (wave 12)
@@ -333,7 +333,7 @@ Numeric order, with the parallel options listed in the Overview.
 |-------|----------------|--------|-----------|
 | 1. Live Site and First Cipher | 12/12 | Complete    | 2026-12-23 |
 | 2. AES and Trace Format Freeze | 27/27 | In Progress | - |
-| 3. Monoalphabetic Ciphers and Analysis Lab | 28/32 | In Progress | - |
+| 3. Monoalphabetic Ciphers and Analysis Lab | 29/32 | In Progress | - |
 | 4. Remaining Classical Ciphers | 0/TBD | Not started | - |
 | 5. Stream Ciphers | 0/TBD | Not started | - |
 | 6. Block Ciphers | 0/TBD | Not started | - |
