@@ -19,6 +19,7 @@ import { buildCaesarTrace } from "./trace";
 import { CaesarKeyArea, shiftValueText } from "./ui/CaesarKeyArea";
 import { ShiftWheel } from "./ui/ShiftWheel";
 import type { Step } from "../../trace/types";
+import "../../ui/algorithm/sections.css";
 import "./page.css";
 
 // The Caesar page. It is the first page of the Monoalphabetic family, and the frame here is the one
