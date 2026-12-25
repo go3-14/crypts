@@ -285,15 +285,23 @@ describe("the backward walk reaches the input block", () => {
             granularity,
           });
           const memo = new Map<string, Set<string>>();
+          // The wrong links are collected and asserted once. One assertion for each leaf made this test
+          // slow enough to time out on a busy CI runner.
+          const problems: string[] = [];
+          let linksWalked = 0;
           for (let index = 1; index < trace.length; index++) {
             for (const link of trace.at(index).links) {
+              linksWalked += 1;
               const leaves = sourceLeaves(trace, index, link.to, memo);
-              expect(leaves.size).toBeGreaterThan(0);
+              const where = `step ${index}, ${link.to.pane} ${link.to.cell}`;
+              if (leaves.size === 0) problems.push(`${where}: no source`);
               for (const leaf of leaves) {
-                expect(leaf.startsWith("0|")).toBe(true);
+                if (!leaf.startsWith("0|")) problems.push(`${where}: ${leaf}`);
               }
             }
           }
+          expect(linksWalked).toBeGreaterThan(0);
+          expect(problems).toEqual([]);
         }
       });
     }
