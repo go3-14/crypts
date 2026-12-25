@@ -103,6 +103,12 @@ This section lists every place where a measurement does not support a decision i
 
 Rows 1 and 2 are the blockers for POLY-03. The rest can proceed with the changes listed.
 
+**Resolved by the user on 2026-12-25 (these win over the text below where the two differ):**
+- Rows 1 to 3: the search demo assumes rings at AAA and handles up to 4 plugboard pairs. See the amended D-04 and D-05.
+- Rows 6 and 8: no ranking below 200 letters, and Autokey and Enigma are a tie from 200 to 400 letters. See the amended D-11.
+- Correction to row 1: the ring stage was run and is unreliable, not impossible. With random rings, no plugboard and 300 letters, the full search succeeded in 18 of 30 trials.
+- Still open for planning: the closeness rule for other ties (row 7) needs a measurement, and a published full-machine Enigma vector is still needed (row 9).
+
 ---
 
 ## Architectural Responsibility Map
