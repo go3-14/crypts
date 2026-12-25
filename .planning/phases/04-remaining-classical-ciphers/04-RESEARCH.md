@@ -13,14 +13,17 @@ Copied from `.planning/phases/04-remaining-classical-ciphers/04-CONTEXT.md` (rea
 - **D-01:** The main step picture is a flat signal path: plugboard, three rotors and reflector side by side, with one line tracing the letter in and back out. The rotors visibly step before the letter is enciphered. There is no realistic keyboard-and-lamps view
 - **D-02:** The machine is a full Enigma I: three rotors chosen from I to V, reflector B, start positions, ring settings and up to 10 plugboard pairs. Rings and plugboard start at neutral values inside a closed "More settings" part
 - **D-03:** The crib view is hands-on first. The learner slides the crib along the ciphertext and clashing letters light up. A button then marks every position as possible or ruled out. The page says that this narrows positions and does not find the key
-- **D-04:** The ciphertext-only search recovers rotors and start positions, then rings, then plugboard pairs. Each stage is shown separately with its own result
-- **D-05:** The number of plugboard pairs in the search demo is capped at what measured success supports. The page states the cap and the text length needed, and says that a real 10-pair message is much harder
+- **D-04:** The ciphertext-only search assumes the rings are at AAA and says so. It recovers rotors and start positions, then plugboard pairs. Each stage is shown separately with its own result. The page explains why unknown rings make the search much less reliable. Rings can still be set for encryption (D-02)
+  - Amended 2026-12-25 by the user after research. The first version also recovered the rings. Measured success with random rings was too low (9 of 30 at 500 letters and 4 pairs, with 3 restarts)
+- **D-05:** The search demo handles up to 4 plugboard pairs. The page states the cap, the text length needed and the measured success rate, and says that this search never recovered a 10-pair message in testing
+  - Set 2026-12-25 by the user after research (18 of 20 at 500 letters and 15 of 20 at 300, with 4 pairs, rings at AAA and 20 restarts)
 - **D-06:** Double stepping has a ready-made example that jumps to it. The page loads a short message that works straight away
 - **D-07:** It is a "Which cipher is this?" section at the top of `/lab`, using the lab's text. Each reason links to the lab chart that shows it. **Reversibility:** costly. Its section address becomes a public link
 - **D-08:** The result is a ranked list of families, best match first. Each family shows which measurements fit it and which do not, in plain sentences
 - **D-09:** The measurements show first, with an optional family guess and a "Show the ranking" button. Guessing can be skipped
 - **D-10:** Families that cannot be separated from the text are shown as a tie, with the reason. The tool shows measured accuracy for the text length and never an invented percentage
-- **D-11:** Very short text gets "too short to say", with the measurements still visible. The length limit comes from measurement
+- **D-11:** Text under 200 letters gets "too short to say", with the measurements still visible and no ranking. From 200 to 400 letters, Autokey and Enigma are shown as a tie
+  - Set 2026-12-25 by the user after research
 - **D-12:** The reasons come from statistics only. The tool does not run attacks to separate close matches
 - **D-13:** Playfair uses a 5x5 square with I and J sharing a cell and X as the filler letter. The rule used for each pair (rectangle, row or column) is shown on the square. The page states these conventions
 - **D-14:** The Playfair attack states the text length it needs, from measurement. If testing shows it is not reliable, the page says so plainly
