@@ -214,8 +214,9 @@ function ReplayPrimer({
 
 export interface PrimerClimbPanelProps {
   readonly ciphertext: string;
-  // The practice primer. It is compared with the top primer by the check and is never rendered.
-  readonly practicePrimer: string;
+  // The practice primer. It is compared with the top primer by the check and is never rendered. Null when
+  // the break reads the learner's own ciphertext, so there is no hidden primer and no check.
+  readonly practicePrimer: string | null;
 }
 
 export function PrimerClimbPanel({
@@ -304,24 +305,26 @@ export function PrimerClimbPanel({
       <>
         <PrimerRanking ranked={result.ranked} />
         <p className="autokey-breaks__result">{resultLine(result.ranked)}</p>
-        <div className="autokey-breaks__check">
-          <button
-            type="button"
-            className="attack-btn attack-btn--secondary"
-            onClick={() => {
-              const matches =
-                lettersOf(result.bestPrimer) === lettersOf(practicePrimer);
-              setCheck(matches ? MATCH_COPY(result.bestPrimer) : MISS_COPY);
-            }}
-          >
-            Check the top primer
-          </button>
-          {check !== null && (
-            <p className="autokey-breaks__check-line" role="status">
-              {check}
-            </p>
-          )}
-        </div>
+        {practicePrimer !== null && (
+          <div className="autokey-breaks__check">
+            <button
+              type="button"
+              className="attack-btn attack-btn--secondary"
+              onClick={() => {
+                const matches =
+                  lettersOf(result.bestPrimer) === lettersOf(practicePrimer);
+                setCheck(matches ? MATCH_COPY(result.bestPrimer) : MISS_COPY);
+              }}
+            >
+              Check the top primer
+            </button>
+            {check !== null && (
+              <p className="autokey-breaks__check-line" role="status">
+                {check}
+              </p>
+            )}
+          </div>
+        )}
         {top !== undefined && (
           <ReplayPanel
             intro={REPLAY_INTRO}

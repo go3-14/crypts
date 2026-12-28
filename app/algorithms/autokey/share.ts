@@ -1,6 +1,8 @@
 // The Autokey share payload. The link carries the ciphertext in field i and the primer in field k. The
 // primer is the learner's own key and is sent as typed. The hidden practice primer is never part of a
-// payload, because the state the builder takes has no field for it.
+// payload, because the state the builder takes has no field for it. In Decrypt mode the ciphertext is
+// the text the learner typed; in Encrypt mode it is the output the page made from the typed plaintext.
+import { autokeyDecrypt, checkPrimer } from "../../engine/autokey";
 import type { SharePayloadV1 } from "../../share/codec";
 
 export type AutokeyShareMode = "encrypt" | "decrypt";
@@ -27,5 +29,44 @@ export function buildAutokeyPayload(state: AutokeyShareState): SharePayloadV1 {
     f: "text",
     k: state.primer,
     ...(state.sectionId === null ? {} : { sec: state.sectionId }),
+  };
+}
+
+export interface AutokeyApplied {
+  mode: AutokeyShareMode;
+  stepId: string;
+  // The text the learner typed: the plaintext in Encrypt mode, the ciphertext in Decrypt mode.
+  text: string;
+  primer: string;
+  sectionId: string | null;
+}
+
+export type AutokeyApplyResult =
+  | { ok: true; state: AutokeyApplied }
+  | { ok: false; reason: "wrong-cipher" | "cannot-read" };
+
+// Reads a payload back into the page state. A link for another cipher is refused with its own reason,
+// and a primer the engine refuses is refused as unreadable. An Encrypt link carries the ciphertext, so
+// the plaintext the learner typed is recovered from it with the same primer.
+export function applyAutokeyPayload(
+  payload: SharePayloadV1,
+): AutokeyApplyResult {
+  if (payload.a !== "autokey") {
+    return { ok: false, reason: "wrong-cipher" };
+  }
+  const check = checkPrimer(payload.k);
+  if (!check.ok) {
+    return { ok: false, reason: "cannot-read" };
+  }
+  const decrypt = payload.m === "d";
+  return {
+    ok: true,
+    state: {
+      mode: decrypt ? "decrypt" : "encrypt",
+      stepId: payload.s,
+      text: decrypt ? payload.i : autokeyDecrypt(payload.i, check.primer),
+      primer: check.primer,
+      sectionId: payload.sec ?? null,
+    },
   };
 }
