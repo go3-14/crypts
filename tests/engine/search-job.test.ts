@@ -139,16 +139,29 @@ describe("the attack registry", () => {
       new URL("../../app/algorithms/", import.meta.url),
     );
     const ids: string[] = [];
+    // Each key names its folder, as "<folder>/<name>" or "<folder>-<name>" (the AES key is "aes-square-4").
+    // The Phase 3 substitution key predates the rule and the substitution page and its tests use it by this
+    // name, so it is the one listed exception.
+    const UNPREFIXED = new Set(["language-score-search"]);
+    const unprefixed: string[] = [];
     for (const folder of readdirSync(algorithms)) {
       const entry = join(algorithms, folder, "attacks", "index.ts");
       if (!existsSync(entry)) continue;
       const mod = (await import(pathToFileURL(entry).href)) as {
         attacks: Record<string, unknown>;
       };
-      ids.push(...Object.keys(mod.attacks));
+      for (const id of Object.keys(mod.attacks)) {
+        ids.push(id);
+        const named =
+          id.startsWith(`${folder}/`) || id.startsWith(`${folder}-`);
+        if (!UNPREFIXED.has(id) && !named) {
+          unprefixed.push(`${folder}: ${id}`);
+        }
+      }
     }
     expect(ids.filter((id) => id === "language-score-search")).toHaveLength(1);
     expect(new Set(ids).size).toBe(ids.length);
+    expect(unprefixed).toEqual([]);
   });
 });
 
