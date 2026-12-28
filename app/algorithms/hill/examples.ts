@@ -10,6 +10,13 @@ export const HILL_WORKING_KEY: HillKey = [
   [2, 5],
 ];
 
+// The 3 by 3 example key, GYBNQKURP in row order (UI-SPEC, Hill page). It sends ACT to POH.
+export const HILL_3_EXAMPLE_KEY: HillKey = [
+  [6, 24, 1],
+  [13, 16, 10],
+  [20, 17, 15],
+];
+
 // The first block of the working text, and what the working key makes of it (UI-SPEC, Hill page).
 export const HILL_WORKING_BLOCK = "IT";
 export const HILL_WORKING_OUTPUT = "DH";
