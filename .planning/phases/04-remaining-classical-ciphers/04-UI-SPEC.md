@@ -91,12 +91,16 @@ Mismatch: none. The grep reads the source files directly. No design-system compo
 | Collapsible | 14 | "More settings" (Enigma), method notes, limits blocks, the values tables |
 | CSP provider | 1 | Unchanged |
 | Dialog | 2 | Confirmation before a practice key is shown (give up), clearing the lab text (unchanged) |
-| NumberField | 5 | Hill matrix entries, rail count, Autokey primer length, columnar width, plugboard pair count, search pair count (0 to 4) |
-| Select | 4 | Enigma rotors and rings, identification guess |
-| Slider | 4 | Enigma crib position, Playfair and rail decryption shift where a slider is used |
-| Toggle | 14 | Lock toggles and on or off choices (unchanged) |
-| ToggleGroup | 12 | Break source (unchanged), Playfair scorer, Hill size, direction of the Enigma window |
-| Tooltip | 1 | Not used for new content |
+| NumberField | 5 | Hill matrix entries, rail count, Autokey primer length, columnar width, Enigma "Plugboard pairs to try" (0 to 4) |
+| Select | 4 | Enigma rotors (three) and rings (three), identification guess |
+| Slider | 4 | Enigma crib position only |
+| Toggle | 14 | None added in Phase 4 |
+| ToggleGroup | 12 | Break source (unchanged), Playfair scorer, Hill key size, Autokey primer length |
+| Tooltip | 1 | None added in Phase 4 |
+
+The Enigma plugboard is one text field, not a NumberField or a Select. The Playfair and rail fence pages have no Slider. The Hill size control is a ToggleGroup labelled "Key size".
+
+The module list is the set of Base UI modules in use in this repository, with the number of import statements that use each one. It is not a catalogue of what Base UI offers.
 
 The list is closed for this phase. Every Phase 4 control uses one of the nine modules above. A tenth module needs a new provenance line in this file before a page uses it.
 
@@ -110,7 +114,7 @@ The Phase 1 scale applies (multiples of 4: 4, 8, 16, 24, 32, 48, 64). Phase 4 co
 |---------|-------------------------|------------------------|--------------------|-------|
 | Playfair square cell | 52px square, 4px gap (pitch 56px), 5 cells and 4 gaps = 276px | Same | 48px square, 4px gap (pitch 52px), 5 cells and 4 gaps = 256px, which fits the 288px content width at 320px. The 48px box is the pointer target | Mono 20px letters |
 | Hill matrix cell (NumberField) | 72px wide, 40px high | Same | 72px wide, 44px high | Mono 16px entries, 0 to 25 |
-| Hill matrix frame | 3 cells, 2 gaps of 8px | Same | Same, 232px | Frame has 8px padding |
+| Hill matrix frame | 3 cells of 72px and 2 gaps of 8px, so 232px of cells and gaps | Same | Same, 248px outer width | The 8px padding on each side is included in the 248px outer width, not in the 232px |
 | Rail zigzag cell | 32px wide, 40px high | Same | 32px wide, 44px high | Box scrolls inside its border when the zigzag is wider |
 | Columnar grid cell | 40px wide, 40px high | Same | 40px wide, 44px high; the grid scrolls inside its box | Column header button 44px high on phone |
 | Enigma rotor window cell | 44px wide, 56px high | Same | 44px wide, 56px high | Mono 20px letter; "notch" label in Label size |
@@ -158,7 +162,7 @@ Phase 1 breakpoints apply: phone 0 to 639px, tablet 640 to 1023px, desktop 1024p
 | Enigma: search stages | Stage 1 and stage 2 stacked, each a panel, results below each | Same | Same |
 | Playfair: square and pair rules | Square 276px beside the rule list (1fr), stacked below 1024px | Stacked, the square first | Stacked, the square first, the rule words below it |
 | Playfair: digram view | Heatmap 648px (Phase 3 size) beside the readout | Box scrolls horizontally when narrower | Box scrolls inside its border, the Label cue "Scroll to see all letters" |
-| Hill: matrix and steps | Matrix beside the step text (1fr) | Stacked | Stacked, matrix 232px wide |
+| Hill: matrix and steps | Matrix beside the step text (1fr) | Stacked | Stacked, matrix frame 248px outer width (232px of cells and gaps) |
 | Hill: determinant panel | Full width of the column | Same | Same |
 | Rail fence: zigzag | Full width, up to the length of the text, scrolls inside its box | Same | Scrolls inside its box, rail numbers in a column at the left that stays visible |
 | Columnar: grid and header row | Full width, column headers above the grid, scrolls inside its box when wider than the column | Same | Same, headers are buttons of 44px height |
@@ -229,7 +233,7 @@ Roles follow the data. Each role keeps its tint or graphic colour, its border st
 
 ### Accent reservation
 
-The Phase 1, 2 and 3 lists stay. Phase 4 adds no accent use. The accent is never used for a data role, a status, a mapping line, a path line, a reference line or a chart bar.
+The Phase 1, 2 and 3 lists stay. Phase 4 adds two accent uses and no others, both as outlines: the current box on the Enigma signal path (2px accent outline, see Enigma) and the column being moved on the columnar grid (2px accent outline, see columnar). The accent is never used for a data role, a status, a mapping line, a path line, a reference line or a chart bar.
 
 ### Contrast results added in this phase
 
@@ -370,7 +374,8 @@ The input panel keeps its Phase 1 shell and its Phase 3 slot (key area as a chil
 
 | Passage | Chapter | Length | Used by |
 |---------|---------|--------|---------|
-| Opening of the book (the working example and the lab example) | 1 | 302 letters | Autokey, Enigma, Playfair, Hill working examples; the lab's default |
+| Opening of the book (the working example) | 1 | 302 letters | Autokey, Enigma, Playfair and Hill working examples |
+| Lab analysis example (Phase 3, unchanged) | 1 | The first 300 letters of the opening, as Vigenère ciphertext with the key CIPHER | The lab's default (`ANALYSIS_EXAMPLE` in `app/algorithms/vigenere/examples.ts`, selected in `app/lab/LabPage.tsx`) |
 | Caesar practice (Phase 3) | 1 | 200 letters | Caesar (Phase 3) |
 | Affine practice (Phase 3) | 2 | 200 letters | Affine (Phase 3) |
 | Substitution practice (Phase 3) | 3 | 400 letters | Substitution (Phase 3) |
@@ -388,8 +393,8 @@ The lengths are the letters the page uses, cut at the end of the word that reach
 
 - Break source control: the Phase 3 `BreakSource` component, labelled "Break this ciphertext", with "Practice ciphertext" (default on load) and "Ciphertext from the input".
 - The practice key is shown only when the page's disclosure rule allows it. Autokey and Enigma and Playfair and the columnar page: after a matching check, or after the confirmed give-up control. The rail fence page: in the ranking, as Caesar does in Phase 3.
-- "Check the top primer", "Check the top result", "Check the top square" and "Check the top width": each confirms a match and reveals the key only on a match. A check that does not match says so and keeps the key hidden.
-- "Give up and show the practice key" sits at the end of the break section, after the results, in a row of its own away from the Run button. It opens a Dialog: heading "Show the practice key?", body "This ends your try at this break. The practice key will be shown. You can run the break again afterwards.", buttons "Show the key" (secondary) and "Keep trying" (secondary). It is not destructive.
+- The check control is a secondary button that compares the top result with the practice key. It reveals the key only on a match, and a check that does not match says so and keeps the key hidden. Per page: Autokey "Check the top primer"; Enigma "Check the top settings"; Playfair "Check the top square"; columnar "Check the top width". The rail fence and Hill pages have no check control: the learner judges the result, and the page does not mark it.
+- "Give up and show the practice key" sits at the end of the break section, after the results, in a row of its own away from the Run button. It opens a Dialog: heading "Show the practice key?", body "This ends your try at this break. The practice key will be shown. You can run the break again afterwards.", buttons "Show the key" and "Keep trying". The buttons use the built ReplaceDialog styles: "Keep trying" in the default control-button style, and "Show the key" in the control-button--danger style that the built dialog gives its confirm button. The copy does not call the action destructive, and the style is kept as built, so the planner may change it only with a change to the shared dialog.
 - A change to the break source, the input, the mode or the key clears any check, reveal, ranking and search result (Phase 1 CR-02).
 - Copy link never restores the break source, the practice key, any check, reveal, ranking, search result or crib mark. On opening a link, the break returns to its initial state.
 
@@ -453,7 +458,8 @@ Limits (Body): "This test failed on one text. Kasiski can also fail on short Vig
 - Button "Run the primer search" (secondary style, 40px).
 - Results: `RankedTable` with columns Rank, Length (the primer length, mono 16px), Primer (mono 16px, intermediate role), Score ("Higher is closer to English", quadgram sum), and Preview (first 32 letters, mono). Row 1 carries "Top". Limit 10 rows. Scores are comparable across lengths, because every candidate decrypts the same ciphertext.
 - Result line (Body): "The best primer is {P}, length {L}. Its score is {x}. The next best is {Q}, with {y}." Shown without the practice key.
-- Button "Check the top primer" (secondary). On a match: "Matches the practice key. The primer is {P}." and the key is revealed. Otherwise: "This is not the practice primer. The key stays hidden."
+- Button "Check the top primer" (secondary). This is the check control for this attack: it compares the top primer with the practice primer. On a match: "Matches the practice key. The primer is {P}." and the key is revealed. Otherwise: "This is not the practice primer. The key stays hidden."
+- Button "Replay the best restart" (secondary), shown after a climb run. It uses `ReplayPanel`. One step is one change to a primer letter. The hill climb accepts only a change that raises the score, so each step raised it (the planner confirms this in the climb code). Copy: "Each accepted letter change raised the score." The replay shows the steps of the best restart, with a log capped at 200 steps, and says so when the log is cut. Under "Try every length", the replay is for the length with the top result.
 
 **Probable word** (`demo-probable-word`, live, limited):
 - Field "Probable word at the start", mono 16px, letters only, 2 to 12 letters, default "MYDEARLIZZY" (11 letters, the greeting that opens the practice passage, which is the start of the practice text). Helper (Label): "A word the message probably starts with. The attack places it at the start of the ciphertext. "MYDEARLIZZY" is a greeting with a name, the way a speech or a letter often opens, so it is a reasonable first guess for this passage. The check below tells you whether it fits the primer length." The default word is the true start of the practice text, so the default run has a true answer to find. It is 11 letters, 5 more than the default primer of 6, so the check has five later key letters to test.
@@ -461,7 +467,7 @@ Limits (Body): "This test failed on one text. Kasiski can also fail on short Vig
 - Rule text (Body, always shown): "The word gives a key letter at each of its positions. The first {k} key letters are the primer. When the word is longer than the primer, each later key letter must copy a letter of the word, and the page checks that. A primer longer than the word is not checked, and the letters the word does not reach are filled by a search."
 - Result when the word fixes the whole primer (Body): "The word fixes all {k} primer letters: {P}. {c} later key letters agree with the word." When a later key letter disagrees: "{c} later key letters disagree with the word, so a primer of {k} letters does not fit it." When the word does not reach the whole primer: "The word fixes {a} of {k} primer letters: {letters}. A search fills the other {k minus a}."
 - Reliability note above Run: where the word fixes the whole primer, "The word fixes the whole primer, so no search is needed. The check decides the length." Where it does not: "At {n} letters with the word {word} and a primer of {k} letters, the search filled the rest and found the exact primer in {s} of {t} runs. This is {band}." Not measured: "Not measured for this word and primer length. The search runs anyway." The partial-word rates are measured before release (Open Item 25).
-- Button "Run the word search" (secondary). Result: the lines above, the preview, and the check result against the practice key, shown only through "Check the top primer" in the attack above.
+- Button "Run the word check" (secondary). It places the word at the start of the ciphertext, sets the key letters the word gives, tests the later key letters against the word, and, where the word does not reach the whole primer, runs a search for the rest. Result: the lines above and the preview. This button never reveals the key. The check against the practice key is "Check the top primer" in the primer attack above.
 
 **Per-chain chi-squared** (`demo-per-chain`, live, limited):
 - Primer length NumberField, 1 to 12, default 6.
@@ -469,11 +475,11 @@ Limits (Body): "This test failed on one text. Kasiski can also fail on short Vig
 - Reliability note above Run: "At {n} letters with a primer of {k} letters, the primer was exact in {s} of {t} runs. This is {band}." Not measured for other lengths or primer lengths: "Not measured for {n} letters with a primer of {k} letters. The search runs anyway."
 - Result: for each primer position, the best three letters with their chi-squared values in a small table, then the primer they give.
 
-**Limits of the three attacks (Body, under the rows).** "The primer hill climb is the attack that the research tested across the widest range of primer lengths. The word attack depends on the word. The per-chain test is the contrast for short primers: it is toy-only, and its reliability note says how far it works."
+**Limits of the three attacks (Body, under the rows).** "The primer hill climb is the first attack on this page. Its rates come from many random samples of the book, and each rate names its length. The word attack depends on the word. The per-chain test is the contrast for short primers: it is toy-only, and its reliability note says how far it works."
 
 **States (Autokey).**
 - Empty before any run: "No search run yet. Press Run to start."
-- Text below 50 letters: the Run button stays enabled, and the reliability note reads "Not measured below 50 letters. The search runs anyway." (D-20: short text is never blocked.)
+- Text below {m} letters: the Run button stays enabled, and the reliability note reads "Not measured below {m} letters. The search runs anyway." (D-20: short text is never blocked.)
 - Too-short example, 50 letters with a primer of 12 letters: its reliability note reads the band the file gives for that cell (Often fails when the file says so).
 - Invalid primer: the field shows the error copy above, the search does not start, and the last valid primer stays in the results.
 
@@ -536,7 +542,7 @@ Collapsible "About the checks" (closed by default, Body). The rotor wirings and 
 
 Attack map rows: crib dragging, staged ciphertext search.
 
-**Break source first.** Both breaks start with the break source control ("Break this ciphertext"). The practice ciphertext is the first 501 letters of chapter 35 of the same book (Project Gutenberg eBook 1342), which begins "Elizabeth awoke the next morning". It is a different passage from the working example. Its settings are rotors II, IV and V, window KEY, rings AAA and three plugboard pairs (EZ, KP, LM), all hidden. Source line: "Pride and Prejudice, chapter 35, Project Gutenberg eBook 1342. The settings are not shown." Crib dragging slides the crib along the ciphertext the control names. With "Ciphertext from the input", it slides along the input.
+**Break source first.** Both breaks start with the break source control ("Break this ciphertext"). The practice ciphertext is the first 501 letters of chapter 35 of the same book (Project Gutenberg eBook 1342), which begins "Elizabeth awoke the next morning". It is a different passage from the working example. Its settings are rotors II, IV and V, window KEY, rings AAA and four plugboard pairs (EZ, KP, LM, BD), all hidden. The message has four pairs, the count the measured rate uses (the 500-letter row with 4 pairs, 18 of 20). Source line: "Pride and Prejudice, chapter 35, Project Gutenberg eBook 1342. The settings are not shown." Crib dragging slides the crib along the ciphertext the control names. With "Ciphertext from the input", it slides along the input.
 
 **Crib dragging, by hand** (`demo-crib-dragging`, live, below):
 - Heading (Heading): "Crib dragging, by hand". Body (intro): "A crib is a word you think is in the message. Slide it along the ciphertext. At any position where a crib letter matches the ciphertext letter above it, that position is ruled out, because the message letter at that position can never be the letter the machine printed."
@@ -544,19 +550,19 @@ Attack map rows: crib dragging, staged ciphertext search.
 - Slider "Crib position". Value text (Body): "Crib starts at letter {p}. It covers letters {p+1} to {p+len}." Range 0 to (ciphertext length minus crib length). Keyboard as Phase 1 sliders.
 - CribStrip: row 1, the ciphertext letters (ciphertext role); row 2, the crib letters under them at the slider position (intermediate role). Clash cells have a cross, the word "Clash", and a 2px dotted outline. The strip shows the crib and up to 8 ciphertext letters on each side of it, not the whole message. The full list of positions is in the Mark table below.
 - Position result (Label, under the strip): "{n} clashes here. This position is ruled out." or "No clashes here. This position is possible."
-- Button "Mark every position" (secondary). When pressed, a table opens (Collapsible, open): columns Position, Result. Each row reads "Possible" or "Ruled out, clash at letter {i}". Summary line (Body): "{p} of {total} positions are possible. This narrows the positions. It does not find the key."
+- Button "Mark every position" (secondary). When pressed, a table opens (Collapsible, open): columns Position, Result. Each row reads "Possible" or "Ruled out, clash at letter {i}". Summary line (Body): "{p} of {total} positions are possible. This narrows the positions. It does not find the key." Empty copy: when the crib field is empty, the table does not open, and the text reads "Enter a crib first. Nothing to mark." (Label). The table opens only when the crib has at least two letters.
 - Button "Clear the marks" (secondary). It resets when the crib or the ciphertext changes.
 - Caption (Body, muted, after the table): "Each possible position still needs the rotors to be checked. Crib dragging does not find the rotors or the plugboard."
 - Empty states: crib empty: "Enter a crib of 2 to 26 letters." Crib longer than the ciphertext: "The crib is longer than the ciphertext. Shorten the crib."
 
 **Staged ciphertext-only search** (`demo-staged-search`, live, limited):
-- Heading "Staged ciphertext-only search". Intro (Body): "The search assumes the rings are AAA. It finds the rotors and start positions first. Then it looks for up to 4 plugboard pairs. Each stage shows its own result."
-- Break source control ("Break this ciphertext"), as set out above. Practice ciphertext: 501 letters from chapter 35, rings AAA, three plugboard pairs, all hidden. Source line: "Pride and Prejudice, chapter 35, Project Gutenberg eBook 1342. The settings are not shown."
+- Heading "Staged ciphertext-only search". Intro (Body): "The search assumes the rings are AAA. It finds the rotors and start positions first. Then it looks for up to 4 plugboard pairs. Each stage shows its own result. Rings that are not AAA make the search less reliable: stage 1 scores every rotor order and start position with the rings at AAA, so when the real rings differ, the middle and left rotors step at other points, part of the message decrypts wrongly, and the score ranks the wrong settings."
+- Break source control ("Break this ciphertext"), as set out above. Practice ciphertext: 501 letters from chapter 35, rings AAA, four plugboard pairs (EZ, KP, LM, BD), all hidden. Source line: "Pride and Prejudice, chapter 35, Project Gutenberg eBook 1342. The settings are not shown."
 - Setting "Plugboard pairs to try" NumberField, 0 to 4, default 4. Fixed text (Label): "Rings assumed: AAA. This search does not change them."
-- Reliability note above Run (lead "Reliability"): "At {n} letters, with 4 plugboard pairs, rings AAA, the top 20 stage 1 candidates and 20 restarts, the whole message was recovered in {s} of {t} runs. This is {band}." For a length below 300, the body reads: "Not measured for {n} letters with 20 restarts. The shortest measured length is 300 letters. The search runs anyway."
+- Reliability note above Run (lead "Reliability"): "At {n} letters, with 4 plugboard pairs, rings AAA, the top 20 stage 1 candidates and 20 restarts, the whole message was recovered in {s} of {t} runs. This is {band}." For a length below 300, the body reads: "Not measured for {n} letters with 20 restarts. The shortest measured length is {m} letters. The search runs anyway."
 - Button "Run the staged search" (secondary).
 - Stage 1 panel (Heading "Stage 1: rotors and start positions"). Intro (Body): "Tries all 60 rotor orders and all 17,576 start positions. That is 1,054,560 candidates. Each is ranked by letter statistics." Result (after the run): "Stage 1 ranks {rotors} at {window} first. The next best scores {x} and is {rotors2} at {window2}." Table: `RankedTable`, Rank, Rotors, Window, Score, Preview, top 10 rows.
-- Stage 2 panel (Heading "Stage 2: plugboard pairs"). Intro (Body): "Takes the 20 best stage 1 candidates in rank order. For each one it climbs the plugboard by swapping letters, with 20 restarts, and keeps the best result. This is the method the research measured." Progress line (Label, polite): "Stage 2: {k} of 20 candidates tried." `ScoreCurve` with restart markers for the candidate being climbed. Result: "Stage 2 found {n} pairs from candidate {k}: {pairs}." or "Stage 2 found no pairs from the 20 candidates. The start setting stays."
+- Stage 2 panel (Heading "Stage 2: plugboard pairs"). Intro (Body): "Takes the 20 best stage 1 candidates in rank order. For each one it climbs the plugboard by swapping letters, with 20 restarts, and keeps the best result. The unit is a candidate: one of the 20 stage 1 settings. Restarts are not counted in progress. The climb matches the method the research measured, and the planner confirms the match (Open Item 27)." Progress line (Label, polite): "Stage 2: {k} of 20 candidates tried." `ScoreCurve` with restart markers for the candidate being climbed. Result: "Stage 2 found {n} pairs from candidate {k}: {pairs}." or "Stage 2 found no pairs from the 20 candidates. The start setting stays."
 - Result line after both stages (Body): "The decrypted text starts with: {preview}."
 - Button "Replay the best restart" (secondary). Shows the accepted swaps one at a time (`ReplayPanel`). Copy: "Each accepted swap raised the score."
 - Limits (Collapsible, open after the run, always in the DOM): 
@@ -573,7 +579,9 @@ Attack map rows: crib dragging, staged ciphertext search.
 - Partial after cancel: "Partial. Cancelled in stage {s} after {n} of {total} {unit}."
 - Stopped: "The search stopped: {reason}. Your input is unchanged."
 - Plugboard or window invalid: the errors above; the search does not start.
-- Found: the stage 2 result names the pairs; the decrypted preview is shown with "Compare with the practice settings" only after the reveal.
+- Button "Check the top settings" (secondary), shown after a search. This is the check control on this page. It compares the top result's rotors, window and plugboard pairs with the practice settings. On a match: "Matches the practice settings." and the settings are revealed. Otherwise: "These settings are not the practice settings. The settings stay hidden."
+- "Give up and show the practice key" (the shared give-up control, see Shared pieces), after the results.
+- Found: the stage 2 result names the pairs. The decrypted preview is shown only after a matching check or a confirmed give-up.
 
 **Keyboard (Enigma).** The window fields, Selects, NumberField and text fields keep their own keys. The crib Slider follows Phase 1 (arrows, Home, End, Page Up and Page Down). Player keys do not fire inside these controls. The Next and Previous letter buttons are normal buttons. Escape cancels the search when focus is in the run area.
 
@@ -616,18 +624,20 @@ Second visual: the ciphertext letter counts (`LetterBars`) with the English refe
 
 Limits (Body): "The picture shows the ciphertext only. It does not show the key or the message. A pattern in pairs is a clue for the search below, not a result."
 
-**How it breaks.** Heading "How it breaks". Intro (Body): "The search tries squares. It scores each guess by English quadgrams, which are groups of four letters in the text the guess decrypts to, and it keeps the best. The text length and the budget decide whether it finds the message."
+**How it breaks.** Heading "How it breaks". Intro (Body): "The search tries squares. It scores each guess by English quadgrams, which are groups of four letters in the text that the guess would decrypt the ciphertext to, and it keeps the best. The text length and the budget decide whether it finds the message."
 
 Attack map rows: quadgram annealing (live, below), letter-pair scoring (text only).
 
 - Break source control. Practice ciphertext of 603 plaintext letters (612 letters after the fillers), from the first 603 letters of chapter 43, which begins "Elizabeth, as they drove along". It is a different passage from the working example. Keyword BRIGHTEN hidden. Source line: "Pride and Prejudice, chapter 43, Project Gutenberg eBook 1342. The keyword is not shown."
-- Score ToggleGroup (labelled "Score guesses with"): "Quadgrams (recommended)" and "Letter pairs only". Helper (Label): "Letter pairs only runs on its own 5 second schedule, as measured. Its rates are not on the quadgram budget, and its rate is shown above the run."
-- Budget line (Label, always shown with quadgrams): "The budget is a fixed number of iterations, not a time. At 300 letters the page uses {iterations} iterations, which took {seconds} seconds in the measured browser on one worker. Cancel stops it at any point and keeps the best square so far." The iteration count and the seconds are template values from the committed file (Open Item 3).
-- Reliability note above Run (lead "Reliability"), quadgrams: "At {n} letters, with quadgram scoring and the fixed budget, the square was recovered in {s} of {t} runs. This is {band}." Letter pairs: "At {n} letters, with letter-pair scoring on its own 5 second schedule, the square was recovered in {s} of {t} runs. This is {band}." Below 100 letters: "Not measured below 100 letters. The search runs anyway."- Button "Run the square search" (secondary).
+- Score ToggleGroup (labelled "Score guesses with"): "Quadgrams (recommended)" and "Letter pairs only". Helper (Label): "Letter pairs only uses the same fixed iteration count as quadgrams, for the same text length. Its rate is shown above the run, and it is measured on that count (Open Item 22)."
+- Budget line (Label, always shown): "The budget is one fixed number of iterations for each scorer, not a time. At 300 letters the page uses {iterations} iterations, which took {seconds} seconds in the measured browser on one worker. Cancel stops it at any point and keeps the best square so far." The iteration count and the seconds are template values from the committed file (Open Item 3).
+- Length sentence (Body, always shown): "The search usually recovers the square from {n} letters, the shortest measured length at which the rate reads Usually works. Shorter text often fails, and the page says so in the reliability note." The value of {n} is the shortest length in the committed file with the band Usually works for the page budget.
+- Reliability note above Run (lead "Reliability"), quadgrams: "At {n} letters, with quadgram scoring and the fixed budget, the square was recovered in {s} of {t} runs. This is {band}." Letter pairs: "At {n} letters, with letter-pair scoring on the same fixed iteration count, the square was recovered in {s} of {t} runs. This is {band}." Below {m} letters: "Not measured below {m} letters. The search runs anyway."- Button "Run the square search" (secondary).
 - Results: `RankedTable` with Rank, Score, Preview (32 letters), row 1 "Top", and the `ScoreCurve`. Restart markers appear for each restart, as Phase 3.
 - Best square (`PlayfairSquare`) shown as a 5 by 5 square of letters (intermediate role). The key is not revealed until the check below.
 - Button "Check the top square" (secondary). A match is a square whose decrypt equals the practice plaintext. On a match: "Matches the practice key. Two squares that decrypt the same text both count." and the key is revealed. Otherwise: "This square does not decrypt the practice text. The key stays hidden."
-- Give up (shared rule).
+- Button "Replay the best restart" (secondary), shown after a quadgram or letter-pair run. It uses `ReplayPanel`. One step is one swap of two letters in the square. The annealing search also accepts some swaps that lower the score, so the replay does not show every step. It shows each new best square, in order, with the score it reached. The log is capped at 200 new bests, and the page says so when the cap cuts it. Copy: "Each new best square raised the score. Steps that lowered the score are not shown."
+- Give up: the shared give-up control, "Give up and show the practice key", after the results. It opens the shared Dialog, and the key is shown only when the learner confirms.
 
 Explanation (Body, under the results): "A square can score well and still differ from the key in a few letters. The check compares decrypted text, not squares."
 
@@ -736,14 +746,14 @@ Limits (Body): "Equal counts do not show the rail count. Only the zigzag and the
 
 Heading (Heading): "Try the rail counts by hand". Intro (Body): "Set a rail count and read what comes out. Then rank the counts in the candidate set."
 
-1. Break source control. Practice ciphertext of 104 letters (the first 104 letters of chapter 3, which begins "Miss Bingley, declined being introduced", at the Netherfield ball), with its rail count hidden. It is a different passage from the working example. Source line: "Pride and Prejudice, chapter 3, Project Gutenberg eBook 1342. The rail count is not shown."
+1. Break source control. Practice ciphertext of 104 letters (the first 104 letters of chapter 3, which begins "Miss Bingley, declined being introduced", at the Netherfield ball), with its rail count (4) hidden. It is a different passage from the working example. Source line: "Pride and Prejudice, chapter 3, Project Gutenberg eBook 1342. The rail count is not shown."
 2. NumberField "Try a rail count", 2 to 10, default 2. Result (Body): "With {n} rails the text reads: {preview}." You judge the result. The page does not mark it.
-3. Reliability note above the ranking button (lead "Reliability"): "At {n} letters, the rail count was exact in {s} of {t} runs. This is {band}." For a rail count with no measured rate, the line reads "Not measured for rail count {r} at {n} letters. The ranking runs anyway." For a text below 50 letters: "Not measured below 50 letters. The ranking runs anyway."
+3. Reliability note above the ranking button (lead "Reliability"): "At {n} letters, the rail count was exact in {s} of {t} runs. This is {band}." For a rail count with no measured rate, the line reads "Not measured for rail count {r} at {n} letters. The ranking runs anyway." For a text below {m} letters: "Not measured below {m} letters. The ranking runs anyway."
 4. Button "Rank the rail counts" (secondary). Label (muted, under it): "The ranking is also where the practice count is shown."
 5. Ranking (`RankedTable`): columns Rank, Rails, Score (quadgram sum, "Higher is closer to English"), Preview (32 letters, mono). Row 1 carries "Top". One row for each rail count from 2 to 10, or up to the text length when the text is shorter than 10 letters. Caption (Body): "The ranking uses only the ciphertext. It tries every rail count from 2 to 10, and the zigzag shows what each count does."
 6. After the ranking, the pick result (Body): "Your count, {n}, was the practice count." or "Your count, {n}, was not the practice count. The practice count is {m}." The practice count is shown only after the ranking.
 
-Too-short example: 30 letters. Its reliability note reads "Not measured below 50 letters. The ranking runs anyway."
+Too-short example: 30 letters. Its reliability note reads "Not measured below {m} letters. The ranking runs anyway."
 
 **States (rail fence).** Before the ranking: "The ranking is hidden until you press the button." Invalid rail count: the error copy above. Text of one letter: "Enter at least 2 letters to read a rail count." The ranking shows fewer rows when the text is shorter than the rails. The hand reading always shows.
 
@@ -784,7 +794,7 @@ Limits (Body): "Equal counts do not show the width or the order. The hand method
 
 Heading (Heading): "Move the columns by hand". Intro (Body): "Each column is a block of letters. Move the columns into an order that reads like English. Words that run across two columns are a sign that the order is right."
 
-1. Break source control. Practice ciphertext of 200 letters, with its width and order hidden. The practice width is 8, and 200 is a multiple of 8, so the columns of the practice text are whole and every move keeps its letters. The text is the first 200 letters of chapter 38, which begins "On Saturday morning Elizabeth", a different passage from the working example. Source line: "Pride and Prejudice, chapter 38, Project Gutenberg eBook 1342. The keyword is not shown."
+1. Break source control. Practice ciphertext of 200 letters, with its width and order hidden. The practice width is 8, so the text makes 8 columns of 25 letters each. The columns are whole, and every move keeps its letters. The text is the first 200 letters of chapter 38, which begins "On Saturday morning Elizabeth", a different passage from the working example. Source line: "Pride and Prejudice, chapter 38, Project Gutenberg eBook 1342. The keyword is not shown."
 2. NumberField "Try a width", 2 to 12, default 5. Changing the width redraws the grid and resets the column order. The text is 200 letters, so widths 2, 4, 5, 8 and 10 give whole columns. For any other width the columns have different lengths, and the board says so in one sentence: "The text is not a multiple of this width, so the columns are cut again after each move." After each move the board then cuts the ciphertext again for the new column order.
 3. The column board: one header per column. Each header is a button, named "Column {c} of {n}, letters {first} to {last} of this column". Under each header its letters are in ciphertext role, in a vertical strip.
    - Pointer: press a header and drag it left or right. A marker shows the new slot. Release to drop. The column moves into the new slot.
@@ -795,14 +805,16 @@ Heading (Heading): "Move the columns by hand". Intro (Body): "Each column is a b
 
 **Search** (`demo-anagram-columns`, live, limited). Heading "Search the widths and orders". Intro (Body): "The search tries every width from 2 to 12. Up to the widest width that is quick to try in full (the planner sets it; the research used 8), it tries every order. Above that width it climbs with 30 restarts. Each climb step moves one column to any place and swaps two columns, so it is not limited to swaps."
 
-1. Reliability note above the Run button (lead "Reliability"): "At {n} letters, the width was exact in {s} of {t} runs. With the width known, the order was exact in {k} of {t} runs. This is {band}." For a width with no measured rate: "Not measured for width {w} at {n} letters. The search runs anyway." For a text below 50 letters: "Not measured below 50 letters. The search runs anyway."
-2. Button "Run the search" (secondary).
+1. Reliability note above the Run button (lead "Reliability"): "At {n} letters, the width was exact in {s} of {t} runs. With the width known, the order was exact in {k} of {t} runs. This is {band}." For a width with no measured rate: "Not measured for width {w} at {n} letters. The search runs anyway." For a text below {m} letters: "Not measured below {m} letters. The search runs anyway."
+2. Button "Run the width and order search" (secondary).
 3. Results (`RankedTable`): columns Rank, Width, Order (the key numbers, mono 16px), Score, Preview (32 letters). Row 1 carries "Top". Limit 10 rows. `sourceColumn` is "Width".
 4. Result line (Body): "The best reading uses width {w}. Its score is {x}."
-5. Button "Check the top width" (secondary). A match is the practice width and order: "Matches the practice key." and the key is revealed. Otherwise: "This is not the practice key. The key stays hidden."
+5. Button "Check the top width" (secondary). This is the check control on this page. A match is the practice width and order: "Matches the practice key." and the key is revealed. Otherwise: "This is not the practice key. The key stays hidden."
 6. Limits (Body, under the table): "The search does not always find the order, even when the width is known. The reliability note gives both rates for the length you are testing."
+7. Button "Replay the best restart" (secondary), shown only when the search climbed at least one width (a width above the widest width the planner sets for a full search). It uses `ReplayPanel`. One step is one column move: a column moves to another place, or two columns swap. Copy: "Each accepted column move raised the score." The planner confirms that the climb accepts only moves that raise the score. If it accepts others, the copy says so, as the Playfair replay does. A width searched in full has no climb, so the replay says nothing about it, and no replay is offered for it.
+8. "Give up and show the practice key" (the shared give-up control), after the results.
 
-Too-short example: 30 letters. Its reliability note reads "Not measured below 50 letters. The search runs anyway."
+Too-short example: 30 letters. Its reliability note reads "Not measured below {m} letters. The search runs anyway."
 
 **States (columnar).** Before a search: "No search run yet. Press Run to start." Invalid width: "Enter a whole number from 2 to 12." Empty text: "Enter text to make a grid." A width larger than the text: "The text is shorter than the width. Some columns hold one letter or none."
 
@@ -820,24 +832,25 @@ Too-short example: 30 letters. Its reliability note reads "Not measured below 50
 
 **Section header.** Heading (Heading): "Which cipher is this?" Lead (Body, 68ch): "The tool measures your text first. If you ask, it then ranks the cipher families by how well the measurements fit each one. It uses only statistics of your text, and it runs no attack."
 
-**Too-short line (under 200 letters).** Body, in place of the ranking and the button: "Too short to say. This text has {n} letters. Below 200 letters the measurements do not separate the families reliably, so the tool shows no ranking. The measurements are shown below." The "Show the ranking" button is not shown.
+**Too-short line (under 200 letters).** Body, in place of the ranking and the button: "Too short to say. Your text has {n} letters. Below 200 letters the measurements do not separate the families reliably, so the tool shows no ranking. The measurements are shown below." The "Show the ranking" button is not shown.
 
 **Measurements (always visible, before the ranking).** A table with the headings "Measurement", "Your text", "What it measures" and "Lab chart":
 
 | Measurement | Your text | What it measures | Lab chart |
 |-------------|-----------|------------------|-----------|
 | Index of coincidence | {value to 4 decimals} | How often two letters picked at random are the same letter. | Index and entropy (`/lab#index-entropy`) |
-| Strongest repeat at a key length | {value} at key length {k} | The best match rate for key lengths 2 to 20. | Key length (`/lab#key-length`) |
-| Letter frequency fit | chi-squared {value} | How close the letter counts are to English. Lower is closer. | Letters (`/lab#letters`) |
-| Triple letter repeats | {value} | Repeated three-letter sequences and their distances. | Repeats (`/lab#repeats`) |
-| Sorted letter spread | {value} | How far the sorted letter counts are from English. | No chart in this lab |
-| Letter pair repeats | {value} | How often letter pairs repeat at a fixed gap. | No chart in this lab |
-| Block features | {value} | Two measures of repeated blocks. | No chart in this lab |
-| Double letters | {value} | How often a letter appears twice in a row. | No chart in this lab |
+| Key-length peak | {value} at key length {k} | The highest mean index of coincidence of the letters in each column, for key lengths 2 to 20. | Index of coincidence by key length (`/lab#key-length`) |
+| Letter frequency fit | chi-squared per letter {value} | How close the letter counts are to English. Lower is closer. | Letter frequencies (`/lab#letters`) |
+| Sorted letter spread | {value} percentage points | How far the letter shares, sorted from largest to smallest, are from the English shares sorted the same way. Lower is closer. | Letter frequencies, sorted view (`/lab#letters`) |
 
-Caption (Body, muted, under the table): "Four measurements have a chart in this lab. The others are shown as values. The table has eight rows, and the block row holds two of the nine statistics. The ranking uses all nine."
+Caption (Body, muted, under the table): "The identification uses these four measurements. Each has a chart in this lab, and every reason on a card links to that chart."
 
-The plain descriptions for the rows with no chart are the researcher's wording. They must be checked against the measurement code before release (Open Items).
+Five statistics from the research are not used here, because no lab chart shows them honestly: the digram score, the aligned digram repeat rates at even and odd starts, the aligned double-letter rate, and the aligned trigram repeat rate. The double-letter count of the digram heatmap counts every adjacent double, not the aligned pairs that were measured, so it does not stand in for the aligned rate. The planner re-measures the accuracy and the ties on the four measurements (Open Items 6 and 29). A statistic can be added later only with a chart that shows the same quantity.
+
+**Lab charts the identification uses (extensions to existing lab sections, no new sections).**
+- Letters (`/lab#letters`, the existing section): the bars stay in A to Z order with the English line. Add a ToggleGroup labelled "Order of bars": "A to Z" (default) and "Largest first". In "Largest first" the bars are sorted by share, and the dashed line becomes the English shares sorted the same way. Two readouts sit under the chart (Body): "Sorted letter spread: {d} percentage points from English, sorted the same way." (the sum of the differences between the sorted shares, to one decimal) and "Chi-squared per letter against English: {x}." (the chi-squared statistic divided by the number of letters, to two decimals). Both are computed from the letter counts in the same code the identification uses.
+- Index of coincidence by key length (`/lab#key-length`, the existing section): the chart already shows the mean index of coincidence for each key length from 1 to 20. Add a readout (Body): "Key-length peak: {x} at key length {k}, the highest value for key lengths 2 to 20." Length 1 is shown on the chart but is not part of the peak.
+- Index and entropy (`/lab#index-entropy`, the existing section): the index of coincidence is already shown there, with no change.
 
 **Guess (optional).** Select labelled "Your guess (optional)". Options: "No guess", then "English", "Monoalphabetic", "Transposition", "Vigenère", "Autokey", "Enigma", "Playfair", "Hill, 2 by 2" and "Hill, 3 by 3". Helper (Label, muted): "Guessing is optional. The page checks your guess only when the ranking is shown." Below 200 letters the helper reads: "There is no ranking below 200 letters, so your guess is not checked."
 
@@ -846,12 +859,15 @@ The plain descriptions for the rows with no chart are the researcher's wording. 
 **Ranking.** An ordered list. Each card has the family name (Body, weight 600) and its rank. Two parts per card:
 - "Fits": up to four measurements that are close to the family's typical value at this length, each as a sentence with its chart link where one exists. The sentence uses the template "{Measurement} is {value}, close to the typical {family} value."
 - "Does not fit": up to four measurements that are far from that value, with the template "{Measurement} is {value}, far from the typical {family} value."
-- A measurement with no chart reads as a value and adds "(no chart in this lab)".
+- Every measurement on a card has a lab chart, and its sentence links to that chart.
 - No percentage appears on a card.
 
-**Ties.** A tie card reads "Tie: {family A} and {family B}" and carries the word "Tie". Ties follow a closeness rule that the planner measures on the tuning text and checks on the test text (Open Item 6). The rule applies to any pair of families at each measured length (D-10). Autokey and Enigma are always a tie from 200 to 400 letters, whatever the rule gives (D-11). The reason (Body, template): "{A} and {B} are a tie at this length. The measurements do not separate them. In testing on another book at {n} letters, {x} of {n_A} {A} texts were called {B}, and {y} of {n_B} {B} texts were called {A}." Every number in that sentence comes from the committed confusion file, never typed. For a pair with no confusion counts in the file, the reason is only: "{A} and {B} are a tie at this length, by the closeness rule." If the planner finds no useful closeness rule, the fallback is C94: only the Autokey and Enigma tie from 200 to 400 letters is shown.
+**Ties.** A tie card reads "Tie: {family A} and {family B}" and carries the word "Tie". There are two kinds of tie, and each card gives the reason for its kind:
+- Fixed tie: Autokey and Enigma are always a tie from 200 to 400 letters, whatever the measurements give (D-11). Reason (Body, template): "Autokey and Enigma are a tie from 200 to 400 letters. The measurements do not separate these two families at this length."
+- Measured closeness tie: any other pair of families whose scores are within the closeness rule that the planner measures on the tuning text and checks on the test text (Open Item 6). The rule applies to any pair of families at each measured length (D-10). Reason (Body, template): "{A} and {B} are a tie at this length. The measurements do not separate them. In testing on another book at {n} letters, {x} of {n_A} {A} texts were called {B}, and {y} of {n_B} {B} texts were called {A}." Every number in that sentence comes from the committed confusion file, never typed. For a pair with no confusion counts in the file, the reason is only: "{A} and {B} are a tie at this length, by the closeness rule."
+If the planner finds no useful closeness rule, the fallback is C94: only the fixed Autokey and Enigma tie from 200 to 400 letters is shown.
 
-**Accuracy line (Body, under the ranking).** "In testing on another book, the top family was right for {p} percent of texts of {n} letters. The figure is the measured one for the largest measured length at or below your text." The figure is never invented. For a length with no measured figure: "Not measured for this length."
+**Accuracy line (Body, under the ranking).** "In testing on another book, the top family was right for {p} percent of texts of {n} letters. The figure is the measured one for the largest measured length at or below your text." The figure is never invented. The research rates were measured on nine statistics, so they do not apply to the four used here. Until the planner measures the accuracy on these four statistics and the committed file holds the figure, every length reads: "Not measured for this length." The 200-letter threshold is kept as D-11 sets it.
 
 **Guess result (Body, after the ranking).** "Your guess, {family}, is ranked {k} of 9." or "Your guess, {family}, is in the tie at {k}." When the guess is the top family, the recovered star and the words "Matches your guess" are shown.
 
@@ -875,7 +891,7 @@ The Phase 3 reliability rule applies without change:
 
 Phase 4 additions:
 - **Measured with the product engine.** The figures below come from the research copies. The product engine must reproduce them within sampling error, and the committed `scripts/measure-*.mjs` file must produce them. The research copies are not shipped.
-- **Measured text versus practice text.** The research measured Pride and Prejudice text, but not the five practice passages in Choice C114. The figures below are therefore the research values, and each one is re-run by the planner on the committed practice passage (or the committed Autokey, Enigma, Playfair, rail fence and columnar text) before its copy ships (Open Item 12). A figure that changes is updated here and in the copy, and the lookup rule is unchanged.
+- **Where the rates come from.** Each rate is a summary over many random samples of the book, at the length shown. A practice passage is one text, not a sample, so the rates do not describe any one passage. The planner's test for the practice passages is that each default run succeeds (Open Item 12), not that the rates are reproduced on them.
 - **Corpus.** Test text is Pride and Prejudice (eBook 1342). Tuning text is Alice in Wonderland (eBook 11), used only for the identification thresholds. The two stay separate. The Phase 3 corpus helper in `scripts/measure-common.mjs` fetches both and checks the SHA-256 checksums.
 - **Search budget (Playfair).** The page uses a fixed iteration count, stored per text length in the file, so the result does not depend on the machine. The browser time is shown from the measured run on the machine the file names (C76). The planner confirms the count against the 15 second column before the page shows any quadgram rate (Open Item 3).
 - **Measurements the committed files must hold for the page.** Playfair: both scorers at 100, 200, 300, 400, 600 and 1000 letters. Autokey: primer lengths 1 to 12 at 50, 100, 200 and 400 letters, plus the unknown-length search. Enigma: 4 pairs at 100, 200, 300 and 500 letters. Rail fence: rail counts 2 to 10 at 50, 100, 200 and 400 letters. Columnar: widths 2 to 12 at 50, 100, 200 and 400 letters, with the known-width order. Identification: every length from 50 to 1000 and the confusion counts. A cell the research did not measure is "Not measured" until the planner stores it (Open Items 1 and 2).
@@ -924,7 +940,7 @@ Random rings (3 restarts, 30 trials, 4 pairs): 300 letters, 7 of 30 (Often fails
 
 Browser timing for stage 1 (M6, one worker, 300 letters): build 1.4 seconds, search 0.85 seconds. Stage 2 and stage 3 timings in the browser are not measured (Open Items).
 
-The 20-restart rate is not measured below 300 letters. The page says so and runs anyway (D-20).
+The 20-restart rate is not measured below {m} letters. The page says so and runs anyway (D-20).
 
 **Autokey (M3, primer hill climb with quadgram scoring, 20 restarts)**
 
@@ -1018,6 +1034,7 @@ Tone: short, direct, technically precise. Plain sentences. The audience knows CS
 | Give up, dialog heading | Show the practice key? |
 | Give up, dialog body | This ends your try at this break. The practice key will be shown. You can run the break again afterwards. |
 | Give up, dialog buttons | Show the key; Keep trying |
+| Worker unavailable, notice (every search and climb page) | This browser cannot run the attack in the background. The visuals still work. Reused unchanged from Phase 1 and Phase 3 (the same string is in `app/workers/useAttack.ts` and `app/ui/attacks/AttackRunner.tsx`). The leak views, the hand methods and the visuals still work without the worker; only the search is unavailable |
 | Reliability lead | Reliability |
 | Band words | Usually works; Marginal; Often fails; Not measured |
 | Score note, quadgram | Higher is closer to English. |
@@ -1091,7 +1108,7 @@ Applicable state considerations resolved: 50 covered, 2 backstop, 0 unresolved.
 | error | Worker unavailable (interactive-control) | 🧪 backstop | Browser test with Worker support removed: the fallback copy shows and the visuals keep working |
 | populated | Autokey key stream picture (static-content) | ✅ covered | Working example (primer LEMON, 302 letters) fills the three rows |
 | populated | Enigma signal path and windows (static-content) | ✅ covered | The working example's first letter is drawn on load |
-| populated | Playfair square (static-content) | ✅ covered | Keyword PLAYFAIR fills the first row and the rest of the alphabet follows |
+| populated | Playfair square (static-content) | ✅ covered | Keyword PLAYFAIR fills row 1 (P L A Y F) and the first two cells of row 2 (I R). The unused letters follow in alphabetical order from B, with J left out, so row 2 reads I R B C D |
 | populated | Hill matrix and steps (static-content) | ✅ covered | The 2 by 2 working key and the block HI, with the steps |
 | populated | Rail zigzag and columnar grid (static-content) | ✅ covered | The standard worked examples fill both |
 | populated | Lab identification measurements (static-content) | ✅ covered | The lab's default text fills the table |
@@ -1100,7 +1117,7 @@ Applicable state considerations resolved: 50 covered, 2 backstop, 0 unresolved.
 | partial | Columnar hand order with some columns moved (list-collection) | ✅ covered | The readout updates after each drop |
 | partial | Identification ranking with a tie (list-collection) | ✅ covered | The tie card with its reason, the others ranked around it |
 | overflow | Playfair square on phone at 320px (static-content) | ✅ covered | 48px cells, 4px gaps, 256px width, no horizontal page scroll |
-| overflow | Hill matrix on phone (static-content) | ✅ covered | 232px for a 3 by 3 matrix |
+| overflow | Hill matrix on phone (static-content) | ✅ covered | A 3 by 3 matrix frame is 248px outer (232px of cells and gaps), inside the 288px content width at 320px |
 | overflow | Rail zigzag wider than the box (static-content) | ✅ covered | Scrolls inside its box; rail numbers stay visible |
 | overflow | Columnar grid wider than the box (static-content) | ✅ covered | Scrolls inside its box; column headers stay visible |
 | overflow | Autokey key stream on phone (static-content) | ✅ covered | Each row scrolls inside its own box |
@@ -1144,7 +1161,7 @@ Each row is a discretion item from 04-CONTEXT.md, or a choice this contract make
 | C90 | Columnar drag uses the pick-up method on the keyboard (Space picks up, Left and Right move, Space or Enter drops, Escape cancels), and the Move buttons for touch and screen readers | A drag with no keyboard form | D-19 requires a keyboard way. The Move buttons work without the pick-up mode |
 | C91 | The Playfair digram view reuses `Heatmap26` unchanged. The J row and column are empty by the rule | A 25 by 25 grid | One component, and the empty row explains itself |
 | C92 | The identification section is first on `/lab`, with the id `which-cipher`. The lab nav has eight entries | Put it last, or give it a different id | D-07 places it first. The id is public, so it is chosen once |
-| C93 | Nine families. Reasons link only to the four measurements with a lab chart. The other measurements appear as values and are used by the ranking | Add lab charts for every measurement, or list reasons without links | D-07 links reasons to charts. Adding five charts is a larger change than this phase. Open this as a choice the user may change |
+| C93 | Nine families, ranked on four measurements: index of coincidence, key-length peak, chi-squared per letter and sorted letter spread. Each has a lab chart, and every reason links to the chart that shows it. The five other research statistics are left out, because no lab chart shows them honestly. The planner re-measures accuracy and ties on the four | Use all nine and show five without charts, or add five charts in this phase | D-07 requires every reason to link to its chart. A statistic the lab cannot show is left out of the reasons and the ranking, and the accuracy is measured without it |
 | C94 | Fallback only. If the planner finds no useful closeness rule (Open Item 6), ties are shown only for Autokey and Enigma from 200 to 400 letters, as D-11 sets | Use the fallback while a rule is still possible | The primary rule is a measured closeness rule for any pair of families (D-10). The fallback is used only if the measurement fails |
 | C95 | The identification accuracy is the measured figure for the largest measured length at or below the text length | Interpolate between lengths | Matches the Phase 3 lookup rule. Interpolation would invent a figure |
 | C96 | Below 200 letters the section shows no ranking, no tie and no button. A guess is recorded but not checked | Check the guess against the measurements | D-11 and the too-short rule. A check would be a ranking in disguise |
@@ -1157,7 +1174,7 @@ Each row is a discretion item from 04-CONTEXT.md, or a choice this contract make
 | C103 | Every search or ranking that runs shows its rate above the run control, before the run (D-20). A hand ranking shows its rate above its button | Show the rate after the run | D-20 says the expected rate is shown before the run |
 | C104 | The Autokey per-chain test is shown as a limited attack (live, short primers only) and is rated toy-only | Leave it out | It is the Kasiski-style contrast the page teaches. The toy-only rating says what it stands for |
 | C105 | The Autokey primer hill climb defaults to "Try every length" from 1 to 12, ranked together. A single length is an option | Require the learner to give the length | The learner should not need the primer length to start. The planner measures the unknown-length case (Open Item 25) |
-| C106 | The Autokey practice primer is SISTER (6 letters), in the practice text from chapter 59. The per-chain default is 6, a measured cell (19 of 20 at 200 letters, measured on Pride and Prejudice text and re-run on the committed passage, Open Item 12). The word default MYDEARLIZZY (11 letters, the greeting that opens the passage) is the true start and covers the whole primer, with 5 later key letters to check | A 7-letter primer, or a 7-letter default | A default run must be able to succeed. A 7-letter primer has no measured per-chain cell at 200 letters |
+| C106 | The Autokey practice primer is SISTER (6 letters), in the practice text from chapter 59. The per-chain default is 6, a measured cell (19 of 20 at 200 letters, from the random-sample measurements). The word default MYDEARLIZZY (11 letters, the greeting that opens the passage) is the true start and covers the whole primer, with 5 later key letters to check | A 7-letter primer, or a 7-letter default | A default run must be able to succeed. A 7-letter primer has no measured per-chain cell at 200 letters |
 | C107 | The probable-word attack takes a primer length (default 6). Where the word is longer than the primer, each later key letter is checked against the word. A longer primer is not checked and a search fills the rest | A fixed word with no length and no check | The check makes the word's claim testable. The default word then fixes the primer exactly, so the default run succeeds |
 | C108 | The columnar practice text is 200 letters from chapter 38 with the 8-letter keyword BINGLEYS (width 8), so its 25 columns are whole. Checked by computation: every letter is kept and the cipher begins OAGTOTKW. The width field defaults to 5, not to the practice width. Other widths recut the ciphertext after each move and the board says so in one sentence | Hide the recut, or default the field to the practice width | The learner must see when the cut moves. A default equal to the practice width would reveal it |
 | C109 | Enigma stage 2 takes the top 20 stage 1 candidates in rank order and climbs the plugboard for each, with 20 restarts, as measured. Progress is shown in candidates tried. The research's ring stage is removed by D-04 | Only the top candidate, which the measurement does not support | The measured end-to-end rates use 20 candidates. Whether the restarts are per candidate or in total is checked (Open Item 27) |
@@ -1166,7 +1183,7 @@ Each row is a discretion item from 04-CONTEXT.md, or a choice this contract make
 | C112 | The Hill leak copy is computed from the key and the change. The example change of 13 leaves the second output letter unchanged, because 2 times 13 is 0 mod 26 | "Both output letters change" | That sentence is false for this key |
 | C113 | The Enigma copy says a letter usually gets a new output, and that a letter never encrypts to itself. It does not say an output never repeats | "Each press gives a different letter" | The output can repeat. Pressing A gave B at press 1 and at press 13 with the page's check settings |
 | C114 | Each page's practice text is a different passage from Pride and Prejudice, with the chapter in its source line. Autokey: chapter 59, 200 letters, which begins "My dear Lizzy, where can you have been walking". Enigma: chapter 35, 501 letters, which begins "Elizabeth awoke the next morning". Playfair: chapter 43, 603 letters, which begins "Elizabeth, as they drove along". Rail fence: chapter 3, 104 letters, which begins "Miss Bingley, declined being introduced". Columnar: chapter 38, 200 letters, which begins "On Saturday morning Elizabeth". None overlaps the working example (chapter 1, letters 1 to 302), the lab example, or the Phase 3 practice texts (Caesar, affine and substitution). Checked by computation, with no overlap in letter positions | Reuse the chapter 1 opening for practice texts | Phase 3 Decision A: the practice text is a different passage, and the leak views use the working example. Reusing the opening would show the learner the text they have just read |
-| C115 | The Enigma crib THE occurs 11 times in the practice text. Every one of the 11 true positions is clash-free, so the check never rules out the true position. 446 of the 499 positions are clash-free in all | A crib that does not occur in the practice text | The default crib must occur, and the helper's count is computed from the text. A letter never encrypts to itself, so a true position is always clash-free |
+| C115 | The Enigma crib THE occurs 11 times in the practice text. Every one of the 11 true positions is clash-free, so the check never rules out the true position. 448 of the 499 positions are clash-free in all | A crib that does not occur in the practice text | The default crib must occur, and the helper's count is computed from the text. A letter never encrypts to itself, so a true position is always clash-free |
 | C116 | The Autokey probable word is the true start of the practice text, MYDEARLIZZY, 11 letters. Its helper gives the reason: a greeting with a name, which often opens a letter or a speech. A later key letter that disagrees rules out a primer of that length. Primer 6 is recovered, and primer 7 fails the agreement check | A word that is not the start, or a word of 6 letters or fewer | A probable word is only a guess. Its default must be correct, and at least 4 letters longer than the primer, so that the later letters test the primer length | |
 
 ---
@@ -1292,8 +1309,8 @@ These are recorded decisions and checks. Items 1 to 4 must be done before the pa
 9. **Shared moves and the grid change.** Generalise `StateGrid` (C99) with an AES regression test. Move `ScoreCurve` to `app/ui/analysis/`, and `SearchRunner` and `ReplayPanel` to `app/ui/attacks/`, with their copy passed in. Phase 3 planned the first two moves and did not make them. The `BreakSource` path in this document is `app/ui/attacks/`.
 10. **Share codec.** Add the six values to `SHARE_ALGORITHMS` and `CIPHER_PAGES`. Test that the keys of `CIPHER_PAGES` match the picklist, that a Phase 3 link still decodes, and that an Enigma link carries rings and plugboard.
 11. **Anchors.** Test that each row anchor and each live demo anchor exists in the rendered page, and that each attack index link resolves to one of them (Phase 3 Open Item 7).
-12. **Practice texts.** The passages are chosen and checked by computation (Choice C114): Autokey chapter 59, 200 letters, starting "My dear Lizzy, where can you have been walking"; Enigma chapter 35, 501 letters, starting "Elizabeth awoke the next morning"; Playfair chapter 43, 603 letters, starting "Elizabeth, as they drove along"; rail fence chapter 3, 104 letters, starting "Miss Bingley, declined being introduced"; columnar chapter 38, 200 letters, starting "On Saturday morning Elizabeth". No passage overlaps the working example, the lab example or a Phase 3 practice text. The planner runs these tests on the committed text. Autokey: the probable word MYDEARLIZZY is the true start and fixes SISTER, with 5 later key letters agreeing, and primer 7 fails the agreement check (checked by computation). The primer hill climb is run with SISTER at 200 letters and 20 restarts, and the test records whether it ranks SISTER first. The per-chain test with primer 6 is run the same way. Playfair: the square search with quadgrams recovers the stored text at 603 letters in the fixed budget (Open Item 3). Enigma: the staged search with 4 pairs and 20 restarts recovers the stored settings at 501 letters, with the stored seed; the crib THE occurs 11 times and every true position is clash-free (checked). Rail fence: the ranking puts the stored count first at 104 letters. Columnar: the search recovers the stored width at 200 letters. The reliability figures in this file were measured on Pride and Prejudice text in research, not on these passages, so each figure is re-run on the committed passage before its note ships. If a test fails, choose another passage from the same book in a chapter the other pages do not use, change the stored key to match it, and run the test again (Phase 3 Open Item 8).
-13. **Too-short examples.** Each too-short example is the first n letters of its page's practice passage (Example Select), so none adds new text. The Autokey example is the first 50 letters of the chapter 59 passage, with primer 12, which reads the band the file gives for that cell (4 of 20 measured on the research text, Often fails; re-run on the committed passage, Open Item 12). The rail fence and columnar examples are 30 letters, below every measured length, so they read "Not measured". The Playfair example is 100 letters, which reads the band the file gives for the page budget (Open Item 3). Test each against the file.
+12. **Practice texts and default runs.** The passages are chosen and checked by computation (Choice C114): Autokey chapter 59, 200 letters, starting "My dear Lizzy, where can you have been walking"; Enigma chapter 35, 501 letters, starting "Elizabeth awoke the next morning"; Playfair chapter 43, 603 letters, starting "Elizabeth, as they drove along"; rail fence chapter 3, 104 letters, starting "Miss Bingley, declined being introduced"; columnar chapter 38, 200 letters, starting "On Saturday morning Elizabeth". No passage overlaps the working example, the lab example or a Phase 3 practice text. The planner tests that each default practice run succeeds on the committed text: the Autokey primer search with "Try every length" ranks SISTER first; the probable-word check with MYDEARLIZZY fixes SISTER (checked by computation: 5 later key letters agree, and primer 7 fails the agreement check); the Playfair square search with quadgrams recovers the BRIGHTEN square at 603 letters in the fixed budget (Open Item 3); the Enigma staged search with 4 pairs and 20 restarts recovers the stored settings at 501 letters with the stored seed, and the crib THE occurs 11 times with every true position clash-free (checked); the rail fence ranking puts the stored rail count, 4, first at 104 letters; the columnar search recovers width 8 with the keyword BINGLEYS at 200 letters. These are success tests for the default runs, not new rates. If a default run fails, choose another passage from the same book, in a chapter that no other page uses, change the stored key to match it, and run the test again (Phase 3 Open Item 8).
+13. **Too-short examples.** Each too-short example is the first n letters of its page's practice passage (Example Select), so none adds new text. The Autokey example is the first 50 letters of the chapter 59 passage, with primer 12, which reads the band the file gives for that cell (4 of 20 in the random-sample measurements, Often fails). The rail fence and columnar examples are 30 letters, below every measured length, so they read "Not measured". The Playfair example is 100 letters, which reads the band the file gives for the page budget (Open Item 3). Test each against the file.
 14. **Lab.** Eight nav entries on desktop (48px) and horizontal scroll on phone (44px). Test that `/lab#which-cipher` scrolls after hydration and that the nav writes no fragment.
 15. **Copy rule.** The build test searches the source strings of the six pages and the lab section for U+2014 and U+2013 (Copywriting, copy rules).
 16. **Pre-render.** Each new route renders in Node at build time. No `window`, `localStorage`, `Worker` or canvas access during render (CLAUDE.md routing rule). Pre-render errors appear only in `react-router build`, so the build runs in CI.
@@ -1302,12 +1319,15 @@ These are recorded decisions and checks. Items 1 to 4 must be done before the pa
 19. **Figures in the What it leaks copy.** The check values the Enigma page shows (the outputs for the same letter pressed five times, and the no-self-map count) are read from the committed file, not typed into the copy.
 20. **Browser check before the PR.** CI runs Playwright's headless shell, which differs from the local Chromium. Run the e2e suite with the headless shell before opening the pull request (team note).
 21. **Enigma published vector.** Find a published worked message with known rotors, reflector, rings, window and plugboard, and a citable source. Test the engine against it. If it passes, name the source in "About the checks" (Enigma, What it leaks). If no such message is found, the page keeps "No published full-machine test vector is claimed for this page." The 1930 message did not reproduce, and the AAAAA values are not a citable vector.
-22. **Playfair letter pairs at the page budget.** The letter-pair figures are measured on their own 5 second schedule (M1). Decide whether the letter-pair search uses the page budget, and if so measure it at the six lengths. The page shows the rate for whichever budget the search uses.
+22. **Playfair letter pairs on the fixed budget.** The page uses one kind of budget, a fixed iteration count per text length, for both scorers (C76). The research letter-pair figures were measured on a separate 5 second schedule (M1), so the planner measures the letter-pair scorer on the fixed count at the six lengths and shows a rate only for the lengths measured.
 23. **Rail fence full set.** Measure rail counts 2 to 10 at 50, 100, 200 and 400 letters, with the ranking scored as the page scores it. Counts 7, 9 and 10 are not in the research. Until the file holds a count, its note reads "Not measured".
 24. **Columnar full set and the missed order.** Measure widths 2 to 12 at 50, 100, 200 and 400 letters, both the width rate and the known-width order rate. Set the widest width that is quick to enumerate in full. Above it, the climb is used. For the 4 of 20 known-width misses at 200 letters, find the cause (incomplete last rows, or a climb that only swaps two columns and never moves a block of columns). Fix the search if the cause is in the search. Then state the cause in the copy only if it is measured.
 25. **Autokey unknown length and word rates.** Measure the "Try every length" search, with primer lengths 1 to 12, at 50, 100, 200 and 400 letters. Measure primer lengths 1, 2, 4, 5, 7, 8 and 11 for the single-length search and per-chain test. Measure the probable-word search where the word does not reach the whole primer, for the default word and a short word, so the partial-word note has a rate.
 26. **Columnar hand board.** Test that the practice text of 200 letters from chapter 38, with the keyword BINGLEYS (width 8, checked: 25 whole columns, letters kept), gives whole columns, that every move keeps its letters, and that widths 3, 6, 7, 9, 11 and 12 show the recut sentence after each move. Test the working example, whose 25 letters with width 6 show the recut sentence.
-27. **Enigma stage 2 restarts.** The measured end-to-end rates use 20 candidates. Confirm whether the 20 restarts apply to each candidate or to the whole stage, and match the measured method. The page copy names the method that is used (C109).
+27. **Enigma stage 2 restarts.** The measured end-to-end rates use 20 candidates. Confirm whether the 20 restarts apply to each candidate or to the whole stage, and match the measured method. The page copy names the method that is used (C109). The planner also confirms whether the stage 2 climb accepts only moves that raise the score, which the replay copy states.
+28. **Default Autokey run before release.** Measure the default Autokey runs on the committed text before release: the primer search with "Try every length" must rank SISTER first, and the probable-word check with MYDEARLIZZY at primer 6 must fix SISTER. A default run that does not succeed blocks the release until the passage or the default is changed (Open Item 12).
+29. **Identification on four measurements.** The planner re-measures the accuracy line, the 200-letter threshold check, the closeness rule for ties and the confusion counts on the four measurements the page shows (index of coincidence, key-length peak, chi-squared per letter and sorted letter spread), on the tuning and test texts. Until the committed file holds those figures, the accuracy line reads "Not measured for this length". The fixed Autokey and Enigma tie from 200 to 400 letters stays (D-11). The lab extensions (the sorted letter view with its two readouts, and the key-length peak readout) are tested in the lab section tests. A fifth statistic is added only with a chart that shows the same quantity.
+30. **Passage overlap test.** Add a build test that compares the letter positions of the five practice passages (Choice C114) with the working example, the lab example and the Phase 3 practice texts, and fails on any overlap. The test runs on the committed corpus files.
 
 ---
 
