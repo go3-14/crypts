@@ -6,6 +6,7 @@ import {
   hillDecryptBlocks,
   hillDeterminant,
   hillEncryptBlocks,
+  hillSolveKey,
 } from "../../app/engine/hill";
 
 // The published 3 by 3 key, rows GYB, NQK and URP as letter indexes.
@@ -138,5 +139,61 @@ describe("key checks and block encryption", () => {
 
   it("refuses a position outside the padded text", () => {
     expect(() => hillChangedOutputs("AB", KEY2, 2)).toThrow(RangeError);
+  });
+});
+
+describe("known-plaintext solve", () => {
+  it("returns the 2 by 2 key exactly from known plaintext and its ciphertext", () => {
+    const cipher = hillEncryptBlocks("HELP", KEY2);
+    expect(hillSolveKey("HELP", cipher, 2)).toMatchObject({
+      ok: true,
+      key: KEY2,
+    });
+  });
+
+  it("returns the 3 by 3 key exactly when the plaintext blocks form an invertible matrix", () => {
+    // The three blocks GYB, NQK and URP form the transpose of KEY3, which has determinant 25.
+    const cipher = hillEncryptBlocks("GYBNQKURP", KEY3);
+    expect(hillSolveKey("GYBNQKURP", cipher, 3)).toMatchObject({
+      ok: true,
+      key: KEY3,
+    });
+  });
+
+  it("refuses when the plaintext blocks have no inverse, with the determinant, the factor and reason cannot-solve", () => {
+    // Blocks AB and CA form the matrix [[0, 2], [1, 0]], whose determinant is 24 and shares the factor 2 with 26.
+    const cipher = hillEncryptBlocks("ABCA", KEY2);
+    expect(hillSolveKey("ABCA", cipher, 2)).toMatchObject({
+      ok: false,
+      reason: "cannot-solve",
+      determinant: 24,
+      factor: 2,
+    });
+  });
+
+  it("refuses when the plaintext and ciphertext have a different number of blocks", () => {
+    expect(hillSolveKey("HELP", "HELPAB", 2)).toMatchObject({
+      ok: false,
+      reason: "block-count",
+    });
+  });
+
+  it("refuses when the texts do not hold exactly one block per row of the key", () => {
+    expect(hillSolveKey("HELPAB", "HELPAB", 2)).toMatchObject({
+      ok: false,
+      reason: "block-count",
+    });
+  });
+
+  it("returns only entries from 0 to 25", () => {
+    const cipher = hillEncryptBlocks("GYBNQKURP", KEY3);
+    const result = hillSolveKey("GYBNQKURP", cipher, 3);
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("the solve must succeed here");
+    for (const row of result.key) {
+      for (const value of row) {
+        expect(Number.isInteger(value) && value >= 0 && value <= 25).toBe(true);
+      }
+    }
   });
 });
