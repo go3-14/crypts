@@ -1,0 +1,72 @@
+/* The Hill matrix picture and the determinant panel. The state grid's own cell styles come from aes.css,
+   and the colours come from tokens.css, so the picture follows the theme. */
+.hill-steps {
+  display: grid;
+  gap: 12px;
+}
+
+.hill-steps__grids {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.hill-steps__frame {
+  border: 1px solid var(--surface-2);
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.hill-steps__frame--invalid {
+  border: 2px solid var(--danger);
+}
+
+.hill-steps__column {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.hill-steps__label {
+  margin: 0;
+  font-size: 13px;
+  color: var(--state-text);
+}
+
+.hill-steps__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+/* The dot product highlight changes with no motion, under reduced motion too (UI spec, Motion). */
+.hill-steps__row {
+  transition: none;
+}
+
+.hill-steps__sentence,
+.hill-steps__result {
+  margin: 0;
+}
+
+.hill-steps__result {
+  font-weight: 600;
+}
+
+.hill-det {
+  display: grid;
+  gap: 6px;
+}
+
+.hill-det__sentence {
+  margin: 0;
+}
+
+.hill-det__no-output {
+  margin: 0;
+  color: var(--danger);
+  font-weight: 600;
+}
