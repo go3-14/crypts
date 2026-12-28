@@ -117,7 +117,9 @@ function refuse(reason: EnigmaReason, message: string): EnigmaRefusal {
 }
 
 // Checks rotors, window, rings and plugboard in that order. The first failing check is returned.
-export function validateEnigmaSettings(settings: EnigmaSettings): EnigmaValidation {
+export function validateEnigmaSettings(
+  settings: EnigmaSettings,
+): EnigmaValidation {
   const unknownRotors = "Choose rotors from I to V.";
   if (settings.order.length !== 3) {
     return refuse("rotor-unknown", unknownRotors);
@@ -136,7 +138,10 @@ export function validateEnigmaSettings(settings: EnigmaSettings): EnigmaValidati
     seen.add(rotor);
   }
   if (!TRIPLE.test(settings.window)) {
-    return refuse("window-length", "Enter one letter for each window position.");
+    return refuse(
+      "window-length",
+      "Enter one letter for each window position.",
+    );
   }
   if (!TRIPLE.test(settings.rings)) {
     return refuse("ring-length", "Enter one letter for each ring.");
@@ -244,7 +249,11 @@ function plugboardOf(pairs: readonly string[]): number[] {
 }
 
 function positionsOf(letters: string): Positions {
-  return [codeOf(letters.charAt(0)), codeOf(letters.charAt(1)), codeOf(letters.charAt(2))];
+  return [
+    codeOf(letters.charAt(0)),
+    codeOf(letters.charAt(1)),
+    codeOf(letters.charAt(2)),
+  ];
 }
 
 function machineOf(settings: EnigmaSettings): Machine {
@@ -364,11 +373,16 @@ export function enigmaPressKey(
   letter: string,
 ): EnigmaPress {
   if (!/^[A-Z]$/.test(letter)) {
-    throw new RangeError(`enigmaPressKey takes one letter from A to Z, found "${letter}"`);
+    throw new RangeError(
+      `enigmaPressKey takes one letter from A to Z, found "${letter}"`,
+    );
   }
   requireValid(settings);
   const machine = machineOf(settings);
-  const { next, stepped } = stepPositions(machine, positionsOf(settings.window));
+  const { next, stepped } = stepPositions(
+    machine,
+    positionsOf(settings.window),
+  );
   const { output, steps } = signalThrough(machine, next, codeOf(letter));
   return {
     output: letterOf(output),

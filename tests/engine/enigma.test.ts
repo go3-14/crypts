@@ -91,9 +91,7 @@ function settings(overrides: Partial<EnigmaSettings> = {}): EnigmaSettings {
 }
 
 function isPermutation(wiring: string): boolean {
-  return (
-    /^[A-Z]{26}$/.test(wiring) && new Set(wiring).size === 26
-  );
+  return /^[A-Z]{26}$/.test(wiring) && new Set(wiring).size === 26;
 }
 
 function reflect(code: number): number {
@@ -153,12 +151,23 @@ describe("enigma rotors, stepping and the core signal path", () => {
 });
 
 describe("enigma plugboard, validation and the no-self-map property", () => {
-  const TEN_PAIRS = ["AB", "CD", "EF", "GH", "IJ", "KL", "MN", "OP", "QR", "ST"];
+  const TEN_PAIRS = [
+    "AB",
+    "CD",
+    "EF",
+    "GH",
+    "IJ",
+    "KL",
+    "MN",
+    "OP",
+    "QR",
+    "ST",
+  ];
 
   it("accepts a plugboard of 10 pairs and refuses 11 with plug-too-many", () => {
-    expect(
-      validateEnigmaSettings(settings({ plugPairs: TEN_PAIRS })),
-    ).toEqual({ ok: true });
+    expect(validateEnigmaSettings(settings({ plugPairs: TEN_PAIRS }))).toEqual({
+      ok: true,
+    });
     const eleven = validateEnigmaSettings(
       settings({ plugPairs: [...TEN_PAIRS, "UV"] }),
     );
@@ -180,9 +189,7 @@ describe("enigma plugboard, validation and the no-self-map property", () => {
   });
 
   it("refuses a pair of one letter with itself", () => {
-    expect(
-      validateEnigmaSettings(settings({ plugPairs: ["AA"] })),
-    ).toEqual({
+    expect(validateEnigmaSettings(settings({ plugPairs: ["AA"] }))).toEqual({
       ok: false,
       reason: "plug-same-letter",
       message: "Enter pairs of two different letters, such as AB CD.",
@@ -191,9 +198,9 @@ describe("enigma plugboard, validation and the no-self-map property", () => {
 
   it("refuses a malformed plugboard pair", () => {
     for (const pair of ["A", "ABC", "a1"]) {
-      expect(
-        validateEnigmaSettings(settings({ plugPairs: [pair] })).ok,
-      ).toBe(false);
+      expect(validateEnigmaSettings(settings({ plugPairs: [pair] })).ok).toBe(
+        false,
+      );
     }
     expect(
       validateEnigmaSettings(settings({ plugPairs: ["A1"] })),
@@ -226,9 +233,7 @@ describe("enigma plugboard, validation and the no-self-map property", () => {
 
   it("refuses a window that is not three letters", () => {
     for (const window of ["AB", "ABCD", "A1C", ""]) {
-      expect(
-        validateEnigmaSettings(settings({ window })),
-      ).toEqual({
+      expect(validateEnigmaSettings(settings({ window }))).toEqual({
         ok: false,
         reason: "window-length",
         message: "Enter one letter for each window position.",
@@ -237,9 +242,10 @@ describe("enigma plugboard, validation and the no-self-map property", () => {
   });
 
   it("refuses ring settings that are not three letters", () => {
-    expect(
-      validateEnigmaSettings(settings({ rings: "AB" })),
-    ).toMatchObject({ ok: false, reason: "ring-length" });
+    expect(validateEnigmaSettings(settings({ rings: "AB" }))).toMatchObject({
+      ok: false,
+      reason: "ring-length",
+    });
   });
 
   it("makes the encrypt and decrypt functions throw the same refusal", () => {
@@ -258,9 +264,9 @@ describe("enigma plugboard, validation and the no-self-map property", () => {
     const plain = enigmaEncrypt("B", settings());
     const swapped = (letter: string): string =>
       letter === "A" ? "B" : letter === "B" ? "A" : letter;
-    expect(
-      enigmaEncrypt("A", settings({ plugPairs: ["AB"] })),
-    ).toBe(swapped(plain));
+    expect(enigmaEncrypt("A", settings({ plugPairs: ["AB"] }))).toBe(
+      swapped(plain),
+    );
   });
 
   it("never encrypts a letter to itself, for 500 seeded settings and 200 letters each", () => {
