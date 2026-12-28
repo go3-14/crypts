@@ -26,4 +26,34 @@ export const CIPHER_PAGES: Readonly<Record<ShareAlgorithm, CipherPage>> = {
     slug: "substitution",
     route: "/ciphers/substitution",
   },
+  autokey: {
+    name: "Autokey cipher",
+    slug: "autokey",
+    route: "/ciphers/autokey",
+  },
+  enigma: {
+    name: "Enigma machine",
+    slug: "enigma",
+    route: "/ciphers/enigma",
+  },
+  playfair: {
+    name: "Playfair cipher",
+    slug: "playfair",
+    route: "/ciphers/playfair",
+  },
+  hill: {
+    name: "Hill cipher",
+    slug: "hill",
+    route: "/ciphers/hill",
+  },
+  rail: {
+    name: "Rail fence cipher",
+    slug: "rail-fence",
+    route: "/ciphers/rail-fence",
+  },
+  columnar: {
+    name: "Columnar transposition",
+    slug: "columnar-transposition",
+    route: "/ciphers/columnar-transposition",
+  },
 };

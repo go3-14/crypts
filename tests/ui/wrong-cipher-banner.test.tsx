@@ -25,7 +25,10 @@ import { SHARE_PARAM } from "../../app/share/useFragmentState";
 
 const BASE_URL = window.location.href.split("#")[0] ?? "";
 
-const PAGE_FOR: Record<ShareAlgorithm, ComponentType> = {
+// The share values whose pages exist. The Phase 4 values join this map when their pages are built.
+type LivePage = "aes" | "vig" | "caesar" | "atbash" | "affine" | "subst";
+
+const PAGE_FOR: Record<LivePage, ComponentType> = {
   aes: AesPage,
   vig: VigenerePage,
   caesar: CaesarPage,
@@ -34,12 +37,12 @@ const PAGE_FOR: Record<ShareAlgorithm, ComponentType> = {
   subst: SubstitutionPage,
 };
 
-const ALGORITHMS = Object.keys(PAGE_FOR) as ShareAlgorithm[];
+const ALGORITHMS = Object.keys(PAGE_FOR) as LivePage[];
 
 // Every ordered pair (link's cipher, page it is opened on) with two different ciphers: 6 x 5 = 30.
-const PAIRS: [ShareAlgorithm, ShareAlgorithm][] = ALGORITHMS.flatMap((opened) =>
+const PAIRS: [LivePage, LivePage][] = ALGORITHMS.flatMap((opened) =>
   ALGORITHMS.filter((source) => source !== opened).map(
-    (source) => [source, opened] as [ShareAlgorithm, ShareAlgorithm],
+    (source) => [source, opened] as [LivePage, LivePage],
   ),
 );
 
