@@ -17,7 +17,7 @@ import {
   columnMove,
   columnSwap,
 } from "../../app/algorithms/columnar-transposition/attacks/anagramSearch";
-import { COLUMNAR_ATTACKS } from "../../app/algorithms/columnar-transposition/attacks";
+import { attacks } from "../../app/algorithms/columnar-transposition/attacks";
 import { COLUMNAR_PRACTICE_CIPHERTEXT } from "../../app/algorithms/columnar-transposition/practice";
 import {
   columnarDecrypt,
@@ -151,7 +151,7 @@ describe("width loop and registry", () => {
   });
 
   it("has exactly one registry key, the prefixed column-anagramming name", () => {
-    expect(Object.keys(COLUMNAR_ATTACKS)).toEqual([
+    expect(Object.keys(attacks)).toEqual([
       "columnar-transposition/column-anagramming",
     ]);
   });
