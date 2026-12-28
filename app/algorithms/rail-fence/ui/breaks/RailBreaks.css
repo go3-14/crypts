@@ -124,3 +124,8 @@
     width: 56px;
   }
 }
+
+/* The field is only as wide as its controls, not the whole column. */
+.rail-hand__number {
+  align-self: flex-start;
+}

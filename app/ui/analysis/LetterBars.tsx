@@ -14,6 +14,10 @@ const MARGIN_LEFT_NARROW = 26;
 const DEFAULT_HEIGHT = 160;
 const DEFAULT_Y_MAX = 15;
 const Y_TICKS = [0, 5, 10, 15];
+// Steps for a scale above 15. The first step that leaves at most four intervals is used, so a larger scale
+// gets its own labels instead of bars with none. Scales of 15 or lower keep Y_TICKS exactly as before.
+const TICK_STEPS = [5, 10, 20, 25, 50, 100];
+const MAX_INTERVALS = 4;
 
 export type LetterRole = "plain" | "cipher" | "state";
 
@@ -58,6 +62,24 @@ export type LetterBarsProps = {
   // Words put before the visually hidden summary, for example "Plaintext".
   label?: string;
 };
+
+// The y tick values for a scale maximum: the fixed ticks up to 15, and for a larger scale multiples of a step.
+export function yTicksFor(yMax: number): number[] {
+  if (yMax <= DEFAULT_Y_MAX) {
+    return Y_TICKS.filter((tick) => tick <= yMax);
+  }
+  const step =
+    TICK_STEPS.find(
+      (candidate) => Math.floor(yMax / candidate) <= MAX_INTERVALS,
+    ) ??
+    TICK_STEPS[TICK_STEPS.length - 1] ??
+    100;
+  const ticks: number[] = [];
+  for (let tick = 0; tick <= yMax; tick += step) {
+    ticks.push(tick);
+  }
+  return ticks;
+}
 
 // Keeps a bad value from reaching the scale: NaN and negatives count as zero.
 function clean(value: number | undefined): number {
@@ -187,7 +209,7 @@ export function LetterBars({
         preserveAspectRatio="xMidYMid meet"
         style={{ display: "block", width: "100%", height, overflow: "visible" }}
       >
-        {Y_TICKS.filter((tick) => tick <= yMax).map((tick) => (
+        {yTicksFor(yMax).map((tick) => (
           <text
             key={tick}
             data-tick={tick}

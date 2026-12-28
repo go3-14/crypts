@@ -11,6 +11,10 @@ export const RAIL_PRACTICE_PASSAGE =
 
 export const RAIL_PRACTICE_LETTERS = 104;
 
+// The source line under the break source control. It names the chapter and never quotes the passage.
+export const RAIL_PRACTICE_SOURCE_LINE =
+  "Pride and Prejudice, chapter 3, Project Gutenberg eBook 1342. The rail count is not shown.";
+
 export const RAIL_PRACTICE_SOURCE = {
   title: "Pride and Prejudice",
   author: "Jane Austen",

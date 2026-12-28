@@ -1,6 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { render } from "vitest-browser-react";
-import { LetterBars, type LetterRole } from "../../app/ui/analysis/LetterBars";
+import {
+  LetterBars,
+  type LetterRole,
+  yTicksFor,
+} from "../../app/ui/analysis/LetterBars";
 import { ENGLISH_FREQUENCY_PERCENT } from "../../app/analysis/english";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -112,5 +116,32 @@ describe("LetterBars", () => {
     expect(summaryIn(container)).toBe(
       "Plaintext: E is the most common letter, 12.7 percent.",
     );
+  });
+});
+
+describe("LetterBars y ticks", () => {
+  test("a scale of 15 or lower keeps the ticks 0, 5, 10 and 15", () => {
+    expect(yTicksFor(15)).toEqual([0, 5, 10, 15]);
+    expect(yTicksFor(12)).toEqual([0, 5, 10]);
+    expect(yTicksFor(4)).toEqual([0]);
+  });
+
+  test("a scale above 15 gets labelled ticks that reach the top of the scale", () => {
+    expect(yTicksFor(20)).toEqual([0, 5, 10, 15, 20]);
+    expect(yTicksFor(30)).toEqual([0, 10, 20, 30]);
+    expect(yTicksFor(40)).toEqual([0, 10, 20, 30, 40]);
+    const drawn = yTicksFor(30);
+    expect(drawn[drawn.length - 1]).toBe(30);
+  });
+
+  test("the chart labels every tick of a scale above 15", async () => {
+    const values = ZERO.map((_, i) => (i === 0 ? 30 : 0));
+    const { container } = await render(
+      <LetterBars values={values} role="plain" yMax={30} />,
+    );
+    const labels = Array.from(
+      container.querySelectorAll("text[data-tick]"),
+    ).map((node) => node.getAttribute("data-tick"));
+    expect(labels).toEqual(["0", "10", "20", "30"]);
   });
 });

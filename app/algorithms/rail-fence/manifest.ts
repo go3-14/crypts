@@ -13,7 +13,8 @@ export const RAIL_MANIFEST: AlgorithmManifest = {
   facts: {
     formulaGeneral:
       "\\text{Write the letters down the rails in a zigzag. Read the rails one after another.}",
-    formulaDecrypt: "",
+    formulaDecrypt:
+      "\\text{Write the letters back down the rails in the same order, then read the zigzag.}",
     keyRule: "The number of rails, 2 to 10",
     blockSize: "None",
     alphabet: "26 capital letters",
@@ -21,6 +22,15 @@ export const RAIL_MANIFEST: AlgorithmManifest = {
     securityStatus: "broken",
     quantum: "Not applicable",
   },
-  notes: [],
+  notes: [
+    {
+      title: "Why the letters do not change",
+      body: "The rail fence only moves each letter to a new place. It never swaps one letter for another, so every letter of the message is still in the ciphertext and the letter counts match English. A chart of letter counts therefore shows nothing about the rails. Only the zigzag, or a search over the rail counts, finds the count.",
+    },
+    {
+      title: "Why the zigzag has empty cells",
+      body: "The zigzag has one row per rail and one column per letter. Each letter sits on exactly one rail, so every other cell in its column is empty. An empty cell is a place the zigzag passes over without a letter. Empty cells are not letters, and they are never read out.",
+    },
+  ],
   attacks: RAIL_ATTACK_ROWS,
 };
