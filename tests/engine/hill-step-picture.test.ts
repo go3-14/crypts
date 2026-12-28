@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildHillTrace } from "../../app/algorithms/hill/trace";
-import { hillPictureOf } from "../../app/algorithms/hill/ui/stepPicture";
+import { hillPictureOf } from "../../app/algorithms/hill/step-picture";
 import {
   HILL_3_EXAMPLE_BLOCK,
   HILL_3_EXAMPLE_KEY,

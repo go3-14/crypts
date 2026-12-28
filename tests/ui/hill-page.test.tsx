@@ -105,6 +105,22 @@ test("an entry of 26 shows the range message and is not clamped", async () => {
   expect(pageText()).not.toContain("becomes");
 });
 
+test("the result column shows dots until a row writes its letter", async () => {
+  await renderPage();
+  const result = () =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '#how-it-works [aria-label="Result"] .state-grid__value',
+      ),
+      (el) => el.textContent ?? "",
+    );
+  expect(result()).toEqual(["\u00b7", "\u00b7"]);
+  await stepForward();
+  expect(result()).toEqual(["D", "\u00b7"]);
+  await stepForward();
+  expect(result()).toEqual(["D", "H"]);
+});
+
 test("the working key picture starts empty, then follows row 1 and row 2 of the first block", async () => {
   await renderPage();
   expect(blockLetters()).toEqual(["I", "T"]);

@@ -65,7 +65,7 @@ import {
   HILL_SHARE_TEXT_LIMIT,
 } from "./share";
 import { ChangeOneLetter } from "./ui/ChangeOneLetter";
-import { hillPictureOf } from "./ui/stepPicture";
+import { hillPictureOf } from "./step-picture";
 import { DeterminantPanel } from "./ui/DeterminantPanel";
 import {
   HillKeyArea,

@@ -1,8 +1,8 @@
 // The Hill picture for one trace step. Everything the picture shows comes from the step's panes and marks: the key
 // grid, the block the step reads, how many output letters of that block are written, and the row the step computes.
 // No DOM and no React, so the same reading serves the player and the tests.
-import type { HillKey } from "../../../engine/hill";
-import type { Step } from "../../../trace/types";
+import type { HillKey } from "../../engine/hill";
+import type { Step } from "../../trace/types";
 
 export interface HillStepPicture {
   // The key of the trace, row by row.
@@ -15,8 +15,9 @@ export interface HillStepPicture {
   activeRow: number | null;
 }
 
-function letterIndex(letter: string | undefined): number {
-  return (letter ?? "A").charCodeAt(0) - 65;
+// The index of a key letter, 0 to 25. A cell that is not a letter reads as A.
+function letterIndex(cell: unknown): number {
+  return typeof cell === "string" ? cell.charCodeAt(0) - 65 : 0;
 }
 
 // The picture of a step, or null when the step has no key grid and tapes (the trace is not a Hill trace).

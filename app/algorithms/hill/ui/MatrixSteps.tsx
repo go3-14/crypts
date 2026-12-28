@@ -56,8 +56,9 @@ function resultCells(
   filled: number,
   changedIndex: number | null,
 ): StateGridCell[] {
+  // A letter not yet written has no value, so the grid shows a dot until the step writes it.
   return output.map((value, i) => ({
-    value,
+    value: i < filled ? value : null,
     changed: i === changedIndex,
     filler: i >= filled,
   }));
