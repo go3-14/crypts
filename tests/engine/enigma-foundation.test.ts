@@ -300,7 +300,7 @@ describe("Enigma foundation: trace", () => {
     const order = ENIGMA_WORKING_SETTINGS.order;
     expect(rows).toEqual(order.map((rotor) => ROTOR_WIRINGS[rotor]));
     for (const row of rows) {
-      expect([...row].sort().join("")).toBe("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+      expect(row.split("").sort().join("")).toBe("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
     }
   });
 

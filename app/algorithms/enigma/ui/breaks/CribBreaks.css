@@ -145,7 +145,8 @@
   width: 28px;
   height: 32px;
   box-sizing: border-box;
-  font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
   font-size: 16px;
   font-variant-ligatures: none;
 }
@@ -208,7 +209,8 @@
 }
 
 .crib-marks__position {
-  font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
   font-variant-ligatures: none;
 }
 
