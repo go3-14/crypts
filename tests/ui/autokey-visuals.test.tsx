@@ -104,7 +104,9 @@ describe("key stream picture", () => {
       );
       const grid = document.querySelector<HTMLElement>(".kp-grid");
       expect(grid).not.toBeNull();
-      expect(document.querySelectorAll('[data-kp-row="plain"]')).toHaveLength(8);
+      expect(document.querySelectorAll('[data-kp-row="plain"]')).toHaveLength(
+        8,
+      );
       expect(grid!.scrollWidth).toBeLessThanOrEqual(grid!.clientWidth);
     } finally {
       await page.viewport(1280, 900);
