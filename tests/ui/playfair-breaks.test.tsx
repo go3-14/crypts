@@ -11,6 +11,7 @@ import {
   PRACTICE_MATCH_COPY,
   PRACTICE_MISS_COPY,
   PLAYFAIR_SEARCH_SEED,
+  ROTATED_COPY,
   SCORE_HELPER,
   STARTING_COPY,
   budgetLine,
@@ -33,6 +34,7 @@ import {
 } from "../../app/algorithms/playfair/reliability";
 import { PLAYFAIR_ATTACK_ROWS } from "../../app/algorithms/playfair/attack-rows";
 import { PLAYFAIR_ATTACK_KEY } from "../../app/algorithms/playfair/ui/breaks/SquareSearchPanel";
+import { rotateSquare } from "../../app/algorithms/playfair/rotation";
 
 // A stand-in for the attack worker. It reports one progress tick and then either finishes with a stored
 // result (finish), or waits for Cancel (hang). The searches themselves are measured elsewhere, so no test here
@@ -166,6 +168,14 @@ describe("the budget, the length and the reliability (before a run)", () => {
     expect(budgetLine()).toContain(
       "Cancel stops it at any point and keeps the best square so far.",
     );
+  });
+
+  test("the length sentence says shorter text is less reliable and points to the note, not that it often fails", () => {
+    const sentence = lengthSentence("quadgram");
+    expect(sentence).toContain(
+      "Shorter text is less reliable, and the note below gives the measured rate.",
+    );
+    expect(sentence).not.toContain("often fails");
   });
 
   test("the length sentence names the shortest length from which every longer one reads Usually works", () => {
@@ -307,6 +317,34 @@ describe("the square search panel", () => {
     button("Check the top square").click();
     await vi.waitFor(() => expect(text()).toContain(PRACTICE_MISS_COPY));
     expect(text()).not.toContain("BRIGHTEN");
+  });
+
+  test("a rotated practice square matches the check and says it is rotated", async () => {
+    const rotated = rotateSquare(playfairSquare("BRIGHTEN"), 1, 0).join("");
+    fake.result = resultFor(rotated);
+    fake.snapshot = snapshotFor(rotated);
+    await render(
+      <SquareSearchPanel ciphertext={PRACTICE} practiceKeyword="BRIGHTEN" />,
+    );
+    button("Run the square search").click();
+    await vi.waitFor(() => expect(text()).toContain("Finished."));
+    button("Check the top square").click();
+    await vi.waitFor(() => expect(text()).toContain(ROTATED_COPY));
+    expect(text()).toContain(PRACTICE_MATCH_COPY);
+    expect(text()).toContain("The practice key is BRIGHTEN.");
+  });
+
+  test("the exact practice square matches without the rotation sentence", async () => {
+    fake.result = resultFor(BRIGHTEN_SQUARE);
+    fake.snapshot = snapshotFor(BRIGHTEN_SQUARE);
+    await render(
+      <SquareSearchPanel ciphertext={PRACTICE} practiceKeyword="BRIGHTEN" />,
+    );
+    button("Run the square search").click();
+    await vi.waitFor(() => expect(text()).toContain("Finished."));
+    button("Check the top square").click();
+    await vi.waitFor(() => expect(text()).toContain(PRACTICE_MATCH_COPY));
+    expect(text()).not.toContain(ROTATED_COPY);
   });
 
   test("the progress is not announced tick by tick: the live line keeps the start message while running", async () => {

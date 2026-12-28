@@ -27,6 +27,7 @@ import { ScoreCurve } from "../../../../ui/analysis/ScoreCurve";
 import type { CurveMarker, CurvePoint } from "../../../../ui/analysis/curve";
 import { useAttack, type AttackState } from "../../../../workers/useAttack";
 import { PLAYFAIR_LETTER_ITERATION_BUDGET } from "../../attacks/budget";
+import { isRotatedPracticeSquare } from "../../rotation";
 import {
   PLAYFAIR_BEST_LOG_LIMIT,
   type PlayfairSearchResult,
@@ -76,6 +77,8 @@ export const PRACTICE_MATCH_COPY =
   "Matches the practice key. Two squares that decrypt the same text both count.";
 export const PRACTICE_MISS_COPY =
   "This square does not decrypt the practice text. The key stays hidden.";
+export const ROTATED_COPY =
+  "This square is the practice square with its rows or columns rotated. It decrypts every pair the same way.";
 export const CHECK_LABEL = "Check the top square";
 export const EXPLANATION_COPY =
   "A square can score well and still differ from the key in a few letters. The check compares decrypted text, not squares.";
@@ -113,7 +116,7 @@ export function lengthSentence(scorer: PlayfairScorer): string {
   if (n === null) {
     return "No measured length reads Usually works for this scorer, so the search may not recover the square.";
   }
-  return `The search usually recovers the square from ${n} letters, the shortest measured length at which the rate reads Usually works. Shorter text often fails, and the page says so in the reliability note.`;
+  return `The search usually recovers the square from ${n} letters, the shortest measured length at which the rate reads Usually works. Shorter text is less reliable, and the note below gives the measured rate.`;
 }
 
 // The reliability body for a text of `letters` letters, read from the measured row at or below that length.
@@ -340,6 +343,12 @@ export function SquareSearchPanel({
   }
 
   const revealed = practiceKeyword !== null && check === "match";
+  // The best square can be the practice square with its rows or columns rotated. It then matches the check
+  // and says so, because the learner would otherwise read the match as a coincidence.
+  const rotated =
+    bestSquare !== null &&
+    practiceKeyword !== null &&
+    isRotatedPracticeSquare(bestSquare, practiceKeyword);
   const reliability = reliabilityBody(scorer, letters);
   const modes: readonly AttackMode[] = [
     { id: scorer, label: SCORER_LABEL[scorer], controls: null },
@@ -403,6 +412,11 @@ export function SquareSearchPanel({
             {check === "match" && (
               <p className="square-search__message" role="status">
                 {PRACTICE_MATCH_COPY}
+              </p>
+            )}
+            {check === "match" && rotated && (
+              <p className="square-search__message" role="status">
+                {ROTATED_COPY}
               </p>
             )}
             {check === "miss" && (

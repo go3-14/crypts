@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import { PLAYFAIR_ATTACKS } from "../../app/algorithms/playfair/attacks/index";
 import { PLAYFAIR_LETTER_ITERATION_BUDGET } from "../../app/algorithms/playfair/attacks/budget";
 import {
+  PLAYFAIR_CHUNK_ITERATIONS,
+  PLAYFAIR_CURVE_LIMIT,
+  PlayfairCurveSampler,
   PlayfairSearchError,
   playfairJobIterations,
   playfairSearchJob,
@@ -319,6 +322,73 @@ describe("playfair search log and curve (plan 04-35)", () => {
     const lastBest = result.bests[result.bests.length - 1];
     expect(lastBest?.square).toBe(result.square);
     expect(result.curve[0]?.x).toBe(0);
+    expect(result.curve[result.curve.length - 1]?.x).toBe(result.iterations);
+  });
+});
+
+describe("playfair score curve spread (fix 04-41)", () => {
+  const CIPHER = playfairEncrypt(
+    "ELIZABETHASTHEYDROVEALONGWATCHEDFORTHEFIRSTAPPEARANCEOFPEMBERLEYWOODS",
+    "BRIGHTEN",
+  );
+  // Checks that the points of a curve cover every tenth of a run of `total` steps, with no long gap.
+  const coversEveryTenth = (xs: number[], total: number): boolean => {
+    for (let tenth = 0; tenth < 10; tenth++) {
+      const from = (total * tenth) / 10;
+      const to = (total * (tenth + 1)) / 10;
+      if (!xs.some((x) => x >= from && x < to)) return false;
+    }
+    return true;
+  };
+
+  it("keeps points from every tenth of a long run and never more than the limit", () => {
+    const sampler = new PlayfairCurveSampler();
+    const ticks = 200000;
+    sampler.add({ x: 0, y: 0 });
+    for (let tick = 1; tick <= ticks; tick++) {
+      sampler.add({ x: tick * PLAYFAIR_CHUNK_ITERATIONS, y: tick });
+    }
+    const curve = sampler.points();
+    expect(curve.length).toBeLessThanOrEqual(PLAYFAIR_CURVE_LIMIT);
+    expect(curve.length).toBeGreaterThan(PLAYFAIR_CURVE_LIMIT / 4);
+    expect(curve[0]?.x).toBe(0);
+    expect(curve[curve.length - 1]?.x).toBe(ticks * PLAYFAIR_CHUNK_ITERATIONS);
+    expect(
+      coversEveryTenth(
+        curve.map((point) => point.x),
+        ticks * PLAYFAIR_CHUNK_ITERATIONS,
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps the gaps between points even, so the late run does not crowd out the early run", () => {
+    const sampler = new PlayfairCurveSampler();
+    for (let tick = 0; tick <= 100000; tick++) sampler.add({ x: tick, y: 0 });
+    const xs = sampler.points().map((point) => point.x);
+    const gaps = xs.slice(1).map((x, i) => x - (xs[i] ?? 0));
+    const largest = Math.max(...gaps.slice(0, -1));
+    const smallest = Math.min(...gaps.slice(0, -1));
+    expect(largest / smallest).toBeLessThanOrEqual(2);
+  });
+
+  it("a real run with more than 500 chunks keeps a point in every tenth of the run", () => {
+    const job = playfairSearchJob({
+      ciphertext: CIPHER,
+      scorer: "digram",
+      seed: 3,
+      budget: 300000 * CIPHER.length,
+    });
+    let step = job.next();
+    while (!step.done) step = job.next();
+    const result = step.value;
+    expect(result.iterations).toBe(300000);
+    expect(result.curve.length).toBeLessThanOrEqual(PLAYFAIR_CURVE_LIMIT);
+    expect(
+      coversEveryTenth(
+        result.curve.map((point) => point.x),
+        result.iterations,
+      ),
+    ).toBe(true);
     expect(result.curve[result.curve.length - 1]?.x).toBe(result.iterations);
   });
 });

@@ -173,6 +173,7 @@ describe("the Playfair break section", () => {
     expect(document.getElementById("attack-quadgram-anneal")).not.toBeNull();
     expect(document.getElementById("attack-pair-scoring")).not.toBeNull();
     expect(document.getElementById("demo-quadgram-anneal")).not.toBeNull();
+    expect(document.getElementById("demo-pair-scoring")).not.toBeNull();
     expect(PLAYFAIR_ATTACK_KEY.quadgram).toBe("playfair/quadgram-anneal");
   });
 

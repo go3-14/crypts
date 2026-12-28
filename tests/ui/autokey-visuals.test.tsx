@@ -1,5 +1,7 @@
 // The Autokey key stream picture and the "What it leaks" body (plan 04-26). The picture and the panels
 // always use the working example, and the break text never appears in the leak body.
+import "../../app/ui/tokens.css";
+import "../../app/ui/base.css";
 import { describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -89,6 +91,57 @@ describe("key stream picture", () => {
       <KeyStreamPicture step={stepAt(3)} mode="encrypt" primer="LEMON" />,
     );
     expect(document.querySelectorAll(".kp-link")).toHaveLength(0);
+  });
+
+  test("at 320px the eight-letter window fits the picture, so no letter is cut off at the edge", async () => {
+    await page.viewport(320, 800);
+    try {
+      // The page's content width at 320px is 288px (the page padding is 16px each side).
+      await render(
+        <div style={{ width: 288 }}>
+          <KeyStreamPicture step={stepAt(10)} mode="encrypt" primer="LEMON" />
+        </div>,
+      );
+      const grid = document.querySelector<HTMLElement>(".kp-grid");
+      expect(grid).not.toBeNull();
+      expect(document.querySelectorAll('[data-kp-row="plain"]')).toHaveLength(8);
+      expect(grid!.scrollWidth).toBeLessThanOrEqual(grid!.clientWidth);
+    } finally {
+      await page.viewport(1280, 900);
+    }
+  });
+
+  test("each row has its data role: tint, outline and row marker, as on the tapes", async () => {
+    await render(
+      <KeyStreamPicture step={stepAt(10)} mode="encrypt" primer="LEMON" />,
+    );
+    const plain = document.querySelector<HTMLElement>(
+      '[data-kp-row="plain"].kp-cell--plain:not(:empty)',
+    );
+    const cipher = document.querySelector<HTMLElement>(
+      '[data-kp-row="cipher"].kp-cell--cipher:not(:empty)',
+    );
+    const primer = document.querySelector<HTMLElement>(
+      '[data-kp-row="key"].kp-cell--primer:not(:empty)',
+    );
+    const copied = document.querySelector<HTMLElement>(
+      '[data-kp-row="key"].kp-cell--copied:not(:empty)',
+    );
+    expect(plain).not.toBeNull();
+    expect(cipher).not.toBeNull();
+    expect(primer).not.toBeNull();
+    expect(copied).not.toBeNull();
+    const style = (el: HTMLElement | null) => getComputedStyle(el!);
+    expect(style(plain).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(style(plain).borderTopStyle).toBe("solid");
+    expect(style(cipher).borderTopStyle).toBe("double");
+    expect(style(primer).borderTopStyle).toBe("dashed");
+    expect(style(copied).borderTopStyle).toBe("solid");
+    expect(style(primer).backgroundColor).toBe(style(copied).backgroundColor);
+    const markers = Array.from(
+      document.querySelectorAll(".kp-label svg.tape__marker"),
+    );
+    expect(markers).toHaveLength(3);
   });
 
   test("stacks the Plaintext, Key and Ciphertext rows in that order", async () => {

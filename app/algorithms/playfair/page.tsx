@@ -654,7 +654,7 @@ export default function PlayfairPage() {
         {breakSource === "input" && (
           <p className="playfair-page__source">{SOURCE_NOTE_INPUT}</p>
         )}
-        <DemoAnchor rowIds={["quadgram-anneal"]}>
+        <DemoAnchor rowIds={["quadgram-anneal", "pair-scoring"]}>
           <SquareSearchPanel
             key={breakKey}
             ciphertext={breakCiphertext}

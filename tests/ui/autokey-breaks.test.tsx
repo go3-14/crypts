@@ -13,6 +13,7 @@ import {
 import {
   ProbableWordPanel,
   wordCheck,
+  wordReliabilityBody,
   wordResultLines,
 } from "../../app/algorithms/autokey/ui/breaks/ProbableWordPanel";
 import {
@@ -251,6 +252,18 @@ test("the probable word check returns the primer the word fixes, with the agreem
   ]);
 });
 
+test("a word of exactly the primer length says it does not test the length", () => {
+  const check = wordCheck(PRACTICE, "MYDEAR", 6);
+  expect(wordResultLines(check, 6)).toEqual([
+    expect.stringMatching(
+      /^The word fixes all 6 primer letters: [A-Z]{6}\. It has no letters after the primer, so it does not test the length\.$/,
+    ),
+  ]);
+  expect(wordReliabilityBody("MYDEAR", 6, 603)).toBe(
+    "The word fixes the whole primer, so no search is needed. It has no letters after the primer, so it does not test the length.",
+  );
+});
+
 test("the probable word check says the word does not fit a primer length it disagrees with", () => {
   const check = wordCheck(PRACTICE, "MYDEARLIZZY", 5);
   const [line] = wordResultLines(check, 5);
@@ -377,6 +390,39 @@ test("the three break panels each draw one heading inside the same card", async 
   expect(document.querySelectorAll("h3.autokey-breaks__heading")).toHaveLength(
     0,
   );
+});
+
+test("each break card holds its reliability note inside the card, above its Run button", async () => {
+  setState("idle");
+  await render(
+    <>
+      <PrimerClimbPanel ciphertext={PRACTICE} practicePrimer={HIDDEN} />
+      <ProbableWordPanel ciphertext={PRACTICE} />
+      <PerChainPanel ciphertext={PRACTICE} />
+    </>,
+  );
+  const cards = Array.from(
+    document.querySelectorAll<HTMLElement>(".attack-runner"),
+  );
+  expect(cards).toHaveLength(3);
+  for (const card of cards) {
+    const notes = card.querySelectorAll(".reliability-hint");
+    expect(notes).toHaveLength(1);
+    const run = Array.from(card.querySelectorAll("button")).find((button) =>
+      /^Run /.test(button.textContent ?? ""),
+    );
+    expect(run).toBeDefined();
+    const note = notes[0]!;
+    // The note comes before the Run button in the card.
+    expect(
+      note.compareDocumentPosition(run!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  }
+  // No note sits outside a card.
+  const outside = Array.from(
+    document.querySelectorAll<HTMLElement>(".reliability-hint"),
+  ).filter((note) => note.closest(".attack-runner") === null);
+  expect(outside).toHaveLength(0);
 });
 
 test("the probable word and per-chain panels default to a primer of 5", async () => {

@@ -38,6 +38,11 @@ const RULE_COPY = (k: number) =>
   `The word gives a key letter at each of its positions. The first ${k} key letters are the primer. When the word is longer than the primer, each later key letter must copy a letter of the word, and the page checks that. A primer longer than the word is not checked, and the letters the word does not reach are filled by a search.`;
 const WHOLE_NOTE =
   "The word fixes the whole primer, so no search is needed. The check decides the length.";
+// A word of exactly the primer length has no later letters, so nothing checks the length.
+const NO_LATER_NOTE =
+  "The word fixes the whole primer, so no search is needed. It has no letters after the primer, so it does not test the length.";
+const NO_LATER_LINE =
+  "It has no letters after the primer, so it does not test the length.";
 const PARTIAL_NOTE =
   "Not measured for this word and primer length. The search runs anyway.";
 const TOO_LONG_COPY =
@@ -119,7 +124,9 @@ export function wordResultLines(check: WordCheck, k: number): string[] {
   switch (check.kind) {
     case "whole":
       return [
-        `The word fixes all ${k} primer letters: ${check.primer}. ${check.agree} later key letters agree with the word.`,
+        check.agree === 0
+          ? `The word fixes all ${k} primer letters: ${check.primer}. ${NO_LATER_LINE}`
+          : `The word fixes all ${k} primer letters: ${check.primer}. ${check.agree} later key letters agree with the word.`,
       ];
     case "disagree":
       return [
@@ -143,7 +150,8 @@ export function wordReliabilityBody(
   letters: number,
 ): string {
   if (letters < MIN_MEASURED_LETTERS) return BELOW_MEASURED_COPY;
-  if (word.length >= k) return WHOLE_NOTE;
+  if (word.length > k) return WHOLE_NOTE;
+  if (word.length === k) return NO_LATER_NOTE;
   return PARTIAL_NOTE;
 }
 
