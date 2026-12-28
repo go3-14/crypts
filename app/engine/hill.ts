@@ -162,6 +162,39 @@ function applyBlocks(
   return out;
 }
 
+// The inverse of an invertible matrix mod 26: det^-1 times the adjugate. The caller checks that the determinant
+// has an inverse; an invertible matrix is never changed to make it work.
+function matrixInverse(matrix: number[][], size: HillSize): number[][] {
+  const inverseDeterminant = inverseMultiplier(determinantOf(matrix, size));
+  return adjugate(matrix, size).map((row) =>
+    row.map((value) => mod26(inverseDeterminant * value)),
+  );
+}
+
+// The product of two size by size matrices, mod 26.
+function multiplyMatrices(
+  left: number[][],
+  right: number[][],
+  size: HillSize,
+): number[][] {
+  return Array.from({ length: size }, (_, r) =>
+    Array.from({ length: size }, (_, c) => {
+      let sum = 0;
+      for (let j = 0; j < size; j += 1) {
+        sum += (left[r]?.[j] ?? 0) * (right[j]?.[c] ?? 0);
+      }
+      return mod26(sum);
+    }),
+  );
+}
+
+// A size by size matrix whose columns are the blocks of letters, one block per column.
+function matrixFromBlocks(letters: number[], size: HillSize): number[][] {
+  return Array.from({ length: size }, (_, r) =>
+    Array.from({ length: size }, (_, c) => letters[c * size + r] ?? 0),
+  );
+}
+
 // The determinant mod 26 of a key. It does not check the key; use hillCheckKey for that.
 // A key whose shape is not 2 by 2 or 3 by 3 throws a HillKeyError.
 export function hillDeterminant(key: HillKey): number {
@@ -204,6 +237,56 @@ export function hillCheckKey(key: HillKey): HillKeyCheck {
   return { ok: true, size, determinant };
 }
 
+// The result of the known-plaintext solve. A cannot-solve refusal names the determinant of the plaintext
+// matrix and its factor with 26. A block-count refusal means the texts do not hold size blocks of size letters.
+export type HillSolveResult =
+  | { ok: true; key: number[][]; determinant: number }
+  | {
+      ok: false;
+      reason: "cannot-solve";
+      determinant: number;
+      factor: number;
+      message: string;
+    }
+  | { ok: false; reason: "block-count"; message: string };
+
+// Recovers the key from known plaintext. The plaintext blocks form the matrix P, one block per column, and the
+// ciphertext blocks form C the same way. Then K = C P^-1, mod 26. Both texts must hold exactly size blocks of
+// size letters. When P has no inverse mod 26, the solve refuses; it never returns a key for that case.
+export function hillSolveKey(
+  plainText: string,
+  cipherText: string,
+  size: HillSize,
+): HillSolveResult {
+  const plain = letterIndexes(plainText);
+  const cipher = letterIndexes(cipherText);
+  if (plain.length !== size * size || cipher.length !== size * size) {
+    return {
+      ok: false,
+      reason: "block-count",
+      message: `The known-plaintext solve needs exactly ${size} blocks of ${size} letters in both texts, found ${plain.length} and ${cipher.length} letters`,
+    };
+  }
+  const plainMatrix = matrixFromBlocks(plain, size);
+  const determinant = determinantOf(plainMatrix, size);
+  const factor = gcd(determinant, ALPHABET_SIZE);
+  if (factor !== 1) {
+    return {
+      ok: false,
+      reason: "cannot-solve",
+      determinant,
+      factor,
+      message: `The plaintext blocks have determinant ${determinant}, which shares the factor ${factor} with 26, so they cannot be inverted and the key cannot be found. Use plaintext blocks whose matrix has no factor in common with 26.`,
+    };
+  }
+  const key = multiplyMatrices(
+    matrixFromBlocks(cipher, size),
+    matrixInverse(plainMatrix, size),
+    size,
+  );
+  return { ok: true, key, determinant };
+}
+
 // Encrypts the letters of the text in blocks of the key's size. Non-letters are dropped and the final block
 // is padded with X. A key that hillCheckKey refuses throws a HillKeyError.
 export function hillEncryptBlocks(text: string, key: HillKey): string {
@@ -214,13 +297,8 @@ export function hillEncryptBlocks(text: string, key: HillKey): string {
 // Decrypts the letters of the text in blocks of the key's size, using the inverse key mod 26. The output keeps
 // any X padding. A key that hillCheckKey refuses throws a HillKeyError.
 export function hillDecryptBlocks(text: string, key: HillKey): string {
-  const { size, determinant } = requireValidKey(key);
-  const inverseDeterminant = inverseMultiplier(determinant);
-  const adj = adjugate(key, size);
-  const inverse = adj.map((row) =>
-    row.map((value) => mod26(inverseDeterminant * value)),
-  );
-  return applyBlocks(paddedLetters(text, size), size, inverse);
+  const { size } = requireValidKey(key);
+  return applyBlocks(paddedLetters(text, size), size, matrixInverse(key, size));
 }
 
 // The output positions that change when the letter at one position of the padded text changes by one step.
