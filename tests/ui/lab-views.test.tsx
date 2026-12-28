@@ -80,7 +80,12 @@ test("the default digram view draws the Phase 3 grid, cell names and fills", asy
 });
 
 test("the default digram view has the Phase 3 cell readout before any cell is focused", async () => {
-  const { container } = await render(<HeatmapSection model={model} />);
+  // Another test file can leave the shared mouse where a cell is drawn, so the pointer is switched off here.
+  const { container } = await render(
+    <div style={{ pointerEvents: "none" }}>
+      <HeatmapSection model={model} />
+    </div>,
+  );
   const readout = container.querySelector('[data-testid="heatmap-readout"]');
   expect(readout?.textContent).toBe(
     "Move over a cell, or focus it with the arrow keys, to see its count.",

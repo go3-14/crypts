@@ -1,6 +1,6 @@
 // The measured search times for the Playfair page, read from timing.json. The budget line shows the seconds
-// for the 300 letter quadgram search from this file, so no time is typed into the copy. The file is
-// provisional until plan 04-24 writes it again (see the "provisional" field).
+// for the 300 letter quadgram search from this file, so no time is typed into the copy.
+// scripts/measure-browser.mjs writes the file.
 import timingJson from "./timing.json";
 
 export interface PlayfairTimingCell {
@@ -13,7 +13,6 @@ export interface PlayfairTimingCell {
 
 export interface PlayfairTimingFile {
   readonly asOf: string;
-  readonly provisional: boolean;
   readonly budget: number;
   readonly targetMs: number;
   readonly hardMs: number;

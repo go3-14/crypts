@@ -89,10 +89,9 @@ export function reliabilityFor(
   };
 }
 
-// The measured timing of the staged search in one browser worker (timing.json, plan 04-24). Provisional until
-// plan 04-24 writes the file again. The page reads the seconds from here and types none.
+// The measured timing of the staged search in one browser worker (timing.json, plan 04-24).
+// scripts/measure-browser.mjs writes the file. The page reads the seconds from here and types none.
 export interface EnigmaTiming {
-  provisional: boolean;
   asOf: string;
   letters: number;
   stage1: { buildMs: number; searchMs: number; runs: number };
