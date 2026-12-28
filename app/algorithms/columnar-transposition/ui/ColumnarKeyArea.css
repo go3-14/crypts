@@ -1,0 +1,31 @@
+/* The columnar keyword field. Page styles use the columnar-key prefix. The keyword is set in mono at 16px, with
+   ligatures off, so its letters are never joined. The field keeps its own width and does not stretch. */
+
+.columnar-key {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.columnar-key__label {
+  font-weight: 600;
+}
+
+.columnar-key__input {
+  font-family: var(--font-mono, monospace);
+  font-size: 16px;
+  font-variant-ligatures: none;
+  letter-spacing: 0.08em;
+  width: 14ch;
+  min-width: 0;
+  padding: 6px 8px;
+  text-transform: uppercase;
+}
+
+.columnar-key__message {
+  margin: 0;
+}
+
+.columnar-key__message--error {
+  color: var(--color-error, #b3261e);
+}

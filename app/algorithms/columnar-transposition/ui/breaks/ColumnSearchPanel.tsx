@@ -33,7 +33,7 @@ import {
   type WidthEntry,
 } from "../../attacks/anagramSearch";
 import { columnarReliabilityCopy } from "../../reliability";
-import quadgramMeta from "../../../../analysis/data/english-quadgrams.meta.json";
+import { COLUMNAR_QUADGRAM_META, loadColumnarTable } from "../quadgramTable";
 import "./ColumnSearchPanel.css";
 
 // The job's name in the registry, and the seed every run uses, so a run on the same text gives the same result.
@@ -41,10 +41,6 @@ const ATTACK = "columnar-transposition/column-anagramming";
 const SEARCH_SEED = 2026;
 const SHOWN_ROWS = 10;
 const PREVIEW_LETTERS = 32;
-const TABLE_URL = new URL(
-  "../../../../analysis/data/english-quadgrams.q8",
-  import.meta.url,
-).href;
 
 const MODE_ID = "width-and-order";
 const MODES: readonly AttackMode[] = [
@@ -68,26 +64,6 @@ const RANKED_COPY = {
   matchedLabel: "Matches the practice key",
   noMatchText: () => "",
 };
-
-// The shared table, fetched once per page. A failed load is forgotten, so the next Run tries again.
-let tableLoad: Promise<Uint8Array> | null = null;
-function loadTable(): Promise<Uint8Array> {
-  if (tableLoad === null) {
-    tableLoad = fetch(TABLE_URL)
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`the table request returned ${response.status}`);
-        }
-        return response.arrayBuffer();
-      })
-      .then((buffer) => new Uint8Array(buffer))
-      .catch((error: unknown) => {
-        tableLoad = null;
-        throw error;
-      });
-  }
-  return tableLoad;
-}
 
 // The key numbers of an order, one per column in column order, as the grid under the columns shows them.
 export function keyNumbersOf(order: readonly number[]): string {
@@ -123,7 +99,9 @@ export interface ColumnSearchPanelProps {
   ciphertext: string;
   // The hidden practice keyword. Its length is the practice width. It is used for the check only and is shown only
   // after a matching check.
-  practiceKeyword: string;
+  // The practice keyword, for the check. Null when the break reads the learner's own ciphertext: there is no key to
+  // check against, so no check is offered.
+  practiceKeyword: string | null;
 }
 
 export function ColumnSearchPanel({
@@ -137,7 +115,10 @@ export function ColumnSearchPanel({
 
   const letters = useMemo(() => lettersOf(ciphertext).length, [ciphertext]);
   const practiceOrder = useMemo(
-    () => columnarOrderFromKeyword(practiceKeyword),
+    () =>
+      practiceKeyword === null
+        ? null
+        : columnarOrderFromKeyword(practiceKeyword),
     [practiceKeyword],
   );
   const reliability = useMemo(
@@ -148,18 +129,11 @@ export function ColumnSearchPanel({
   // The worker and the table are made before Run is pressed, in an effect and never in render.
   useEffect(() => {
     preload();
-    loadTable().catch(() => setTableFailed(true));
+    loadColumnarTable().catch(() => setTableFailed(true));
   }, [preload]);
 
-  // A new run or a new text clears an earlier check.
-  useEffect(() => {
-    if (state.status === "running" || state.status === "idle") {
-      setCheck("none");
-    }
-  }, [state.status]);
-
-  const result = resultOf(state);
-  const entries = result?.entries ?? [];
+  const result = useMemo(() => resultOf(state), [state]);
+  const entries = useMemo(() => result?.entries ?? [], [result]);
   const rows: RankedCandidate[] = entries
     .slice(0, SHOWN_ROWS)
     .map((entry, index) => ({
@@ -177,21 +151,25 @@ export function ColumnSearchPanel({
   const replay = useMemo(() => replayOf(entries), [entries]);
 
   function run(): void {
-    loadTable()
+    // A new run clears an earlier check, since the top width may have changed.
+    setCheck("none");
+    loadColumnarTable()
       .then((binary) => {
         setTableFailed(false);
         start(ATTACK, {
           ciphertext,
           seed: SEARCH_SEED,
           binary,
-          meta: quadgramMeta,
+          meta: COLUMNAR_QUADGRAM_META,
         });
       })
       .catch(() => setTableFailed(true));
   }
 
   function checkTop(): void {
-    if (top === null) return;
+    if (top === null || practiceKeyword === null || practiceOrder === null) {
+      return;
+    }
     const matches =
       top.width === practiceKeyword.length &&
       sameOrder(top.order, practiceOrder);
@@ -248,26 +226,28 @@ export function ColumnSearchPanel({
                   </p>
                 )}
                 <p className="columnar-search__limits">{LIMITS}</p>
-                <div className="columnar-search__check">
-                  <button
-                    type="button"
-                    className="attack-btn attack-btn--secondary"
-                    disabled={top === null}
-                    onClick={checkTop}
-                  >
-                    Check the top width
-                  </button>
-                  {check === "match" && (
-                    <p className="columnar-search__message" role="status">
-                      {`Matches the practice key. The practice keyword is ${practiceKeyword}.`}
-                    </p>
-                  )}
-                  {check === "miss" && (
-                    <p className="columnar-search__message" role="status">
-                      This is not the practice key. The key stays hidden.
-                    </p>
-                  )}
-                </div>
+                {practiceKeyword !== null && (
+                  <div className="columnar-search__check">
+                    <button
+                      type="button"
+                      className="attack-btn attack-btn--secondary"
+                      disabled={top === null}
+                      onClick={checkTop}
+                    >
+                      Check the top width
+                    </button>
+                    {check === "match" && (
+                      <p className="columnar-search__message" role="status">
+                        {`Matches the practice key. The practice keyword is ${practiceKeyword}.`}
+                      </p>
+                    )}
+                    {check === "miss" && (
+                      <p className="columnar-search__message" role="status">
+                        This is not the practice key. The key stays hidden.
+                      </p>
+                    )}
+                  </div>
+                )}
                 {replay !== null && (
                   <ColumnReplay
                     ciphertext={ciphertext}

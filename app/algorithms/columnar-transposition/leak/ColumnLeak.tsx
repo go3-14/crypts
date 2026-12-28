@@ -36,7 +36,6 @@ export function ColumnLeak({ plaintext, ciphertext }: ColumnLeakProps) {
 
   return (
     <div className="leak-section column-leak">
-      <h2>What it leaks</h2>
       <p>{COLUMN_LEAK_SUMMARY}</p>
       <p className="column-leak__summary">{COLUMN_LEAK_SAME_COUNTS}</p>
       <div className="column-leak__charts">
