@@ -1,0 +1,147 @@
+import { describe, expect, it } from "vitest";
+import {
+  PLAYFAIR_FILLER,
+  playfairDecrypt,
+  playfairEncrypt,
+  playfairPairRule,
+  playfairPrepare,
+  playfairSquare,
+} from "../../app/engine/playfair";
+
+// The published worked example (keyword "playfair example", plaintext
+// "hide the gold in the tree stump").
+const PUBLISHED_KEY = "playfair example";
+const PUBLISHED_PLAIN = "hide the gold in the tree stump";
+const PUBLISHED_CIPHER = "BMODZBXDNABEKUDMUIXMMOUVIF";
+const PUBLISHED_PREPARED = "HIDETHEGOLDINTHETREXESTUMP";
+
+describe("playfair filler", () => {
+  it("uses X as the filler letter", () => {
+    expect(PLAYFAIR_FILLER).toBe("X");
+  });
+});
+
+describe("playfair square", () => {
+  it("builds the square from the keyword, then the unused letters in order", () => {
+    expect(playfairSquare("PLAYFAIR").join("")).toBe(
+      "PLAYFIRBCDEGHKMNOQSTUVWXZ",
+    );
+  });
+
+  it("has 25 distinct letters and no J", () => {
+    const square = playfairSquare(PUBLISHED_KEY);
+    expect(square.length).toBe(25);
+    expect(new Set(square).size).toBe(25);
+    expect(square).not.toContain("J");
+  });
+
+  it("writes a J in the keyword as I", () => {
+    expect(playfairSquare("JUMP").join("")).toBe(
+      "IUMPABCDEFGHKLNOQRSTVWXYZ",
+    );
+  });
+
+  it("refuses a keyword with a digit or a space", () => {
+    expect(() => playfairSquare("PLAY 1")).toThrow("Use letters only.");
+    expect(() => playfairSquare("PLAY1")).toThrow("Use letters only.");
+    expect(() => playfairEncrypt("HELLO", "PLAY 1")).toThrow(
+      "Use letters only.",
+    );
+  });
+});
+
+describe("playfair preparation", () => {
+  it("splits a doubled E with X and pads the single final E with X", () => {
+    expect(playfairPrepare("TREE")).toEqual(["TR", "EX", "EX"]);
+  });
+
+  it("splits each doubled letter in a word", () => {
+    expect(playfairPrepare("BALLOON")).toEqual(["BA", "LX", "LO", "ON"]);
+  });
+
+  it("splits a doubled X with Q", () => {
+    expect(playfairPrepare("AXXB")).toEqual(["AX", "XQ", "XB"]);
+  });
+
+  it("writes J as I, so a text with J matches the text with I", () => {
+    expect(playfairPrepare("JAM")).toEqual(["IA", "MX"]);
+    expect(playfairPrepare("JAM")).toEqual(playfairPrepare("IAM"));
+  });
+
+  it("pads an odd-length text by appending X to the last digram", () => {
+    expect(playfairPrepare("ABC")).toEqual(["AB", "CX"]);
+  });
+
+  it("drops characters other than letters before preparing", () => {
+    expect(playfairPrepare("hide the gold")).toEqual(
+      playfairPrepare("HIDETHEGOLD"),
+    );
+  });
+
+  it("never writes a digram with two equal letters", () => {
+    const samples = [
+      "AAAA",
+      "XXXXX",
+      "QQ",
+      "XXQ",
+      "ZZZZ",
+      "JJJJ",
+      "XXX",
+      PUBLISHED_PLAIN,
+    ];
+    for (const sample of samples) {
+      for (const digram of playfairPrepare(sample)) {
+        expect(digram[0]).not.toBe(digram[1]);
+      }
+    }
+  });
+});
+
+describe("playfair digram rule", () => {
+  const square = playfairSquare("PLAYFAIR");
+
+  it("moves each letter one place right when both share a row", () => {
+    expect(playfairPairRule(square, "PL", true)).toBe("LA");
+    expect(playfairPairRule(square, "LA", false)).toBe("PL");
+  });
+
+  it("moves each letter one place down when both share a column", () => {
+    expect(playfairPairRule(square, "PE", true)).toBe("IN");
+    expect(playfairPairRule(square, "IN", false)).toBe("PE");
+  });
+
+  it("swaps columns for a rectangle", () => {
+    expect(playfairPairRule(square, "AR", true)).toBe("LB");
+    expect(playfairPairRule(square, "LB", false)).toBe("AR");
+  });
+
+  it("reverses every ordered pair of different letters", () => {
+    for (const a of square) {
+      for (const b of square) {
+        if (a === b) continue;
+        const pair = a + b;
+        const out = playfairPairRule(square, pair, true);
+        expect(out[0]).not.toBe(out[1]);
+        expect(playfairPairRule(square, out, false)).toBe(pair);
+      }
+    }
+  });
+});
+
+describe("playfair encrypt and decrypt", () => {
+  it("encrypts the published plaintext to the published ciphertext", () => {
+    expect(playfairEncrypt(PUBLISHED_PLAIN, PUBLISHED_KEY)).toBe(
+      PUBLISHED_CIPHER,
+    );
+  });
+
+  it("decrypts the published ciphertext to the prepared plaintext", () => {
+    expect(playfairDecrypt(PUBLISHED_CIPHER, PUBLISHED_KEY)).toBe(
+      PUBLISHED_PREPARED,
+    );
+  });
+
+  it("returns empty text for empty input and raises no error", () => {
+    expect(playfairEncrypt("", PUBLISHED_KEY)).toBe("");
+  });
+});
