@@ -68,3 +68,58 @@ export function reliabilityFor(
     note: null,
   };
 }
+
+// The rows of one scorer at one budget, shortest text first.
+function rowsOf(
+  scorer: PlayfairScorer,
+  budget: number,
+  table: PlayfairTable = PLAYFAIR_TABLE,
+): PlayfairReliabilityRow[] {
+  return table.rows
+    .filter((row) => row.scorer === scorer && row.budget === budget)
+    .sort((a, b) => a.letters - b.letters);
+}
+
+// The shortest measured length, or null when the table has no row for this scorer and budget.
+export function minimumMeasuredLength(
+  scorer: PlayfairScorer,
+  budget: number,
+  table: PlayfairTable = PLAYFAIR_TABLE,
+): number | null {
+  return rowsOf(scorer, budget, table)[0]?.letters ?? null;
+}
+
+// The largest measured length that is not longer than the text, or null when the text is shorter than every
+// measured length. The page reads its rate from this length, so a text between two measured lengths gets the
+// lower, conservative one.
+export function measuredLengthAtOrBelow(
+  scorer: PlayfairScorer,
+  letters: number,
+  budget: number,
+  table: PlayfairTable = PLAYFAIR_TABLE,
+): number | null {
+  let found: number | null = null;
+  for (const row of rowsOf(scorer, budget, table)) {
+    if (row.letters <= letters) found = row.letters;
+  }
+  return found;
+}
+
+// The length the page names as enough: the shortest measured length from which every longer measured length
+// also reads Usually works. A single measured length that happens to pass, with a failing one above it, is not
+// enough. Null when the last measured length does not read Usually works.
+export function usuallyWorksFrom(
+  scorer: PlayfairScorer,
+  budget: number,
+  table: PlayfairTable = PLAYFAIR_TABLE,
+): number | null {
+  const rows = rowsOf(scorer, budget, table);
+  let from: number | null = null;
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const row = rows[i];
+    if (row === undefined) continue;
+    if (bandFor(row.rate) !== "usually-works") break;
+    from = row.letters;
+  }
+  return from;
+}

@@ -15,6 +15,11 @@ import { PLAYFAIR_LETTER_ITERATION_BUDGET } from "./budget";
 
 // Annealing iterations between two yields. Small enough to keep each slice of work to a few milliseconds.
 export const PLAYFAIR_CHUNK_ITERATIONS = 200;
+// The replay log keeps at most this many new bests, in order. The page says so when the cap cuts it.
+export const PLAYFAIR_BEST_LOG_LIMIT = 200;
+// The score curve keeps at most this many points. Past the limit every other point is dropped, so the curve
+// still shows only best scores that the run really reached.
+export const PLAYFAIR_CURVE_LIMIT = 500;
 
 export type PlayfairScorer = "quadgram" | "digram";
 
@@ -43,12 +48,40 @@ export interface PlayfairSearchParams {
   readonly budget?: number;
 }
 
-export interface PlayfairSearchResult {
+// One new best square: the steps finished when it was found, its score and its 25 letters.
+export interface PlayfairBest {
+  readonly steps: number;
+  readonly score: number;
+  readonly square: string;
+}
+
+// One point of the score curve: the steps finished, and the best score so far at that point.
+export interface PlayfairCurvePoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+// What the page reads from a progress tick, or from a cancelled run. Everything is a real state of the run.
+export interface PlayfairSnapshot {
+  readonly bestScore: number;
+  readonly bests: readonly PlayfairBest[];
+  readonly bestsCapped: boolean;
+  readonly curve: readonly PlayfairCurvePoint[];
+}
+
+export interface PlayfairSearchResult extends PlayfairSnapshot {
   readonly square: string;
   readonly decryption: string;
   readonly score: number;
   readonly iterations: number;
   readonly acceptedMoves: number;
+}
+
+// Keeps every other point once the curve is over its limit. The first and the last point always stay.
+function thinCurve(points: PlayfairCurvePoint[]): PlayfairCurvePoint[] {
+  if (points.length <= PLAYFAIR_CURVE_LIMIT) return points;
+  const last = points.length - 1;
+  return points.filter((_, index) => index % 2 === 0 || index === last);
 }
 
 // The iteration count the job runs for a text of `letters` letters. Without an override it is the measured
@@ -115,18 +148,36 @@ export function* playfairSearchJob(
     params.seed,
     iterations,
   );
+  const bests: PlayfairBest[] = [];
+  let bestsCapped = false;
+  run.onNewBest = (steps, score, square) => {
+    if (bests.length < PLAYFAIR_BEST_LOG_LIMIT) {
+      bests.push({ steps, score, square });
+    } else {
+      bestsCapped = true;
+    }
+  };
+  let curve: PlayfairCurvePoint[] = [{ x: 0, y: run.best.score }];
+  const snapshot = (): PlayfairSnapshot => ({
+    bestScore: run.best.score,
+    bests: bests.slice(),
+    bestsCapped,
+    curve: curve.slice(),
+  });
   while (run.done < iterations) {
     run.step(PLAYFAIR_CHUNK_ITERATIONS);
+    curve = thinCurve([...curve, { x: run.done, y: run.best.score }]);
     const progress: AttackProgress = {
       done: run.done,
       total: iterations,
       label: `Annealing run: ${run.done} of ${iterations} steps`,
-      snapshot: { bestScore: run.best.score },
+      snapshot: snapshot(),
     };
     yield progress;
   }
   const best = run.best;
   return {
+    ...snapshot(),
     square: best.square,
     decryption: playfairDecrypt(params.ciphertext, best.square),
     score: best.score,

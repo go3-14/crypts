@@ -26,14 +26,23 @@ export type AttackRunnerCopy = {
   progressLabel: string;
   // What a finished run counts, as in "4 candidates shown".
   resultNoun: string;
+  // The heading of the empty state, before any run. The body under it is left out when it is empty.
+  emptyHeading: string;
   // The text under the empty-state heading, before any run.
   emptyBody: string;
+  // The label of the Run button.
+  runLabel: string;
+  // Words added after the cancelled line, as in "The best square so far is shown.". Empty by default.
+  partialNote: string;
 };
 
 const DEFAULT_COPY: AttackRunnerCopy = {
   progressLabel: "Working",
   resultNoun: "results",
+  emptyHeading: "No attack run yet",
   emptyBody: "Run the attack to see its results here.",
+  runLabel: "Run attack",
+  partialNote: "",
 };
 const UNSUPPORTED_COPY =
   "This browser cannot run the attack in the background. The visuals still work.";
@@ -68,6 +77,8 @@ export type AttackRunnerProps = {
   copy?: Partial<AttackRunnerCopy>;
   reliability?: ReactNode | null;
   footer?: ReactNode | null;
+  // The accessible name of the mode toggle. "Attack" by default.
+  modeLabel?: string;
 };
 
 // The error copy. The hook reports a generic message when the worker itself stops, so that case
@@ -140,6 +151,7 @@ export function AttackRunner({
   resultCount = null,
   reliability = null,
   footer = null,
+  modeLabel = "Attack",
 }: AttackRunnerProps) {
   const copy: AttackRunnerCopy = { ...DEFAULT_COPY, ...copyOverrides };
   const running = state.status === "running";
@@ -220,12 +232,12 @@ export function AttackRunner({
       >
         {announcement}
       </output>
-      <h2 className="attack-runner__title">{title}</h2>
+      {title === "" ? null : <h2 className="attack-runner__title">{title}</h2>}
 
       {/* One mode leaves nothing to choose, so the choice is drawn only for two or more. */}
       {modes.length > 1 && (
         <ToggleGroup
-          aria-label="Attack"
+          aria-label={modeLabel}
           className="attack-toggle"
           value={[selectedMode]}
           onValueChange={handleModeChange}
@@ -258,7 +270,7 @@ export function AttackRunner({
             onRun(selectedMode);
           }}
         >
-          {running ? "Running" : "Run attack"}
+          {running ? "Running" : copy.runLabel}
         </button>
         {running && (
           <button
@@ -305,8 +317,8 @@ export function AttackRunner({
       <div className="attack-runner__result">
         {state.status === "idle" && (
           <div className="attack-runner__empty">
-            <h3>No attack run yet</h3>
-            <p>{copy.emptyBody}</p>
+            <h3>{copy.emptyHeading}</h3>
+            {copy.emptyBody === "" ? null : <p>{copy.emptyBody}</p>}
           </div>
         )}
 
@@ -325,7 +337,7 @@ export function AttackRunner({
         {state.status === "cancelled" && (
           <>
             <p className="attack-runner__status">
-              {`Partial. Cancelled after ${groupThousands(done)} of ${groupThousands(total)} ${progressUnit}.`}
+              {`Partial. Cancelled after ${groupThousands(done)} of ${groupThousands(total)} ${progressUnit}.${copy.partialNote === "" ? "" : ` ${copy.partialNote}`}`}
             </p>
             {renderResult?.(state)}
             {reliability}
