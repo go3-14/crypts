@@ -155,6 +155,7 @@ describe("playfair foundation", () => {
       "pair-scoring",
     ]);
     expect(PLAYFAIR_ATTACK_MAP).toBe(PLAYFAIR_ATTACK_ROWS);
-    expect(PLAYFAIR_ATTACK_ROWS[1]?.demo).toBe("text-only");
+    expect(PLAYFAIR_ATTACK_ROWS[1]?.demo).toBe("live-below");
+    expect(PLAYFAIR_ATTACK_ROWS[1]?.demoNote).not.toContain("does not run");
   });
 });

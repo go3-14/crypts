@@ -13,13 +13,13 @@
   min-width: 0;
 }
 
+/* The heatmap draws its own frame (one border, 12px corners), so this wrapper adds none. */
 .playfair-leak__scroll {
   overflow-x: auto;
   min-width: 0;
   max-width: 100%;
-  border: 1px solid var(--text-3);
-  border-radius: 4px;
-  padding: 8px;
+  border: 0;
+  padding: 0;
   background:
     linear-gradient(
       to right,

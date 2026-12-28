@@ -159,6 +159,14 @@ export function PerChainPanel({ ciphertext }: PerChainPanelProps) {
     );
   }
 
+  // The reliability note sits inside the card, above the Run button, in the same place as the word check.
+  const reliability = (
+    <ReliabilityNote
+      lead={RELIABILITY_LEAD}
+      body={perChainReliabilityBody(lengthOk ? length : null, letters)}
+    />
+  );
+
   const modes: AttackMode[] = [
     {
       id: "chain",
@@ -193,6 +201,7 @@ export function PerChainPanel({ ciphertext }: PerChainPanelProps) {
               </NumberField.Increment>
             </NumberField.Root>
           </div>
+          {reliability}
         </>
       ),
     },
@@ -200,10 +209,6 @@ export function PerChainPanel({ ciphertext }: PerChainPanelProps) {
 
   return (
     <div id="demo-per-chain" className="autokey-breaks autokey-breaks--chain">
-      <ReliabilityNote
-        lead={RELIABILITY_LEAD}
-        body={perChainReliabilityBody(lengthOk ? length : null, letters)}
-      />
       <AttackRunner
         title="Per-chain chi-squared"
         modes={modes}

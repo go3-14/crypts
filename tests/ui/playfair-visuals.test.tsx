@@ -128,6 +128,25 @@ describe("playfair conventions and pair reverse", () => {
     ]);
   });
 
+  test("the heatmap box has one frame and the pair box has the same rounded corners", async () => {
+    await render(<PlayfairLeak ciphertext={WORKING_CIPHER} square={SQUARE} />);
+    const wrap = document.querySelector<HTMLElement>(".playfair-leak__scroll");
+    const heatmap = document.querySelector<HTMLElement>(".heatmap26");
+    expect(wrap).not.toBeNull();
+    expect(heatmap).not.toBeNull();
+    expect(getComputedStyle(wrap!).borderTopWidth).toBe("0px");
+    expect(getComputedStyle(heatmap!).borderTopWidth).toBe("1px");
+    expect(getComputedStyle(heatmap!).borderTopLeftRadius).toBe("12px");
+  });
+
+  test("the HI becomes EB box is rounded like the heatmap frame", async () => {
+    await render(<PairReverse square={SQUARE} pair="HI" />);
+    const box = document.querySelector<HTMLElement>(".pair-reverse");
+    expect(box).not.toBeNull();
+    expect(getComputedStyle(box!).borderTopLeftRadius).toBe("12px");
+    expect(getComputedStyle(box!).borderTopWidth).toBe("1px");
+  });
+
   test("shows the computed pair and its reverse for PLAYFAIR", async () => {
     await render(<PairReverse square={SQUARE} pair="HI" />);
     expect(document.body.textContent).toContain(

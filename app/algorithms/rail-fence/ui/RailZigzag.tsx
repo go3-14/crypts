@@ -305,11 +305,9 @@ export function RailZigzag({ trace, index }: RailZigzagProps) {
                         {letter}
                         {isRead ? (
                           <span
-                            className="rail-zigzag__tick"
+                            className="rail-zigzag__read-line"
                             aria-hidden="true"
-                          >
-                            ✓
-                          </span>
+                          />
                         ) : null}
                         {state !== null ? (
                           <span className="rail-zigzag__sr">{state}</span>
