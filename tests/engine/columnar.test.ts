@@ -76,9 +76,7 @@ describe("keyword refusals", () => {
   });
 
   it("refuses a keyword with a digit", () => {
-    expect(() => columnarEncrypt(PLAIN, "ZEB1AS")).toThrow(
-      "Use letters only.",
-    );
+    expect(() => columnarEncrypt(PLAIN, "ZEB1AS")).toThrow("Use letters only.");
   });
 
   it("refuses a keyword with a space", () => {
