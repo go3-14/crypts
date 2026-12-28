@@ -61,7 +61,8 @@ function keywordLetters(keyword: string): string {
 export function playfairSquare(keyword: string): string[] {
   const seen = new Set<string>();
   const square: string[] = [];
-  for (const letter of [...keywordLetters(keyword), ...ALPHABET_WITHOUT_J]) {
+  const ordered = `${keywordLetters(keyword)}${ALPHABET_WITHOUT_J}`.split("");
+  for (const letter of ordered) {
     if (seen.has(letter)) continue;
     seen.add(letter);
     square.push(letter);
