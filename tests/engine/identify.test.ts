@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   measureStatistics,
+  type Measurements,
   STATISTIC_NAMES,
 } from "../../app/lab/identify/statistics";
+import {
+  FAMILY_NAMES,
+  rankFamilies,
+  rankFamilyCore,
+  SHORT_TEXT_LIMIT,
+  TIE_BAND_MAX,
+  TIE_BAND_MIN,
+  type FamilyProfile,
+} from "../../app/lab/identify/rank";
 
 // A passage of about 1000 letters from the opening chapter of Pride and Prejudice (public domain).
 // It is a literal so that the test needs no corpus file.
@@ -71,5 +81,134 @@ describe("identification statistics", () => {
         expect(Number.isFinite(value)).toBe(true);
       }
     }
+  });
+});
+
+const PROFILE_LENGTHS = [50, 100, 200, 400, 1000];
+
+// A range that no measurement falls inside.
+const NARROW = { lo: 1e6, hi: 1e6 + 1, med: 1e6, iqr: 1 };
+
+// A range that every finite measurement falls inside, with the given median and IQR.
+function wide(med: number, iqr = 1) {
+  return { lo: -1e9, hi: 1e9, med, iqr };
+}
+
+type Range = { lo: number; hi: number; med: number; iqr: number };
+
+// Builds a synthetic profile set. The range for each family is chosen by rangeFor.
+function buildProfile(rangeFor: (family: string) => Range): FamilyProfile {
+  const families: Record<string, Record<string, Record<string, Range>>> = {};
+  for (const family of FAMILY_NAMES) {
+    families[family] = {};
+    for (const length of PROFILE_LENGTHS) {
+      const perStat = {} as Record<(typeof STATISTIC_NAMES)[number], Range>;
+      for (const stat of STATISTIC_NAMES) {
+        perStat[stat] = rangeFor(family);
+      }
+      families[family][String(length)] = perStat;
+    }
+  }
+  return { lengths: PROFILE_LENGTHS, families };
+}
+
+// Deterministic pseudo-random letters, so the tests need no random source.
+function pseudoLetters(n: number, seed: number): number[] {
+  let state = seed >>> 0;
+  const values: number[] = [];
+  for (let i = 0; i < n; i++) {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    values.push(Math.floor((state / 4294967296) * 26));
+  }
+  return values;
+}
+
+function measuredFrom(n: number, seed = 7): Measurements {
+  return measureStatistics(pseudoLetters(n, seed));
+}
+
+describe("identification ranking", () => {
+  it("names the nine families in the research order and the band limits", () => {
+    expect([...FAMILY_NAMES]).toEqual([
+      "English",
+      "Monoalphabetic",
+      "Transposition",
+      "Vigenere",
+      "Autokey",
+      "Enigma",
+      "Playfair",
+      "Hill2",
+      "Hill3",
+    ]);
+    expect(SHORT_TEXT_LIMIT).toBe(200);
+    expect(TIE_BAND_MIN).toBe(200);
+    expect(TIE_BAND_MAX).toBe(400);
+  });
+
+  it("returns too-short with no family list for a 199 letter text", () => {
+    const profile = buildProfile(() => wide(0));
+    const result = rankFamilies(measuredFrom(199), 199, profile);
+    expect(result).toEqual({ status: "too-short" });
+    expect("candidates" in result).toBe(false);
+  });
+
+  it("ranks a family first with inside 9 when its ranges contain every statistic", () => {
+    const profile = buildProfile((family) =>
+      family === "English" ? wide(0) : NARROW,
+    );
+    const result = rankFamilies(measuredFrom(200), 200, profile);
+    expect(result.status).toBe("ranked");
+    if (result.status !== "ranked") return;
+    expect(result.candidates[0]?.family).toBe("English");
+    expect(result.candidates[0]?.inside).toBe(9);
+  });
+
+  it("orders two families with the same inside count by the smaller distance to the median", () => {
+    const profile = buildProfile((family) => {
+      if (family === "Monoalphabetic") return wide(0, 1);
+      if (family === "Vigenere") return wide(10000, 1);
+      return NARROW;
+    });
+    const result = rankFamilyCore(measuredFrom(200), 200, profile);
+    expect(result[0]?.family).toBe("Monoalphabetic");
+    expect(result[1]?.family).toBe("Vigenere");
+    expect(result[0]?.inside).toBe(9);
+    expect(result[1]?.inside).toBe(9);
+    expect(result[0]?.distance).toBeLessThan(result[1]?.distance ?? 0);
+  });
+
+  it("gives each candidate a family, inside count, distance and nine fits in statistic order", () => {
+    const profile = buildProfile(() => wide(0));
+    const result = rankFamilyCore(measuredFrom(200), 200, profile);
+    expect(result).toHaveLength(FAMILY_NAMES.length);
+    for (const candidate of result) {
+      expect(FAMILY_NAMES).toContain(candidate.family);
+      expect(typeof candidate.inside).toBe("number");
+      expect(typeof candidate.distance).toBe("number");
+      expect(candidate.fits).toHaveLength(STATISTIC_NAMES.length);
+      expect(candidate.fits.every((fit) => typeof fit === "boolean")).toBe(true);
+      expect(candidate.fits.filter(Boolean)).toHaveLength(candidate.inside);
+    }
+  });
+
+  it("uses the nearest profile length at or below the text length and reports it", () => {
+    const profile = buildProfile(() => NARROW);
+    const m = measuredFrom(200);
+    const used = (textLength: number) => {
+      const result = rankFamilies(m, textLength, profile);
+      return result.status === "ranked" ? result.lengthUsed : null;
+    };
+    expect(used(200)).toBe(200);
+    expect(used(399)).toBe(200);
+    expect(used(400)).toBe(400);
+    expect(used(999)).toBe(400);
+    expect(used(1000)).toBe(1000);
+    expect(used(5000)).toBe(1000);
+  });
+
+  it("ranks 50 and 100 letter texts through rankFamilyCore without the short-text guard", () => {
+    const profile = buildProfile(() => NARROW);
+    const candidates = rankFamilyCore(measuredFrom(50), 50, profile);
+    expect(candidates).toHaveLength(FAMILY_NAMES.length);
   });
 });
