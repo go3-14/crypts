@@ -1,15 +1,31 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Heatmap26,
   type HeatmapCell,
   type HeatmapSource,
 } from "../../ui/analysis/Heatmap26";
+import englishReference from "../data/english-digram-reference.json";
 import type { LabModel } from "../model";
 import { ValuesDisclosure } from "./TextAlternatives";
+import { ViewToggle, type ViewOption } from "./ViewToggle";
+import { blockPairCounts, blockPairTotal } from "./digramBlocks";
+import { measureLetters, statLine } from "./viewStats";
+import type { Measurements } from "../identify/statistics";
 
 // The digram heatmap (lab section 2). The grid is SVG with one tab stop and arrow keys. The readout
 // names the pair and its exact count. It is polite only on keyboard focus, and a pointer hover does
 // not announce it (UI-SPEC, Section 2).
+//
+// The "Read pairs as" choice (plan 04-25) changes only the counts passed to Heatmap26. The default is the
+// Phase 3 view, which counts every neighbouring pair.
+
+export type PairView = "every" | "blocks-from-1" | "blocks-from-2";
+
+const PAIR_VIEWS: readonly ViewOption<PairView>[] = [
+  { value: "every", label: "Every neighbouring pair" },
+  { value: "blocks-from-1", label: "Blocks of two from letter 1" },
+  { value: "blocks-from-2", label: "Blocks of two from letter 2" },
+];
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const IDLE_READOUT =
@@ -26,11 +42,33 @@ function timesText(count: number): string {
   return `${count} ${count === 1 ? "time" : "times"}`;
 }
 
-export function HeatmapSection({ model }: { model: LabModel }) {
+export function HeatmapSection({
+  model,
+  view: viewProp,
+  onViewChange,
+}: {
+  model: LabModel;
+  view?: PairView;
+  onViewChange?: (view: PairView) => void;
+}) {
+  const [internalView, setInternalView] = useState<PairView>("every");
+  const view = viewProp ?? internalView;
   const [readout, setReadout] = useState<Readout | null>(null);
   const [scrollCue, setScrollCue] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const total = model.digramPairs;
+
+  const isBlocks = view !== "every";
+  const blockStart: 0 | 1 = view === "blocks-from-2" ? 1 : 0;
+  const counts = useMemo(
+    () =>
+      isBlocks ? blockPairCounts(model.letters, blockStart) : model.digrams,
+    [isBlocks, blockStart, model],
+  );
+  const total = isBlocks
+    ? blockPairTotal(model.letters, blockStart)
+    : model.digramPairs;
+  const unit = isBlocks ? "blocks" : "pairs";
+  const stats = useMemo(() => measureLetters(model.letters), [model.letters]);
 
   // The grid is 648 pixels wide. On a narrower screen the box scrolls, and the cue tells the reader.
   useEffect(() => {
@@ -46,12 +84,19 @@ export function HeatmapSection({ model }: { model: LabModel }) {
     return () => observer.disconnect();
   }, []);
 
+  function chooseView(next: PairView) {
+    setInternalView(next);
+    onViewChange?.(next);
+    // The cell readout described the old view, so it is cleared.
+    setReadout(null);
+  }
+
   const cellName = ({ row, col, value }: HeatmapCell) =>
-    `${LETTERS[row]} then ${LETTERS[col]}: ${timesText(value)}, ${percentOf(value, total)} percent of ${total} pairs.`;
+    `${LETTERS[row]} then ${LETTERS[col]}: ${timesText(value)}, ${percentOf(value, total)} percent of ${total} ${unit}.`;
 
   const onFocus = (cell: HeatmapCell, source: HeatmapSource) => {
     setReadout({
-      text: `${LETTERS[cell.row]}${LETTERS[cell.col]}: ${timesText(cell.value)}, ${percentOf(cell.value, total)} percent of ${total} pairs.`,
+      text: `${LETTERS[cell.row]}${LETTERS[cell.col]}: ${timesText(cell.value)}, ${percentOf(cell.value, total)} percent of ${total} ${unit}.`,
       live: source === "keyboard",
     });
   };
@@ -68,11 +113,29 @@ export function HeatmapSection({ model }: { model: LabModel }) {
         punctuation are removed first, so a pair can span a word break.
       </p>
 
-      <div ref={box} className="lab-heatmap__box">
+      <ViewToggle
+        label="Read pairs as"
+        options={PAIR_VIEWS}
+        value={view}
+        onChange={chooseView}
+      />
+
+      <div
+        ref={box}
+        className={
+          isBlocks
+            ? "lab-heatmap__box lab-heatmap__box--blocks"
+            : "lab-heatmap__box"
+        }
+      >
         <Heatmap26
-          values={model.digrams}
+          values={counts}
           labels={LETTERS}
-          ariaLabel="Digram counts: first letter by second letter"
+          ariaLabel={
+            isBlocks
+              ? `Block counts: first letter by second letter, blocks cut from letter ${blockStart + 1}`
+              : "Digram counts: first letter by second letter"
+          }
           cellName={cellName}
           onFocus={onFocus}
         />
@@ -86,6 +149,8 @@ export function HeatmapSection({ model }: { model: LabModel }) {
         {shownReadout}
       </p>
 
+      <ViewReadouts view={view} stats={stats} />
+
       {scrollCue ? (
         <p className="label-muted">Scroll to see all letters.</p>
       ) : null}
@@ -94,7 +159,9 @@ export function HeatmapSection({ model }: { model: LabModel }) {
         <div className="leak-table-wrap lab-heatmap__table-wrap">
           <table className="leak-table leak-table--compact lab-heatmap__table mono">
             <caption className="leak-sr-only">
-              Digram counts for every pair of letters
+              {isBlocks
+                ? `Block counts for every pair of letters, blocks cut from letter ${blockStart + 1}`
+                : "Digram counts for every pair of letters"}
             </caption>
             <thead>
               <tr>
@@ -115,7 +182,7 @@ export function HeatmapSection({ model }: { model: LabModel }) {
                       key={`cell-${first}${second}`}
                       data-label={`${first}${second}`}
                     >
-                      {model.digrams[row]?.[col] ?? 0}
+                      {counts[row]?.[col] ?? 0}
                     </td>
                   ))}
                 </tr>
@@ -124,6 +191,66 @@ export function HeatmapSection({ model }: { model: LabModel }) {
           </table>
         </div>
       </ValuesDisclosure>
+    </div>
+  );
+}
+
+// The readouts under the grid for the chosen view. They come from measureStatistics, so they match the
+// identification section's figures for the same text.
+function ViewReadouts({
+  view,
+  stats,
+}: {
+  view: PairView;
+  stats: Measurements;
+}) {
+  if (view === "blocks-from-2") {
+    return (
+      <div className="lab-heatmap__views" data-testid="heatmap-view-readout">
+        <p className="lab-view-readout">
+          {statLine(
+            stats.blk2o,
+            4,
+            (figure) => `Chance that two blocks match: ${figure}.`,
+          )}
+        </p>
+        <p className="lab-view-readout">
+          Double letters are measured only for blocks from letter 1.
+        </p>
+      </div>
+    );
+  }
+  if (view === "blocks-from-1") {
+    return (
+      <div className="lab-heatmap__views" data-testid="heatmap-view-readout">
+        <p className="lab-view-readout">
+          {statLine(
+            stats.blk2e,
+            4,
+            (figure) => `Chance that two blocks match: ${figure}.`,
+          )}
+        </p>
+        <p className="lab-view-readout">
+          {statLine(
+            stats.dbl2e,
+            4,
+            (figure) =>
+              `Share of blocks that are double letters: ${figure}. The marked diagonal holds these blocks.`,
+          )}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="lab-heatmap__views" data-testid="heatmap-view-readout">
+      <p className="lab-view-readout">
+        {statLine(
+          stats.digPer,
+          3,
+          (figure) =>
+            `Mean pair score: ${figure}. English reference: ${englishReference.meanPairScore.toFixed(3)}. Closer to the reference is closer to English.`,
+        )}
+      </p>
     </div>
   );
 }

@@ -1,0 +1,18 @@
+{
+  "source": {
+    "title": "Moby-Dick; or, The Whale",
+    "author": "Herman Melville",
+    "url": "https://www.gutenberg.org/cache/epub/2701/pg2701.txt",
+    "licence": "Public domain in the USA, Project Gutenberg eBook 2701",
+    "corpusSha256": "b5e88b71a1cda068e9ab1d94344c9d932338ba6da1a66def97a1aecd9cfcc87d",
+    "corpusLetters": 955169,
+    "generatedOn": "2026-12-28"
+  },
+  "meanPairScore": -2.3410362391219572,
+  "blocks": {
+    "blk2e": 0.0075971493910686975,
+    "blk2o": 0.007611388555276576,
+    "dbl2e": 0.033305135850447254,
+    "blk3": 0.0014144217071769645
+  }
+}
