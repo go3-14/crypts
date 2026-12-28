@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { LetterBars } from "../../ui/analysis/LetterBars";
 import { ENGLISH_FREQUENCY_PERCENT } from "../../analysis/english";
 import type { LabModel } from "../model";
+import type { LetterOrder } from "../viewLinks";
 import { ValuesDisclosure, useNarrow } from "./TextAlternatives";
 import { ViewToggle, type ViewOption } from "./ViewToggle";
 import { measureLetters, statLine } from "./viewStats";
@@ -15,8 +16,7 @@ const ENGLISH_LARGEST_FIRST: readonly number[] = [
   ...ENGLISH_FREQUENCY_PERCENT,
 ].sort((a, b) => b - a);
 
-// The order of the bars (plan 04-25, "Order of bars").
-export type LetterOrder = "alphabetical" | "largest-first";
+export type { LetterOrder } from "../viewLinks";
 
 const ORDER_VIEWS: readonly ViewOption<LetterOrder>[] = [
   { value: "alphabetical", label: "A to Z" },
@@ -128,7 +128,9 @@ export function LetterSection({
               <th scope="col">Letter</th>
               <th scope="col">Count</th>
               <th scope="col">Percent of letters</th>
-              <th scope="col">English percent</th>
+              <th scope="col">
+                {sorted ? "English percent for this letter" : "English percent"}
+              </th>
             </tr>
           </thead>
           <tbody>

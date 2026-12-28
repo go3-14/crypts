@@ -96,3 +96,24 @@
   gap: 16px;
   min-width: 0;
 }
+
+/* On a phone (the 639px breakpoint of the section navigation) the choices stack in one column, each the full
+   width of the group, with one outline around the group and a divider between the choices. */
+@media (max-width: 639px) {
+  .lab-view-toggle {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .lab-view-toggle__item {
+    width: 100%;
+    min-height: 44px;
+    justify-content: flex-start;
+  }
+
+  .lab-view-toggle__item + .lab-view-toggle__item {
+    border-left: 0;
+    border-top: 1px solid var(--ctrl);
+  }
+}

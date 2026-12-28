@@ -19,7 +19,8 @@ import type { Measurements } from "../identify/statistics";
 // The "Read pairs as" choice (plan 04-25) changes only the counts passed to Heatmap26. The default is the
 // Phase 3 view, which counts every neighbouring pair.
 
-export type PairView = "every" | "blocks-from-1" | "blocks-from-2";
+export type { PairView } from "../viewLinks";
+import type { PairView } from "../viewLinks";
 
 const PAIR_VIEWS: readonly ViewOption<PairView>[] = [
   { value: "every", label: "Every neighbouring pair" },
