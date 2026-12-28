@@ -7,9 +7,14 @@
 // columnarEncrypt. Nothing is copied.
 //
 // Usage:
-//   node scripts/measure-columnar.mjs --corpus PATH --date YYYY-MM-DD --seed N [--part I --of K] [--max-trials N] [--only-width W]
-//   node scripts/measure-columnar.mjs --corpus PATH --date YYYY-MM-DD --seed N --assemble
-//   node scripts/measure-columnar.mjs --corpus PATH --date YYYY-MM-DD --seed N --dry-cells
+//   node scripts/measure-columnar.mjs --corpus PATH --date YYYY-MM-DD --seed N [--scorer quadgram|digram] [--part I --of K] [--max-trials N] [--only-width W]
+//   node scripts/measure-columnar.mjs --corpus PATH --date YYYY-MM-DD --seed N [--scorer quadgram|digram] --assemble
+//   node scripts/measure-columnar.mjs --corpus PATH --date YYYY-MM-DD --seed N [--scorer quadgram|digram] --dry-cells
+//
+// --scorer chooses the score the searches rank readings by. quadgram (the default) writes attacks/reliability.json
+// from the quadgram table. digram ranks by letter pairs (app/analysis/digramScore.ts), needs no table, and writes
+// attacks/reliability-digram.json. Both use the same cells, texts, seeds and method, and their results folders
+// are separate.
 //
 // --corpus may be replaced by CORPUS_FILE in the environment. The corpus is the local text of Pride and
 // Prejudice (Project Gutenberg eBook 1342). Its path is an input only and is never written; its SHA-256 is
@@ -32,7 +37,7 @@
 // if it scores at most the truth, the search stopped short of the true order (searchMiss).
 //
 // Assemble reads all 880 result files. It refuses to write when any cell has fewer than 20 trials, and it names
-// the first missing unit. It writes the committed reliability.json, which has no timings in it.
+// the first missing unit. It writes the committed reliability file for its scorer, which has no timings in it.
 import { execFileSync } from "node:child_process";
 import {
   closeSync,
@@ -63,10 +68,17 @@ const COLUMNAR_CORPUS_SHA256 =
 const WIDTHS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const LENGTHS = [50, 100, 200, 400];
 const TEXTS = 20;
-const OUT_PATH = resolve(
-  REPO_ROOT,
-  "app/algorithms/columnar-transposition/attacks/reliability.json",
-);
+const OUT_PATHS = {
+  quadgram: resolve(
+    REPO_ROOT,
+    "app/algorithms/columnar-transposition/attacks/reliability.json",
+  ),
+  digram: resolve(
+    REPO_ROOT,
+    "app/algorithms/columnar-transposition/attacks/reliability-digram.json",
+  ),
+};
+const SCORERS = ["quadgram", "digram"];
 const SOURCE = {
   title: "Pride and Prejudice",
   author: "Jane Austen",
@@ -90,10 +102,26 @@ const MEASURE = {
     "the product climb with insert and swap moves: widths above 8 are climbed with column moves and swaps, 30 restarts; widths up to 8 are enumerated in full. This is not the research swap-only climb",
   textsPerCell: TEXTS,
 };
+// The digram file. Its searches rank by letter pairs, so the rules and the climb line name that score. Everything
+// else in the record is the same as the quadgram file.
+const MEASURE_DIGRAM = {
+  ...MEASURE,
+  scorer: "digram",
+  widthRule:
+    "the width is exact when the top entry of columnarWidthSearch (widths 2 to 12, sorted by letter pair score, a tie to the smaller width) has the true width",
+  orderRule:
+    "with the width known, the order is exact when columnarOrderSearch at the true width, ranked by letter pair score, gives a reading equal to the plaintext letter for letter",
+  missCauses: {
+    scoringMiss:
+      "the searched reading scored above the true plaintext by letter pairs, so the score prefers a wrong order",
+    searchMiss:
+      "the searched reading scored at most the true plaintext by letter pairs, so the search stopped short of the true order",
+  },
+};
 
 function usage(message) {
   return new Error(
-    `${message}\nusage: node scripts/measure-columnar.mjs --corpus PATH --date YYYY-MM-DD --seed N [--part I --of K] [--max-trials N] [--only-width W] | --assemble | --dry-cells`,
+    `${message}\nusage: node scripts/measure-columnar.mjs --corpus PATH --date YYYY-MM-DD --seed N [--scorer quadgram|digram] [--part I --of K] [--max-trials N] [--only-width W] | --assemble | --dry-cells`,
   );
 }
 
@@ -103,6 +131,7 @@ function parseArguments(argv) {
       "corpus",
       "date",
       "seed",
+      "scorer",
       "part",
       "of",
       "max-trials",
@@ -140,9 +169,14 @@ function parseArguments(argv) {
     }
     onlyWidth = Number(options["only-width"]);
   }
+  const scorer = options.scorer === undefined ? "quadgram" : options.scorer;
+  if (!SCORERS.includes(scorer)) {
+    throw usage("--scorer must be quadgram or digram");
+  }
   return {
     date: options.date,
     seed: Number(options.seed),
+    scorer,
     part,
     of,
     maxTrials,
@@ -181,13 +215,15 @@ function unitsOf(resultDir, onlyWidth = null) {
 }
 
 // The git directory of this worktree, where the scratch results live. A linked worktree has a .git file, so the
-// path comes from git.
-function resultDirOf() {
+// path comes from git. Each scorer has its own folder, so the two runs never share a trial.
+function resultDirOf(scorer) {
   const gitDir = execFileSync("git", ["rev-parse", "--git-dir"], {
     cwd: REPO_ROOT,
     encoding: "utf8",
   }).trim();
-  return join(resolve(REPO_ROOT, gitDir), "phase4-measure", "measure-columnar");
+  const folder =
+    scorer === "digram" ? "measure-columnar-digram" : "measure-columnar";
+  return join(resolve(REPO_ROOT, gitDir), "phase4-measure", folder);
 }
 
 // A seed for one trial, from the run seed and the unit only. Four mixing steps, so neighbouring units differ.
@@ -317,7 +353,7 @@ function readTrial(unit) {
   return JSON.parse(readFileSync(unit.path, "utf8"));
 }
 
-async function loadContext(corpusPath, seed) {
+async function loadContext(corpusPath, seed, scorer) {
   const { text, sha256 } = checkCorpus(corpusPath);
   if (sha256 !== COLUMNAR_CORPUS_SHA256) {
     throw new Error(
@@ -332,24 +368,34 @@ async function loadContext(corpusPath, seed) {
     "app/algorithms/columnar-transposition/attacks/anagramSearch.ts",
   );
   const columnar = await loadEngine("app/engine/columnar.ts");
-  const quadgrams = await loadEngine(
-    "app/algorithms/substitution/quadgrams.ts",
-  );
-  const binary = new Uint8Array(
-    readFileSync(resolve(REPO_ROOT, "app/analysis/data/english-quadgrams.q8")),
-  );
-  const meta = JSON.parse(
-    readFileSync(
-      resolve(REPO_ROOT, "app/analysis/data/english-quadgrams.meta.json"),
-      "utf8",
-    ),
-  );
+  // The quadgram table is loaded for the quadgram run only. The letter pair run needs no table.
+  let scoreFn;
+  if (scorer === "digram") {
+    const digram = await loadEngine("app/analysis/digramScore.ts");
+    scoreFn = digram.digramScore;
+  } else {
+    const quadgrams = await loadEngine(
+      "app/algorithms/substitution/quadgrams.ts",
+    );
+    const binary = new Uint8Array(
+      readFileSync(
+        resolve(REPO_ROOT, "app/analysis/data/english-quadgrams.q8"),
+      ),
+    );
+    const meta = JSON.parse(
+      readFileSync(
+        resolve(REPO_ROOT, "app/analysis/data/english-quadgrams.meta.json"),
+        "utf8",
+      ),
+    );
+    scoreFn = quadgrams.loadQuadgrams(binary, meta);
+  }
   return {
     seed,
     sha256,
     corpusLetters: letters.length,
     letters,
-    scoreFn: quadgrams.loadQuadgrams(binary, meta),
+    scoreFn,
     keywordForOrder: engine.keywordForOrder,
     columnarWidthSearch: engine.columnarWidthSearch,
     columnarOrderSearch: engine.columnarOrderSearch,
@@ -360,7 +406,7 @@ async function loadContext(corpusPath, seed) {
 }
 
 async function runWorker(args, resultDir) {
-  const ctx = await loadContext(args.corpus, args.seed);
+  const ctx = await loadContext(args.corpus, args.seed, args.scorer);
   const units = unitsOf(resultDir, args.onlyWidth);
   const started = Date.now();
   let done = 0;
@@ -449,9 +495,9 @@ async function main() {
   const corpusPath = corpusPathOf(argv);
   const args = parseArguments(argv);
   args.corpus = corpusPath;
-  const resultDir = resultDirOf();
+  const resultDir = resultDirOf(args.scorer);
   if (args.dryCells) {
-    const ctx = await loadContext(args.corpus, args.seed);
+    const ctx = await loadContext(args.corpus, args.seed, args.scorer);
     const cells = WIDTHS.length * LENGTHS.length;
     process.stdout.write(
       `${cells} cells, ${cells * TEXTS} trials; corpus ${ctx.sha256.slice(0, 12)}, ${ctx.corpusLetters} letters\n`,
@@ -459,7 +505,7 @@ async function main() {
     return 0;
   }
   if (args.assemble) {
-    const ctx = await loadContext(args.corpus, args.seed);
+    const ctx = await loadContext(args.corpus, args.seed, args.scorer);
     const rows = assemble(args, resultDir);
     const json = {
       source: {
@@ -469,10 +515,10 @@ async function main() {
       },
       seed: args.seed,
       asOf: args.date,
-      measure: MEASURE,
+      measure: args.scorer === "digram" ? MEASURE_DIGRAM : MEASURE,
       rows,
     };
-    writeResult(OUT_PATH, json);
+    writeResult(OUT_PATHS[args.scorer], json);
     for (const row of rows) {
       process.stdout.write(
         `width ${row.width} at ${row.letters}: width ${row.widthSuccesses}/${TEXTS}, order ${row.orderSuccesses}/${TEXTS}, searchMiss ${row.searchMiss}, scoringMiss ${row.scoringMiss}\n`,

@@ -477,11 +477,23 @@ describe("moving the columns", () => {
     expect(readoutNow()).toBe(readoutBefore);
   });
 
-  test("the readout carries a score when the table is loaded", async () => {
+  test("the readout carries a quadgram score and a letter pair score when the table is loaded", async () => {
     const scoreFn = await loadScore();
     await renderHand(PRACTICE, PRACTICE_WIDTH, scoreFn);
     expect(document.body.textContent).toMatch(
-      /Score: -?\d+\.\d\. Higher is closer to English\./,
+      /Quadgram score: -?\d+\.\d\. Letter pair score: -?\d+\.\d\. Higher is closer to English\./,
+    );
+  });
+
+  test("the readout carries a letter pair score with no table, and the one line on why pairs help", async () => {
+    await renderHand(PRACTICE, PRACTICE_WIDTH);
+    const text = document.body.textContent ?? "";
+    expect(text).toMatch(
+      /Letter pair score: -?\d+\.\d\. Higher is closer to English\./,
+    );
+    expect(text).not.toContain("Quadgram score");
+    expect(text).toContain(
+      "When two columns belong together, their letters sit side by side, so common pairs such as TH appear at the join.",
     );
   });
 });

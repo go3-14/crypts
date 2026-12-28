@@ -97,7 +97,7 @@ function columnarEntry(): CatalogueEntry {
 const ENTRY: CatalogueEntry = columnarEntry();
 const FACTS = COLUMNAR_MANIFEST.facts;
 const INTRO_BREAK =
-  "Move the columns by hand, then search. The search tries each width, and for each width it tries column orders by hill climbing on quadgram scores. The search can miss the order when the message is short or the width is not among the ones tried.";
+  "Move the columns by hand, then search. The search tries each width, and for each width it tries column orders by hill climbing on quadgram or letter pair scores. The search can miss the order when the message is short or the width is not among the ones tried.";
 const GIVE_UP_LABEL = "Give up and show the practice key";
 const GIVE_UP_DIALOG = {
   title: "Show the practice key?",

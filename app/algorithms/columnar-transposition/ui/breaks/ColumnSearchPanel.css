@@ -14,7 +14,8 @@
 
 .columnar-search__result,
 .columnar-search__message,
-.columnar-search__replay-note {
+.columnar-search__replay-note,
+.columnar-search__compare {
   margin: 0;
 }
 

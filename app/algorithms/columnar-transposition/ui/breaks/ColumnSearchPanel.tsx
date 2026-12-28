@@ -1,8 +1,11 @@
 // The width and order search panel of How it breaks (UI-SPEC section 6, Search). It runs the product's search
 // (registry key columnar-transposition/column-anagramming) through the shared runner, shows the reliability for the
 // length without naming the hidden width, ranks the widths, checks the top width against the practice keyword, and
-// replays the best climbed restart. The practice keyword is shown only after a matching check.
+// replays the best climbed restart. The learner picks the scorer: quadgrams (the default, with the table) or letter
+// pairs (no table). The practice keyword is shown only after a matching check.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Toggle } from "@base-ui/react/toggle";
+import { ToggleGroup } from "@base-ui/react/toggle-group";
 import {
   AttackRunner,
   type AttackMode,
@@ -31,9 +34,13 @@ import {
   keywordForOrder,
   type BestRestart,
   type ColumnarAnagramResult,
+  type ColumnarScorer,
   type WidthEntry,
 } from "../../attacks/anagramSearch";
-import { columnarReliabilityCopy } from "../../reliability";
+import {
+  columnarReliabilityCopy,
+  columnarScorerComparison,
+} from "../../reliability";
 import { COLUMNAR_QUADGRAM_META, loadColumnarTable } from "../quadgramTable";
 import "./ColumnSearchPanel.css";
 
@@ -53,8 +60,21 @@ const REPLAY_UNIT: ReplayUnit = { one: "move", many: "moves" };
 const INTRO = `The search tries every width from 2 to 12. Up to a fixed width it tries every order. Above that width it climbs with ${COLUMNAR_CLIMB_RESTARTS} restarts. Each climb step moves one column to any place or swaps two columns.`;
 const LIMITS =
   "The search does not always find the order, even when the width is known. The reliability note gives both rates for the length you are testing.";
-const SCORE_NOTE =
-  "The quadgram score of the decrypted text. Higher reads more like English. Scores compare readings of the same text only.";
+// The two scorers, in the order of the Playfair page's switch. The names and the words for each score are these.
+export const SCORER_LABEL: Readonly<Record<ColumnarScorer, string>> = {
+  quadgram: "Quadgrams (recommended)",
+  digram: "Letter pairs only",
+};
+const SCORE_NAME: Readonly<Record<ColumnarScorer, string>> = {
+  quadgram: "Quadgram",
+  digram: "Letter pair",
+};
+const SCORE_NOTE: Readonly<Record<ColumnarScorer, string>> = {
+  quadgram:
+    "The quadgram score of the decrypted text. Higher reads more like English. Scores compare readings of the same text only.",
+  digram:
+    "The letter pair score of the decrypted text. Higher reads more like English. Scores compare readings of the same text only.",
+};
 const RUNNER_COPY = {
   runLabel: "Run the width and order search",
   progressLabel: "Trying widths and orders",
@@ -128,9 +148,13 @@ export function ColumnSearchPanel({
   practiceKeyword,
 }: ColumnSearchPanelProps) {
   const attack = useAttack();
-  const { preload, start, cancel, state } = attack;
+  const { preload, start, cancel, reset, state } = attack;
   const [check, setCheck] = useState<"none" | "match" | "miss">("none");
   const [tableFailed, setTableFailed] = useState(false);
+  const [scorer, setScorer] = useState<ColumnarScorer>("quadgram");
+  // Counts the Run presses and scorer changes. A table load that ends after a later press or change starts nothing,
+  // so an old scorer never runs after the learner has chosen another.
+  const launchToken = useRef(0);
 
   // The search never receives more than ANALYSIS_CHAR_LIMIT letters, whatever the page passes (B-06). The count
   // under the input and the letters the job scores are the same letters.
@@ -147,7 +171,11 @@ export function ColumnSearchPanel({
     [practiceKeyword],
   );
   const reliability = useMemo(
-    () => columnarReliabilityCopy(letters),
+    () => columnarReliabilityCopy(letters, scorer),
+    [letters, scorer],
+  );
+  const comparison = useMemo(
+    () => columnarScorerComparison(letters),
     [letters],
   );
 
@@ -185,20 +213,45 @@ export function ColumnSearchPanel({
   function run(): void {
     // A new run clears an earlier check, since the top width may have changed.
     setCheck("none");
+    launchToken.current += 1;
+    const token = launchToken.current;
+    if (scorer === "digram") {
+      // Letter pairs need no table, so the run starts at once.
+      setTableFailed(false);
+      start(ATTACK, {
+        ciphertext: searched,
+        seed: SEARCH_SEED,
+        scorer: "digram",
+      });
+      return;
+    }
     loadColumnarTable()
       .then((binary) => {
-        if (!alive.current) return;
+        if (!alive.current || token !== launchToken.current) return;
         setTableFailed(false);
         start(ATTACK, {
           ciphertext: searched,
           seed: SEARCH_SEED,
+          scorer: "quadgram",
           binary,
           meta: COLUMNAR_QUADGRAM_META,
         });
       })
       .catch(() => {
-        if (alive.current) setTableFailed(true);
+        if (alive.current && token === launchToken.current) {
+          setTableFailed(true);
+        }
       });
+  }
+
+  function changeScorer(next: ColumnarScorer): void {
+    if (next === scorer) return;
+    // A setting that changes the result clears the result, the check and any running search (CR-02). A table load
+    // still in flight belongs to the old scorer, so its run is dropped.
+    launchToken.current += 1;
+    setCheck("none");
+    reset();
+    setScorer(next);
   }
 
   function checkTop(): void {
@@ -213,8 +266,27 @@ export function ColumnSearchPanel({
 
   return (
     <div className="columnar-search">
+      <ToggleGroup
+        aria-label="Score guesses with"
+        className="control-group"
+        value={[scorer]}
+        onValueChange={(values) => {
+          const next = values[0];
+          if (next === "quadgram" || next === "digram") changeScorer(next);
+        }}
+      >
+        <Toggle value="quadgram" className="control-group__item">
+          {SCORER_LABEL.quadgram}
+        </Toggle>
+        <Toggle value="digram" className="control-group__item">
+          {SCORER_LABEL.digram}
+        </Toggle>
+      </ToggleGroup>
       <p className="columnar-search__intro">{INTRO}</p>
       <ReliabilityNote lead={reliability.lead} body={reliability.body} />
+      {comparison === null ? null : (
+        <p className="columnar-search__compare">{comparison}</p>
+      )}
       <DemoAnchor rowIds={["anagram-columns"]}>
         <AttackRunner
           title="Search the widths and orders"
@@ -222,9 +294,11 @@ export function ColumnSearchPanel({
           modes={MODES}
           selectedMode={MODE_ID}
           onModeChange={() => {}}
-          runnable={letters > 0 && !tableFailed}
+          runnable={letters > 0 && (scorer === "digram" || !tableFailed)}
           disabledReason={
-            tableFailed ? "The table could not be loaded. Try again." : null
+            scorer === "quadgram" && tableFailed
+              ? "The table could not be loaded. Try again."
+              : null
           }
           state={state}
           progressUnit="orders tried"
@@ -242,7 +316,7 @@ export function ColumnSearchPanel({
                   closestCorrect={null}
                   keyLength={0}
                   copy={RANKED_COPY}
-                  scoreNote={SCORE_NOTE}
+                  scoreNote={SCORE_NOTE[scorer]}
                   direction="higher"
                   sourceColumn={{
                     label: "Width",
@@ -287,6 +361,7 @@ export function ColumnSearchPanel({
                 {replay !== null && (
                   <ColumnReplay
                     ciphertext={ciphertext}
+                    scorer={scorer}
                     replay={replay}
                     width={
                       entries.find((entry) => entry.replay === replay)?.width ??
@@ -306,10 +381,12 @@ export function ColumnSearchPanel({
 // The replay of the best restart. Step 0 is the order the restart began with; each later step is one accepted move.
 function ColumnReplay({
   ciphertext,
+  scorer,
   replay,
   width,
 }: {
   ciphertext: string;
+  scorer: ColumnarScorer;
   replay: BestRestart;
   width: number;
 }) {
@@ -349,7 +426,7 @@ function ColumnReplay({
         return (
           <p className="columnar-search__replay-step">
             <span className="mono">{reading.slice(0, PREVIEW_LETTERS)}</span>{" "}
-            {`Score ${scoreAt(index).toFixed(1)}.`}
+            {`${SCORE_NAME[scorer]} score ${scoreAt(index).toFixed(1)}.`}
           </p>
         );
       }}

@@ -17,6 +17,7 @@ import {
 } from "../../../engine/columnar";
 import { lettersOf } from "../../../engine/vigenere";
 import type { AttackProgress, AttackRun } from "../../../attacks/types";
+import { digramScore } from "../../../analysis/digramScore";
 import { loadQuadgrams } from "../../substitution/quadgrams";
 
 // The widest width the search tries in full. Above it the search climbs (Open Item 24).
@@ -100,7 +101,11 @@ export interface WidthEntry {
   replay: BestRestart | null;
 }
 
-export type ColumnarSearchErrorCode = "empty-text" | "width";
+// The scorers the search can rank readings by. Quadgrams need the committed table; letter pairs need nothing else.
+export type ColumnarScorer = "quadgram" | "digram";
+
+export type ColumnarSearchErrorCode =
+  "empty-text" | "width" | "scorer" | "table";
 
 // A refused search input. The page shows the copy for its code and does not run.
 export class ColumnarSearchError extends RangeError {
@@ -471,12 +476,17 @@ export interface ColumnarAnagramParams {
   seed: number;
   // Optional. With a width the search runs that width only. Without one it runs the width loop.
   width?: number;
-  // The committed quadgram table and its meta record, passed in as values (as the substitution job does).
-  binary: Uint8Array;
-  meta: unknown;
+  // Optional. "quadgram" when absent. "digram" scores readings by letter pairs and needs no table.
+  scorer?: ColumnarScorer;
+  // The committed quadgram table and its meta record, passed in as values (as the substitution job does). Needed
+  // for the quadgram scorer only.
+  binary?: Uint8Array;
+  meta?: unknown;
 }
 
 export interface ColumnarAnagramResult {
+  // The scorer that ranked every reading in this result.
+  scorer: ColumnarScorer;
   mode: "width-loop" | "known-width";
   // Ranked, highest score first. A known-width run has one entry.
   entries: WidthEntry[];
@@ -495,8 +505,31 @@ function paramsFrom(value: unknown): ColumnarAnagramParams {
   return value as ColumnarAnagramParams;
 }
 
-// The registry job: a generator of AttackProgress that ends with the ranked result. It refuses an empty text and
-// a width outside 2 to 12. The caller cuts the text to the analysis limit; the job does not read the limit.
+// The scorer a job runs with. Absent means quadgrams. Any other value is refused before anything runs.
+export function scorerOf(value: unknown): ColumnarScorer {
+  if (value === undefined || value === "quadgram") return "quadgram";
+  if (value === "digram") return "digram";
+  throw new ColumnarSearchError("scorer", "Choose quadgrams or letter pairs.");
+}
+
+// The score function for a job. The quadgram scorer needs the table, which is refused when it is missing.
+function scoreFnOf(
+  params: ColumnarAnagramParams,
+  scorer: ColumnarScorer,
+): ScoreFn {
+  if (scorer === "digram") return digramScore;
+  if (params.binary === undefined || params.meta === undefined) {
+    throw new ColumnarSearchError(
+      "table",
+      "The quadgram table is needed for the quadgram search.",
+    );
+  }
+  return loadQuadgrams(params.binary, params.meta);
+}
+
+// The registry job: a generator of AttackProgress that ends with the ranked result. It refuses an empty text, a
+// width outside 2 to 12 and an unknown scorer. The caller cuts the text to the analysis limit; the job does not
+// read the limit.
 export function* columnarAnagramJob(
   value: unknown,
 ): AttackRun<ColumnarAnagramResult> {
@@ -506,7 +539,8 @@ export function* columnarAnagramJob(
     throw new ColumnarSearchError("empty-text", "Enter text to make a grid.");
   }
   if (params.width !== undefined) assertWidth(params.width);
-  const scoreFn = loadQuadgrams(params.binary, params.meta);
+  const scorer = scorerOf(params.scorer);
+  const scoreFn = scoreFnOf(params, scorer);
   const flags: "short-text"[] =
     letters < COLUMNAR_SHORT_TEXT_LETTERS ? ["short-text"] : [];
 
@@ -529,6 +563,7 @@ export function* columnarAnagramJob(
     }
     const entry = entryFrom(lettersOf(params.ciphertext), result);
     return {
+      scorer,
       mode: "known-width",
       entries: [entry],
       top: entry,
@@ -561,6 +596,7 @@ export function* columnarAnagramJob(
     );
   }
   return {
+    scorer,
     mode: "width-loop",
     entries,
     top,
