@@ -12,10 +12,22 @@
   align-items: flex-start;
 }
 
+/* One frame for each matrix column. The state grid draws no frame of its own here, and its cells are 40px so
+   Key, Block and Result share one row at 320px. */
 .hill-steps__frame {
   border: 1px solid var(--surface-2);
   border-radius: 8px;
   padding: 4px;
+  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.hill-steps .state-grid {
+  --state-cell: 40px;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
 }
 
 .hill-steps__frame--invalid {

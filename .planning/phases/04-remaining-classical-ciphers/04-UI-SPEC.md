@@ -670,11 +670,11 @@ Two Collapsible notes, closed by default: "Why column vectors" (the matrix multi
 
 1. The size toggle (ToggleGroup "Key size": "2 by 2" and "3 by 3", default 2 by 2).
 2. The matrix (`MatrixSteps`): the key in key role. In the key area the entries are NumberFields, so the matrix on the picture shows their values.
-3. The block: the plaintext block as a column in plaintext cells, labelled "Block". The result: a column in ciphertext cells, labelled "Result".
+3. The matrix picture has three columns, each with a label above it and one frame around it: "Key" (the key matrix), "Block" (the plaintext block as a column in plaintext cells) and "Result" (a column in ciphertext cells). The tops of the three columns align. Cells are 40px, so a 3 by 3 key, its block and its result share one row at 320px. A key with no inverse gets the danger border on the Key frame.
 4. Steps (Body, with Tex formulas): one line per output letter. For the example key `[[3, 3], [2, 5]]` and the first block of the working example, IT (I = 8, T = 19): "Row 1: 3 × 8 + 3 × 19 = 81, and 81 mod 26 = 3, which is D." "Row 2: 2 × 8 + 5 × 19 = 111, and 111 mod 26 = 7, which is H." Result: "IT becomes DH."
 5. Determinant panel (always shown): "Determinant: 3 times 5 minus 3 times 2 = 9. The greatest common factor of 9 and 26 is 1, so the key has an inverse mod 26."
    Invalid key (example: [[2, 3], [2, 4]]): "Determinant: 2 times 4 minus 3 times 2 = 2. The greatest common factor of 2 and 26 is 2, so the key has no inverse mod 26. It cannot encrypt or decrypt. The key is not changed."
-6. The 3 by 3 example: a button "Load the 3 by 3 example" (secondary). It sets the key `GYBNQKURP` in row order (G Y B / N Q K / U R P, the numbers 6, 24, 1 / 13, 16, 10 / 20, 17, 15) and the block "ACT", which gives "POH". Body: "ACT becomes POH."
+6. The 3 by 3 example: a button "Load the 3 by 3 example" (secondary, its own width, not stretched across the page). It sets the key `GYBNQKURP` in row order (G Y B / N Q K / U R P, the numbers 6, 24, 1 / 13, 16, 10 / 20, 17, 15) and the block "ACT", which gives "POH". Body: "ACT becomes POH."
 7. Header line, the tape of blocks, transport (Phase 1).
 
 Key area (input panel): a NumberField for each matrix entry, arranged as the matrix (2 by 2 or 3 by 3). Labels: "Row 1, column 1" and so on. Helper (Label, muted): "Whole numbers from 0 to 25." Error copy: "Enter a whole number from 0 to 25." No value is clamped. The invalid key message appears above the matrix (see states).
@@ -683,7 +683,7 @@ Working example: 2 by 2 key `[[3, 3], [2, 5]]`, the Pride and Prejudice opening 
 
 **What it leaks.** Heading "What it leaks". Summary (Body, first): "Hill has no single letters to count, because each output letter can depend on every letter of its block. Its leak is linear: a key is a matrix, so a few known pairs of blocks give the whole key."
 
-Visual: "Change one letter" picture. A two-letter block and its two output letters. The working block is IT, which becomes DH. The learner changes the first letter with a button "Add 13 to the first letter" (I becomes V) or by typing. The block becomes VT and the output becomes QH. The output letters that change are marked with the Phase 2 changed-cell 3px ink bar and the word "changed". Caption (Body): "Change one letter of the block. An output letter moves only if its key entry for that letter, times the change, is not 0 mod 26. In this example the first output letter moves from D to Q, and the second stays H, because 2 times 13 is 26, which is 0 mod 26." The changed and unchanged letters are computed from the key for each change, not typed. The caption text for other keys is computed the same way.
+Visual: "Change one letter" picture. A two-letter block and its two output letters. The working block is IT, which becomes DH. The learner changes the first letter with a button "Add 13 to the first letter" (I becomes V) or by typing. The block becomes VT and the output becomes QH. The output letters that change are marked with the Phase 2 changed-cell 3px ink bar and the word "changed". Caption (Body): "Change one letter of the block. An output letter moves only if its key entry for that letter, times the change, is not 0 mod 26. In this example the first output letter moves from D to Q, and the second stays H, because 2 times 13 is 26, which is 0 mod 26. This picture uses the 2 by 2 working key." The changed and unchanged letters are computed from the key for each change, not typed. The caption is computed from the key, and the picture uses only the 2 by 2 working key, so the caption names two output letters and says so.
 
 Limits (Body, muted): "This picture uses one key. Entries that are 0 mod 26 leave some output letters unchanged. The picture shows the spread, not the key."
 
@@ -693,8 +693,8 @@ Attack map rows: known plaintext (live, below), brute force over 2 by 2 keys (te
 
 **Known-plaintext solve** (`demo-known-plaintext`, live, below):
 - Fields: for 2 by 2, two plaintext blocks of 2 letters and their two ciphertext blocks. For 3 by 3, three blocks of 3 letters. Labels: "Plaintext block 1", "Ciphertext block 1" and so on. They are prefilled with IT and RU and their ciphertexts DH and HE, which are blocks 1 and 4 of the working example. Blocks 1 and 2 (IT and IS) are not used, because their plaintext matrix has determinant 18, which shares the factor 2 with 26. A test checks that the prefilled pair gives an invertible matrix (determinant 19) and recovers the working key.
-- Button "Solve the key" (secondary).
-- Result, on success (recovered style, star): "Key found: {matrix}." Then "Check against the rest of the text: {n} of {m} blocks match." This is computed from the example.
+- Button "Solve the key" (secondary, the shared secondary attack button, the same style as Run and Check, with no pill shape).
+- Result, on success (recovered style, star): "Key found: {matrix}." The matrix is written row by row, numbers separated by spaces and rows by semicolons, for example "Key found: 3 3; 2 5." Then "Check against the rest of the text: {n} of {m} blocks match." This is computed from the example.
 - Result, on failure (danger text, no output): "These plaintext blocks cannot be solved. Their matrix has no inverse mod 26, because its determinant {d} shares the factor {f} with 26. Choose other blocks."
 - Body (below the solve): "The solve needs a plaintext matrix with an inverse. It is exact when the matrix has one. It does not search, so it gives no success rate."
 

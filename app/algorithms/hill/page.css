@@ -67,6 +67,12 @@
   overflow-wrap: anywhere;
 }
 
+/* The 3 by 3 example button keeps its own width instead of stretching across the page. */
+.hill-page__load-example {
+  justify-self: start;
+  align-self: flex-start;
+}
+
 .hill-page__subheading {
   margin: 16px 0 0;
   font-size: 16px;

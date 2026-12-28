@@ -47,7 +47,7 @@ test("solve: the 2 by 2 prefill recovers the working key and counts the blocks o
 
   await userEvent.click(solveButton());
   const text = pageText();
-  expect(text).toContain("Key found: [[3, 3], [2, 5]].");
+  expect(text).toContain("Key found: 3 3; 2 5.");
   // The working passage has 150 blocks of 2 letters, and every one of them matches the solved key.
   expect(text).toContain(
     "Check against the rest of the text: 150 of 150 blocks match.",
@@ -78,9 +78,7 @@ test("solve: the 3 by 3 prefill is the recorded group, solves to the 3 by 3 exam
   expect(fieldFor("Plaintext block 1").value).toBe("ITI");
   expect(fieldFor("Ciphertext block 3").value).toBe("DDD");
   await userEvent.click(solveButton());
-  expect(pageText()).toContain(
-    "Key found: [[6, 24, 1], [13, 16, 10], [20, 17, 15]].",
-  );
+  expect(pageText()).toContain("Key found: 6 24 1; 13 16 10; 20 17 15.");
   expect(HILL_3_EXAMPLE_KEY).toEqual([
     [6, 24, 1],
     [13, 16, 10],

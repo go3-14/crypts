@@ -90,55 +90,62 @@ export function MatrixSteps({
   return (
     <div className="hill-steps">
       <div className="hill-steps__grids">
-        <div
-          className={
-            invalid
-              ? "hill-steps__frame hill-steps__frame--invalid"
-              : "hill-steps__frame"
-          }
-        >
-          <StateGrid
-            label={`Key matrix, ${size} by ${size}`}
-            cells={keyCells(matrix, activeRow ?? null)}
-            rows={size}
-            cols={size}
-            role="key"
-            size={48}
-            interactive={false}
-            valueFormat="decimal"
-            noun="entry"
-          />
+        <div className="hill-steps__column">
+          <p className="hill-steps__label">Key</p>
+          <div
+            className={
+              invalid
+                ? "hill-steps__frame hill-steps__frame--invalid"
+                : "hill-steps__frame"
+            }
+          >
+            <StateGrid
+              label={`Key matrix, ${size} by ${size}`}
+              cells={keyCells(matrix, activeRow ?? null)}
+              rows={size}
+              cols={size}
+              role="key"
+              size={48}
+              interactive={false}
+              valueFormat="decimal"
+              noun="entry"
+            />
+          </div>
         </div>
         <div className="hill-steps__column">
           <p className="hill-steps__label">Block</p>
-          <StateGrid
-            label="Block"
-            cells={letters.map((value) =>
-              cell(value, activeRow !== null && activeRow !== undefined),
-            )}
-            rows={size}
-            cols={1}
-            role="plain"
-            size={48}
-            interactive={false}
-            valueFormat="letter"
-            noun="letter"
-          />
-        </div>
-        {invalid ? null : (
-          <div className="hill-steps__column">
-            <p className="hill-steps__label">Result</p>
+          <div className="hill-steps__frame">
             <StateGrid
-              label="Result"
-              cells={resultCells(output, written, changedIndex)}
+              label="Block"
+              cells={letters.map((value) =>
+                cell(value, activeRow !== null && activeRow !== undefined),
+              )}
               rows={size}
               cols={1}
-              role="cipher"
+              role="plain"
               size={48}
               interactive={false}
               valueFormat="letter"
               noun="letter"
             />
+          </div>
+        </div>
+        {invalid ? null : (
+          <div className="hill-steps__column">
+            <p className="hill-steps__label">Result</p>
+            <div className="hill-steps__frame">
+              <StateGrid
+                label="Result"
+                cells={resultCells(output, written, changedIndex)}
+                rows={size}
+                cols={1}
+                role="cipher"
+                size={48}
+                interactive={false}
+                valueFormat="letter"
+                noun="letter"
+              />
+            </div>
           </div>
         )}
       </div>

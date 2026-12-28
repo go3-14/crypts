@@ -186,7 +186,9 @@ export function buildHillTrace(input: HillTraceInput): Trace {
       steps.push({
         id: `enc/b${position}/r${row}`,
         line: { listing: HILL_LISTING_ID, id: "multiply" },
-        ran: ["loop", "multiply", "emit"],
+        // The output line runs once per block, when the last row completes the vector. A row before that
+        // has not output anything, so it does not mark the line.
+        ran: lastRow ? ["loop", "multiply", "emit"] : ["loop", "multiply"],
         panes: panes(start + r + 1),
         marks,
         links,

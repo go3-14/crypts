@@ -82,6 +82,11 @@ export interface AttackMapRow {
   technique: AttackTechnique;
   needs: string;
   exploits: string;
+  /**
+   * The exploits text as parts, when a power or index needs a real superscript. A string part is text and a
+   * { sup } part is set as a superscript. It must read the same as `exploits`.
+   */
+  exploitsParts?: readonly (string | { sup: string })[];
   result: string;
   complexity: string;
   /**
