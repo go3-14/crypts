@@ -11,6 +11,8 @@
 //   node scripts/measure-identify.mjs --set tune --date YYYY-MM-DD --assemble     writes profiles.json
 //   node scripts/measure-identify.mjs --set tune --date YYYY-MM-DD --select-tie   prints the tie rule table
 //   node scripts/measure-identify.mjs --set test --date YYYY-MM-DD --assemble     writes the test data files
+//   node scripts/measure-identify.mjs --set test --date YYYY-MM-DD --assemble --rescore   overwrites them (C-06)
+// The test set is scored once. --assemble for --set test refuses to overwrite accuracy.json unless --rescore is given.
 //
 // --set tune reads Alice in Wonderland (eBook 11). --set test reads Pride and Prejudice (eBook 1342).
 // The path comes from --corpus, or from CORPUS_TUNE_FILE (tune) or CORPUS_FILE (test). The SHA-256 of the file
@@ -66,7 +68,13 @@ const ACCURACY_PATH = resolve(REPO_ROOT, DATA_DIR, "accuracy.json");
 const CONFUSION_PATH = resolve(REPO_ROOT, DATA_DIR, "confusion.json");
 
 const VALUE_OPTIONS = ["set", "corpus", "date"];
-const FLAG_OPTIONS = ["assemble", "select-tie", "fresh", "dry-cells"];
+const FLAG_OPTIONS = [
+  "assemble",
+  "select-tie",
+  "fresh",
+  "dry-cells",
+  "rescore",
+];
 
 // The engine modules and the shipped identification code. Loaded once per process.
 let M = null;
@@ -543,6 +551,17 @@ async function main() {
   }
   if (options.assemble && options["select-tie"]) {
     throw new Error("use --assemble or --select-tie, not both");
+  }
+  // The test set is scored once (C-06). Refuse before any cell is measured or any file is written.
+  if (
+    options.assemble &&
+    options.set === "test" &&
+    existsSync(ACCURACY_PATH) &&
+    !options.rescore
+  ) {
+    throw new Error(
+      "accuracy.json already holds the test scoring. The test set is scored once. Pass --rescore to overwrite it.",
+    );
   }
 
   const letters = corpusLetters(

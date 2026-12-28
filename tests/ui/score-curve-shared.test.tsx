@@ -137,4 +137,27 @@ describe("marker labels stay inside the chart", () => {
     expect(head).toBeDefined();
     expect(Number(head!.getAttribute("x"))).toBeGreaterThanOrEqual(0);
   });
+
+  test("the head label shares the row of the restart numbers, inside the svg (C-10)", async () => {
+    const markers: CurveMarker[] = Array.from({ length: 20 }, (_, i) => ({
+      x: i,
+      restart: i + 1,
+    }));
+    await render(
+      <ScoreCurve
+        points={POINTS}
+        markers={markers}
+        bestScore={-280}
+        markerLabel="Candidate"
+      />,
+    );
+    const rows = new Set(
+      Array.from(
+        document.querySelectorAll<SVGTextElement>(".score-curve__marker-label"),
+        (node) => Number(node.getAttribute("y")),
+      ),
+    );
+    // The head label used to sit 22px above the plot, and the numbers 8px. Both now share one row, 20px down.
+    expect(rows).toEqual(new Set([20]));
+  });
 });

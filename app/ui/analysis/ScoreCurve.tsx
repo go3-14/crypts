@@ -15,6 +15,9 @@ const MAX_WIDTH = 960;
 // The UI-SPEC heights: 240px on desktop, 200px on phone.
 const PHONE_WIDTH = 480;
 const MARGIN = { top: 28, right: 16, bottom: 44, left: 72 };
+// The row of the restart labels. The head label "Restart" and the per-marker numbers share it, so they line up (C-10).
+// The head once sat 22px above the plot, which put it on the figure's y-label line and above the SVG.
+const MARKER_LABEL_Y = MARGIN.top - 8;
 const DEFAULT_TITLE = "Score by swap";
 const DEFAULT_X_LABEL = "Swaps tried";
 const DEFAULT_Y_LABEL = "Score (higher is closer to English)";
@@ -218,7 +221,7 @@ export function ScoreCurve({
                   <text
                     className="score-curve__marker-label mono"
                     x={head.x}
-                    y={MARGIN.top - 22}
+                    y={MARKER_LABEL_Y}
                     textAnchor={head.anchor}
                   >
                     {markerLabel}
@@ -250,7 +253,7 @@ export function ScoreCurve({
                       <text
                         className="score-curve__marker-label mono"
                         x={place.x}
-                        y={MARGIN.top - 8}
+                        y={MARKER_LABEL_Y}
                         textAnchor={place.anchor}
                       >
                         {text}

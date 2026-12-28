@@ -214,6 +214,10 @@ See key-files above. The two deleted files are the old substitution ScoreCurve.t
 
 ## Self-Check: PASSED
 
+## After review
+
+- C-10: the restart head label ("Restart", the markerLabel) sits on the same row as the restart numbers, 20px from the top of the SVG (MARKER_LABEL_Y in app/ui/analysis/ScoreCurve.tsx). It had been 22px above the plot, which put it over the y-label line. Checked on the substitution page after a search, at 1280 dark and 320 light. Test: tests/ui/score-curve-shared.test.tsx.
+
 ## Threat Flags
 
 None. The plan introduces no new input, network or auth surface.
