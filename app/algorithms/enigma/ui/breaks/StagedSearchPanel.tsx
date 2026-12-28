@@ -4,7 +4,7 @@
 // enigma/staged-search, so the search runs in a worker and can be cancelled. The page owns the break source and
 // passes in the practice settings, which the check uses and which never reach the DOM before a match or a
 // confirmed give-up.
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { NumberField } from "@base-ui/react/number-field";
 import { formatEnigmaKeyForm } from "../../keyForm";
@@ -55,7 +55,7 @@ import {
   curveOf,
   limitSentences,
   matchesPractice,
-  previewOf,
+  previewOfBest,
   reliabilityNote,
   replayBoardText,
   stageBarOf,
@@ -115,6 +115,15 @@ export function StagedSearchPanel({
   const [limitsChoice, setLimitsChoice] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  // False after unmount. The table fetch is async, so a run that resolves after the learner edited the text must
+  // not start a worker that nothing will terminate.
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const snapshot = stageOf(state.progress?.snapshot ?? null);
   const finished =
@@ -167,11 +176,12 @@ export function StagedSearchPanel({
   // The stage 2 count is read from the latest snapshot, so the text and the bar count the same candidates.
   const tried = stageTwoTried(snapshot);
   const stageTwoRunning = state.status === "running" && snapshot?.stage === 2;
-  const revealed = check === "match" || givenUp;
-  const preview =
-    result !== null
-      ? previewOf(letters, result.best.order, result.best.window, [])
-      : null;
+  // The give-up reveals the practice key and its preview only for the practice text. On the learner's own text the
+  // practice key means nothing, so the give-up never shows it there.
+  const givenUpHere = givenUp && source === "practice";
+  const revealed = check === "match" || givenUpHere;
+  // The preview decrypts with the pairs the search found, so it is the text the search actually recovered.
+  const preview = result !== null ? previewOfBest(letters, result.best) : null;
 
   async function onRun() {
     if (!runnable || cap === null) return;
@@ -183,10 +193,13 @@ export function StagedSearchPanel({
     try {
       binary = await loadEnigmaQuadgramBinary();
     } catch {
-      setLoading(false);
-      setLoadFailed(true);
+      if (mountedRef.current) {
+        setLoading(false);
+        setLoadFailed(true);
+      }
       return;
     }
+    if (!mountedRef.current) return;
     setLoading(false);
     attack.start(STAGED_ATTACK_KEY, {
       ciphertext: letters,
@@ -350,7 +363,7 @@ export function StagedSearchPanel({
           {PREVIEW_PREFIX} <span className="mono">{preview}</span>.
         </p>
       ) : null}
-      {givenUp ? (
+      {givenUpHere ? (
         <p className="staged__reveal">
           {`The practice key is ${formatEnigmaKeyForm(practice)}.`}
         </p>

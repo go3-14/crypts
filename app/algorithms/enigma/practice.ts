@@ -30,7 +30,7 @@ export const ENIGMA_PRACTICE_HIDDEN_SETTINGS: EnigmaSettings = {
   plugPairs: ["EZ", "KP", "LM", "BD"],
 };
 
-// Test-only: the passage the ciphertext was made from. Never rendered.
+// The passage the ciphertext was made from. Nothing reads it in the app (see hiddenPlaintext).
 const PRACTICE_PASSAGE: string =
   "Elizabeth awoke the next morning to the same thoughts and meditations which had at length closed her eyes. She could not yet recover from the surprise of what had happened: it was impossible to think of anything else; and, totally indisposed for employment, she resolved soon after breakfast to indulge herself in air and exercise. She was proceeding directly to her favourite walk, when the recollection of Mr. Darcy's sometimes coming there stopped her, and instead of entering the park, she turned up the lane which led her farther from the turnpike road. The park paling was still the boundary on one side, and she";
 
@@ -39,10 +39,11 @@ export interface EnigmaPractice {
   ciphertext: string;
   letters: number;
   source: typeof ENIGMA_PRACTICE_SOURCE;
-  // Hidden until a match or a confirmed give-up. Never part of the default view.
+  // Hidden until a match or a confirmed give-up. The page never renders them before then.
   hiddenSettings: EnigmaSettings;
   hiddenSettingsForm: string;
-  // Test-only, never rendered.
+  // Kept in the shipped module, and so in the client bundle (review A-02, accepted: a static site, as in phases 2
+  // and 3). Nothing in the app reads it; the page renders only the ciphertext.
   hiddenPlaintext: string;
 }
 

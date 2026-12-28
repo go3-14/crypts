@@ -2,7 +2,7 @@
 // slot, section navigation, then the four sections (Overview, How it works, What it leaks, How it breaks). The route
 // draws the algorithm header and the page body, so this page draws neither. It is safe to render in Node at build
 // time: nothing here touches window, storage or a Worker during render. The share restore runs in an effect.
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { PLAYER_CHAR_LIMIT } from "../../engine/limits";
 import {
@@ -33,6 +33,7 @@ import {
   bannerOf,
   type BannerState,
 } from "../../share/BadLinkBanner";
+import { useAddressLink } from "../../share/useAddressLink";
 import { readLink, sectionInHash } from "../../share/readLink";
 import { readShareParam, useFragmentState } from "../../share/useFragmentState";
 import type { SharePayloadV1 } from "../../share/codec";
@@ -44,7 +45,7 @@ import { ENIGMA_MANIFEST } from "./manifest";
 import { ENIGMA_ATTACK_MAP } from "./attack-map";
 import { ENIGMA_PRACTICE, ENIGMA_PRACTICE_HIDDEN_SETTINGS } from "./practice";
 import { aboutChecksText, PUBLISHED_WORKED_MESSAGE } from "./checks";
-import { buildEnigmaTrace } from "./trace";
+import { buildEnigmaTrace, limitMessageOf } from "./trace";
 import {
   buildEnigmaPayload,
   applyEnigmaPayload,
@@ -85,6 +86,9 @@ const INTRO_BREAK =
   "Two attacks. Crib dragging is done by hand first, and then the search runs. The search assumes the rings are AAA and handles up to 4 plugboard pairs.";
 const PRACTICE_SOURCE_LINE =
   "Pride and Prejudice, chapter 35, Project Gutenberg eBook 1342. The settings are not shown.";
+// The line under the key fields while they hold an invalid value. The output keeps the last valid key, and says so.
+export const KEY_INVALID_LINK =
+  "Fix the key first. No link is made with this key.";
 const GIVE_UP_COPY = {
   button: "Give up and show the practice key",
   title: "Show the practice key?",
@@ -200,7 +204,8 @@ export default function EnigmaPage() {
   const { ready, setValue: setFragment } = useFragmentState();
   // A link is in the address until the learner changes the page; then it is dropped from the address.
   const linkInAddressRef = useRef(false);
-  const restoredRef = useRef(false);
+  // The action the replace dialog confirms, when a control other than Reset to example opened it.
+  const pendingResetRef = useRef<(() => void) | null>(null);
 
   const built = buildPageSettings(fields);
   const errors: PageSettingsErrors = built.ok ? {} : built.errors;
@@ -212,13 +217,10 @@ export default function EnigmaPage() {
     mode !== "encrypt" ||
     !sameSettings(shown, example.settings);
   const letters = enigmaLetters(text).length;
-  const limitMessage =
-    Array.from(text).length > PLAYER_CHAR_LIMIT
-      ? `Only the first ${PLAYER_CHAR_LIMIT} characters are shown in the step player.`
-      : null;
+  const limitMessage = limitMessageOf(text);
   const trace = useMemo(
-    () => buildEnigmaTrace({ text, settings: shown }),
-    [text, shown],
+    () => buildEnigmaTrace({ text, settings: shown, mode }),
+    [text, shown, mode],
   );
   const starts = useMemo(() => letterStarts(trace), [trace]);
   const presses = useMemo(() => pressesOf(shown, text), [shown, text]);
@@ -228,6 +230,9 @@ export default function EnigmaPage() {
     if (letters === 0) return "";
     return enigmaEncrypt(text, shown);
   }, [mode, text, shown, letters]);
+  // While a field holds an invalid value the output keeps the last valid key. Copy link and Open in the lab stop
+  // then, so the learner never takes a result for a key the fields no longer show.
+  const keyInvalid = !built.ok;
   const practiceText = ENIGMA_PRACTICE.ciphertext;
   const breakText = breakSource === "practice" ? practiceText : ciphertextNow;
   const breakKey = `${breakSource}|${breakText}`;
@@ -236,6 +241,7 @@ export default function EnigmaPage() {
     if (!linkInAddressRef.current) return;
     linkInAddressRef.current = false;
     setFragment(null);
+    noteOwnWrite();
   };
   // Records a change to the fields and keeps the output on the last valid settings.
   const update = (next: PageSettingsFields) => {
@@ -279,11 +285,31 @@ export default function EnigmaPage() {
     setPlayerNonce((nonce) => nonce + 1);
   };
 
-  // Restores a shared link once, after the fragment is readable. A link that does not check keeps the example and
-  // says why. The break is never restored: a link carries the ciphertext and the settings only.
-  useEffect(() => {
-    if (!ready || restoredRef.current) return;
-    restoredRef.current = true;
+  // The action a dialog confirms: the pending one, or the reset to the current example.
+  const confirmReset = () => {
+    const action = pendingResetRef.current ?? (() => loadExample(example));
+    pendingResetRef.current = null;
+    action();
+  };
+  // Any dialog close drops a pending action, so a later Reset to example never runs an earlier choice.
+  const setResetDialog = (open: boolean) => {
+    if (!open) pendingResetRef.current = null;
+    setResetOpen(open);
+  };
+  // A control that would replace the learner's text or key asks first, when they have changed the example.
+  const guardedReplace = (action: () => void) => {
+    if (differsFromExample) {
+      pendingResetRef.current = action;
+      setResetOpen(true);
+    } else {
+      action();
+    }
+  };
+
+  // Restores a shared link when the page loads, and again when the address changes to another link (a pasted link,
+  // Back and Forward). A link that does not check keeps the example and says why. The break is never restored: a link
+  // carries the ciphertext and the settings only.
+  const applyAddress = () => {
     const read = readLink(readShareParam(window.location.hash));
     if (read.kind === "none") return;
     if (read.kind === "bad") {
@@ -315,7 +341,8 @@ export default function EnigmaPage() {
     if (target !== null) {
       document.getElementById(target)?.scrollIntoView();
     }
-  }, [ready]);
+  };
+  const { noteOwnWrite } = useAddressLink(ready, () => applyAddress());
 
   const shareState = {
     ciphertext: ciphertextNow,
@@ -324,11 +351,14 @@ export default function EnigmaPage() {
     sectionId: null,
   };
   const buildShare = (): SharePayloadV1 | null =>
-    letters === 0 || ciphertextNow.length > ENIGMA_SHARE_TEXT_LIMIT
+    keyInvalid ||
+    letters === 0 ||
+    ciphertextNow.length > ENIGMA_SHARE_TEXT_LIMIT
       ? null
       : buildEnigmaPayload(shareState);
-  const shareBlocked =
-    letters === 0
+  const shareBlocked = keyInvalid
+    ? KEY_INVALID_LINK
+    : letters === 0
       ? "Enter some letters to copy a link."
       : ciphertextNow.length > ENIGMA_SHARE_TEXT_LIMIT
         ? `A link holds at most ${ENIGMA_SHARE_TEXT_LIMIT} characters. Shorten the text to copy a link.`
@@ -390,16 +420,12 @@ export default function EnigmaPage() {
         onSelectExample={(id) => {
           const next = ENIGMA_EXAMPLES.find((item) => item.id === id);
           if (next === undefined) return;
-          if (differsFromExample) {
-            setResetOpen(true);
-          } else {
-            loadExample(next);
-          }
+          guardedReplace(() => loadExample(next));
         }}
         differsFromExample={differsFromExample}
-        onConfirmReset={() => loadExample(example)}
+        onConfirmReset={confirmReset}
         resetOpen={resetOpen}
-        setResetOpen={setResetOpen}
+        setResetOpen={setResetDialog}
         acceptedUnverified={false}
         keyArea={
           <>
@@ -429,14 +455,21 @@ export default function EnigmaPage() {
               }}
               onPlugboard={(plugboard) => update({ ...fields, plugboard })}
             />
+            {keyInvalid ? (
+              <p className="enigma-page__stale label-muted">
+                {`The output uses the last valid key, ${formatEnigmaKeyForm(shown)}. Fix the field to update it.`}
+              </p>
+            ) : null}
           </>
         }
         actions={
           <>
             <OpenInLab
-              ciphertext={letters === 0 ? null : ciphertextNow}
+              ciphertext={keyInvalid ? null : ciphertextNow}
               page={CIPHER_PAGES.enigma.name}
-              unavailableReason={OPEN_IN_LAB_COPY.noKey}
+              unavailableReason={
+                keyInvalid ? OPEN_IN_LAB_COPY.noKey : OPEN_IN_LAB_COPY.noText
+              }
             />
             <CopyLink
               buildPayload={buildShare}
@@ -527,7 +560,9 @@ export default function EnigmaPage() {
             </div>
           )}
         />
-        <DoubleStepExample onShow={showDoubleStep} />
+        <DoubleStepExample
+          onShow={(jump) => guardedReplace(() => showDoubleStep(jump))}
+        />
       </section>
 
       <section
@@ -581,15 +616,17 @@ export default function EnigmaPage() {
           practice={ENIGMA_PRACTICE_HIDDEN_SETTINGS}
           givenUp={givenUp}
         />
-        <div className="enigma-page__give-up">
-          <button
-            type="button"
-            className="attack-btn attack-btn--secondary"
-            onClick={() => setGiveUpOpen(true)}
-          >
-            {GIVE_UP_COPY.button}
-          </button>
-        </div>
+        {breakSource === "practice" ? (
+          <div className="enigma-page__give-up">
+            <button
+              type="button"
+              className="attack-btn attack-btn--secondary"
+              onClick={() => setGiveUpOpen(true)}
+            >
+              {GIVE_UP_COPY.button}
+            </button>
+          </div>
+        ) : null}
         <ReplaceDialog
           open={giveUpOpen}
           title={GIVE_UP_COPY.title}

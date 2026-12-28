@@ -17,7 +17,7 @@ import {
   ENIGMA_STAGE_ONE_KEEP,
   ENIGMA_STARTS,
   ORDERS,
-  plugboardClimb,
+  climbRestart,
   plugFromPairs,
   stageOneCandidate,
   stageOneScores,
@@ -27,6 +27,9 @@ import {
   lettersToCodes,
   type WindowCodes,
 } from "../../app/engine/enigma-search";
+import type { ClimbResult } from "../../app/engine/enigma-search";
+import { seededRandom } from "../../app/engine/rng";
+import type { ScoreFn } from "../../app/engine/substitution-search";
 import {
   enigmaDecrypt,
   enigmaEncrypt,
@@ -35,6 +38,36 @@ import {
   type EnigmaSettings,
 } from "../../app/engine/enigma";
 import type { AttackProgress } from "../../app/attacks/types";
+
+// The best climb over `restarts` restarts, drawn from one seeded generator. Only the tests use it: the search job
+// runs the same restarts one at a time so it can report each restart (climbRestart in the engine).
+interface PlugboardClimbParams {
+  cipher: Uint8Array;
+  order: EnigmaOrder;
+  window: WindowCodes;
+  cap: number;
+  restarts: number;
+  seed: number;
+  score: ScoreFn;
+}
+
+function plugboardClimb(params: PlugboardClimbParams): ClimbResult {
+  const rng = seededRandom(params.seed);
+  let best: ClimbResult = { pairs: [], score: -Infinity };
+  for (let restart = 0; restart < params.restarts; restart++) {
+    const result = climbRestart(
+      params.cipher,
+      params.order,
+      params.window,
+      params.cap,
+      params.score,
+      rng,
+      restart,
+    );
+    if (result.score > best.score) best = result;
+  }
+  return best;
+}
 
 // The committed quadgram table and its meta record. Node reads them directly, as the engine tests may.
 const QUADGRAM_BINARY = new Uint8Array(

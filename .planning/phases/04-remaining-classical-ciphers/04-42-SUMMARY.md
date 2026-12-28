@@ -113,3 +113,28 @@ Screenshots looked at (not committed): How it works at step 0, letter 5 and the 
 
 - Files listed under key-files exist in the worktree.
 - Commit for this plan is recorded in the handback, not here (no commit hashes in SUMMARY).
+
+## After review, part A (review-A.md, A-01 to A-22)
+
+Enigma findings, each closed:
+
+- A-01 fixed: the staged preview decrypts with the pairs the search found (`previewOfBest` and `pairsOf` in stagedView.ts). Engine test and the real practice run assert `ELIZABETHAWOKETHENEXTMORNINGTOTH`.
+- A-02 accepted: static site, as phases 2 and 3. The comment in practice.ts now says the hidden plaintext ships in the bundle.
+- A-03 refuted: the search assumes rings AAA, so its equivalent window is the window minus the ring, and the notches stay on window letters. Engine check with real rings BQZ at window ADU against rings AAA at window ADU minus BQZ: stepping differs on 5 of 30 presses and the outputs diverge. Sentence kept.
+- A-04 fixed: `buildEnigmaTrace` takes `mode`; decrypt labels the input tape Ciphertext and the output tape Plaintext.
+- A-05 fixed: an invalid field shows "The output uses the last valid key, ... Fix the field to update it."; Copy link and Open in the lab stop until the fields are valid.
+- A-06 fixed: the restore runs through `useAddressLink`, so a pasted link, Back and Forward re-read the fragment.
+- A-09 fixed: the staged panel does not start a worker after unmount (`mountedRef`). Not covered by a test: the window is the table fetch.
+- A-10 fixed: the preview test checks the value; the real-run test asserts the match and the preview instead of an `if`.
+- A-11 accepted, not changed: the throw narrows `best` for the type checker; the keep count is fixed at 20.
+- A-14 fixed: give-up and its reveal are only for the practice text.
+- A-15 fixed: Show the double step and the example select go through the replace dialog when the learner has changed the text or key. The dialog's confirm runs the pending action (a bug fixed too: a changed example select used to load the current example).
+- A-16 left: closed by plan 04-24.
+- A-17 fixed: the limit message counts letters ("Only the first 400 letters ...").
+- A-19 fixed: stage 1 column is "Preview without plugboard" (UI-SPEC updated).
+- A-20 fixed for Enigma: unused exports removed (ENIGMA_EXAMPLE_SOURCE, windowsAfter, pairCountOf); ENIGMA_WORKING_CIPHERTEXT and plugboardClimb moved into their tests.
+- A-21 fixed for Enigma: the pair error text is exported once (`PAIR_MESSAGE`); the fast signal path comment says it mirrors `signalThrough`.
+- A-22 accepted, not changed: the seed is fixed, and changing the mix would change measured results. A comment states the collision rule.
+
+UI-SPEC updated for: stage 1 preview label, give-up for practice only, double-step and 3 by 3 replace dialog, stale key line and disabled link copy, 400-letter limit.
+Checks: typecheck, lint, engine project (1551 tests), and all Enigma and Hill UI files passed. Temporary build with both pages open (catalogue restored): staged search on practice text gives the expected preview and match.
