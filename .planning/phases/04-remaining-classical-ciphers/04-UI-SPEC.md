@@ -223,7 +223,7 @@ Roles follow the data. Each role keeps its tint or graphic colour, its border st
 | Playfair output pair | Two ciphertext cells with the double border | The step text names the output pair |
 | Hill block and result | The block as a column in plaintext cells, the result as a column in ciphertext cells | The row labels "Block" and "Result" |
 | Hill key with no inverse | The matrix frame gets a 2px danger border | The error text and the determinant value |
-| Rail zigzag null cell | Empty cell with a 1px `ctrl` outline | The word "empty" in the cell's name |
+| Rail zigzag null cell | Empty cell with a 1px `ctrl` outline | No accessible name, so the table reads only the letters |
 | Columnar column being moved | The column header has a 2px accent outline and the word "Moving" | The header's text names its position, "Column 3 of 5" |
 | Columnar column in its key position | The key number in the header | The number itself |
 | Autokey repeat that the Kasiski test counts | The repeat is marked in the table with a repeat tag | The word "Repeat" in its row |
@@ -259,7 +259,7 @@ No new token. The pairs below are computed from the existing hex values in `app/
 | `ink` on `bg` | 18.10:1 | 17.10:1 | 3:1 | Focus rings |
 | `danger` on `surface-1` | 6.02:1 | 7.84:1 | 4.5:1 | Error text |
 
-The `ctrl` outline on `surface-1` is 3.18:1 in the light theme, above the 3:1 boundary requirement. Null cells also carry their word "empty" in the accessible name, so the outline is not the only cue.
+The `ctrl` outline on `surface-1` is 3.18:1 in the light theme, above the 3:1 boundary requirement. Null cells have no accessible name. A screen reader hears the letters and their rails, not every empty cell
 
 ---
 
@@ -726,14 +726,18 @@ Two Collapsible notes, closed by default: "Why the letters do not change" and "W
 
 **How it works.** Visual column, in this order:
 
-1. The zigzag (`RailZigzag`). One row per rail, one column per position along the zigzag. Each rail is named in Label size at the left ("Rail 1" to "Rail {n}"). The letters are in plaintext role. Empty cells are null cells, with a 1px `ctrl` outline and the accessible name "empty". The cells are 22px square with 2px spacing at every width, so the 25 letters of the working example fit the zigzag column at 1280px. The box scrolls when the rails are wider than the box. The letter being written or read keeps half a cell clear of each edge when scrolled to, and the rail labels cover the box edge. The link line runs down from the cell being read, along the gap under the zigzag, and down to its read-off letter, so it crosses no letter.
+1. The zigzag (`RailZigzag`). One row per rail, one column per position along the zigzag. Each rail is named in Label size at the left ("Rail 1" to "Rail {n}"). The letters are in plaintext role. Empty cells are null cells, with a 1px `ctrl` outline and no accessible name, so the table reads only the letters. The cells are 22px square with 2px spacing at every width, so the 25 letters of the working example fit the zigzag column at 1280px. The box scrolls when the rails are wider than the box. The letter being written or read keeps half a cell clear of each edge when scrolled to, and the rail labels cover the box edge. The link line runs down from the cell being read, along the gap under the zigzag, and down to its read-off letter, so it crosses no letter.
 2. The read-off. Body: "Read the rails one after another, from rail 1 to the last rail. The ciphertext is those letters in that order." The ciphertext letters are in ciphertext role, and each has a link line to its place on the zigzag.
 3. Caption (Body, muted): "The letters go down and up the rails. Reading row by row gives the ciphertext."
 4. Header line of the player, the tape and the transport (Phase 1).
 
 Key area (input panel): one NumberField, labelled "Rails", range 2 to 10, default 3. Helper (Label, muted): "The number of rails. Each rail is one row of the zigzag." Error copy: "Enter a whole number from 2 to 10." Nothing is clamped.
 
-Working example: "WEAREDISCOVEREDFLEEATONCE" with 3 rails. It is the standard worked example for the rail fence, not a passage from a book, and its source line says so. It encrypts to "WECRLTEERDSOEEFEAOCAIVDEN".
+Working example: "WEAREDISCOVEREDFLEEATONCE" with 3 rails. It is the standard worked example for the rail fence, not a passage from a book, and its source line says so. It encrypts to "WECRLTEERDSOEEFEAOCAIVDEN". The engine computes this value, and the page reads it from there.
+
+Decrypt mode. The zigzag and its step player are not shown, because they describe encryption. The page shows only "Decrypted text: {text}". With no letters it reads "Enter some letters to decrypt."
+
+Limit note (Body, when the text has more than 400 letters, in Encrypt only): "Only the first 400 letters are shown in the step player." The count is letters, because the trace cuts letters.
 
 **What it leaks.** Heading "What it leaks". Summary (Body, first): "Rail fence moves letters but does not change them. The letter counts are the same before and after, so a letter chart shows nothing about the rails."
 

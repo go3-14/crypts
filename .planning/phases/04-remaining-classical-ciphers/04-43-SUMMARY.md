@@ -108,3 +108,17 @@ Tests: `tests/ui/rail-visuals.test.tsx`: the 1280 fit (in a 704px column, the pa
 
 Screenshots looked at (temporary build, not committed): How it works at steps 10 and 35, 1280 dark and 320 light. Both show the picture following the step, the current letter in view, and the link clear of text.
 
+
+## After review (part B)
+
+Review part B findings on the rail fence page and the earlier wip work on it, closed in one commit.
+
+1. **Read line not visible (the earlier builder's open item).** The read-off line used `var(--text-1)`, a token that is not defined (the page's tokens are `--text`, `--text-2` and `--text-3`), so the line painted nothing, and the cue text had the same fault. Every `--text-1` in the rail fence styles is now `--text`. Test in `tests/ui/rail-visuals.test.tsx`: the line has a painted colour and the topmost element at its centre is the line itself. The test fails with the undefined token.
+2. **Rail heights and link line (review fixes 10 and 11).** Every rail row keeps one height at every step, and a read letter is marked by a 2px line under it, not by a check mark over the letter. Both are tested in `tests/ui/rail-visuals.test.tsx`. Checked at 1280 dark and 320 light, step 35.
+3. **Decrypt mode (B-08).** The zigzag and its step player are not shown in Decrypt. The page shows only "Decrypted text: {text}". With no letters it reads "Enter some letters to decrypt.", a new copy line recorded in UI-SPEC section 5. Test in `tests/ui/rail-fence-page.test.tsx`.
+4. **Limit note counts letters (B-07).** The note reads "Only the first 400 letters are shown in the step player." and shows only in Encrypt. Test in `tests/ui/rail-fence-page.test.tsx`.
+5. **Ciphertext letters are named (B-09).** The read-off spans carry `role="img"`, so their aria-label is a real name, as UI-SPEC section 5 requires. Test in `tests/ui/rail-visuals.test.tsx`.
+6. **Worked ciphertext computed (B-13).** The working example's ciphertext comes from `railEncrypt`, not a typed string. Test in `tests/ui/rail-fence-page.test.tsx`.
+7. **Empty cells unnamed (B-17).** Null cells have no "empty" name, so the table reads only the letters. The tests count null cells by class. UI-SPEC sections 5 and the contrast note updated.
+8. **Weak assertions (B-21).** `tests/trials/railfence.test.ts` checks each row's rails and letters, and `tests/engine/rail-foundation.test.ts` checks the grid's shape and the rail 1 letters (WECRLTE).
+9. **Not changed: B-10 and the pick result.** B-10 is closed by plan 04-24, as the review says. The pick result line, which shows the practice count after a miss, stays as UI-SPEC sections 4 and 6 set it.

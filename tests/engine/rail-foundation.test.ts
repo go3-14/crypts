@@ -104,13 +104,23 @@ describe("rail fence trace", () => {
     const grid = last.panes.find(
       (pane): pane is GridPane => pane.kind === "grid",
     );
-    expect(grid).toBeDefined();
+    expect(grid).toMatchObject({
+      kind: "grid",
+      rows: 3,
+      cols: 25,
+      order: "row",
+    });
     expect(grid?.rows).toBe(3);
     expect(grid?.cols).toBe(25);
     expect(grid?.order).toBe("row");
     const filled = (grid?.cells ?? []).filter((cell) => cell !== null);
     expect(filled).toHaveLength(25);
     expect(grid?.cells.filter((cell) => cell === null)).toHaveLength(75 - 25);
+    // Rail 1 of 3 holds positions 0, 4, 8, ... of the text (a period of 2 times 3 minus 2), so its letters are fixed.
+    const rail1 = [0, 4, 8, 12, 16, 20, 24].map(
+      (column) => grid?.cells[column],
+    );
+    expect(rail1.join("")).toBe("WECRLTE");
   });
 
   test("the output tape reads the ciphertext and uses only grid and tape panes", () => {

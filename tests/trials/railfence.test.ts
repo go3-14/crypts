@@ -30,7 +30,7 @@ describe("rail fence reliability file", () => {
     expect(measured.rows).toHaveLength(36);
     for (const rails of COUNTS) {
       for (const letters of LENGTHS) {
-        expect(rowFor(rails, letters)).toBeDefined();
+        expect(rowFor(rails, letters)).toMatchObject({ rails, letters });
       }
     }
   });

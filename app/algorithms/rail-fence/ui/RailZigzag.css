@@ -59,7 +59,7 @@
 }
 
 .rail-zigzag__cue {
-  color: var(--text-1);
+  color: var(--text);
 }
 
 /* The cells are 22px square at every width. With 2px spacing, the 25 letters of the working example fit the zigzag column at 1280px. */
@@ -97,7 +97,7 @@
   right: 4px;
   bottom: 2px;
   height: 2px;
-  background: var(--text-1);
+  background: var(--text);
 }
 
 /* An empty cell, and a cell not yet written, is a null cell: a 1px outline and the word "empty" for screen
