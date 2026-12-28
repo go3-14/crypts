@@ -3,7 +3,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import data from "../../app/algorithms/columnar-transposition/attacks/reliability.json";
-import { reliabilityFor } from "../../app/algorithms/columnar-transposition/reliability";
+import {
+  columnarReliabilityAt,
+  columnarReliabilityCopy,
+  reliabilityFor,
+} from "../../app/algorithms/columnar-transposition/reliability";
 
 type Row = (typeof data.rows)[number];
 
@@ -101,5 +105,40 @@ describe("columnar reliability lookup", () => {
     const lookup = reliabilityFor("order", 5, 75);
     expect(lookup.status).toBe("not-measured");
     expect(lookup.successes).toBeNull();
+  });
+});
+
+describe("columnar reliability for a length, over widths 2 to 12", () => {
+  it("adds the eleven widths of one length: 220 texts at 200 letters", () => {
+    const lookup = columnarReliabilityAt(200);
+    expect(lookup).not.toBeNull();
+    const rows = data.rows.filter((row) => row.letters === 200);
+    expect(rows).toHaveLength(11);
+    expect(lookup?.texts).toBe(220);
+    expect(lookup?.widthSuccesses).toBe(
+      rows.reduce((sum, row) => sum + row.widthSuccesses, 0),
+    );
+    expect(lookup?.orderSuccesses).toBe(
+      rows.reduce((sum, row) => sum + row.orderSuccesses, 0),
+    );
+  });
+
+  it("reads the next shorter measured length between two lengths, and gives nothing below 50", () => {
+    expect(columnarReliabilityAt(75)?.measuredLength).toBe(50);
+    expect(columnarReliabilityAt(30)).toBeNull();
+  });
+
+  it("states the figures, the widths they cover and one band sentence, and names no width", () => {
+    const copy = columnarReliabilityCopy(200);
+    expect(copy.body).toContain(
+      "At 200 letters, the width was exact in 220 of 220 runs.",
+    );
+    expect(copy.body).toContain(
+      "These counts cover widths 2 to 12 together, so they do not show the width of this text.",
+    );
+    expect(copy.body).toMatch(/ (Usually works|Marginal|Often fails)\.$/);
+    expect(columnarReliabilityCopy(30).body).toBe(
+      "Not measured below 50 letters. The search runs anyway.",
+    );
   });
 });

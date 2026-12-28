@@ -290,3 +290,58 @@ describe("practice width and the fast reading", () => {
     expect(columnarDecrypt(cipher, "ZEBRAS")).toBe("WEAREDISCOVEREDFLEEATONCE");
   });
 });
+
+// The recorded climb steps. They add a log and draw nothing from the seeded generator, so the search is the same
+// as it was before the log: the pinned values below were measured on the code without the log.
+describe("columnar climb: recorded steps", () => {
+  const plain = lettersOf(PASSAGE).slice(0, 200);
+  const cipher = columnarEncrypt(
+    plain,
+    keywordForOrder([2, 0, 5, 1, 4, 3, 7, 6, 9, 8]),
+  );
+  const score = scoreFn();
+  // The score of an order, through the same reading the search scores.
+  function scoreOfOrder(order: readonly number[]): number {
+    const reading = columnarDecrypt(cipher, keywordForOrder(order));
+    const indexes = new Uint8Array(reading.length);
+    for (let i = 0; i < reading.length; i += 1) {
+      indexes[i] = reading.charCodeAt(i) - 65;
+    }
+    return score(indexes);
+  }
+
+  it("keeps the search result of the pinned run", () => {
+    const result = columnarOrderSearch(cipher, 10, 99, score);
+    expect(result.method).toBe("climb");
+    expect(result.order).toEqual([2, 0, 5, 1, 4, 3, 7, 6, 9, 8]);
+    expect(result.score).toBe(-721.9058590000004);
+    expect(result.visited).toBe(14988);
+  });
+
+  it("replays the best restart: each recorded step gives the next order and its score", () => {
+    const result = columnarOrderSearch(cipher, 10, 99, score);
+    const best = result.bestRestart;
+    expect(best).not.toBeNull();
+    if (best === null) return;
+    expect(best.start).toHaveLength(10);
+    expect(best.startScore).toBe(scoreOfOrder(best.start));
+    expect(best.moves.length).toBeGreaterThan(0);
+    let order = [...best.start];
+    for (const step of best.moves) {
+      order =
+        step.kind === "move"
+          ? columnMove(order, step.from, step.to)
+          : columnSwap(order, step.from, step.to);
+      expect(step.score).toBe(scoreOfOrder(order));
+    }
+    expect(order).toEqual(result.order);
+    expect(best.moves[best.moves.length - 1]?.score).toBe(result.score);
+  });
+
+  it("gives a replay for climbed widths and none for enumerated ones", () => {
+    const entries = columnarWidthSearch(cipher, 11, score);
+    for (const entry of entries) {
+      expect(entry.replay !== null).toBe(entry.climbed);
+    }
+  });
+});

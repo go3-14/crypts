@@ -28,12 +28,15 @@ export type AttackRunnerCopy = {
   resultNoun: string;
   // The text under the empty-state heading, before any run.
   emptyBody: string;
+  // The empty-state heading, before any run. Default "No attack run yet".
+  emptyHeading: string;
 };
 
 const DEFAULT_COPY: AttackRunnerCopy = {
   progressLabel: "Working",
   resultNoun: "results",
   emptyBody: "Run the attack to see its results here.",
+  emptyHeading: "No attack run yet",
 };
 const UNSUPPORTED_COPY =
   "This browser cannot run the attack in the background. The visuals still work.";
@@ -48,6 +51,8 @@ export function groupThousands(n: number): string {
 
 export type AttackRunnerProps = {
   title?: string;
+  // The words on the run button. Default "Run attack".
+  runLabel?: string;
   modes: readonly AttackMode[];
   selectedMode: string;
   onModeChange: (mode: string) => void;
@@ -123,6 +128,7 @@ function announcementFor(
 
 export function AttackRunner({
   title = "Run an attack",
+  runLabel = "Run attack",
   copy: copyOverrides = {},
   modes,
   selectedMode,
@@ -258,7 +264,7 @@ export function AttackRunner({
             onRun(selectedMode);
           }}
         >
-          {running ? "Running" : "Run attack"}
+          {running ? "Running" : runLabel}
         </button>
         {running && (
           <button
@@ -305,7 +311,7 @@ export function AttackRunner({
       <div className="attack-runner__result">
         {state.status === "idle" && (
           <div className="attack-runner__empty">
-            <h3>No attack run yet</h3>
+            <h3>{copy.emptyHeading}</h3>
             <p>{copy.emptyBody}</p>
           </div>
         )}

@@ -42,6 +42,24 @@ export interface RestartLog {
   bestScore: number;
 }
 
+// One accepted step of a climb: a column moved to another place ("move"), or two columns swapped ("swap").
+// from and to are the two slots (for a swap, the two columns). score is the reading's score after the step.
+export interface ClimbMove {
+  kind: "move" | "swap";
+  from: number;
+  to: number;
+  score: number;
+}
+
+// The best restart of a climb: its start order, its start score, and every accepted step in order. Replaying
+// the steps from start gives the best order, so the replay shows what the search did.
+export interface BestRestart {
+  restart: number;
+  startScore: number;
+  start: number[];
+  moves: ClimbMove[];
+}
+
 export interface OrderSearchResult {
   width: number;
   // Column indexes in reading order, as columnarOrderFromKeyword gives them for a keyword.
@@ -53,6 +71,8 @@ export interface OrderSearchResult {
   // The number of readings scored.
   visited: number;
   restartLog: RestartLog[];
+  // The best restart's accepted steps. Null for enumeration, which has no climb.
+  bestRestart: BestRestart | null;
 }
 
 // One progress step of an order search. The fraction is the share of this width's work done.
@@ -76,6 +96,8 @@ export interface WidthEntry {
   preview: string;
   // Whether the climb ran for this width (a width above COLUMNAR_FULL_WIDTH).
   climbed: boolean;
+  // The best restart's accepted steps, for a climbed width. Null when the width was enumerated.
+  replay: BestRestart | null;
 }
 
 export type ColumnarSearchErrorCode = "empty-text" | "width";
@@ -244,6 +266,7 @@ export function* columnarOrderSearchSteps(
       restarts: 0,
       visited,
       restartLog: [],
+      bestRestart: null,
     };
   }
 
@@ -252,11 +275,15 @@ export function* columnarOrderSearchSteps(
   let bestScore = Number.NEGATIVE_INFINITY;
   let bestOrder: number[] = [];
   const restartLog: RestartLog[] = [];
+  let bestRestart: BestRestart | null = null;
   for (let restart = 1; restart <= COLUMNAR_CLIMB_RESTARTS; restart += 1) {
     let current = shuffled(width, rng);
     let currentScore = scoreOf(current);
     visited += 1;
     const startScore = currentScore;
+    // The steps are recorded only; they draw nothing from rng, so the search is the same as before.
+    const start = current.slice();
+    const moves: ClimbMove[] = [];
     let improved = true;
     while (improved) {
       improved = false;
@@ -271,6 +298,7 @@ export function* columnarOrderSearchSteps(
             current = candidate;
             currentScore = score;
             improved = true;
+            moves.push({ kind: "move", from, to, score });
           }
         }
       }
@@ -284,6 +312,7 @@ export function* columnarOrderSearchSteps(
             current = candidate;
             currentScore = score;
             improved = true;
+            moves.push({ kind: "swap", from: a, to: b, score });
           }
         }
       }
@@ -299,6 +328,7 @@ export function* columnarOrderSearchSteps(
     if (currentScore > bestScore) {
       bestScore = currentScore;
       bestOrder = current;
+      bestRestart = { restart, startScore, start, moves };
     }
   }
   return {
@@ -309,6 +339,7 @@ export function* columnarOrderSearchSteps(
     restarts: COLUMNAR_CLIMB_RESTARTS,
     visited,
     restartLog,
+    bestRestart,
   };
 }
 
@@ -359,6 +390,7 @@ function entryFrom(letters: string, result: OrderSearchResult): WidthEntry {
     visited: result.visited,
     preview: previewOf(letters, result.order),
     climbed: result.method === "climb",
+    replay: result.bestRestart,
   };
 }
 
