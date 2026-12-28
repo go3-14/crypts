@@ -1,0 +1,135 @@
+/* The rail fence zigzag and its read-off. Colours come from the role tokens in app/ui/tokens.css. This file
+   adds layout, the scroll box, the link lines and their motion only. */
+
+.rail-zigzag {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* The grid scrolls inside its own border on a phone. The rail labels stay visible at the left. */
+.rail-zigzag__scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid var(--ctrl);
+  padding: 8px;
+}
+
+.rail-zigzag__grid {
+  border-collapse: separate;
+  border-spacing: 4px;
+  font-family: var(--font-mono, monospace);
+  font-variant-ligatures: none;
+}
+
+.rail-zigzag__rail {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--bg);
+  padding: 0 8px 0 0;
+  text-align: start;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.rail-zigzag__cell {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  text-align: center;
+  vertical-align: middle;
+  font-size: 16px;
+  padding: 0;
+}
+
+/* A letter in plaintext role. The letter itself is the cue, so colour is not the only one. */
+.rail-zigzag__cell--letter {
+  background: var(--plain-tint);
+  color: var(--plain-cell-text);
+  border-radius: 4px;
+}
+
+/* An empty cell is a null cell: a 1px outline and the word "empty" for screen readers. */
+.rail-zigzag__cell--null {
+  outline: 1px solid var(--ctrl);
+  outline-offset: -1px;
+  border-radius: 4px;
+}
+
+.rail-zigzag__empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The link lines sit over the block. The layer clips them, so a line to a cell scrolled out of view does not
+   widen the page. The lines fade in once the positions are measured, over 200ms. */
+.rail-zigzag__layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.rail-zigzag__links {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.rail-zigzag__links[data-measured="true"] {
+  opacity: 1;
+}
+
+.rail-zigzag__link {
+  stroke: var(--text-2);
+  stroke-width: 1;
+}
+
+.rail-zigzag__intro,
+.rail-zigzag__caption {
+  margin: 0;
+  max-width: 68ch;
+}
+
+.rail-zigzag__readoff {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  font-family: var(--font-mono, monospace);
+  font-variant-ligatures: none;
+}
+
+/* A ciphertext letter in ciphertext role. */
+.rail-zigzag__out {
+  display: inline-block;
+  min-width: 24px;
+  padding: 2px 4px;
+  text-align: center;
+  background: var(--cipher-tint);
+  color: var(--cipher-cell-text);
+  border-radius: 4px;
+  font-size: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-zigzag__links {
+    transition: none;
+  }
+}
