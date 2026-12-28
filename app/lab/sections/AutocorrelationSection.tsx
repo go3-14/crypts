@@ -12,8 +12,9 @@ const VIEW_WIDTH = 720;
 const VIEW_WIDTH_NARROW = 340;
 const HEIGHT = 200;
 const MARGIN = { top: 12, right: 16, bottom: 44, left: 48 };
-const Y_MAX = 0.1;
-const Y_TICKS = [0, 0.02, 0.04, 0.06, 0.08, 0.1];
+// The axis starts at 10 percent and grows to the largest match rate, bars and English line included (C-03), so
+// no bar is drawn shorter than its value. The ticks come from the scale, as the axis always did at 10 percent.
+const Y_MIN = 0.1;
 const X_TICKS = [1, 5, 10, 15, 20];
 const ENGLISH_SOURCE_ID = "moby-dick";
 
@@ -59,8 +60,17 @@ export function AutocorrelationSection({ model }: { model: LabModel }) {
     .range([plotLeft, plotRight])
     .paddingInner(0.25)
     .paddingOuter(0.1);
-  const y = scaleLinear().domain([0, Y_MAX]).range([plotBottom, plotTop]);
-  const yOf = (value: number) => y(Math.min(Math.max(value, 0), Y_MAX));
+  const largestValue = Math.max(
+    0,
+    ...model.autocorrelation.filter((value): value is number => value !== null),
+    ...english,
+  );
+  const y = scaleLinear()
+    .domain([0, Math.max(Y_MIN, largestValue)])
+    .range([plotBottom, plotTop])
+    .nice();
+  const yTicks = y.ticks(5);
+  const yOf = (value: number) => y(Math.max(value, 0));
   const band = x.bandwidth();
 
   const englishSteps = distances.map((distance, index) => {
@@ -88,7 +98,7 @@ export function AutocorrelationSection({ model }: { model: LabModel }) {
           preserveAspectRatio="xMidYMid meet"
           className="lab-autocorrelation__svg"
         >
-          {Y_TICKS.map((tick) => (
+          {yTicks.map((tick) => (
             <g key={`y-${tick}`}>
               <line
                 className="lab-autocorrelation__grid"

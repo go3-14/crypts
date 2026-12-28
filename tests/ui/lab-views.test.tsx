@@ -101,7 +101,7 @@ test("the default trigram list is the Phase 3 list of the ten most common trigra
 test("the default digram view reads the mean pair score beside the English reference", async () => {
   const { container } = await render(<HeatmapSection model={model} />);
   expect(readouts(container)).toEqual([
-    `Mean pair score: ${stats.digPer?.toFixed(3)}. English reference: ${reference.meanPairScore.toFixed(3)}. Closer to the reference is closer to English.`,
+    `Mean pair score: ${stats.digPer?.toFixed(3)}. English reference: ${reference.meanPairScore.toFixed(3)}, measured on Moby-Dick, the book the pair table comes from. Closer to the reference is closer to English.`,
   ]);
 });
 

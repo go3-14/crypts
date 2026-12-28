@@ -71,3 +71,14 @@ requirements-completed: []
 - The cipher pages that use Heatmap26 are not snapshot-tested here. Heatmap26 is unchanged.
 - Screenshots were taken of the real `/lab` route. The harness did not apply the dark theme, and the frames show the page without its normal styling. Only the largest-first frame was checked for layout and labels. Dark theme and 320px styling are not verified visually.
 - E2E was not run.
+
+## After review
+
+Review part C fixes, lab sections:
+
+- C-01: the heatmap readout belongs to the text and the view it was made for. A changed text or view hides the old count (HeatmapSection, test in tests/ui/lab-sections.test.tsx). The readout is not cleared on pointer leave: it describes the current text correctly.
+- C-03: the autocorrelation axis grows to the largest match rate, the English line included, so no bar is drawn short of its value. It still starts at 0.10 and the ticks come from the scale. Checked on a 50 letter repeated text (axis to 1.00) and a 300 letter Autokey text (axis to 0.10).
+- C-04: an index of coincidence outside the picture's 0.03 to 0.08 scale is held at the edge, with an arrow that points outward. The number above the picture stays the reading. Checked on the 50 letter repeated text.
+- C-07: the English reference copy names Moby-Dick as the book it is measured on, the book the pair table comes from. UI-SPEC section 2 says the same, and says the reference is not a held-out measurement.
+- C-09: the LetterSection comment now reads "one bar with height, and one table row", as the code and the test have it.
+- Screenshots looked at, 1280 dark: the lab's autocorrelation and index sections for the 300 letter Autokey text and the 50 letter repeated text.

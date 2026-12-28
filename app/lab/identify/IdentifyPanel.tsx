@@ -12,9 +12,11 @@ import {
   accuracyRow,
   findTie,
   guessPlace,
+  placeNote,
   rankedEntries,
   type AccuracyFile,
   type ConfusionFile,
+  type TieReport,
 } from "./report";
 import "./IdentifyPanel.css";
 
@@ -30,10 +32,11 @@ const LEAD =
 
 // The accuracy line (UI-SPEC section 7). The figure is the research value for the largest measured length at or
 // below the text. When that length is the text's own length, the sentence says so and drops the "closest below" clause.
+// The figures were scored with the closeness rule only, so a shown fixed Autokey and Enigma tie is said not to count (C-08).
 function accuracyLine(
   accuracy: { length: number; top1Rate: number } | null,
   letters: number,
-  tieShown: boolean,
+  tie: TieReport | null,
 ): string {
   if (accuracy === null) {
     return "Not measured for this length.";
@@ -43,9 +46,12 @@ function accuracyLine(
     accuracy.length === letters
       ? `In testing on another book, the family ranked first was the right one for ${percent} percent of texts with ${accuracy.length} letters.`
       : `In testing on another book, the family ranked first was the right one for ${percent} percent of texts with ${accuracy.length} letters, the measured length closest below yours.`;
-  const tieClause = tieShown
-    ? " A tie counts only the family ranked first."
-    : "";
+  const tieClause =
+    tie === null
+      ? ""
+      : tie.reason === "band"
+        ? " The fixed Autokey and Enigma tie is not measured in these figures."
+        : " A tie counts only the family ranked first.";
   return `${first} Figures as of ${ACCURACY.asOf}.${tieClause}`;
 }
 
@@ -92,10 +98,11 @@ function IdentifyBody({
     if (topFamily === guess) {
       return "Matches your guess";
     }
-    if (place.inTie) {
-      return `Your guess, ${label}, is in the tie at ${place.rank}.`;
-    }
-    return `Your guess, ${label}, is ranked ${place.rank} of 9.`;
+    const note = placeNote(ranked?.candidates ?? [], tie, guess, place);
+    const result = place.inTie
+      ? `Your guess, ${label}, is in the tie at ${place.rank}.`
+      : `Your guess, ${label}, is ranked ${place.rank} of 9.`;
+    return note === null ? result : `${result} ${note}`;
   }
 
   return (
@@ -185,7 +192,7 @@ function IdentifyBody({
                 </p>
               ) : null}
               <p className="ident-accuracy" data-testid="ident-accuracy">
-                {accuracyLine(accuracy, letters, tie !== null)}
+                {accuracyLine(accuracy, letters, tie)}
               </p>
             </>
           ) : null}

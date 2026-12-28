@@ -57,4 +57,8 @@ status: complete
 - Card bullets use the page's disc style, not nested circles.
 - Guess result sentences (ranked first, in the tie, lower) have UI tests. This closes the matching gap above.
 
+Review part C (fix-up):
+
+- C-02: the fixed Autokey and Enigma tie is kept as D-11 sets. The tie card no longer says the measurements do not separate the two. It says the lab shows them as a tie from 200 to 400 letters by its fixed rule, gives the confusion counts at the length used (at 200 letters, 21 of 100 Autokey texts were called Enigma and 33 of 100 Enigma texts were called Autokey; at 400, 16 and 15), and shows the real gap between the scores. The tie holds places 1 and 2, so a family that the scores place second or third is shown lower. A guess that lands there reads its score place and names the tie (placeNote in app/lab/identify/report.ts). The trigger is unchanged: the fixed tie applies when Autokey or Enigma ranks first inside the band.
+- C-08: the accuracy line says a shown fixed tie is not measured in the figures, which were scored with the closeness rule only. The band limits and the tie tolerance in the copy come from TIE_BAND_MIN, TIE_BAND_MAX and TIE_TOL, not typed numbers. A gap of 100 or more is shown as a whole number.
 ## Self-Check: PASSED

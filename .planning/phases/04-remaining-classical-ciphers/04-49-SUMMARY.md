@@ -41,4 +41,10 @@ status: complete
 
 - The reason-link check of a copied link opening the default views is covered by the view state's default, not by a test that opens a copied address in a fresh page.
 
+## After review
+
+Review part C fix:
+
+- C-12: the lab reads the section id from the address through a guarded decode (safeFragmentId in app/lab/LabPage.tsx). A fragment with a malformed percent escape, such as #%E0%A4%A, is ignored, and the lab renders. Test: tests/ui/lab-page.test.tsx.
+
 ## Self-Check: PASSED

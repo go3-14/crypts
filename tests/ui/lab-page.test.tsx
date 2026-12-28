@@ -54,3 +54,26 @@ test("an invalid router state loads the working example, with no error shown", a
   await expect.poll(() => textarea().value).toBe(ANALYSIS_EXAMPLE.ciphertext);
   expect(document.body.textContent).not.toContain("could not be shown");
 });
+
+// A link whose fragment ends in a broken percent escape (C-12) must not throw in the lab's effect. The fragment is
+// ignored, and the lab still renders its heading and its input.
+test("a malformed percent escape in the address is ignored and the lab still renders", async () => {
+  const errors: string[] = [];
+  const onError = (event: ErrorEvent) => errors.push(event.message);
+  window.addEventListener("error", onError);
+  const before = window.location.href;
+  window.history.replaceState(null, "", `${window.location.pathname}#%E0%A4%A`);
+  try {
+    await renderLab();
+    await expect
+      .element(
+        page.getByRole("heading", { name: "Text analysis lab", level: 1 }),
+      )
+      .toBeVisible();
+    await expect.element(page.getByLabelText("Text to analyse")).toBeVisible();
+    expect(errors).toEqual([]);
+  } finally {
+    window.removeEventListener("error", onError);
+    window.history.replaceState(null, "", before);
+  }
+});

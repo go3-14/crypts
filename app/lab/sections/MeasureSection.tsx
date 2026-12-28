@@ -70,12 +70,23 @@ export function MeasureSection({ model }: { model: LabModel }) {
 }
 
 // The picture of the index of coincidence on a 0.03 to 0.08 scale. The text above is the reading,
-// so the picture is hidden from assistive technology.
+// so the picture is hidden from assistive technology. A value outside the scale is held at the edge,
+// with an arrow that points outward, so the marker stays in the picture (C-04).
 function IocScale({ value }: { value: number }) {
   const x = scaleLinear()
     .domain([SCALE_LOW, SCALE_HIGH])
-    .range([SCALE_PAD, VIEW_WIDTH - SCALE_PAD]);
+    .range([SCALE_PAD, VIEW_WIDTH - SCALE_PAD])
+    .clamp(true);
   const ticks = x.ticks(6);
+  const outside =
+    value < SCALE_LOW ? "low" : value > SCALE_HIGH ? "high" : null;
+  const markerX = x(value);
+  const arrow =
+    outside === "high"
+      ? `${markerX},${SCALE_HEIGHT / 2 - 6} ${markerX + 8},${SCALE_HEIGHT / 2} ${markerX},${SCALE_HEIGHT / 2 + 6}`
+      : outside === "low"
+        ? `${markerX},${SCALE_HEIGHT / 2 - 6} ${markerX - 8},${SCALE_HEIGHT / 2} ${markerX},${SCALE_HEIGHT / 2 + 6}`
+        : null;
   const midY = SCALE_HEIGHT / 2;
   return (
     <svg
@@ -118,12 +129,16 @@ function IocScale({ value }: { value: number }) {
         className="lab-ioc-scale__random"
       />
       <line
-        x1={x(value)}
-        x2={x(value)}
+        x1={markerX}
+        x2={markerX}
         y1={0}
         y2={SCALE_HEIGHT}
         className="lab-ioc-scale__text"
+        data-clamped={outside ?? undefined}
       />
+      {arrow !== null ? (
+        <polygon points={arrow} className="lab-ioc-scale__text" />
+      ) : null}
     </svg>
   );
 }

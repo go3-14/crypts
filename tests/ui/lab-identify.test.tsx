@@ -256,9 +256,10 @@ test("a fixed tie card names both families, its reason and rank 1", async () => 
   );
   await expect
     .element(
-      page.getByText("Autokey and Enigma are a tie from 200 to 400 letters.", {
-        exact: false,
-      }),
+      page.getByText(
+        "Autokey and Enigma are shown as a tie from 200 to 400 letters, by the lab's fixed rule.",
+        { exact: false },
+      ),
     )
     .toBeVisible();
   // The open part holds the tie (two places) and the family at rank 3. The other six wait in the closed part.
@@ -363,9 +364,12 @@ test("a guess in the tie reads that it is in the tie at 1, and the tie card name
   await render(<IdentifyPanel text={AUTOKEY_300} onOpenView={() => {}} />);
   await showRanking();
   await chooseGuess(FAMILY_LABEL.Enigma);
+  // Enigma scored fourth, so the result explains why a family that is in the tie at 1 is not placed by its score.
   await expect
     .element(page.getByTestId("ident-guess-result"))
-    .toHaveTextContent("Your guess, Enigma, is in the tie at 1.");
+    .toHaveTextContent(
+      "Your guess, Enigma, is in the tie at 1. Its score ranks it 4 of 9. The tie of Autokey and Enigma holds places 1 and 2.",
+    );
   expect(document.querySelector("li.ident-card--tie")).not.toBeNull();
 });
 
@@ -405,13 +409,46 @@ test("the accuracy line drops the closest clause at a measured length, and says 
   expect(line?.textContent).not.toContain("closest below");
 });
 
-test("a shown tie adds the line that a tie counts only the family ranked first", async () => {
+test("a shown fixed tie says the figures do not measure it (C-08)", async () => {
   await render(<IdentifyPanel text={AUTOKEY_300} onOpenView={() => {}} />);
   await showRanking();
   const line = document.querySelector('[data-testid="ident-accuracy"]');
   expect(line?.textContent).toContain(
-    "A tie counts only the family ranked first.",
+    "The fixed Autokey and Enigma tie is not measured in these figures.",
   );
+  expect(line?.textContent).not.toContain("A tie counts only");
+});
+
+test("a fixed tie card shows the real gap and never says the scores are equal (C-02)", async () => {
+  const { candidates, entries, measurements } = tieFixture();
+  await render(
+    <RankingList
+      entries={entries}
+      candidates={candidates}
+      measurements={measurements}
+      peakPeriod={5}
+      guess="none"
+      onOpenView={() => {}}
+    />,
+  );
+  const card = document.querySelector("li.ident-card--tie");
+  // The fixture's Autokey and Enigma distances are 0.1 and 9, so the gap is 8.90.
+  expect(card?.textContent).toContain(
+    "The two scores differ by 8.90 inter-quartile units. The fixed tie holds them together whatever the gap.",
+  );
+  expect(card?.textContent).not.toContain("do not separate");
+});
+
+test("a guess that the tie moves down reads its score place and names the tie (C-02)", async () => {
+  await render(<IdentifyPanel text={AUTOKEY_300} onOpenView={() => {}} />);
+  await showRanking();
+  // Hill3 scored second, but the tie holds places 1 and 2, so it is shown third.
+  await chooseGuess(FAMILY_LABEL.Hill3);
+  await expect
+    .element(page.getByTestId("ident-guess-result"))
+    .toHaveTextContent(
+      "Your guess, Hill, 3 by 3, is ranked 3 of 9. Its score ranks it 2 of 9. The tie of Autokey and Enigma holds places 1 and 2.",
+    );
 });
 
 test("the caption names the nine measurements and the views, with no template left in it", async () => {
