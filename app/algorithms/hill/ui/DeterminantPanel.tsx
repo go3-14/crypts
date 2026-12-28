@@ -2,20 +2,25 @@
 // greatest common factor with 26 and the reason from the engine's check. It never writes the key: the key is
 // passed in and only read. A key with no inverse gets the refusal sentence and the words that say there is no
 // output.
-import { hillCheckKey, type HillKey } from "../../../engine/hill";
+import { hillCheckKey, mod26, type HillKey } from "../../../engine/hill";
 import "./MatrixSteps.css";
 
 export interface DeterminantPanelProps {
   matrix: HillKey;
 }
 
-// The 2 by 2 expansion, written out as UI-SPEC gives it: "3 times 5 minus 3 times 2 = 9".
+// The 2 by 2 expansion, written out as UI-SPEC gives it: "3 times 5 minus 3 times 2 = 9". The signed value is
+// the sum that is written out. When it is not already a residue from 0 to 25, the sentence says what it is mod 26
+// (review A-18): "1 times 2 minus 5 times 3 = -13, which is 13 mod 26".
 function expansionOf(matrix: HillKey): string {
   const a = matrix[0]?.[0] ?? 0;
   const b = matrix[0]?.[1] ?? 0;
   const c = matrix[1]?.[0] ?? 0;
   const d = matrix[1]?.[1] ?? 0;
-  return `${a} times ${d} minus ${b} times ${c} = ${a * d - b * c}`;
+  const signed = a * d - b * c;
+  const residue = mod26(signed);
+  const tail = residue === signed ? "" : `, which is ${residue} mod 26`;
+  return `${a} times ${d} minus ${b} times ${c} = ${signed}${tail}`;
 }
 
 export function DeterminantPanel({ matrix }: DeterminantPanelProps) {

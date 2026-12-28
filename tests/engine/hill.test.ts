@@ -197,3 +197,27 @@ describe("known-plaintext solve", () => {
     }
   });
 });
+
+describe("known-plaintext solve refuses a key that cannot decrypt (review A-07)", () => {
+  it("a singular ciphertext gives no key: the solve refuses with cannot-solve", () => {
+    // The plaintext ITRU is invertible (determinant 19), but AAAA makes the solved key all zeros.
+    const result = hillSolveKey("ITRU", "AAAA", 2);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    if (result.reason !== "cannot-solve") return;
+    expect(result.side).toBe("ciphertext");
+    expect(result.message).toContain("has no inverse");
+    expect(result.determinant).toBe(0);
+  });
+
+  it("a solved key is returned only when hillCheckKey accepts it", () => {
+    const cipher = hillEncryptBlocks("HELP", [
+      [3, 3],
+      [2, 5],
+    ]);
+    const result = hillSolveKey("HELP", cipher, 2);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(hillCheckKey(result.key).ok).toBe(true);
+  });
+});

@@ -44,7 +44,8 @@ export class HillKeyError extends RangeError {
   }
 }
 
-function mod26(n: number): number {
+// The residue of n mod 26, from 0 to 25.
+export function mod26(n: number): number {
   return ((n % ALPHABET_SIZE) + ALPHABET_SIZE) % ALPHABET_SIZE;
 }
 
@@ -125,7 +126,7 @@ function requireValidKey(key: HillKey): HillKeyOk {
 }
 
 // Upper-case A to Z only. Every other character is dropped. Only ASCII letters are read, so no locale casing applies.
-function letterIndexes(text: string): number[] {
+export function letterIndexes(text: string): number[] {
   const out: number[] = [];
   for (let i = 0; i < text.length; i += 1) {
     const code = text.charCodeAt(i);
@@ -237,13 +238,16 @@ export function hillCheckKey(key: HillKey): HillKeyCheck {
   return { ok: true, size, determinant };
 }
 
-// The result of the known-plaintext solve. A cannot-solve refusal names the determinant of the plaintext
-// matrix and its factor with 26. A block-count refusal means the texts do not hold size blocks of size letters.
+// The result of the known-plaintext solve. A cannot-solve refusal names the determinant and its factor with 26:
+// of the plaintext matrix when it has no inverse, or of the solved key when the ciphertext blocks cannot come from
+// an invertible key. A block-count refusal means the texts do not hold size blocks of size letters.
 export type HillSolveResult =
   | { ok: true; key: number[][]; determinant: number }
   | {
       ok: false;
       reason: "cannot-solve";
+      // Which texts make the refusal: the plaintext matrix has no inverse, or the ciphertext blocks give a key that has none.
+      side: "plaintext" | "ciphertext";
       determinant: number;
       factor: number;
       message: string;
@@ -274,6 +278,7 @@ export function hillSolveKey(
     return {
       ok: false,
       reason: "cannot-solve",
+      side: "plaintext",
       determinant,
       factor,
       message: `The plaintext blocks have determinant ${determinant}, which shares the factor ${factor} with 26, so they cannot be inverted and the key cannot be found. Use plaintext blocks whose matrix has no factor in common with 26.`,
@@ -284,6 +289,20 @@ export function hillSolveKey(
     matrixInverse(plainMatrix, size),
     size,
   );
+  // A key with no inverse cannot encrypt or decrypt, so it is never reported as the answer (review A-07). This happens
+  // when the ciphertext blocks are dependent, for example all A.
+  if (!hillCheckKey(key).ok) {
+    const keyDeterminant = hillDeterminant(key);
+    const keyFactor = gcd(keyDeterminant, ALPHABET_SIZE);
+    return {
+      ok: false,
+      reason: "cannot-solve",
+      side: "ciphertext",
+      determinant: keyDeterminant,
+      factor: keyFactor,
+      message: `The solved key has determinant ${keyDeterminant} mod 26, so it has no inverse and the key cannot be found. The ciphertext blocks do not come from an invertible key.`,
+    };
+  }
   return { ok: true, key, determinant };
 }
 

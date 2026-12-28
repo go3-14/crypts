@@ -1,12 +1,11 @@
 // Pure helpers for the Hill picture components. Every number in the step copy comes from here, never from
 // typed text. No DOM, no React.
-import type { HillKey } from "../../../engine/hill";
+import { mod26, type HillKey } from "../../../engine/hill";
 
 export const MULTIPLY_SIGN = "\u00d7";
 
-export function mod26(n: number): number {
-  return ((n % 26) + 26) % 26;
-}
+// The engine's mod26, so the picture and the engine cannot disagree about a residue.
+export { mod26 };
 
 export function letterOf(index: number): string {
   return String.fromCharCode(65 + index);

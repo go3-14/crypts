@@ -9,7 +9,7 @@ export const HILL_ATTACK_ROWS: readonly AttackMapRow[] = [
     name: "Solve the key from known blocks",
     technique: { id: "known-plaintext", name: "Known plaintext" },
     needs:
-      "Two known blocks of plaintext and their ciphertext, each the size of the key",
+      "Known plaintext blocks and their ciphertext: two blocks for a 2 by 2 key, three for a 3 by 3 key, each block the size of the key",
     exploits:
       "The cipher is linear: C = K P mod 26. When the plaintext matrix has an inverse mod 26, K = C P-1 gives the whole key",
     exploitsParts: [
@@ -17,7 +17,7 @@ export const HILL_ATTACK_ROWS: readonly AttackMapRow[] = [
       { sup: "-1" },
       " gives the whole key",
     ],
-    result: "The full key, or a refusal when the blocks have no inverse",
+    result: "The full key, or a refusal when no invertible key fits the blocks",
     complexity: "Constant time: one matrix inverse mod 26",
     cause: "algorithm",
     causeNote: "linear mapping",

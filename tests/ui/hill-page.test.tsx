@@ -1,7 +1,7 @@
 import "../../app/ui/tokens.css";
 import "../../app/ui/base.css";
 import { expect, test } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { MemoryRouter } from "react-router";
 import HillPage from "../../app/algorithms/hill/page";
@@ -141,6 +141,8 @@ test("the 3 by 3 example loads ACT and the picture ends at ACT becomes POH", asy
   await renderPage();
   await page.getByRole("button", { name: "3 by 3" }).click();
   await page.getByRole("button", { name: "Load the 3 by 3 example" }).click();
+  // Choosing 3 by 3 changes the learner's key, so the example asks first (review A-15).
+  await page.getByRole("button", { name: "Replace input" }).click();
   expect(entryAt(1, 1)).toBe("6");
   expect(entryAt(1, 2)).toBe("24");
   expect(entryAt(1, 3)).toBe("1");
@@ -198,7 +200,7 @@ test("What it leaks shows the summary, the change picture and the limits", async
 test("How it breaks has the known-plaintext solve, the brute force note and no check or give-up control", async () => {
   await renderPage();
   expect(pageText()).toContain(
-    "Known plaintext solves the key when you know two blocks and their ciphertext. There is no search on this page, so no success rate is shown.",
+    "Known plaintext solves the key when you know its blocks and their ciphertext: two blocks for a 2 by 2 key, three for a 3 by 3 key. There is no search on this page, so no success rate is shown.",
   );
   expect(document.getElementById("demo-known-plaintext")).not.toBeNull();
   expect(pageText()).toContain("There are 26 to the power 4, which is 456,976");
@@ -258,4 +260,17 @@ test("Decrypt with a key that has no inverse gives no decrypted text", async () 
     .element(page.getByText("No output: the key has no inverse mod 26."))
     .toBeVisible();
   expect(pageText()).not.toContain("Decrypted text:");
+});
+
+test("Load the 3 by 3 example asks first when the text has changed (review A-15)", async () => {
+  await renderPage();
+  const input = () => document.querySelector("textarea") as HTMLTextAreaElement;
+  await userEvent.fill(input(), "HELLO");
+  await page.getByRole("button", { name: "Load the 3 by 3 example" }).click();
+  expect(input().value).toBe("HELLO");
+  await page.getByRole("button", { name: "Keep my input" }).click();
+  expect(input().value).toBe("HELLO");
+  await page.getByRole("button", { name: "Load the 3 by 3 example" }).click();
+  await page.getByRole("button", { name: "Replace input" }).click();
+  expect(input().value).toBe("ACT");
 });
