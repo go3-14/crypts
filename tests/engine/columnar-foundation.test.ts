@@ -6,6 +6,8 @@ import { COLUMNAR_LISTING } from "../../app/algorithms/columnar-transposition/li
 import {
   COLUMNAR_EXAMPLE,
   COLUMNAR_EXAMPLES,
+  COLUMNAR_TOO_SHORT_LETTERS,
+  columnarShortExample,
 } from "../../app/algorithms/columnar-transposition/examples";
 import {
   COLUMNAR_PRACTICE,
@@ -50,6 +52,18 @@ describe("columnar manifest and examples", () => {
     expect(
       columnarEncrypt(COLUMNAR_EXAMPLE.plaintext, COLUMNAR_EXAMPLE.keyword),
     ).toBe("EVLNACDTESEAROFODEECWIREE");
+  });
+});
+
+describe("columnar too-short example", () => {
+  it("is the start of the working example, so no practice text is shown", () => {
+    const short = columnarShortExample();
+    expect(COLUMNAR_EXAMPLE.plaintext.startsWith(short.plaintext)).toBe(true);
+    expect(short.plaintext.length).toBeLessThanOrEqual(
+      COLUMNAR_TOO_SHORT_LETTERS,
+    );
+    expect(short.keyword).toBe("ZEBRAS");
+    expect(COLUMNAR_PRACTICE_PASSAGE.includes(short.plaintext)).toBe(false);
   });
 });
 
