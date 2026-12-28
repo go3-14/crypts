@@ -58,7 +58,7 @@ describe("the columnar search after an unmount (B-15)", () => {
     if (run === undefined) throw new Error("no Run button");
     run.click();
     await new Promise((done) => setTimeout(done, 20));
-    view.unmount();
+    await view.unmount();
     resolveTable?.({ binary: new Uint8Array(0), meta: {} });
     await new Promise((done) => setTimeout(done, 50));
     expect(posted).toEqual([]);
