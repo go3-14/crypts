@@ -216,16 +216,16 @@ Plans:
   3. User can encrypt with Playfair and Hill, attack Playfair using digram statistics with the text length needed stated, and solve a Hill key from known plaintext.
   4. User can see that rail fence and columnar transposition leave letter frequencies unchanged, then recover the text by trying rail counts and by anagramming columns with digram scores.
   5. User can paste ciphertext and see which classical cipher family it most resembles, with the statistical reasons.
-**Plans:** 51 plans in 10 waves
+**Plans:** 8/51 plans executed in 10 waves
 
 Plans:
-- [ ] 04-01-PLAN.md: Autokey engine, tracer, share codec and cipher page entries (wave 1)
-- [ ] 04-02-PLAN.md: StateGrid default and AES regression (wave 1)
-- [ ] 04-03-PLAN.md: Hill engine (wave 1)
-- [ ] 04-04-PLAN.md: Rail fence and columnar engines (wave 1)
-- [ ] 04-05-PLAN.md: Playfair engine (wave 1)
-- [ ] 04-06-PLAN.md: Enigma core engine (wave 1)
-- [ ] 04-07-PLAN.md: Identification statistics and ranking (wave 1)
+- [x] 04-01-PLAN.md: Autokey engine, tracer, share codec and cipher page entries (wave 1)
+- [x] 04-02-PLAN.md: StateGrid default and AES regression (wave 1)
+- [x] 04-03-PLAN.md: Hill engine (wave 1)
+- [x] 04-04-PLAN.md: Rail fence and columnar engines (wave 1)
+- [x] 04-05-PLAN.md: Playfair engine (wave 1)
+- [x] 04-06-PLAN.md: Enigma core engine (wave 1)
+- [x] 04-07-PLAN.md: Identification statistics and ranking (wave 1)
 - [ ] 04-08-PLAN.md: Autokey foundation (wave 2)
 - [ ] 04-09-PLAN.md: Autokey attacks (wave 2)
 - [ ] 04-10-PLAN.md: Playfair foundation (wave 2)
@@ -269,7 +269,7 @@ Plans:
 - [ ] 04-48-PLAN.md: Publish 3: Rail fence and columnar (wave 9)
 - [ ] 04-49-PLAN.md: Lab join and section nav (wave 7)
 - [ ] 04-50-PLAN.md: Final verification and human UAT (wave 10)
-- [ ] 04-51-PLAN.md: Shared search component moves (wave 1)
+- [x] 04-51-PLAN.md: Shared search component moves (wave 1)
 
 **UI hint**: yes
 **Notes**: Needs research on the text length for a Playfair attack and on how far an Enigma search can go in a browser. Test both early. State the chosen Playfair and Hill conventions on the page.
@@ -388,7 +388,7 @@ Numeric order, with the parallel options listed in the Overview.
 | 1. Live Site and First Cipher | 12/12 | Complete    | 2026-12-23 |
 | 2. AES and Trace Format Freeze | 27/27 | In Progress | - |
 | 3. Monoalphabetic Ciphers and Analysis Lab | 32/32 | In Progress | - |
-| 4. Remaining Classical Ciphers | 0/51 | Planned | - |
+| 4. Remaining Classical Ciphers | 8/51 | In Progress | - |
 | 5. Stream Ciphers | 0/TBD | Not started | - |
 | 6. Block Ciphers | 0/TBD | Not started | - |
 | 7. Modes of Operation | 0/TBD | Not started | - |
