@@ -471,7 +471,7 @@ test("the spread sentence names the primer length in words", () => {
     "Check the preview. A wrong letter spoils every fifth letter after it.",
   );
   expect(previewWarning(1)).toBe(
-    "Check the preview. A wrong letter spoils the letter after it.",
+    "Check the preview. A wrong letter spoils every letter after it.",
   );
   expect(previewWarning(12)).toBe(
     "Check the preview. A wrong letter spoils every twelfth letter after it.",
@@ -488,4 +488,12 @@ test("a measured primer length gives the count and the band as its own sentence"
   expect(perChainReliabilityBody(5, 200)).toMatch(
     /^At 200 letters with a primer of 5 letters, the primer was exact in 19 of 20 runs\. (Usually works|Marginal|Often fails)\.$/,
   );
+});
+
+test("the probable word helper says the default is chosen for this passage, not a reasonable guess (B-02)", async () => {
+  await render(<ProbableWordPanel ciphertext={PRACTICE} />);
+  const body = document.body.textContent ?? "";
+  expect(body).toContain("The default word is chosen to work on this passage.");
+  expect(body).not.toContain("reasonable first guess");
+  expect(body).not.toContain("is a greeting");
 });

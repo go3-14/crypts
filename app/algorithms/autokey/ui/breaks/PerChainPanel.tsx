@@ -72,11 +72,11 @@ export function perChainReliabilityBody(
 }
 
 // The sentence after the result: a wrong letter in one chain spoils every k-th letter after it, where k is the
-// primer length. For a length of one, the next letter is the one spoiled.
+// primer length. For a length of one there is one chain, so every letter after it is spoiled (B-01).
 export function previewWarning(length: number): string {
   const spoil =
     length === 1
-      ? "the letter after it"
+      ? "every letter after it"
       : `every ${ORDINALS[length - 1] ?? `${length}th`} letter after it`;
   return `${CHECK_PREVIEW_COPY} A wrong letter spoils ${spoil}.`;
 }
