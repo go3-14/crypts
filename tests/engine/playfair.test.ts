@@ -36,17 +36,19 @@ describe("playfair square", () => {
   });
 
   it("writes a J in the keyword as I", () => {
-    expect(playfairSquare("JUMP").join("")).toBe(
-      "IUMPABCDEFGHKLNOQRSTVWXYZ",
+    expect(playfairSquare("JUMP").join("")).toBe("IUMPABCDEFGHKLNOQRSTVWXYZ");
+  });
+
+  it("refuses a keyword with a digit or punctuation", () => {
+    expect(() => playfairSquare("PLAY1")).toThrow("Use letters only.");
+    expect(() => playfairSquare("PLAY-FAIR")).toThrow("Use letters only.");
+    expect(() => playfairEncrypt("HELLO", "PLAY1")).toThrow(
+      "Use letters only.",
     );
   });
 
-  it("refuses a keyword with a digit or a space", () => {
-    expect(() => playfairSquare("PLAY 1")).toThrow("Use letters only.");
-    expect(() => playfairSquare("PLAY1")).toThrow("Use letters only.");
-    expect(() => playfairEncrypt("HELLO", "PLAY 1")).toThrow(
-      "Use letters only.",
-    );
+  it("drops spaces in a keyword, as in the published keyword playfair example", () => {
+    expect(playfairSquare("PLAY FAIR")).toEqual(playfairSquare("PLAYFAIR"));
   });
 });
 
@@ -60,7 +62,7 @@ describe("playfair preparation", () => {
   });
 
   it("splits a doubled X with Q", () => {
-    expect(playfairPrepare("AXXB")).toEqual(["AX", "XQ", "XB"]);
+    expect(playfairPrepare("XXB")).toEqual(["XQ", "XB"]);
   });
 
   it("writes J as I, so a text with J matches the text with I", () => {
@@ -70,6 +72,10 @@ describe("playfair preparation", () => {
 
   it("pads an odd-length text by appending X to the last digram", () => {
     expect(playfairPrepare("ABC")).toEqual(["AB", "CX"]);
+  });
+
+  it("pads a final X with Q, so the padding never repeats the letter", () => {
+    expect(playfairPrepare("ABX")).toEqual(["AB", "XQ"]);
   });
 
   it("drops characters other than letters before preparing", () => {
