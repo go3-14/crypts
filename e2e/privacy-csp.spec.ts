@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import catalogue from "../app/catalogue/catalogue.json" with { type: "json" };
 import { encodeShare } from "../app/share/codec";
@@ -448,3 +450,64 @@ test("privacy: substitution text and key send no request, address or storage wit
   await page.waitForLoadState("networkidle");
   await expectNothingLeaked(page, baseURL, watched, fragment);
 });
+
+// GitHub Pages sends no headers, so the policy is the meta tag that scripts/postbuild.mjs writes into every built
+// page. The six Phase 4 pages and the lab each carry it, and each directive the privacy claim rests on is asserted.
+const BUILD = fileURLToPath(new URL("../build/client/", import.meta.url));
+const POLICY_DIRECTIVES = [
+  "default-src 'none'",
+  "connect-src 'self'",
+  "worker-src 'self'",
+  "form-action 'none'",
+  "img-src 'self' data: blob:",
+  "base-uri 'none'",
+  "object-src 'none'",
+];
+const PHASE4_BUILT_PAGES = [
+  "ciphers/autokey/index.html",
+  "ciphers/enigma/index.html",
+  "ciphers/playfair/index.html",
+  "ciphers/rail-fence/index.html",
+  "ciphers/columnar-transposition/index.html",
+  "ciphers/hill/index.html",
+  "lab/index.html",
+];
+
+for (const file of PHASE4_BUILT_PAGES) {
+  test(`CSP: built ${file} carries the policy meta tag with every directive`, () => {
+    const html = readFileSync(`${BUILD}${file}`, "utf8");
+    const policy =
+      /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(html);
+    expect(policy, "policy meta tag").not.toBeNull();
+    const directives = (policy?.[1] ?? "").split(";").map((d) => d.trim());
+    for (const wanted of POLICY_DIRECTIVES) {
+      expect(directives, wanted).toContain(wanted);
+    }
+  });
+}
+
+// One attack on each Phase 4 page, run from its own attack control. The typed text must reach no request address or
+// body, every request must be same-origin, and nothing may be stored.
+const PHASE4_ATTACK_RUNS = [
+  { slug: "autokey", run: "Run the primer search" },
+  { slug: "enigma", run: "Run the staged search" },
+  { slug: "playfair", run: "Run the square search" },
+  { slug: "rail-fence", run: "Rank the rail counts" },
+  { slug: "columnar-transposition", run: "Run the width and order search" },
+  { slug: "hill", run: "Solve the key" },
+] as const;
+
+for (const { slug, run } of PHASE4_ATTACK_RUNS) {
+  test(`privacy: one attack on ${slug} makes only same-origin requests and sends no typed text`, async ({
+    page,
+    baseURL,
+  }) => {
+    const watched = watchPrivacy(page);
+    await page.goto(`ciphers/${slug}`);
+    await page.locator("#text-input").fill(PRIVACY_TEXT);
+    await expect(page.locator("#text-input")).toHaveValue(PRIVACY_TEXT);
+    await page.getByRole("button", { name: run, exact: true }).click();
+    await page.waitForLoadState("networkidle");
+    await expectNothingLeaked(page, baseURL, watched, "");
+  });
+}
