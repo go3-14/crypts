@@ -36,6 +36,21 @@ export interface EnigmaStagedSearchParams {
   // The committed quadgram table and its meta record, passed in by the caller.
   readonly binary: Uint8Array;
   readonly meta: unknown;
+  // The most plugboard pairs stage 2 may climb to, from 0 to ENIGMA_PLUG_CAP. Default ENIGMA_PLUG_CAP.
+  readonly cap?: number;
+}
+
+// One accepted board of the best restart, in the order the climb reached it. The first is the start board.
+export interface EnigmaReplayStep {
+  pairs: string;
+  score: number;
+}
+
+// The best score of one climb restart, after that restart, for the score curve. Restart counts from 1.
+export interface EnigmaRestartScore {
+  candidate: number;
+  restart: number;
+  score: number;
 }
 
 export interface EnigmaSearchRefusal {
@@ -70,6 +85,12 @@ export interface EnigmaSearchResult {
   };
   // The whole ciphertext decrypted with the best settings.
   plaintext: string;
+  // The plugboard cap the search used.
+  cap: number;
+  // The boards of the best restart, from its start board to its final board.
+  replay: EnigmaReplayStep[];
+  // Every restart of every candidate, in the order they ran.
+  restarts: EnigmaRestartScore[];
 }
 
 const STAGE_ONE_CHUNK = 2048;
@@ -157,7 +178,10 @@ export function* enigmaStagedSearchJob(
     rank: number;
     entry: StageOneCandidate;
     climb: ClimbResult;
+    replay: EnigmaReplayStep[];
   } | null = null;
+  const cap = clampCap(params.cap);
+  const restartLog: EnigmaRestartScore[] = [];
 
   for (let rank = 1; rank <= top.length; rank++) {
     const entry = top[rank - 1];
@@ -165,17 +189,29 @@ export function* enigmaStagedSearchJob(
     // One generator per candidate, so the same seed and rank always give the same boards.
     const rng = seededRandom(params.seed + rank);
     let candidateClimb: ClimbResult = { pairs: [], score: -Infinity };
+    let candidateReplay: EnigmaReplayStep[] = [];
     for (let restart = 0; restart < ENIGMA_RESTARTS; restart++) {
+      const boards: EnigmaReplayStep[] = [];
       const result = climbRestart(
         cipher,
         entry.order,
         entry.window,
-        ENIGMA_PLUG_CAP,
+        cap,
         score,
         rng,
         restart,
+        (pairs, boardScore) =>
+          boards.push({ pairs: pairsLabel(pairs), score: boardScore }),
       );
-      if (result.score > candidateClimb.score) candidateClimb = result;
+      if (result.score > candidateClimb.score) {
+        candidateClimb = result;
+        candidateReplay = boards;
+      }
+      restartLog.push({
+        candidate: rank,
+        restart: restart + 1,
+        score: candidateClimb.score,
+      });
       yield progress(
         ORDERS.length + rank - 1,
         `Stage 2: candidate ${rank} of ${top.length}, restart ${restart + 1} of ${ENIGMA_RESTARTS}.`,
@@ -196,7 +232,12 @@ export function* enigmaStagedSearchJob(
       stageTwoScore: candidateClimb.score,
     });
     if (best === null || candidateClimb.score > best.climb.score) {
-      best = { rank, entry, climb: candidateClimb };
+      best = {
+        rank,
+        entry,
+        climb: candidateClimb,
+        replay: candidateReplay,
+      };
     }
     yield progress(
       ORDERS.length + rank,
@@ -208,7 +249,7 @@ export function* enigmaStagedSearchJob(
   if (best === null) {
     throw new RangeError("stage 1 produced no candidates to climb");
   }
-  const { entry: winner, climb: winningClimb } = best;
+  const { entry: winner, climb: winningClimb, replay } = best;
   const plaintext = decryptWithPlug(
     cipher,
     winner.order,
@@ -228,5 +269,14 @@ export function* enigmaStagedSearchJob(
       score: winningClimb.score,
     },
     plaintext: Array.from(plaintext, letterOf).join(""),
+    cap,
+    replay,
+    restarts: restartLog,
   };
+}
+
+// The cap as a whole number from 0 to ENIGMA_PLUG_CAP. A missing cap is the engine's cap.
+export function clampCap(cap: number | undefined): number {
+  if (cap === undefined || !Number.isFinite(cap)) return ENIGMA_PLUG_CAP;
+  return Math.min(ENIGMA_PLUG_CAP, Math.max(0, Math.floor(cap)));
 }

@@ -305,6 +305,8 @@ export interface ClimbResult {
 // One restart of the plugboard climb. Restart 0 starts from the empty board. Later restarts start from a
 // random board of up to cap pairs, drawn from rng. Each step takes the best neighbour that raises the score
 // by more than CLIMB_TOLERANCE. The moves are: add a pair, remove a pair, or swap the partners of two pairs.
+// onStep, when given, is called once with the start board and then once for each accepted move, with the
+// board and its score. It only observes the climb, so the result is the same with or without it.
 export function climbRestart(
   cipher: Uint8Array,
   order: EnigmaOrder,
@@ -313,6 +315,7 @@ export function climbRestart(
   score: ScoreFn,
   rng: () => number,
   restart: number,
+  onStep?: (pairs: readonly PlugPair[], score: number) => void,
 ): ClimbResult {
   const evaluate = (pairs: readonly PlugPair[]): number =>
     score(decryptWithPlug(cipher, order, window, plugFromPairs(pairs)));
@@ -333,6 +336,7 @@ export function climbRestart(
   }
 
   let current = evaluate(pairs);
+  onStep?.(pairs, current);
   for (;;) {
     let bestNext: PlugPair[] | null = null;
     let bestScore = current;
@@ -392,6 +396,7 @@ export function climbRestart(
     if (bestNext === null) break;
     pairs = bestNext;
     current = bestScore;
+    onStep?.(pairs, current);
   }
   return { pairs, score: current };
 }
