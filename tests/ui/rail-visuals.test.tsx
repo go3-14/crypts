@@ -38,8 +38,18 @@ function svgOf(): SVGSVGElement {
   return svg;
 }
 
-function linesOf(): SVGLineElement[] {
-  return Array.from(svgOf().querySelectorAll<SVGLineElement>("line"));
+// The link is one path: down from the cell, along the gap under the zigzag, and down to the read-off letter.
+function linesOf(): SVGPathElement[] {
+  return Array.from(
+    svgOf().querySelectorAll<SVGPathElement>("path.rail-zigzag__link"),
+  );
+}
+
+// The points of the link path, as numbers, in the order the path draws them.
+function pointsOf(path: SVGPathElement): number[] {
+  return (
+    (path.getAttribute("d") ?? "").match(/-?\d+(\.\d+)?/g)?.map(Number) ?? []
+  );
 }
 
 function letterCells(): HTMLElement[] {
@@ -66,7 +76,7 @@ function readOffText(): string {
 }
 
 // Waits until the one link has been measured for this step, then returns the lines.
-async function measuredLines(expected: number): Promise<SVGLineElement[]> {
+async function measuredLines(expected: number): Promise<SVGPathElement[]> {
   await expect
     .poll(() => svgOf().getAttribute("data-measured") === "true")
     .toBe(expected > 0);
@@ -122,10 +132,38 @@ describe("the zigzag follows the step player", () => {
     expect(cueWords()).toEqual(["Reading"]);
     const lines = await measuredLines(1);
     expect(lines).toHaveLength(1);
-    // The link runs down from the zigzag to the read-off, so its end is below its start.
-    expect(Number(lines[0]?.getAttribute("y2"))).toBeGreaterThan(
-      Number(lines[0]?.getAttribute("y1")),
-    );
+    // The link runs down from the zigzag to the read-off, so its last point is below its first.
+    const [x1, y1, , gapY, x2, , , y2] = pointsOf(lines[0] as SVGPathElement);
+    expect(y2 ?? 0).toBeGreaterThan(y1 ?? 0);
+    expect(gapY ?? 0).toBeGreaterThan(y1 ?? 0);
+    expect(x1).not.toBe(x2);
+  });
+
+  test("the link drop from the cell being read crosses no letter, and its gap lies under the zigzag box", async () => {
+    await renderAt(MIDDLE_READ);
+    const [line] = await measuredLines(1);
+    // The points are M x1 y1, L x1 gapY, L x2 gapY, L x2 y2.
+    const [x1, y1, , gapY] = pointsOf(line as SVGPathElement);
+    const origin = block().getBoundingClientRect();
+    const scroller = block().querySelector<HTMLElement>(".rail-zigzag__scroll");
+    if (
+      scroller === null ||
+      x1 === undefined ||
+      y1 === undefined ||
+      gapY === undefined
+    ) {
+      throw new Error("the link has no points");
+    }
+    const boxBottom = scroller.getBoundingClientRect().bottom - origin.top;
+    expect(gapY).toBeGreaterThanOrEqual(boxBottom);
+    // Letters are the cells that hold text. None of them may sit in the drop's column below the cell being read.
+    const crossing = letterCells().filter((cell) => {
+      const box = cell.getBoundingClientRect();
+      const centre = box.left + box.width / 2 - origin.left;
+      const top = box.top - origin.top;
+      return Math.abs(centre - x1) < box.width / 2 && top > y1 && top < gapY;
+    });
+    expect(crossing).toHaveLength(0);
   });
 
   test("the last step shows every letter and the read-off reads WECRLTEERDSOEEFEAOCAIVDEN", async () => {
@@ -281,7 +319,7 @@ test("the current letter is brought into view by scrolling the box, not the page
 test("the link line fades in over 200ms each time its step is shown", async () => {
   await renderAt(MIDDLE_READ);
   const [line] = await measuredLines(1);
-  expect(getComputedStyle(line as SVGLineElement).animationDuration).toBe(
+  expect(getComputedStyle(line as SVGPathElement).animationDuration).toBe(
     "0.2s",
   );
 });
@@ -334,4 +372,53 @@ test("the leak picture states its charts, summary, caption and limits", async ()
   expect(document.querySelector(".rail-leak__limits")?.textContent).toBe(
     "Equal counts do not show the rail count. Trying every count does.",
   );
+});
+
+// The zigzag column at 1280px on the page: the player's left column, measured on the built page.
+const DESKTOP_COLUMN_PX = 704;
+
+test("at 1280px all 25 letters of the working example fit the zigzag column without scrolling", async () => {
+  await page.viewport(1280, 900);
+  await render(
+    <div style={{ width: `${DESKTOP_COLUMN_PX}px` }}>
+      <RailZigzag trace={trace} index={LAST} />
+    </div>,
+  );
+  const scroller = block().querySelector<HTMLElement>(".rail-zigzag__scroll");
+  if (scroller === null) throw new Error("no scroll box");
+  expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth);
+});
+
+test("at 320px the current letter keeps half a cell clear of the right edge once scrolled to", async () => {
+  await page.viewport(320, 800);
+  // Index 25 writes the last letter, which sits at the far right of the zigzag.
+  await renderAt(25);
+  const scroller = block().querySelector<HTMLElement>(".rail-zigzag__scroll");
+  if (scroller === null) throw new Error("no scroll box");
+  await expect.poll(() => scroller.scrollLeft).toBeGreaterThan(0);
+  const cell = currentCell();
+  if (cell === null) throw new Error("no current cell");
+  const rect = cell.getBoundingClientRect();
+  const visibleRight =
+    scroller.getBoundingClientRect().left +
+    scroller.clientLeft +
+    scroller.clientWidth;
+  expect(visibleRight - rect.right).toBeGreaterThanOrEqual(rect.width / 2 - 1);
+});
+
+test("at 320px a rail label covers the box's left edge, so no scrolled cell shows beside it", async () => {
+  await page.viewport(320, 800);
+  await renderAt(LAST);
+  const scroller = block().querySelector<HTMLElement>(".rail-zigzag__scroll");
+  if (scroller === null) throw new Error("no scroll box");
+  await expect.poll(() => scroller.scrollLeft).toBeGreaterThan(0);
+  const label = block().querySelector<HTMLElement>("th");
+  if (label === null) throw new Error("no rail label");
+  const rect = label.getBoundingClientRect();
+  const frame = scroller.getBoundingClientRect();
+  const hit = document.elementFromPoint(
+    frame.left + scroller.clientLeft + 2,
+    rect.top + rect.height / 2,
+  );
+  expect(hit?.closest("th")).toBe(label);
 });

@@ -211,3 +211,33 @@ test("an accepted candidate that is not verified is labelled beside the key", as
     .element(page.getByTestId("accepted-unverified"))
     .toHaveTextContent("Accepted candidate, not verified");
 });
+
+test("showDecrypt off renders no mode control, and the example and reset controls stay", async () => {
+  await render(
+    <InputPanel
+      mode="encrypt"
+      onModeChange={() => {}}
+      text=""
+      onTextChange={() => {}}
+      keyRaw=""
+      onKeyChange={() => {}}
+      keyMessage={null}
+      keyLetterCount={0}
+      analysedLetters={0}
+      limitMessage={null}
+      examples={[{ id: "a", label: "A" }]}
+      selectedExampleId="a"
+      exampleSourceNote={null}
+      onSelectExample={() => {}}
+      differsFromExample={false}
+      onConfirmReset={() => {}}
+      resetOpen={false}
+      setResetOpen={() => {}}
+      acceptedUnverified={false}
+      showDecrypt={false}
+    />,
+  );
+  expect(document.querySelector('[aria-label="Mode"]')).toBeNull();
+  expect(document.body.textContent).not.toContain("Decrypt");
+  expect(document.body.textContent).toContain("Reset to example");
+});

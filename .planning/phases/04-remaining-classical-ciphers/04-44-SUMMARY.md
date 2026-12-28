@@ -72,3 +72,25 @@ requirements-completed: []
 - `npm run format:check`: exit 0
 - `npx vitest run --project engine`: exit 0, 1453 of 1453 tests in 93 files
 - UI files (columnar-page, columnar-search, column-board, attack-runner, affine-page, caesar-practice, page, affine-leak): exit 0, 123 of 123 tests in 8 files
+
+## After review
+
+Each finding from the review, and what was done:
+
+1. Builder copy in the search intro: removed the planner and research sentence. The intro names no width. The widest full-search width is 8, which is this page's practice width, so the review's "Up to width 8" copy would hint at the hidden width before the run. The intro reads "Up to a fixed width it tries every order." Deviation from the review copy, recorded in UI-SPEC section 6. No other builder sentence on either page (the Demo cell no longer quotes the measured file).
+2. Section spacing: the sections sit in a `.columnar-page` column with the rail fence gaps (24px, 16px on a phone).
+3. Use this key: `RankedTable`'s `onUseKey` is optional. Without it there is no action column. The default is unchanged. The columnar page passes none.
+4. Mode control: `InputPanel` draws no Encrypt or Decrypt group when `showDecrypt` is off. Only the columnar page turns it off.
+5. Replay: when the top width was tried in full, a note above the replay says so and names the best climb's width. The replay shows that climb. A top width that climbed gets no note.
+6. Key numbers sit directly under the keyword letters, and the grid rows move down one.
+7. Hand board: the first 15 rows of each column show, with "Show all {n} rows" and "Show first 15 rows". A move still moves the whole column.
+8. Demo cell reads "Live, below".
+
+Found while looking at the screenshots:
+- At 320px, the replay reading (32 letters with no spaces) ran past the page edge, so the page was 353px wide after a search. The line now breaks anywhere. Measured after the fix: page width 320, nothing past the edge.
+- The "What happens" note on each letter read said "Column N is next in the keyword order", which is wrong for the letter just read and reads oddly on the last step. Now "was read next". Test added in `tests/ui/column-board.test.tsx`.
+
+Tests: `tests/ui/reliability-ranked.test.tsx` (no action column), `tests/ui/columnar-search.test.tsx` (intro, replay note), `tests/ui/column-board.test.tsx` (key numbers, 15 rows, the note), `tests/ui/columnar-page.test.tsx` (no mode control, section gaps, Demo cell, no builder words), `tests/ui/input-panel.test.tsx` (showDecrypt off).
+
+Screenshots looked at (temporary build, not committed): search run, whole page at 1280 dark and 320 light (the 320 one before the overflow fix; width re-measured after); How it works at step 0 and 8 at 1280 dark, step 30 and the last step at 320 light.
+

@@ -11,19 +11,21 @@
 }
 
 /* The grid scrolls inside its own box on a phone. The box has the same border and corners as the note panels.
-   The rail labels stay visible at the left. */
+   The rail labels stay visible at the left. The box has no padding: the space around the grid is the grid's own
+   margin, so scrolled cells never show in a padding strip beside a sticky rail label. */
 .rail-zigzag__scroll {
   overflow-x: auto;
   max-width: 100%;
   border: 1px solid var(--hair);
   border-radius: 16px;
   background: var(--surface-1);
-  padding: 8px;
+  padding: 0;
 }
 
 .rail-zigzag__grid {
+  margin: 8px;
   border-collapse: separate;
-  border-spacing: 4px;
+  border-spacing: 2px;
   font-family: var(--font-mono, monospace);
   font-variant-ligatures: none;
 }
@@ -49,11 +51,13 @@
   color: var(--text-1);
 }
 
+/* The cells are 22px square at every width. With 2px spacing, the 25 letters of the working example fit the zigzag column at 1280px. */
 .rail-zigzag__cell {
   position: relative;
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
   text-align: center;
   vertical-align: middle;
   font-size: 16px;
@@ -78,7 +82,7 @@
 .rail-zigzag__tick {
   position: absolute;
   top: 0;
-  right: 2px;
+  right: 1px;
   font-size: 13px;
   line-height: 1;
   color: var(--text-1);

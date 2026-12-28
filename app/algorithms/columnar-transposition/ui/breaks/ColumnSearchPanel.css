@@ -13,7 +13,8 @@
 }
 
 .columnar-search__result,
-.columnar-search__message {
+.columnar-search__message,
+.columnar-search__replay-note {
   margin: 0;
 }
 
@@ -26,4 +27,6 @@
 
 .columnar-search__replay-step {
   margin: 0;
+  /* The reading is 32 letters with no spaces, so it breaks anywhere rather than past the edge of a phone. */
+  overflow-wrap: anywhere;
 }

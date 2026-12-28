@@ -47,8 +47,9 @@ const MODES: readonly AttackMode[] = [
   { id: MODE_ID, label: "Widths 2 to 12", controls: null },
 ];
 const REPLAY_UNIT: ReplayUnit = { one: "move", many: "moves" };
-const INTRO =
-  "The search tries every width from 2 to 12. Up to the widest width that is quick to try in full (the planner sets it; the research used 8), it tries every order. Above that width it climbs with 30 restarts. Each climb step moves one column to any place and swaps two columns, so it is not limited to swaps.";
+// The intro names the restart count from the search, so the copy and the search cannot drift apart. It does not name
+// the widest width searched in full: that width is the practice width here, and the intro shows no width before a run.
+const INTRO = `The search tries every width from 2 to 12. Up to a fixed width it tries every order. Above that width it climbs with ${COLUMNAR_CLIMB_RESTARTS} restarts. Each climb step moves one column to any place or swaps two columns.`;
 const LIMITS =
   "The search does not always find the order, even when the width is known. The reliability note gives both rates for the length you are testing.";
 const SCORE_NOTE =
@@ -79,14 +80,30 @@ function sameOrder(a: readonly number[], b: readonly number[]): boolean {
   return a.length === b.length && a.every((value, index) => value === b[index]);
 }
 
-// The climbed entry with the highest score. Its best restart is the replay. Null when no width was climbed.
-export function replayOf(entries: readonly WidthEntry[]): BestRestart | null {
+// The climbed entry with the highest score. Null when no width was climbed.
+function bestClimbOf(entries: readonly WidthEntry[]): WidthEntry | null {
   let best: WidthEntry | null = null;
   for (const entry of entries) {
     if (entry.replay === null) continue;
     if (best === null || entry.score > best.score) best = entry;
   }
-  return best?.replay ?? null;
+  return best;
+}
+
+// The best restart of the best climb is the replay. Null when no width was climbed.
+export function replayOf(entries: readonly WidthEntry[]): BestRestart | null {
+  return bestClimbOf(entries)?.replay ?? null;
+}
+
+// The sentence above the replay when the top width was tried in full. Such a width has no climb, so the replay is
+// the best climb at another width, and the sentence says so. Null when the top width was climbed, or no width was.
+export function replayNoteOf(
+  entries: readonly WidthEntry[],
+  top: WidthEntry | null,
+): string | null {
+  const best = bestClimbOf(entries);
+  if (best === null || top === null || top.replay !== null) return null;
+  return `Width ${top.width} was tried in full, so it has no climb to replay. This is the best climb, at width ${best.width}.`;
 }
 
 function resultOf(state: AttackState): ColumnarAnagramResult | null {
@@ -150,6 +167,7 @@ export function ColumnSearchPanel({
   );
   const top = result?.top ?? null;
   const replay = useMemo(() => replayOf(entries), [entries]);
+  const replayNote = useMemo(() => replayNoteOf(entries, top), [entries, top]);
 
   function run(): void {
     // A new run clears an earlier check, since the top width may have changed.
@@ -218,7 +236,6 @@ export function ColumnSearchPanel({
                   practiceKeyRow={
                     check === "match" ? { rank: 1, revealed: true } : undefined
                   }
-                  onUseKey={() => {}}
                 />
                 {top !== null && (
                   <p className="columnar-search__result">
@@ -247,6 +264,9 @@ export function ColumnSearchPanel({
                       </p>
                     )}
                   </div>
+                )}
+                {replay !== null && replayNote !== null && (
+                  <p className="columnar-search__replay-note">{replayNote}</p>
                 )}
                 {replay !== null && (
                   <ColumnReplay

@@ -173,3 +173,45 @@ describe("columnar page: share link", () => {
     expect(JSON.stringify(payload)).not.toContain("BINGLEYS");
   });
 });
+
+describe("columnar page: layout and copy after review", () => {
+  test("the page has no mode control, since it has one mode", async () => {
+    await renderPage();
+    expect(document.querySelector('[aria-label="Mode"]')).toBeNull();
+  });
+
+  test("the four sections sit apart, with a gap of at least 16px", async () => {
+    await renderPage();
+    const sections = Array.from(
+      document.querySelectorAll<HTMLElement>("section.page-section"),
+    );
+    expect(sections.length).toBe(4);
+    for (let index = 1; index < sections.length; index++) {
+      const above = sections[index - 1]?.getBoundingClientRect();
+      const below = sections[index]?.getBoundingClientRect();
+      if (above === undefined || below === undefined) {
+        throw new Error("a section is missing");
+      }
+      expect(below.top - above.bottom).toBeGreaterThanOrEqual(16);
+    }
+  });
+
+  test("the attack map Demo cell reads Live, below", async () => {
+    await renderPage();
+    const cell = document.querySelector<HTMLElement>('td[data-label="Demo"]');
+    expect(cell?.textContent?.trim()).toBe("Live, below");
+  });
+
+  test("the page carries no sentence written for builders", async () => {
+    await renderPage();
+    const text = bodyText();
+    for (const phrase of [
+      "planner",
+      "research used",
+      "measured file",
+      "Open Item",
+    ]) {
+      expect(text).not.toContain(phrase);
+    }
+  });
+});

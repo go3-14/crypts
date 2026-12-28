@@ -48,7 +48,7 @@ type Props = {
   closestCorrect: number | null;
   // The length of the key the learner used, for the "of {m} letters" note.
   keyLength: number;
-  // Sets the candidate as the key. Left out, the table has no "Use this key" button.
+  // Given, each row gets a "Use this key" button. Not given, the table has no action column.
   onUseKey?: (key: string) => void;
   copy: RankedTableCopy;
   // The explanation of the score. Replaces the default sentence and nothing else.
@@ -138,9 +138,11 @@ export function RankedTable({
             <th scope="col">{copy.keyColumn}</th>
             <th scope="col">{scoreHeading}</th>
             <th scope="col">Preview</th>
-            <th scope="col">
-              <span className="visually-hidden">Action</span>
-            </th>
+            {onUseKey !== undefined && (
+              <th scope="col">
+                <span className="visually-hidden">Action</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -226,8 +228,8 @@ export function RankedTable({
                     {row.preview.slice(0, PREVIEW_LETTERS)}
                   </span>
                 </td>
-                <td className="ranked-table__cell--action">
-                  {onUseKey === undefined ? null : (
+                {onUseKey !== undefined && (
+                  <td className="ranked-table__cell--action">
                     <button
                       type="button"
                       className="attack-btn attack-btn--secondary"
@@ -235,8 +237,8 @@ export function RankedTable({
                     >
                       Use this key
                     </button>
-                  )}
-                </td>
+                  </td>
+                )}
               </tr>
             );
           })}

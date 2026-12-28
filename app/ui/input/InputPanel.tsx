@@ -127,26 +127,27 @@ export function InputPanel({
   return (
     <section className="input-panel" aria-label="Input">
       <div className="input-panel__row">
-        <ToggleGroup
-          aria-label="Mode"
-          className="control-group"
-          value={[mode]}
-          onValueChange={(values) => {
-            const next = values[0];
-            if (next === "encrypt" || next === "decrypt") {
-              onModeChange(next);
-            }
-          }}
-        >
-          <Toggle value="encrypt" className="control-group__item">
-            Encrypt
-          </Toggle>
-          {showDecrypt && (
+        {/* One mode is no choice, so with showDecrypt off there is no mode control at all. */}
+        {showDecrypt && (
+          <ToggleGroup
+            aria-label="Mode"
+            className="control-group"
+            value={[mode]}
+            onValueChange={(values) => {
+              const next = values[0];
+              if (next === "encrypt" || next === "decrypt") {
+                onModeChange(next);
+              }
+            }}
+          >
+            <Toggle value="encrypt" className="control-group__item">
+              Encrypt
+            </Toggle>
             <Toggle value="decrypt" className="control-group__item">
               Decrypt
             </Toggle>
-          )}
-        </ToggleGroup>
+          </ToggleGroup>
+        )}
 
         <div className="input-panel__example">
           <Select.Root
