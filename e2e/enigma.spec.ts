@@ -3,6 +3,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { ENIGMA_ATTACK_MAP } from "../app/algorithms/enigma/attack-map";
 import { NO_PUBLISHED_CLAIM } from "../app/algorithms/enigma/checks";
 import { ENIGMA_PRACTICE } from "../app/algorithms/enigma/practice";
+import { ENIGMA_WORKING_SETTINGS } from "../app/algorithms/enigma/examples";
+import { enigmaEncrypt } from "../app/engine/enigma";
+import { decodeShare } from "../app/share/codec";
 
 // Addresses are relative so they resolve under the /crypts/ base URL from playwright.config.ts.
 const ADDRESS = "ciphers/enigma";
@@ -113,16 +116,18 @@ test("each attack anchor of the Enigma page scrolls its target into view below t
   expect(failures).toEqual([]);
 });
 
-test("the Enigma page says it claims no published full-machine test vector", async ({
+test("the Enigma page says it claims no published full-machine test vector, in its About the checks note", async ({
   page,
 }) => {
   await page.goto(ADDRESS);
   await expect(
     page.getByRole("heading", { level: 1, name: HEADING, exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByText(NO_PUBLISHED_CLAIM, { exact: true }),
-  ).toBeAttached();
+  // The sentence sits in a closed note, so the note is opened first, as a learner would.
+  await page
+    .getByRole("button", { name: "About the checks", exact: true })
+    .click();
+  await expect(page.getByText(NO_PUBLISHED_CLAIM).first()).toBeVisible();
 });
 
 test("the staged search finds the practice settings, and the check says they match, with the settings hidden before", async ({
@@ -149,9 +154,55 @@ test("the staged search finds the practice settings, and the check says they mat
     .getByRole("button", { name: CHECK_LABEL, exact: true })
     .first()
     .click();
-  await expect(
-    page.getByText(CHECK_MATCH, { exact: true }).first(),
-  ).toBeVisible({
+  await expect(page.getByText(CHECK_MATCH).first()).toBeVisible({
     timeout: 30_000,
+  });
+});
+
+test("the share link of the Enigma page carries the ciphertext, and opens on a fresh page with it in the text field", async ({
+  page,
+}) => {
+  // The copied link is captured by a stub in this page, so no other test sharing the clipboard can change it.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          (window as unknown as { __copied: string }).__copied = text;
+        },
+      },
+    });
+  });
+  const typed = "ROUND TRIP TEXT";
+  // The window letters the learner sets, so the settings differ from the working example in the window only.
+  const settings = { ...ENIGMA_WORKING_SETTINGS, window: "ABC" };
+  const ciphertext = enigmaEncrypt(typed, settings);
+  await page.goto(ADDRESS);
+  await expect(
+    page.getByRole("heading", { level: 1, name: HEADING, exact: true }),
+  ).toBeVisible();
+  await page.locator("#text-input").fill(typed);
+  await page.getByLabel("Window, left", { exact: true }).fill("A");
+  await page.getByLabel("Window, middle", { exact: true }).fill("B");
+  await page.getByLabel("Window, right", { exact: true }).fill("C");
+  await page
+    .getByRole("button", { name: "Copy link", exact: true })
+    .first()
+    .click();
+  const link = await page.evaluate(
+    () => (window as unknown as { __copied: string }).__copied,
+  );
+  const match = /s1=(v1\.[^&]+)/.exec(link);
+  expect(match, "a version 1 share link").not.toBeNull();
+  const decoded = decodeShare(match?.[1] ?? "");
+  expect(decoded.ok).toBe(true);
+  if (!decoded.ok) return;
+  expect(decoded.payload.a).toBe("enigma");
+  expect(decoded.payload.i).toBe(ciphertext);
+  // Leave the page first, so the fields are read from the link alone.
+  await page.goto("about:blank");
+  await page.goto(`${ADDRESS}#${match?.[1] ? `s1=${match[1]}` : ""}`);
+  await expect(page.locator("#text-input")).toHaveValue(ciphertext, {
+    timeout: 60_000,
   });
 });

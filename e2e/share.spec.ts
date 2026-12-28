@@ -212,6 +212,9 @@ type RoundTripPage = {
 
 const ROUND_TRIP_TEXT = "ROUND TRIP TEXT";
 
+// Enigma is not in this list. Its link carries the ciphertext and opens in Decrypt mode, so its link is checked in
+// e2e/enigma.spec.ts instead.
+
 const ROUND_TRIP_PAGES: RoundTripPage[] = [
   {
     slug: "caesar",
@@ -313,35 +316,14 @@ const ROUND_TRIP_PAGES: RoundTripPage[] = [
     slug: "playfair",
     name: "Playfair cipher",
     carriesSection: true,
+    // The Playfair page builds its step player in Encrypt mode only (Decrypt shows the text), so the step round
+    // trip is checked in Encrypt.
+    modes: ["Encrypt"],
     // The keyword is the learner's own key. It is sent in k as typed, letters and spaces.
     setKey: async (page) => {
       await page.getByLabel("Keyword", { exact: true }).fill("MONARCHY");
       return async () =>
         page.getByLabel("Keyword", { exact: true }).inputValue();
-    },
-  },
-  {
-    slug: "enigma",
-    name: "Enigma machine",
-    carriesSection: true,
-    // The three window letters are the key fields on the page. The rotors, rings and plugboard stay at the
-    // working settings, which sit under More settings.
-    modes: ["Encrypt"],
-    setKey: async (page) => {
-      const windowLabels = ["Window, left", "Window, middle", "Window, right"];
-      for (const [index, label] of windowLabels.entries()) {
-        await page
-          .getByLabel(label, { exact: true })
-          .fill(["A", "B", "C"][index] ?? "");
-      }
-      return async () =>
-        (
-          await Promise.all(
-            windowLabels.map((label) =>
-              page.getByLabel(label, { exact: true }).inputValue(),
-            ),
-          )
-        ).join("");
     },
   },
 ];
