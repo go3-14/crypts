@@ -726,7 +726,7 @@ Two Collapsible notes, closed by default: "Why the letters do not change" and "W
 
 **How it works.** Visual column, in this order:
 
-1. The zigzag (`RailZigzag`). One row per rail, one column per position along the zigzag. Each rail is named in Label size at the left ("Rail 1" to "Rail {n}"). The letters are in plaintext role. Empty cells are null cells, with a 1px `ctrl` outline and the accessible name "empty".
+1. The zigzag (`RailZigzag`). One row per rail, one column per position along the zigzag. Each rail is named in Label size at the left ("Rail 1" to "Rail {n}"). The letters are in plaintext role. Empty cells are null cells, with a 1px `ctrl` outline and the accessible name "empty". The cells are 22px square with 2px spacing at every width, so the 25 letters of the working example fit the zigzag column at 1280px. The box scrolls when the rails are wider than the box. The letter being written or read keeps half a cell clear of each edge when scrolled to, and the rail labels cover the box edge. The link line runs down from the cell being read, along the gap under the zigzag, and down to its read-off letter, so it crosses no letter.
 2. The read-off. Body: "Read the rails one after another, from rail 1 to the last rail. The ciphertext is those letters in that order." The ciphertext letters are in ciphertext role, and each has a link line to its place on the zigzag.
 3. Caption (Body, muted): "The letters go down and up the rails. Reading row by row gives the ciphertext."
 4. Header line of the player, the tape and the transport (Phase 1).

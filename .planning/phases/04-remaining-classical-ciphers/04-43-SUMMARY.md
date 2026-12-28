@@ -92,3 +92,19 @@ status: complete
 - Screenshots (not committed) in `shots-rail2`: step 0, step 10, step 35 and step 50, at 1280 dark and 320 light. All eight were looked at.
 - Checks, exit codes: `npm run typecheck` 0, `npm run lint` 0 (no new warnings in rail files), `npm run format:check` 0, engine project 95 files and 1462 tests 0, UI rail-visuals, rail-fence-page and rail-breaks 3 files and 43 tests 0, temporary `npm run build` 0 with the catalogue flag restored.
 - Open items: the read-off and zigzag boxes scroll on desktop with no scroll cue; the leftmost letters are clipped at the box edge. The UI-SPEC shared "Scroll to see all letters" cue is not wired to this page.
+
+## After review
+
+Findings from review, each closed:
+
+1. At 320px the current letter sat against the right edge of the scroll box and its outline was cut. `revealInBox` now keeps half a cell clear at each edge. Measured at 320px: the current letter has at least half a cell clear on the right.
+2. At 320px scrolled cells showed in a strip beside the sticky rail labels. The zigzag box had 8px padding, which scrolled cells showed through. The box has no padding now; the space around the grid is the grid's own margin, so the sticky label covers the box's left edge. A test checks that the label is what sits at the box's left edge when scrolled.
+3. At 1280px the cells were too big for all 25 columns. Cells are 22px square with 2px spacing, so the working example fits the zigzag column at 1280px (box 702px wide, no scrolling). The first cut of this fix used 24px cells with 4px spacing and was measured against the page column: it did not fit, so the size changed.
+
+Also found while looking at the screenshots:
+- The link from the read cell cut through the top of a letter in the row below. The earlier note in this summary claimed the read-off caption was fixed; the caption was not the thing crossed, so that claim was wrong. The link is now one path: down from the cell being read (the cells straight below it are empty, since each column holds one letter), along the gap under the zigzag, then down to its read-off letter. Tests check the drop crosses no letter and the gap lies under the box.
+
+Tests: `tests/ui/rail-visuals.test.tsx`: the 1280 fit (in a 704px column, the page's zigzag column), the 320px half-cell edge, the label covering the box edge, the link as a path with no letter in its drop. The link tests read the path's points instead of a line's attributes.
+
+Screenshots looked at (temporary build, not committed): How it works at steps 10 and 35, 1280 dark and 320 light. Both show the picture following the step, the current letter in view, and the link clear of text.
+

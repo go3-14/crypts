@@ -110,16 +110,28 @@ function pictureOf(trace: Trace, index: number): Picture {
   };
 }
 
+// The link runs down from the cell being read, along the gap under the zigzag, and down to its read-off letter. Each
+// column of the zigzag holds one letter, so the cells straight below the cell being read are empty and the first
+// drop crosses no letter. The gap under the zigzag is clear of text too.
 interface LinkLine {
   key: string;
   x1: number;
   y1: number;
+  gapY: number;
   x2: number;
   y2: number;
 }
 
-// Scrolls the zigzag box, and only the box, until the cell is inside it. The rail labels stay at the left, so
-// the cell must clear them. The page does not scroll: scrollIntoView would move the page too.
+// The distance from the bottom of the zigzag box to the horizontal part of the link.
+const LINK_GAP_PX = 8;
+
+function linkPath(line: LinkLine): string {
+  return `M ${line.x1} ${line.y1} L ${line.x1} ${line.gapY} L ${line.x2} ${line.gapY} L ${line.x2} ${line.y2}`;
+}
+
+// Scrolls the zigzag box, and only the box, until the cell is inside it, with half a cell clear at each side so the
+// outline of the current letter is never cut. The rail labels stay at the left, so the cell must clear them too.
+// The page does not scroll: scrollIntoView would move the page too.
 function revealInBox(box: HTMLElement, cell: HTMLElement): void {
   const frame = box.getBoundingClientRect();
   const visibleLeft = frame.left + box.clientLeft;
@@ -129,10 +141,11 @@ function revealInBox(box: HTMLElement, cell: HTMLElement): void {
     ? Math.max(visibleLeft, label.getBoundingClientRect().right)
     : visibleLeft;
   const rect = cell.getBoundingClientRect();
-  if (rect.left < firstFree) {
-    box.scrollLeft -= firstFree - rect.left;
-  } else if (rect.right > visibleRight) {
-    box.scrollLeft += rect.right - visibleRight;
+  const clear = rect.width / 2;
+  if (rect.left < firstFree + clear) {
+    box.scrollLeft -= firstFree + clear - rect.left;
+  } else if (rect.right > visibleRight - clear) {
+    box.scrollLeft += rect.right - (visibleRight - clear);
   }
 }
 
@@ -204,6 +217,8 @@ export function RailZigzag({ trace, index }: RailZigzagProps) {
         key: linkKey,
         x1: a.left + a.width / 2 - origin.left,
         y1: a.bottom - origin.top,
+        gapY:
+          scroller.getBoundingClientRect().bottom - origin.top + LINK_GAP_PX,
         x2: b.left + b.width / 2 - origin.left,
         y2: b.top - origin.top,
       });
@@ -316,13 +331,11 @@ export function RailZigzag({ trace, index }: RailZigzagProps) {
           data-measured={shownLine !== null ? "true" : "false"}
         >
           {shownLine !== null ? (
-            <line
+            <path
               key={shownLine.key}
               className="rail-zigzag__link"
-              x1={shownLine.x1}
-              y1={shownLine.y1}
-              x2={shownLine.x2}
-              y2={shownLine.y2}
+              d={linkPath(shownLine)}
+              fill="none"
             />
           ) : null}
         </svg>
