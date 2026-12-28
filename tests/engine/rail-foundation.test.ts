@@ -24,7 +24,6 @@ import {
   buildRailPayload,
 } from "../../app/algorithms/rail-fence/share";
 import { buildRailTrace } from "../../app/algorithms/rail-fence/trace";
-import { QUADGRAM_TABLE_SIZE } from "../../app/analysis/ngram";
 import {
   RAIL_MAX,
   RAIL_MIN,
