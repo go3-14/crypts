@@ -185,6 +185,19 @@ describe("the Enigma page: frame and picture", () => {
     expect(text()).toContain("Enter one letter for each window position.");
   });
 
+  test("Previous letter is drawn before Next letter, and the formula is body text", async () => {
+    await mount();
+    const names = Array.from(
+      document.querySelectorAll<HTMLButtonElement>(".enigma-letters button"),
+    ).map((button) => button.textContent?.trim());
+    expect(names).toEqual(["Previous letter", "Next letter"]);
+    const formula = Array.from(document.querySelectorAll("dt")).find(
+      (node) => node.textContent === "Formula",
+    )?.nextElementSibling;
+    expect(formula?.textContent).toContain("Each letter passes the plugboard");
+    expect(formula?.querySelector(".katex")).toBeNull();
+  });
+
   test("Next letter moves the picture to the next letter", async () => {
     await mount();
     expect(text()).toContain("Letter 0 of 302.");

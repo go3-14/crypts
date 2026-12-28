@@ -26,6 +26,7 @@ import {
   previewOf,
   reliabilityNote,
   stageOneIntro,
+  highPairSentences,
   tenPairSentence,
   timingSentence,
 } from "../../app/algorithms/enigma/ui/breaks/stagedView";
@@ -95,7 +96,14 @@ describe("staged search: copy before a run", () => {
     await render(panel());
     const text = bodyText();
     expect(text).toContain("Limits");
-    expect(text).toContain(tenPairSentence(longestPairRow("more-pairs", 10)));
+    for (const sentence of highPairSentences(
+      [6, 8, 10].map((pairs) => ({
+        pairs,
+        row: longestPairRow("more-pairs", pairs),
+      })),
+    )) {
+      expect(text).toContain(sentence);
+    }
     expect(text).toContain(timingSentence());
     expect(text).toContain(
       `In testing, stage 1 took ${(ENIGMA_TIMING.stage1.buildMs / 1000).toFixed(1)} seconds to build its table and ${(ENIGMA_TIMING.stage1.searchMs / 1000).toFixed(1)} seconds to search 300 letters`,
@@ -216,7 +224,11 @@ describe("staged search: pure rules", () => {
   });
 
   test("the limit sentences are all taken from the file", () => {
-    expect(limitSentences()).toHaveLength(6);
+    // One sentence covers 6, 8 and 10 pairs, because the file gives them the same result at 500 letters.
+    expect(limitSentences()).toHaveLength(4);
+    expect(limitSentences()[0]).toBe(
+      "The search tries at most 4 pairs. With 6, 8 or 10 pairs it recovered 0 of 20 messages each at 500 letters.",
+    );
     expect(grouped(1054560)).toBe("1,054,560");
   });
 });

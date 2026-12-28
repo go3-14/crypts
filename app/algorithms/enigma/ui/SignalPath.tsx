@@ -6,7 +6,7 @@ import type { EnigmaStage, EnigmaStep } from "../../../engine/enigma";
 import "./SignalPath.css";
 
 export const SIGNAL_CAPTION =
-  "One line goes in and comes back out. It passes through the same rotors twice, once forward and once back, so the wiring changes with each press.";
+  "One line goes in and comes back out. It passes through the same rotors twice, once forward and once back. The rotors turn before each letter, so the wiring changes with each press.";
 
 // The stage name used in the step header and the screen reader list.
 export const STAGE_LABEL: Record<EnigmaStage, string> = {
@@ -22,8 +22,16 @@ export const STAGE_LABEL: Record<EnigmaStage, string> = {
 };
 
 // The name printed in a box: the stage label without its direction.
+// The two long names carry a soft hyphen, so a narrow box breaks them at the hyphen and never inside a word. The
+// screen reader list reads STAGE_LABEL, so the soft hyphen is never spoken.
+const BOX_NAME: Partial<Record<EnigmaStage, string>> = {
+  "plugboard-in": "Plug\u00ADboard",
+  "plugboard-out": "Plug\u00ADboard",
+  reflector: "Reflec\u00ADtor B",
+};
+
 function boxName(stage: EnigmaStage): string {
-  return STAGE_LABEL[stage].replace(/, (forward|back)$/, "");
+  return BOX_NAME[stage] ?? STAGE_LABEL[stage].replace(/, (forward|back)$/, "");
 }
 
 // The box role: the plugboard and the rotors hold key, the reflector is intermediate.

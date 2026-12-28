@@ -3,6 +3,7 @@
 // shows. Every number comes from the engine, the job result or the committed reliability and timing files.
 import type { EnigmaOrder, EnigmaSettings } from "../../../../engine/enigma";
 import {
+  ENIGMA_RESTARTS,
   ENIGMA_STARTS,
   ORDERS,
   decryptWithPlug,
@@ -28,6 +29,8 @@ import type { ReliabilityBand } from "../../../../attacks/reliabilityLookup";
 import type { CurveMarker, CurvePoint } from "../../../../ui/analysis/curve";
 
 export const STAGE_TWO_CANDIDATES = 20;
+// The rotor orders stage 1 tries. The stage 1 bar and its text count these.
+export const STAGE_ONE_ORDERS = ORDERS.length;
 export const PREVIEW_LETTERS = 32;
 export const PLUG_CAP_MAX = 4;
 export const PLUG_CAP_DEFAULT = 4;
@@ -211,16 +214,47 @@ export function capInputLine(pairs: number): string {
   return `This search tries up to 4 pairs. Your message uses ${pairs} pairs. The search will not find a message with more than 4 pairs.`;
 }
 
-// The limits, as the panel shows them. The 10-pair line reads the longest 10-pair row (500 letters).
+// The sentence for the pair counts above the cap. When the longest rows of 6, 8 and 10 pairs share a length and a
+// result, one sentence covers them all. When they differ, each count gets its own sentence from the file.
+export function highPairSentences(
+  rows: readonly { pairs: number; row: EnigmaReliabilityRow | null }[],
+): string[] {
+  const measured = rows.map((entry) => entry.row);
+  const first = measured[0] ?? null;
+  const agree =
+    first !== null &&
+    measured.every(
+      (row) =>
+        row !== null &&
+        row.letters === first.letters &&
+        row.successes === first.successes &&
+        row.texts === first.texts,
+    );
+  if (agree && first !== null) {
+    const counts = rows.map((entry) => entry.pairs);
+    const last = counts[counts.length - 1];
+    const list = `${counts.slice(0, -1).join(", ")} or ${last}`;
+    return [
+      `The search tries at most 4 pairs. With ${list} pairs it recovered ${first.successes} of ${first.texts} messages each at ${grouped(first.letters)} letters.`,
+    ];
+  }
+  return rows.map((entry) =>
+    entry.pairs === 10
+      ? tenPairSentence(entry.row)
+      : pairRowSentence(entry.row, entry.pairs),
+  );
+}
+
+// The limits, as the panel shows them. Each pair count reads the longest row of the file (500 letters).
 export function limitSentences(): string[] {
-  const six = longestPairRow("more-pairs", 6);
-  const eight = longestPairRow("more-pairs", 8);
-  const ten = longestPairRow("more-pairs", 10);
   const randomRings = longestPairRow("random-rings", 4);
   return [
-    pairRowSentence(six, 6),
-    pairRowSentence(eight, 8),
-    tenPairSentence(ten),
+    ...highPairSentences(
+      [6, 8, 10].map((pairs) => ({
+        pairs,
+        row: longestPairRow("more-pairs", pairs),
+      })),
+    ),
     randomRingsSentence(randomRings),
     timingSentence(),
     stageTwoTimingSentence(),
@@ -270,9 +304,55 @@ export function stageTwoResult(result: EnigmaSearchResult): string {
   return `Stage 2 found ${pairsSentence(best.pairs.split(" ").length)} from candidate ${best.rank}: ${best.pairs}.`;
 }
 
-// Letters the stage 2 bar and text count, with the stage read from a snapshot.
+// The text of stage 2 progress: the candidates tried so far. The bar counts the same candidates.
 export function stageTwoProgress(tried: number): string {
   return `Stage 2: ${tried} of ${STAGE_TWO_CANDIDATES} candidates tried.`;
+}
+
+// The text of stage 1 progress: the rotor orders tried so far, out of all of them.
+export function stageOneProgress(orders: number): string {
+  return `Stage 1: ${orders} of ${STAGE_ONE_ORDERS} rotor orders tried.`;
+}
+
+// The candidates of stage 2 that have finished, read from the latest snapshot. A candidate finishes when its last
+// restart reports, and the job then reports the count of candidates tried, so both readings agree.
+export function stageTwoTried(snapshot: StageSnapshot | null): number {
+  if (snapshot === null || snapshot.stage !== 2) return 0;
+  if (typeof snapshot.candidatesTried === "number") {
+    return snapshot.candidatesTried;
+  }
+  const candidate = snapshot.candidate ?? 1;
+  return (snapshot.restart ?? 0) >= ENIGMA_RESTARTS
+    ? candidate
+    : Math.max(0, candidate - 1);
+}
+
+// The bar of the running stage: the count of its unit, from the same snapshot as the stage text. Null before a
+// snapshot, when the page shows the stage 1 wording with no count.
+export function stageBarOf(
+  snapshot: StageSnapshot | null,
+): { done: number; total: number } | null {
+  if (snapshot === null) return null;
+  if (snapshot.stage === 1) {
+    return { done: snapshot.orderIndex ?? 0, total: STAGE_ONE_ORDERS };
+  }
+  return { done: stageTwoTried(snapshot), total: STAGE_TWO_CANDIDATES };
+}
+
+// One board of the replay. The first board is the start of the restart. Restarts after the first start from a random
+// plugboard, so the start can already have pairs, and the text says which it is.
+export function replayBoardText(
+  index: number,
+  board: { pairs: string; score: number },
+): string {
+  const score = board.score.toFixed(3);
+  if (index !== 0) {
+    return `Pairs: ${board.pairs === "" ? "none" : board.pairs}. Score ${score}.`;
+  }
+  if (board.pairs === "") {
+    return `Start of this restart: no pairs yet. Score ${score}.`;
+  }
+  return `Start of this restart: pairs ${board.pairs}. Score ${score}.`;
 }
 
 // The cancelled line. The progress counts stage 1 orders and then stage 2 candidates.
