@@ -19,6 +19,7 @@ import {
   type BannerState,
 } from "../../share/BadLinkBanner";
 import { readLink, sectionInHash } from "../../share/readLink";
+import { useAddressLink } from "../../share/useAddressLink";
 import { readShareParam, useFragmentState } from "../../share/useFragmentState";
 import "../../ui/algorithm/sections.css";
 import "./page.css";
@@ -127,7 +128,7 @@ export default function RailFencePage() {
   const { ready, setValue: setFragment } = useFragmentState();
   // A link is in the address until the learner changes the page; then it is dropped from the address.
   const linkInAddressRef = useRef(false);
-  const restoredRef = useRef(false);
+  const [scrollTo, setScrollTo] = useState<string | null>(null);
 
   const example =
     RAIL_EXAMPLES.find((item) => item.id === exampleId) ?? RAIL_EXAMPLE;
@@ -161,6 +162,7 @@ export default function RailFencePage() {
     if (!linkInAddressRef.current) return;
     linkInAddressRef.current = false;
     setFragment(null);
+    noteOwnWrite();
   };
   const changeText = (next: string) => {
     learnerChanged();
@@ -187,11 +189,11 @@ export default function RailFencePage() {
     setPlayerNonce((nonce) => nonce + 1);
   };
 
-  // Restores a shared link once, after the fragment is readable. A link that does not check keeps the
-  // example and says why. The break is never restored: a link carries no practice count.
-  useEffect(() => {
-    if (!ready || restoredRef.current) return;
-    restoredRef.current = true;
+  // Restores a shared link when the page loads, and again when the address changes to another link. A link that
+  // does not check keeps the example and says why. The break is never restored: a link carries no practice count.
+  const applyAddress = () => {
+    // An address can name a section or a demo with no link in it, so the target is set before the link is read.
+    setScrollTo(sectionInHash(window.location.hash, HASH_IDS));
     const read = readLink(readShareParam(window.location.hash));
     if (read.kind === "none") return;
     if (read.kind === "bad") {
@@ -218,11 +220,15 @@ export default function RailFencePage() {
     setRails(state.rails);
     setGivenUp(false);
     setPlayerNonce((nonce) => nonce + 1);
-    const target = sectionInHash(window.location.hash, HASH_IDS);
-    if (target !== null) {
-      document.getElementById(target)?.scrollIntoView();
-    }
-  }, [ready]);
+  };
+  const { noteOwnWrite } = useAddressLink(ready, () => applyAddress());
+
+  // Scrolls to a section or attack anchor a link named, in code, once.
+  useEffect(() => {
+    if (scrollTo === null) return;
+    setScrollTo(null);
+    document.getElementById(scrollTo)?.scrollIntoView({ block: "start" });
+  }, [scrollTo]);
 
   const shareState = {
     mode,

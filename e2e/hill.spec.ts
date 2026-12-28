@@ -4,7 +4,6 @@ import { HILL_ATTACK_MAP } from "../app/algorithms/hill/attack-map";
 import {
   HILL_3_EXAMPLE_BLOCK,
   HILL_3_EXAMPLE_KEY,
-  HILL_3_EXAMPLE_OUTPUT,
   HILL_WORKING_KEY,
   HILL_WORKING_TEXT,
 } from "../app/algorithms/hill/examples";
@@ -14,6 +13,8 @@ import { decodeShare } from "../app/share/codec";
 // Addresses are relative so they resolve under the /crypts/ base URL from playwright.config.ts.
 const ADDRESS = "ciphers/hill";
 const HEADING = "Hill cipher";
+// The published worked example: the key GYBNQKURP turns ACT into POH.
+const HILL_3_EXAMPLE_OUTPUT = "POH";
 const BLOCKING = new Set(["serious", "critical"]);
 
 // The anchor each attack row is reached by: the live demo anchor for a live row, else the row anchor.

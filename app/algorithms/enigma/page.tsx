@@ -2,7 +2,7 @@
 // slot, section navigation, then the four sections (Overview, How it works, What it leaks, How it breaks). The route
 // draws the algorithm header and the page body, so this page draws neither. It is safe to render in Node at build
 // time: nothing here touches window, storage or a Worker during render. The share restore runs in an effect.
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { PLAYER_CHAR_LIMIT } from "../../engine/limits";
 import {
@@ -204,6 +204,7 @@ export default function EnigmaPage() {
   const { ready, setValue: setFragment } = useFragmentState();
   // A link is in the address until the learner changes the page; then it is dropped from the address.
   const linkInAddressRef = useRef(false);
+  const [scrollTo, setScrollTo] = useState<string | null>(null);
   // The action the replace dialog confirms, when a control other than Reset to example opened it.
   const pendingResetRef = useRef<(() => void) | null>(null);
 
@@ -310,6 +311,8 @@ export default function EnigmaPage() {
   // Back and Forward). A link that does not check keeps the example and says why. The break is never restored: a link
   // carries the ciphertext and the settings only.
   const applyAddress = () => {
+    // An address can name a section or a demo with no link in it, so the target is set before the link is read.
+    setScrollTo(sectionInHash(window.location.hash, HASH_IDS));
     const read = readLink(readShareParam(window.location.hash));
     if (read.kind === "none") return;
     if (read.kind === "bad") {
@@ -337,12 +340,15 @@ export default function EnigmaPage() {
     setShown(state.settings);
     setGivenUp(false);
     setPlayerNonce((nonce) => nonce + 1);
-    const target = sectionInHash(window.location.hash, HASH_IDS);
-    if (target !== null) {
-      document.getElementById(target)?.scrollIntoView();
-    }
   };
   const { noteOwnWrite } = useAddressLink(ready, () => applyAddress());
+
+  // Scrolls to a section or attack anchor a link named, in code, once.
+  useEffect(() => {
+    if (scrollTo === null) return;
+    setScrollTo(null);
+    document.getElementById(scrollTo)?.scrollIntoView({ block: "start" });
+  }, [scrollTo]);
 
   const shareState = {
     ciphertext: ciphertextNow,

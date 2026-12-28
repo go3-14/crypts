@@ -23,9 +23,15 @@ import {
   PLAYFAIR_WORKING_TEXT,
 } from "../../../app/algorithms/playfair/examples";
 import {
-  ENIGMA_WORKING_CIPHERTEXT,
   ENIGMA_WORKING_SETTINGS,
+  ENIGMA_WORKING_TEXT,
 } from "../../../app/algorithms/enigma/examples";
+import { enigmaEncrypt } from "../../../app/engine/enigma";
+
+const ENIGMA_WORKING_CIPHERTEXT = enigmaEncrypt(
+  ENIGMA_WORKING_TEXT,
+  ENIGMA_WORKING_SETTINGS,
+);
 
 // A 300 letter passage. The caesar link carries it in the input field.
 const PASSAGE = "ATTACK AT DAWN ".repeat(20);

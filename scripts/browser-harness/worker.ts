@@ -1,5 +1,6 @@
 // Worker of the timing harness. It runs the product's own search functions, one job at a time, and reports
 // the time each part took with performance.now(). It imports product modules only, and makes no request.
+import { seededRandom } from "../../app/engine/rng";
 import { playfairSearchJob } from "../../app/algorithms/playfair/attacks/searchJob";
 import { loadQuadgrams } from "../../app/algorithms/substitution/quadgrams";
 import {
@@ -8,9 +9,9 @@ import {
   ENIGMA_STAGE_ONE_KEEP,
   ENIGMA_STARTS,
   ORDERS,
+  climbRestart,
   enigmaOrderTable,
   lettersToCodes,
-  plugboardClimb,
   scoreStarts,
   stageOneTop,
 } from "../../app/engine/enigma-search";
@@ -126,15 +127,11 @@ function runStageTwo(job: {
   const score = loadQuadgrams(sent.binary, sent.meta);
   const t0 = performance.now();
   top.forEach((entry, index) => {
-    plugboardClimb({
-      cipher,
-      order: entry.order,
-      window: entry.window,
-      cap,
-      restarts,
-      seed: job.seed + index + 1,
-      score,
-    });
+    // The same restarts, in the same order, as the page's own job in stageSearch.ts.
+    const rng = seededRandom(job.seed + index + 1);
+    for (let restart = 0; restart < restarts; restart++) {
+      climbRestart(cipher, entry.order, entry.window, cap, score, rng, restart);
+    }
   });
   return {
     ms: performance.now() - t0,
