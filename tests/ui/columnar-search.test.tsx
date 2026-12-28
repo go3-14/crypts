@@ -4,7 +4,14 @@ import "../../app/ui/tokens.css";
 import "../../app/ui/base.css";
 import { afterEach, describe, expect, test } from "vitest";
 import { render } from "vitest-browser-react";
-import { ColumnSearchPanel } from "../../app/algorithms/columnar-transposition/ui/breaks/ColumnSearchPanel";
+import {
+  ColumnSearchPanel,
+  replayNoteOf,
+} from "../../app/algorithms/columnar-transposition/ui/breaks/ColumnSearchPanel";
+import type {
+  BestRestart,
+  WidthEntry,
+} from "../../app/algorithms/columnar-transposition/attacks/anagramSearch";
 import {
   COLUMNAR_PRACTICE_CIPHERTEXT,
   COLUMNAR_PRACTICE_KEYWORD,
@@ -61,8 +68,11 @@ describe("columnar width and order search, before a run", () => {
     const text = bodyText();
     expect(text).toContain("Search the widths and orders");
     expect(text).toContain(
-      "The search tries every width from 2 to 12. Up to the widest width that is quick to try in full (the planner sets it; the research used 8), it tries every order.",
+      "The search tries every width from 2 to 12. Up to a fixed width it tries every order. Above that width it climbs with 30 restarts. Each climb step moves one column to any place or swaps two columns.",
     );
+    // The intro is read by learners, so it carries no builder wording.
+    expect(text).not.toContain("planner");
+    expect(text).not.toContain("research");
     expect(text).toContain(
       "At 200 letters, the width was exact in 220 of 220 runs. With the width known, the order was exact in 200 of 220 runs.",
     );
@@ -97,6 +107,8 @@ describe("columnar width and order search, after a run", () => {
       const text = bodyText();
       expect(text).toContain("Top");
       expect(text).toContain("Width");
+      // The ranking has no Use this key action on this page.
+      expect(document.querySelector(".ranked-table__cell--action")).toBeNull();
       expect(text).toContain("The best reading uses width 8. Its score is");
       expect(text).toContain(
         "The search does not always find the order, even when the width is known. The reliability note gives both rates for the length you are testing.",
@@ -158,4 +170,50 @@ describe("columnar width and order search, after a run", () => {
     },
     SEARCH_TIMEOUT + 30_000,
   );
+});
+
+// A search entry for the replay note tests. A climbed entry carries one accepted move, so it has a replay.
+function entryAt(width: number, score: number, climbed: boolean): WidthEntry {
+  const order = Array.from({ length: width }, (_, index) => index);
+  const replay: BestRestart | null = climbed
+    ? {
+        restart: 3,
+        startScore: score - 1,
+        start: order,
+        moves: [{ kind: "move", from: 0, to: 1, score }],
+      }
+    : null;
+  return {
+    width,
+    score,
+    order,
+    method: climbed ? "climb" : "enumerate",
+    restarts: climbed ? 30 : 0,
+    visited: 1,
+    preview: "",
+    climbed,
+    replay,
+  };
+}
+
+describe("the replay of the best restart", () => {
+  test("when the top width was tried in full, the note says so and names the climbed width", () => {
+    const full = entryAt(8, -2.0, false);
+    const climbed = entryAt(12, -2.5, true);
+    expect(replayNoteOf([full, climbed], full)).toBe(
+      "Width 8 was tried in full, so it has no climb to replay. This is the best climb, at width 12.",
+    );
+  });
+
+  test("when the top width was climbed, there is no note", () => {
+    const full = entryAt(8, -2.0, false);
+    const climbed = entryAt(12, -1.0, true);
+    expect(replayNoteOf([full, climbed], climbed)).toBeNull();
+  });
+
+  test("when no width was climbed, there is no note", () => {
+    const narrow = entryAt(2, -1.0, false);
+    const wider = entryAt(3, -2.0, false);
+    expect(replayNoteOf([narrow, wider], narrow)).toBeNull();
+  });
 });

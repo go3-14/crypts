@@ -21,7 +21,6 @@ export const COLUMNAR_ATTACK_ROWS: readonly AttackMapRow[] = [
     feasibilityNote:
       "Practical for short texts and widths. The search can miss the order, so its rate is measured",
     demo: "live-below-limited",
-    demoNote:
-      "A search over the widths and orders, with a reliability note for the length tested. Its rates come from the measured file",
+    demoNote: "Live, below",
   },
 ];

@@ -325,7 +325,7 @@ export default function ColumnarPage() {
   const blockedReason = problem === null ? undefined : KEYWORD_BLOCK_REASON;
 
   return (
-    <>
+    <div className="columnar-page">
       <InputPanel
         mode={"encrypt" as InputMode}
         onModeChange={() => {}}
@@ -545,7 +545,7 @@ export default function ColumnarPage() {
           onCancel={() => setGiveUpOpen(false)}
         />
       </section>
-    </>
+    </div>
   );
 }
 

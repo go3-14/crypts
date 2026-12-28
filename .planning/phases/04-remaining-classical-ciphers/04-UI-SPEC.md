@@ -772,11 +772,11 @@ Too-short example: 30 letters. Its reliability note reads "Not measured below {m
 
 Facts list: Formula (Body, in words: "Write the letters in rows of the keyword's length. Read the columns in the order of the keyword's letters."). Key (a keyword; its length is the width). Block size (the width). Alphabet (26 capital letters). Input rule (letters only; other characters are removed). Security status (Broken, as of 2026-12-23). Quantum marker (not applicable).
 
-Two Collapsible notes, closed by default: "Why the width is the keyword length" and "Why a short last row has empty cells".
+Two Collapsible notes, closed by default: "Why the width is the keyword length" and "Why a short last row has empty cells". The page has one mode, so no Encrypt or Decrypt control is drawn. Its sections sit in one column with the rail fence page's gaps (24px, 16px on a phone).
 
 **How it works.** Visual column, in this order:
 
-1. The grid (`ColumnBoard`). The plaintext is written across the rows of the width, in plaintext role. The last row can be short, with null cells. Above the columns, the keyword letters are in key role, and below them the key numbers 1 to the width, in Label size. The key number sets the reading order.
+1. The grid (`ColumnBoard`). The plaintext is written across the rows of the width, in plaintext role. The last row can be short, with null cells. Above the columns, the keyword letters are in key role, and directly under each keyword letter its key number, 1 to the width, in Label size. The key number sets the reading order.
 2. The reading. Body: "Read the columns in key order. Column 1 first, then column 2, and so on. The ciphertext is those letters in that order." The ciphertext letters are in ciphertext role, each with a link line to its place in the grid.
 3. Caption (Body, muted): "The letters are the same before and after. Only their places change."
 4. Header line, the tape (one column per step) and the transport (Phase 1).
@@ -791,7 +791,7 @@ Visual: two `LetterBars` charts, "Plaintext letter counts" and "Ciphertext lette
 
 Limits (Body): "Equal counts do not show the width or the order. The hand method and the search below find them."
 
-**How it breaks.** Heading "How it breaks". Attack map row: column anagramming (live, limited).
+**How it breaks.** Heading "How it breaks". Attack map row: column anagramming (live, limited). Its Demo cell reads "Live, below", the legend's words.
 
 Heading (Heading): "Move the columns by hand". Intro (Body): "Each column is a block of letters. Move the columns into an order that reads like English. Words that run across two columns are a sign that the order is right."
 
@@ -801,18 +801,19 @@ Heading (Heading): "Move the columns by hand". Intro (Body): "Each column is a b
    - Pointer: press a header and drag it left or right. A marker shows the new slot. Release to drop. The column moves into the new slot.
    - Keyboard: focus a header, press Space to pick it up. The header says "Moving column {c}. Press Left or Right to move it, Space or Enter to drop it, Escape to cancel." Left and Right move it one slot. Space or Enter drops it. Escape returns it to the slot it had.
    - Move buttons: each header has "Move left" and "Move right" (secondary, 40px, 44px on phone). They work for touch and for screen readers without the pick-up method.
+   - Rows: the board shows the first 15 rows of each column. The button "Show all {n} rows" shows the rest, and "Show first 15 rows" hides them again. A move still moves the whole column.
 4. Button "Reset the order" (secondary). It returns the columns to the order of the ciphertext. It changes only the learner's arrangement, so it needs no confirmation.
 5. Readout (Body, after each move): "Reading the columns in this order gives: {preview}." The preview is 32 letters in mono 16px. "Score: {score}. Higher is closer to English." The score is the quadgram sum of the full reading.
 
-**Search** (`demo-anagram-columns`, live, limited). Heading "Search the widths and orders". Intro (Body): "The search tries every width from 2 to 12. Up to the widest width that is quick to try in full (the planner sets it; the research used 8), it tries every order. Above that width it climbs with 30 restarts. Each climb step moves one column to any place and swaps two columns, so it is not limited to swaps."
+**Search** (`demo-anagram-columns`, live, limited). Heading "Search the widths and orders". Intro (Body): "The search tries every width from 2 to 12. Up to a fixed width it tries every order. Above that width it climbs with 30 restarts. Each climb step moves one column to any place or swaps two columns." The intro names no width. The widest width searched in full is the practice width here, so naming it would hint at the hidden width before the run.
 
 1. Reliability note above the Run button (lead "Reliability"): "At {n} letters, the width was exact in {s} of {t} runs. With the width known, the order was exact in {k} of {t} runs. This is {band}." For a width with no measured rate: "Not measured for width {w} at {n} letters. The search runs anyway." For a text below {m} letters: "Not measured below {m} letters. The search runs anyway."
 2. Button "Run the width and order search" (secondary).
-3. Results (`RankedTable`): columns Rank, Width, Order (the key numbers, mono 16px), Score, Preview (32 letters). Row 1 carries "Top". Limit 10 rows. `sourceColumn` is "Width".
+3. Results (`RankedTable`): columns Rank, Width, Order (the key numbers, mono 16px), Score, Preview (32 letters). Row 1 carries "Top". Limit 10 rows. `sourceColumn` is "Width". There is no action column, so there is no Use this key button.
 4. Result line (Body): "The best reading uses width {w}. Its score is {x}."
 5. Button "Check the top width" (secondary). This is the check control on this page. A match is the practice width and order: "Matches the practice key." and the key is revealed. Otherwise: "This is not the practice key. The key stays hidden."
 6. Limits (Body, under the table): "The search does not always find the order, even when the width is known. The reliability note gives both rates for the length you are testing."
-7. Button "Replay the best restart" (secondary), shown only when the search climbed at least one width (a width above the widest width the planner sets for a full search). It uses `ReplayPanel`. One step is one column move: a column moves to another place, or two columns swap. Copy: "Each accepted column move raised the score." The planner confirms that the climb accepts only moves that raise the score. If it accepts others, the copy says so, as the Playfair replay does. A width searched in full has no climb, so the replay says nothing about it, and no replay is offered for it.
+7. Button "Replay the best restart" (secondary), shown only when the search climbed at least one width (a width above the widest width the planner sets for a full search). It uses `ReplayPanel`. One step is one column move: a column moves to another place, or two columns swap. Copy: "Each accepted column move raised the score." The planner confirms that the climb accepts only moves that raise the score. If it accepts others, the copy says so, as the Playfair replay does. A width searched in full has no climb, so the replay says nothing about it, and no replay is offered for it. When the top width was tried in full, a note above the replay says so: "Width {w} was tried in full, so it has no climb to replay. This is the best climb, at width {x}." The replay then shows that climb.
 8. "Give up and show the practice key" (the shared give-up control), after the results.
 
 Too-short example: 30 letters. Its reliability note reads "Not measured below {m} letters. The search runs anyway."

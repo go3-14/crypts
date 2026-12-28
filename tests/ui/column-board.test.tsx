@@ -441,6 +441,10 @@ describe("moving the columns", () => {
 
   test("every move keeps the letters: the strips hold the ciphertext letters", async () => {
     await renderHand(PRACTICE);
+    // The board shows 15 rows until asked for all of them, so every letter is on it only after Show all.
+    const rows = Math.ceil(lettersOf(PRACTICE).length / PRACTICE_WIDTH);
+    await page.getByRole("button", { name: `Show all ${rows} rows` }).click();
+    await tick();
     await press(0, " ");
     await press(0, "ArrowRight");
     await press(0, "ArrowRight");
@@ -519,4 +523,83 @@ describe("letter-count leak", () => {
       "Equal counts do not show the width or the order. The hand method and the search below find them.",
     );
   });
+});
+
+function stripLengths(): number[] {
+  return Array.from(document.querySelectorAll(".column-board__strip")).map(
+    (strip) => strip.children.length,
+  );
+}
+
+describe("grid key numbers sit under their key letters", () => {
+  test("each key number is centred under its letter and above the first row", async () => {
+    await renderGrid();
+    const letters = Array.from(
+      document.querySelectorAll<HTMLElement>(".column-board__key-letter"),
+    );
+    const numbers = Array.from(
+      document.querySelectorAll<HTMLElement>(".column-board__key-number"),
+    );
+    expect(letters.length).toBe(6);
+    expect(numbers.length).toBe(6);
+    const firstRowTop = gridCellsNow()[0]?.getBoundingClientRect().top ?? 0;
+    numbers.forEach((number, index) => {
+      const letter = letters[index];
+      if (letter === undefined) throw new Error("no key letter");
+      const letterBox = letter.getBoundingClientRect();
+      const numberBox = number.getBoundingClientRect();
+      expect(Math.abs(centreOf(number) - centreOf(letter))).toBeLessThan(1);
+      expect(numberBox.top).toBeGreaterThanOrEqual(letterBox.bottom - 1);
+      expect(numberBox.top - letterBox.bottom).toBeLessThan(12);
+      expect(numberBox.bottom).toBeLessThanOrEqual(firstRowTop + 1);
+    });
+  });
+});
+
+describe("hand board shows 15 rows until the learner asks for all", () => {
+  // 208 letters at width 5: 42 rows, and every column holds 41 or 42 letters.
+  const LONG = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".repeat(8);
+
+  test("each column shows 15 letters, and a button names every row", async () => {
+    await renderHand(LONG, 5);
+    expect(stripLengths()).toEqual([15, 15, 15, 15, 15]);
+    await expect
+      .element(page.getByRole("button", { name: "Show all 42 rows" }))
+      .toBeVisible();
+  });
+
+  test("Show all reveals every row, and a move still moves the whole column", async () => {
+    await renderHand(LONG, 5);
+    await page.getByRole("button", { name: "Show all 42 rows" }).click();
+    await tick();
+    expect(stripLengths().every((count) => count >= 41)).toBe(true);
+    await page.getByRole("button", { name: "Show first 15 rows" }).click();
+    await tick();
+    expect(stripLengths()).toEqual([15, 15, 15, 15, 15]);
+    moveButton(0, "Move right").click();
+    await tick();
+    expect(
+      document.querySelector('[data-block="0"]')?.getAttribute("data-slot"),
+    ).toBe("1");
+  });
+
+  test("a text of 15 rows or fewer has no row button", async () => {
+    await renderHand("ABCDEFGHIJKLMNOPQRSTUVWXYZ".repeat(2), 5);
+    const rowButtons = Array.from(document.querySelectorAll("button")).filter(
+      (button) => /^Show (all|first)/.test(button.textContent ?? ""),
+    );
+    expect(rowButtons.length).toBe(0);
+  });
+});
+
+test("a step note names the column just read, and the last step says it is done", () => {
+  const traced = buildColumnarTrace(
+    COLUMNAR_EXAMPLE.plaintext,
+    COLUMNAR_EXAMPLE.keyword,
+  );
+  const noteOf = (id: string): string => traced.at(traced.find(id)).note ?? "";
+  expect(noteOf("enc/o1")).toContain("was read next in the keyword order.");
+  expect(noteOf("enc/o1")).not.toContain("is next");
+  expect(noteOf("enc/o25")).toContain("Done. The last letter has been output.");
+  expect(noteOf("enc/o25")).not.toContain("is next");
 });

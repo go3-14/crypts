@@ -165,7 +165,7 @@ export function buildColumnarTrace(text: string, keyword: string): Trace {
       panes: panes(count, j),
       marks,
       links,
-      note: `Column ${column} is next in the keyword order. Its letter in row ${row} is ${letter}, which is output letter ${j} of ${count}.${j === count ? " Done. The last letter has been output." : ""}`,
+      note: `Column ${column} was read next in the keyword order. Its letter in row ${row} is ${letter}, which is output letter ${j} of ${count}.${j === count ? " Done. The last letter has been output." : ""}`,
     });
   }
 

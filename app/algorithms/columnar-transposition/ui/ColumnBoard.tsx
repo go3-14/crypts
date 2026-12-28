@@ -299,14 +299,14 @@ function GridBoard({
               role="img"
               aria-label="empty"
               className={classes.join(" ")}
-              style={{ gridColumn: column + 1, gridRow: row + 2 }}
+              style={{ gridColumn: column + 1, gridRow: row + 3 }}
             />
           ) : (
             <span
               key={`cell-${index}`}
               className={classes.join(" ")}
               aria-current={mark === undefined ? undefined : "step"}
-              style={{ gridColumn: column + 1, gridRow: row + 2 }}
+              style={{ gridColumn: column + 1, gridRow: row + 3 }}
             >
               {letter}
             </span>
@@ -316,7 +316,7 @@ function GridBoard({
           <span
             key={`num-${column}`}
             className="column-board__key-number mono"
-            style={{ gridColumn: column + 1, gridRow: rows + 2 }}
+            style={{ gridColumn: column + 1, gridRow: 2 }}
           >
             {number}
           </span>
@@ -346,6 +346,10 @@ function GridBoard({
     </div>
   );
 }
+
+// The hand board shows this many rows of each column until the learner asks for all of them. A column's rows are
+// the letters of its strip, so a strip is cut to this many letters. Moves still use the whole column.
+export const COLUMN_BOARD_SHOWN_ROWS = 15;
 
 // The hand board. The learner moves columns by pointer, by keyboard, or with the Move buttons.
 function HandBoard({
@@ -379,6 +383,9 @@ function HandBoard({
   const arrangement =
     saved.stamp === stamp ? saved.arrangement : identityArrangement(width);
 
+  const [showAll, setShowAll] = useState(false);
+  const totalRows = Math.ceil(count / width);
+  const rowLimit = showAll ? totalRows : COLUMN_BOARD_SHOWN_ROWS;
   const [pendingState, setPending] = useState<Pending | null>(null);
   const pending =
     pendingState !== null && pendingState.stamp === stamp ? pendingState : null;
@@ -750,14 +757,17 @@ function HandBoard({
                     {isPicked ? "Moving" : `Column ${position} of ${width}`}
                   </button>
                   <div className="column-board__strip" aria-hidden="true">
-                    {strip.split("").map((letter, index) => (
-                      <span
-                        key={index}
-                        className="column-board__cell column-board__cell--cipher"
-                      >
-                        {letter}
-                      </span>
-                    ))}
+                    {strip
+                      .slice(0, rowLimit)
+                      .split("")
+                      .map((letter, index) => (
+                        <span
+                          key={index}
+                          className="column-board__cell column-board__cell--cipher"
+                        >
+                          {letter}
+                        </span>
+                      ))}
                   </div>
                   <div className="column-board__moves">
                     <button
@@ -790,6 +800,18 @@ function HandBoard({
             >
               {RESET_ORDER}
             </button>
+            {totalRows > COLUMN_BOARD_SHOWN_ROWS && (
+              <button
+                type="button"
+                className="column-board__reset"
+                aria-expanded={showAll}
+                onClick={() => setShowAll((open) => !open)}
+              >
+                {showAll
+                  ? `Show first ${COLUMN_BOARD_SHOWN_ROWS} rows`
+                  : `Show all ${totalRows} rows`}
+              </button>
+            )}
           </div>
 
           <div className="column-board__readout">
