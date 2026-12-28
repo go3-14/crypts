@@ -41,9 +41,19 @@ test("every classical page marked available in the catalogue has Open in the lab
   const classical = catalogue.filter(
     (entry) => CLASSICAL_FAMILIES.has(entry.family) && entry.available,
   );
-  // The five pages of Phase 3 and Phase 2's Vigenère page. A catalogue change that drops one fails here.
+  // Every Monoalphabetic and Polyalphabetic page the catalogue marks available: the Phase 2 and 3 pages and the
+  // Phase 4 Autokey and Enigma pages. The polygraphic pages are outside this family filter. A catalogue change
+  // that drops one fails here.
   expect(classical.map((entry) => entry.slug).sort()).toEqual(
-    ["affine", "atbash", "caesar", "substitution", "vigenere"].sort(),
+    [
+      "affine",
+      "atbash",
+      "autokey",
+      "caesar",
+      "enigma",
+      "substitution",
+      "vigenere",
+    ].sort(),
   );
 
   for (const entry of classical) {

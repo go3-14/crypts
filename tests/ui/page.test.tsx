@@ -151,8 +151,8 @@ test("an unknown slug shows the not-found content", async () => {
 });
 
 test("a planned slug shows the planned page", async () => {
-  // Caesar is open now, so the planned check uses Enigma, which is still planned (plan 03-11).
-  await renderAt("/ciphers/enigma");
+  // Caesar is open now, so the planned check uses DES, which stays planned through Phase 4.
+  await renderAt("/ciphers/des");
   await expect
     .element(
       page.getByText("This page is planned and not built yet.", {

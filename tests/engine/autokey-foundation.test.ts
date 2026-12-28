@@ -134,11 +134,11 @@ describe("manifest", () => {
     expect(AUTOKEY_MANIFEST.attacks).toEqual([]);
   });
 
-  it("matches the catalogue entry: Polyalphabetic and not yet available", () => {
+  it("matches the catalogue entry: Polyalphabetic and published by plan 04-46", () => {
     const entry = (catalogue as Array<Record<string, unknown>>).find(
       (item) => item.slug === "autokey",
     );
-    expect(entry).toMatchObject({ family: "Polyalphabetic", available: false });
+    expect(entry).toMatchObject({ family: "Polyalphabetic", available: true });
   });
 });
 
