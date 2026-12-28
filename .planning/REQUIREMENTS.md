@@ -65,15 +65,15 @@ Topic pages (block cipher structure, hash constructions, primality testing, RSA 
 ### Polyalphabetic Ciphers (POLY)
 
 - [x] **POLY-01**: User can explore Vigenère [Kasiski, index of coincidence by key length, per-column histograms, known plaintext]
-- [ ] **POLY-02**: User can explore Autokey [why Kasiski fails, and the attacks that work instead]
-- [ ] **POLY-03**: User can explore Enigma [rotor wiring and double stepping, no letter maps to itself, crib dragging, staged ciphertext-only search with its limits stated]
+- [x] **POLY-02**: User can explore Autokey [why Kasiski fails, and the attacks that work instead]
+- [x] **POLY-03**: User can explore Enigma [rotor wiring and double stepping, no letter maps to itself, crib dragging, staged ciphertext-only search with its limits stated]
 
 ### Polygraphic and Transposition Ciphers (TRAN)
 
-- [ ] **TRAN-01**: User can explore Playfair [key square, digram heatmap, digram-based attack with its text length needs stated]
-- [ ] **TRAN-02**: User can explore Hill [matrix encryption and invertibility, known-plaintext matrix solve]
-- [ ] **TRAN-03**: User can explore rail fence [zigzag view, brute force over rails, unchanged letter frequencies]
-- [ ] **TRAN-04**: User can explore columnar transposition [column reordering, anagramming, digram scoring]
+- [x] **TRAN-01**: User can explore Playfair [key square, digram heatmap, digram-based attack with its text length needs stated]
+- [x] **TRAN-02**: User can explore Hill [matrix encryption and invertibility, known-plaintext matrix solve]
+- [x] **TRAN-03**: User can explore rail fence [zigzag view, brute force over rails, unchanged letter frequencies]
+- [x] **TRAN-04**: User can explore columnar transposition [column reordering, anagramming, digram scoring]
 
 ### Stream Ciphers (STRM)
 
@@ -142,7 +142,7 @@ Topic pages (block cipher structure, hash constructions, primality testing, RSA 
 - [ ] **LERN-01**: User can turn on prediction, so the player pauses and asks for the next value before revealing it
 - [ ] **LERN-02**: User can remove or weaken a component (such as AES ShiftRows) and see which property or attack result changes
 - [ ] **LERN-03**: User can solve challenges by breaking a given ciphertext with the site's tools, with graded hints
-- [ ] **LERN-04**: User can paste ciphertext and see which classical cipher family it most resembles, with the statistical reasons
+- [x] **LERN-04**: User can paste ciphertext and see which classical cipher family it most resembles, with the statistical reasons
 - [ ] **LERN-05**: User can change key size and attacker speed and see the brute-force time
 - [ ] **LERN-06**: User can compare two algorithms or modes side by side on the same input (such as ECB against CBC)
 - [ ] **LERN-07**: User can follow a guided path that orders pages like a typical course
@@ -220,12 +220,12 @@ Each v1 requirement maps to exactly one phase in ROADMAP.md.
 | MONO-03 | Phase 3 | Complete |
 | MONO-04 | Phase 3 | Complete |
 | POLY-01 | Phase 1 | Complete |
-| POLY-02 | Phase 4 | Pending |
-| POLY-03 | Phase 4 | Pending |
-| TRAN-01 | Phase 4 | Pending |
-| TRAN-02 | Phase 4 | Pending |
-| TRAN-03 | Phase 4 | Pending |
-| TRAN-04 | Phase 4 | Pending |
+| POLY-02 | Phase 4 | Complete |
+| POLY-03 | Phase 4 | Complete |
+| TRAN-01 | Phase 4 | Complete |
+| TRAN-02 | Phase 4 | Complete |
+| TRAN-03 | Phase 4 | Complete |
+| TRAN-04 | Phase 4 | Complete |
 | STRM-01 | Phase 5 | Pending |
 | STRM-02 | Phase 5 | Pending |
 | STRM-03 | Phase 5 | Pending |
@@ -267,7 +267,7 @@ Each v1 requirement maps to exactly one phase in ROADMAP.md.
 | LERN-01 | Phase 11 | Pending |
 | LERN-02 | Phase 6 | Pending |
 | LERN-03 | Phase 11 | Pending |
-| LERN-04 | Phase 4 | Pending |
+| LERN-04 | Phase 4 | Complete |
 | LERN-05 | Phase 6 | Pending |
 | LERN-06 | Phase 7 | Pending |
 | LERN-07 | Phase 11 | Pending |

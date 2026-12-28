@@ -216,7 +216,7 @@ Plans:
   3. User can encrypt with Playfair and Hill, attack Playfair using digram statistics with the text length needed stated, and solve a Hill key from known plaintext.
   4. User can see that rail fence and columnar transposition leave letter frequencies unchanged, then recover the text by trying rail counts and by anagramming columns with digram scores.
   5. User can paste ciphertext and see which classical cipher family it most resembles, with the statistical reasons.
-**Plans:** 42/51 plans executed in 10 waves
+**Plans:** 51/51 plans executed in 10 waves
 
 Plans:
 - [x] 04-01-PLAN.md: Autokey engine, tracer, share codec and cipher page entries (wave 1)
@@ -242,7 +242,7 @@ Plans:
 - [x] 04-21-PLAN.md: Rail fence measurement (wave 4)
 - [x] 04-22-PLAN.md: Columnar measurement (wave 4)
 - [x] 04-23-PLAN.md: Identification measurement and tie rule (wave 4)
-- [ ] 04-24-PLAN.md: Browser timing harness and timing files (wave 5)
+- [x] 04-24-PLAN.md: Browser timing harness and timing files (wave 5)
 - [x] 04-25-PLAN.md: Lab digram, letter and measure views (wave 2)
 - [x] 04-26-PLAN.md: Autokey visuals and Kasiski leak (wave 3)
 - [x] 04-27-PLAN.md: Autokey breaks (wave 4)
@@ -253,22 +253,22 @@ Plans:
 - [x] 04-32-PLAN.md: Columnar visuals and column board (wave 3)
 - [x] 04-33-PLAN.md: Columnar search panel (wave 6)
 - [x] 04-34-PLAN.md: Playfair visuals (wave 3)
-- [ ] 04-35-PLAN.md: Playfair breaks (wave 6)
+- [x] 04-35-PLAN.md: Playfair breaks (wave 6)
 - [x] 04-36-PLAN.md: Enigma visuals (wave 4)
 - [x] 04-37-PLAN.md: Enigma crib strip and marks (wave 3)
-- [ ] 04-38-PLAN.md: Enigma staged search panel (wave 6)
+- [x] 04-38-PLAN.md: Enigma staged search panel (wave 6)
 - [x] 04-39-PLAN.md: Autokey page (wave 6)
 - [x] 04-40-PLAN.md: Hill page (wave 6)
-- [ ] 04-41-PLAN.md: Playfair page (wave 7)
-- [ ] 04-42-PLAN.md: Enigma page and published-vector check (wave 7)
+- [x] 04-41-PLAN.md: Playfair page (wave 7)
+- [x] 04-42-PLAN.md: Enigma page and published-vector check (wave 7)
 - [x] 04-43-PLAN.md: Rail fence page (wave 7)
 - [x] 04-44-PLAN.md: Columnar transposition page (wave 7)
 - [x] 04-45-PLAN.md: Which cipher is this? lab section (wave 6)
-- [ ] 04-46-PLAN.md: Publish 1: Autokey and Hill (wave 7)
-- [ ] 04-47-PLAN.md: Publish 2: Playfair and Enigma (wave 8)
-- [ ] 04-48-PLAN.md: Publish 3: Rail fence and columnar (wave 9)
+- [x] 04-46-PLAN.md: Publish 1: Autokey and Hill (wave 7)
+- [x] 04-47-PLAN.md: Publish 2: Playfair and Enigma (wave 8)
+- [x] 04-48-PLAN.md: Publish 3: Rail fence and columnar (wave 9)
 - [x] 04-49-PLAN.md: Lab join and section nav (wave 7)
-- [ ] 04-50-PLAN.md: Final verification and human UAT (wave 10)
+- [x] 04-50-PLAN.md: Final verification and human UAT (wave 10)
 - [x] 04-51-PLAN.md: Shared search component moves (wave 1)
 
 **UI hint**: yes
@@ -388,7 +388,7 @@ Numeric order, with the parallel options listed in the Overview.
 | 1. Live Site and First Cipher | 12/12 | Complete    | 2026-12-23 |
 | 2. AES and Trace Format Freeze | 27/27 | In Progress | - |
 | 3. Monoalphabetic Ciphers and Analysis Lab | 32/32 | In Progress | - |
-| 4. Remaining Classical Ciphers | 42/51 | In Progress | - |
+| 4. Remaining Classical Ciphers | 51/51 | In Progress | - |
 | 5. Stream Ciphers | 0/TBD | Not started | - |
 | 6. Block Ciphers | 0/TBD | Not started | - |
 | 7. Modes of Operation | 0/TBD | Not started | - |
