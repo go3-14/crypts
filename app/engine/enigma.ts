@@ -72,6 +72,106 @@ export interface EnigmaPress {
   steps: readonly EnigmaStep[];
 }
 
+// The page allows up to ten plugboard pairs (D-02). The search cap of four pairs is a search limit,
+// not a limit of this engine (D-05).
+export const MAX_PLUG_PAIRS = 10;
+
+// Why a setting is refused. The page shows the message; the reason is for tests and for the caller.
+export type EnigmaReason =
+  | "rotor-unknown"
+  | "rotor-repeated"
+  | "window-length"
+  | "ring-length"
+  | "plug-malformed"
+  | "plug-same-letter"
+  | "plug-repeated"
+  | "plug-too-many";
+
+export interface EnigmaRefusal {
+  ok: false;
+  reason: EnigmaReason;
+  message: string;
+}
+
+export type EnigmaValidation = { ok: true } | EnigmaRefusal;
+
+// Thrown by the encrypt, decrypt and press functions for a refused setting. Settings are never changed
+// to make them pass.
+export class EnigmaSettingsError extends RangeError {
+  readonly code = "invalid-enigma-settings";
+  readonly reason: EnigmaReason;
+
+  constructor(refusal: EnigmaRefusal) {
+    super(refusal.message);
+    this.name = "EnigmaSettingsError";
+    this.reason = refusal.reason;
+  }
+}
+
+const PAIR_MESSAGE = "Enter pairs of two different letters, such as AB CD.";
+const TRIPLE = /^[A-Z]{3}$/;
+const PAIR = /^[A-Z]{2}$/;
+
+function refuse(reason: EnigmaReason, message: string): EnigmaRefusal {
+  return { ok: false, reason, message };
+}
+
+// Checks rotors, window, rings and plugboard in that order. The first failing check is returned.
+export function validateEnigmaSettings(settings: EnigmaSettings): EnigmaValidation {
+  const unknownRotors = "Choose rotors from I to V.";
+  if (settings.order.length !== 3) {
+    return refuse("rotor-unknown", unknownRotors);
+  }
+  const seen = new Set<RotorName>();
+  for (const rotor of settings.order) {
+    if (!ROTOR_NAMES.includes(rotor)) {
+      return refuse("rotor-unknown", unknownRotors);
+    }
+    if (seen.has(rotor)) {
+      return refuse(
+        "rotor-repeated",
+        `Each rotor can be used once. Rotor ${rotor} is used twice.`,
+      );
+    }
+    seen.add(rotor);
+  }
+  if (!TRIPLE.test(settings.window)) {
+    return refuse("window-length", "Enter one letter for each window position.");
+  }
+  if (!TRIPLE.test(settings.rings)) {
+    return refuse("ring-length", "Enter one letter for each ring.");
+  }
+  if (settings.plugPairs.length > MAX_PLUG_PAIRS) {
+    return refuse(
+      "plug-too-many",
+      `Up to 10 pairs. This plugboard has ${settings.plugPairs.length}.`,
+    );
+  }
+  const used = new Set<string>();
+  for (const pair of settings.plugPairs) {
+    if (!PAIR.test(pair)) {
+      return refuse("plug-malformed", PAIR_MESSAGE);
+    }
+    if (pair.charAt(0) === pair.charAt(1)) {
+      return refuse("plug-same-letter", PAIR_MESSAGE);
+    }
+    for (const letter of pair) {
+      if (used.has(letter)) {
+        return refuse("plug-repeated", `A letter is in two pairs: ${letter}.`);
+      }
+      used.add(letter);
+    }
+  }
+  return { ok: true };
+}
+
+function requireValid(settings: EnigmaSettings): void {
+  const validation = validateEnigmaSettings(settings);
+  if (!validation.ok) {
+    throw new EnigmaSettingsError(validation);
+  }
+}
+
 interface Wiring {
   forward: readonly number[];
   backward: readonly number[];
@@ -266,6 +366,7 @@ export function enigmaPressKey(
   if (!/^[A-Z]$/.test(letter)) {
     throw new RangeError(`enigmaPressKey takes one letter from A to Z, found "${letter}"`);
   }
+  requireValid(settings);
   const machine = machineOf(settings);
   const { next, stepped } = stepPositions(machine, positionsOf(settings.window));
   const { output, steps } = signalThrough(machine, next, codeOf(letter));
@@ -291,10 +392,12 @@ function runMachine(text: string, settings: EnigmaSettings): string {
 }
 
 export function enigmaEncrypt(text: string, settings: EnigmaSettings): string {
+  requireValid(settings);
   return runMachine(text, settings);
 }
 
 // The Enigma is its own inverse. Decryption is the same operation from the same start window.
 export function enigmaDecrypt(text: string, settings: EnigmaSettings): string {
+  requireValid(settings);
   return runMachine(text, settings);
 }
