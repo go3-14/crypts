@@ -1,12 +1,13 @@
-// The score curve of the substitution search (plan 03-25, UI-SPEC "Search for the key", D-08). It is an SVG line
-// drawn with d3 scale and shape maths only. React owns the DOM: d3 never mutates it. The points are decimated to
+// The score curve of a search (plan 03-25, UI-SPEC "Search for the key", D-08). It is an SVG line drawn with d3
+// scale and shape maths only. React owns the DOM: d3 never mutates it. The points are decimated to
 // at most CURVE_POINT_LIMIT before drawing, and each restart is a dashed marker with its number. The viewBox is the
 // width of the box the curve sits in, so its 13px text is drawn at 13px on every width instead of shrinking on a phone.
+// The copy is passed in as props. The defaults are the substitution search's copy, so a page that passes none is unchanged.
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { scaleLinear } from "d3-scale";
 import { curveStepAfter, line } from "d3-shape";
-import { thinCurve, type CurveMarker, type CurvePoint } from "../results";
-import "../page.css";
+import { thinCurve, type CurveMarker, type CurvePoint } from "./curve";
+import "./scoreCurve.css";
 
 const FALLBACK_WIDTH = 640;
 const MIN_WIDTH = 280;
@@ -14,9 +15,12 @@ const MAX_WIDTH = 960;
 // The UI-SPEC heights: 240px on desktop, 200px on phone.
 const PHONE_WIDTH = 480;
 const MARGIN = { top: 28, right: 16, bottom: 44, left: 72 };
-const X_LABEL = "Swaps tried";
-const Y_LABEL = "Score (higher is closer to English)";
-const EMPTY_COPY = "The curve appears here once the search has scored a swap.";
+const DEFAULT_TITLE = "Score by swap";
+const DEFAULT_X_LABEL = "Swaps tried";
+const DEFAULT_Y_LABEL = "Score (higher is closer to English)";
+const DEFAULT_EMPTY_COPY =
+  "The curve appears here once the search has scored a swap.";
+const DEFAULT_MARKER_LABEL = "Restart";
 // Restart labels sit above the plot, clear of the line. "Restart 1" is used when every marker has this much room.
 // Otherwise the row is headed "Restart" and each marker shows its number.
 const FULL_LABEL_WIDTH = 88;
@@ -30,6 +34,13 @@ export interface ScoreCurveProps {
   readonly markers: readonly CurveMarker[];
   // The best score so far, read aloud in a visually hidden summary. Null when there is none.
   readonly bestScore: number | null;
+  // The copy of the curve. Each defaults to the substitution search's wording.
+  readonly title?: string;
+  readonly xLabel?: string;
+  readonly yLabel?: string;
+  readonly emptyCopy?: string;
+  // Heads the restart markers, and prefixes each number when every marker has room for its label.
+  readonly markerLabel?: string;
 }
 
 // The width of the box the curve sits in, measured once the page is in the browser. Until then the fallback is
@@ -54,14 +65,23 @@ function useBoxWidth(): [RefObject<HTMLDivElement | null>, number] {
   return [ref, width];
 }
 
-export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
+export function ScoreCurve({
+  points,
+  markers,
+  bestScore,
+  title = DEFAULT_TITLE,
+  xLabel = DEFAULT_X_LABEL,
+  yLabel = DEFAULT_Y_LABEL,
+  emptyCopy = DEFAULT_EMPTY_COPY,
+  markerLabel = DEFAULT_MARKER_LABEL,
+}: ScoreCurveProps) {
   const [frameRef, width] = useBoxWidth();
   const height = width < PHONE_WIDTH ? 200 : 240;
 
   if (points.length === 0) {
     return (
       <div className="score-curve">
-        <p className="label-muted">{EMPTY_COPY}</p>
+        <p className="label-muted">{emptyCopy}</p>
       </div>
     );
   }
@@ -117,8 +137,8 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
 
   return (
     <figure className="score-curve">
-      <p className="field-label">Score by swap</p>
-      <p className="score-curve__y-label">{Y_LABEL}</p>
+      <p className="field-label">{title}</p>
+      <p className="score-curve__y-label">{yLabel}</p>
       <div ref={frameRef} className="score-curve__frame">
         <svg
           className="score-curve__svg"
@@ -173,7 +193,7 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
               y={MARGIN.top - 8}
               textAnchor="end"
             >
-              Restart
+              {markerLabel}
             </text>
           ) : null}
           {markers.map((marker) => (
@@ -192,7 +212,9 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
                   y={MARGIN.top - 8}
                   textAnchor={fullLabels ? "start" : "middle"}
                 >
-                  {fullLabels ? `Restart ${marker.restart}` : marker.restart}
+                  {fullLabels
+                    ? `${markerLabel} ${marker.restart}`
+                    : marker.restart}
                 </text>
               ) : null}
             </g>
@@ -209,7 +231,7 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
             y={height - 6}
             textAnchor="middle"
           >
-            {X_LABEL}
+            {xLabel}
           </text>
         </svg>
       </div>

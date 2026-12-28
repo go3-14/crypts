@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { ReplayPanel } from "../../app/algorithms/substitution/ui/ReplayPanel";
+import { SubstitutionReplay } from "../../app/algorithms/substitution/ui/SubstitutionReplay";
 import type { SearchRun } from "../../app/algorithms/substitution/searchRun";
 import { encryptSubstitution } from "../../app/engine/substitution";
 import {
@@ -128,7 +128,7 @@ describe("the replay of the best restart", () => {
 
   test("starts at swap 0 with the start copy, the transport, the slider and the counter", async () => {
     expect(swapCount).toBeGreaterThan(0);
-    await render(<ReplayPanel run={run} />);
+    await render(<SubstitutionReplay run={run} />);
     await expect
       .element(page.getByRole("heading", { name: "Replay the best restart" }))
       .toBeVisible();
@@ -153,7 +153,7 @@ describe("the replay of the best restart", () => {
   });
 
   test("Step forward moves one accepted swap, and the counter, the key and the step text follow", async () => {
-    await render(<ReplayPanel run={run} />);
+    await render(<SubstitutionReplay run={run} />);
     const section = replaySections()[0];
     if (section === undefined) throw new Error("no replay on the page");
     await press(section, "Step forward");
@@ -178,7 +178,7 @@ describe("the replay of the best restart", () => {
   });
 
   test("every step raises the score, and the last step holds the best candidate's key", async () => {
-    await render(<ReplayPanel run={run} />);
+    await render(<SubstitutionReplay run={run} />);
     const section = replaySections()[0];
     if (section === undefined) throw new Error("no replay on the page");
     let previous: number | null = null;
@@ -203,7 +203,7 @@ describe("the replay of the best restart", () => {
   });
 
   test("two swapped cipher letters are outlined in the key, and each text letter of those two is outlined", async () => {
-    await render(<ReplayPanel run={run} />);
+    await render(<SubstitutionReplay run={run} />);
     const section = replaySections()[0];
     if (section === undefined) throw new Error("no replay on the page");
     await press(section, "Step forward");
@@ -231,7 +231,7 @@ describe("the replay of the best restart", () => {
   });
 
   test("Play and Pause change the politeness of the step text: silent while playing", async () => {
-    await render(<ReplayPanel run={run} />);
+    await render(<SubstitutionReplay run={run} />);
     const section = replaySections()[0];
     if (section === undefined) throw new Error("no replay on the page");
     const stepText = section.querySelector(".replay__step-text");
@@ -254,7 +254,7 @@ describe("the replay's empty, capped and long states", () => {
         item.restart === best.restart ? emptied : item,
       ),
     };
-    await render(<ReplayPanel run={run} />);
+    await render(<SubstitutionReplay run={run} />);
     await expect
       .element(
         page.getByText(
@@ -282,7 +282,7 @@ describe("the replay's empty, capped and long states", () => {
         item.restart === best.restart ? capped : item,
       ),
     };
-    await render(<ReplayPanel run={run} />);
+    await render(<SubstitutionReplay run={run} />);
     await expect
       .element(
         page.getByText(/The swap log holds the first 500 accepted swaps/),
@@ -309,7 +309,7 @@ describe("the replay's empty, capped and long states", () => {
       restarts: 3,
     });
     const run = finishedRun(LONG_CIPHER, result);
-    await render(<ReplayPanel run={run} />);
+    await render(<SubstitutionReplay run={run} />);
     await expect
       .element(page.getByText(/says nothing about the letters after them/))
       .toBeVisible();
@@ -337,8 +337,8 @@ describe("two replays on one page", () => {
     const second = runRestarts(CIPHER, toyScore, { seed: 12, restarts: 4 });
     await render(
       <>
-        <ReplayPanel run={finishedRun(CIPHER, first)} />
-        <ReplayPanel run={finishedRun(CIPHER, second)} />
+        <SubstitutionReplay run={finishedRun(CIPHER, first)} />
+        <SubstitutionReplay run={finishedRun(CIPHER, second)} />
       </>,
     );
     const [one, two] = replaySections();
@@ -364,8 +364,8 @@ describe("two replays on one page", () => {
     const second = runRestarts(CIPHER, toyScore, { seed: 12, restarts: 4 });
     await render(
       <>
-        <ReplayPanel run={finishedRun(CIPHER, first)} />
-        <ReplayPanel run={finishedRun(CIPHER, second)} />
+        <SubstitutionReplay run={finishedRun(CIPHER, first)} />
+        <SubstitutionReplay run={finishedRun(CIPHER, second)} />
       </>,
     );
     const [one, two] = replaySections();
@@ -400,7 +400,7 @@ describe("two replays on one page", () => {
 
   test("the keyboard button and the question mark key open the replay's own keys", async () => {
     const result = runRestarts(CIPHER, toyScore, { seed: 11, restarts: 4 });
-    await render(<ReplayPanel run={finishedRun(CIPHER, result)} />);
+    await render(<SubstitutionReplay run={finishedRun(CIPHER, result)} />);
     const [section] = replaySections();
     if (section === undefined) throw new Error("the replay is missing");
     const dialogText = () =>

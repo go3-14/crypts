@@ -1,0 +1,54 @@
+/* The score curve of a search (plan 03-25, UI-SPEC "Search for the key"). The curve is an SVG with its text in 13px
+   mono, and it scales with its box. It is shared by every search page, so it does not depend on a page stylesheet. */
+.score-curve {
+  min-width: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.score-curve__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 240px;
+  overflow: visible;
+}
+
+.score-curve__line {
+  stroke: var(--state-graphic);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.score-curve__grid {
+  stroke: var(--hair);
+  stroke-width: 1;
+}
+
+.score-curve__marker {
+  stroke: var(--text-2);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.score-curve__tick,
+.score-curve__marker-label,
+.score-curve__axis {
+  font-size: 13px;
+  fill: var(--text-2);
+}
+
+.score-curve__tick {
+  font-variant-numeric: tabular-nums;
+}
+
+.score-curve__y-label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.score-curve__frame {
+  min-width: 0;
+  width: 100%;
+}
