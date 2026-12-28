@@ -34,7 +34,7 @@ import {
 import { decodeShare, encodeShare } from "../../app/share/codec";
 import { traceViolations, type Pane } from "../../app/trace/index";
 
-const WORKING_K = "I II III / ADU / AAA / AB CD";
+const WORKING_K = "I II III / AAA / AAA / AB CD";
 
 function paneOf(panes: readonly Pane[], id: string): Pane {
   const pane = panes.find((candidate) => candidate.id === id);
@@ -45,7 +45,7 @@ function paneOf(panes: readonly Pane[], id: string): Pane {
 }
 
 describe("Enigma foundation: k form", () => {
-  it("k form round-trips the working key I II III / ADU / AAA / AB CD", () => {
+  it("k form round-trips the working key I II III / AAA / AAA / AB CD", () => {
     expect(formatEnigmaKeyForm(ENIGMA_WORKING_SETTINGS)).toBe(WORKING_K);
     const parsed = parseEnigmaKeyForm(WORKING_K);
     expect(parsed).toEqual({ ok: true, settings: ENIGMA_WORKING_SETTINGS });
@@ -114,6 +114,11 @@ describe("Enigma foundation: k form", () => {
 });
 
 describe("Enigma foundation: working example and double step", () => {
+  it("working example uses window AAA; the double step example keeps its own window ADU", () => {
+    expect(ENIGMA_WORKING_SETTINGS.window).toBe("AAA");
+    expect(ENIGMA_DOUBLE_STEP.window).toBe("ADU");
+  });
+
   it("working example is the 302-letter opening, encrypted with the working settings", () => {
     expect(enigmaLetters(ENIGMA_WORKING_TEXT)).toHaveLength(302);
     expect(ENIGMA_WORKING_CIPHERTEXT).toBe(

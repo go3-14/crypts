@@ -23,10 +23,11 @@ export function cribValueText(position: number, length: number): string {
   return `Crib starts at letter ${position + 1}. It covers letters ${position + 1} to ${position + length}.`;
 }
 
+// One clash is "1 clash here."; more are "{n} clashes here.".
 export function clashCountText(clashes: number): string {
-  return clashes > 0
-    ? `${clashes} clashes here. This position is ruled out.`
-    : "No clashes here. This position is possible.";
+  if (clashes === 0) return "No clashes here. This position is possible.";
+  const noun = clashes === 1 ? "clash" : "clashes";
+  return `${clashes} ${noun} here. This position is ruled out.`;
 }
 
 export interface CribPanelProps {
@@ -48,9 +49,6 @@ export function CribPanel({ ciphertext }: CribPanelProps) {
   const result: CribPositions = cribPositions(letters, crib);
   const markKey = `${crib}|${letters.length}`;
   const marksOpen = markedFor === markKey;
-  // The THE count is the engine's allowed count for the default crib: the places it is still possible.
-  const theResult = cribPositions(letters, DEFAULT_CRIB);
-  const theCount = theResult.status === "ok" ? theResult.allowed.length : 0;
 
   function onCribChange(event: ChangeEvent<HTMLInputElement>) {
     setCrib(event.target.value.replace(/[^A-Za-z]/g, "").toUpperCase());
@@ -103,7 +101,8 @@ export function CribPanel({ ciphertext }: CribPanelProps) {
           aria-describedby={helperId}
         />
         <p id={helperId} className="crib-panel__helper label-muted">
-          {`A word or phrase you expect in the message. The default THE occurs in the practice text at ${theCount} places, and one of them is the true position.`}
+          A word or phrase you expect in the message. THE is common in English,
+          so it is a good first try.
         </p>
       </div>
 

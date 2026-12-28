@@ -1,0 +1,145 @@
+{
+  "source": {
+    "title": "Pride and Prejudice",
+    "author": "Jane Austen",
+    "url": "https://www.gutenberg.org/cache/epub/1342/pg1342.txt",
+    "licence": "Public domain in the USA, Project Gutenberg eBook 1342",
+    "retrieved": "2026-12-24",
+    "corpusSha256": "db9ada266958b1876bb95abedc2e9531813daafcb2ff9c6cf1218d1bfe856883",
+    "corpusLetters": 563924
+  },
+  "asOf": "2026-12-28",
+  "seed": 2026,
+  "restarts": 20,
+  "measure": {
+    "search": "enigmaStagedSearchJob (app/algorithms/enigma/attacks/stageSearch.ts) over app/engine/enigma-search.ts, with the quadgram table loaded by loadQuadgrams",
+    "success": "the best result has the true rotor order, window and plugboard pairs (rings are assumed AAA by the search)",
+    "restartRule": "ENIGMA_RESTARTS climbs per stage 2 candidate; the restarts apply per candidate, not per run",
+    "sampling": "each trial draws its own span of the corpus, rotor order, window, plugboard pairs and (random-rings cell only) rings from a generator seeded by the run seed, cell and trial index",
+    "cap": "the search caps the plugboard at 4 pairs, so the 6, 8 and 10 pair rows show the limit",
+    "script": "scripts/measure-enigma.mjs"
+  },
+  "rows": [
+    {
+      "id": "four-pairs-p4-l100",
+      "group": "four-pairs",
+      "pairs": 4,
+      "letters": 100,
+      "rings": "AAA",
+      "texts": 20,
+      "successes": 3,
+      "rate": 0.15,
+      "medianMs": 3357
+    },
+    {
+      "id": "four-pairs-p4-l200",
+      "group": "four-pairs",
+      "pairs": 4,
+      "letters": 200,
+      "rings": "AAA",
+      "texts": 20,
+      "successes": 17,
+      "rate": 0.85,
+      "medianMs": 6528
+    },
+    {
+      "id": "four-pairs-p4-l300",
+      "group": "four-pairs",
+      "pairs": 4,
+      "letters": 300,
+      "rings": "AAA",
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "medianMs": 11840
+    },
+    {
+      "id": "four-pairs-p4-l500",
+      "group": "four-pairs",
+      "pairs": 4,
+      "letters": 500,
+      "rings": "AAA",
+      "texts": 20,
+      "successes": 19,
+      "rate": 0.95,
+      "medianMs": 17430
+    },
+    {
+      "id": "more-pairs-p6-l300",
+      "group": "more-pairs",
+      "pairs": 6,
+      "letters": 300,
+      "rings": "AAA",
+      "texts": 20,
+      "successes": 0,
+      "rate": 0,
+      "medianMs": 11380
+    },
+    {
+      "id": "more-pairs-p6-l500",
+      "group": "more-pairs",
+      "pairs": 6,
+      "letters": 500,
+      "rings": "AAA",
+      "texts": 20,
+      "successes": 0,
+      "rate": 0,
+      "medianMs": 17602
+    },
+    {
+      "id": "more-pairs-p8-l300",
+      "group": "more-pairs",
+      "pairs": 8,
+      "letters": 300,
+      "rings": "AAA",
+      "texts": 20,
+      "successes": 0,
+      "rate": 0,
+      "medianMs": 10392
+    },
+    {
+      "id": "more-pairs-p8-l500",
+      "group": "more-pairs",
+      "pairs": 8,
+      "letters": 500,
+      "rings": "AAA",
+      "texts": 20,
+      "successes": 0,
+      "rate": 0,
+      "medianMs": 18385
+    },
+    {
+      "id": "more-pairs-p10-l300",
+      "group": "more-pairs",
+      "pairs": 10,
+      "letters": 300,
+      "rings": "AAA",
+      "texts": 20,
+      "successes": 0,
+      "rate": 0,
+      "medianMs": 12203
+    },
+    {
+      "id": "more-pairs-p10-l500",
+      "group": "more-pairs",
+      "pairs": 10,
+      "letters": 500,
+      "rings": "AAA",
+      "texts": 20,
+      "successes": 0,
+      "rate": 0,
+      "medianMs": 18702
+    },
+    {
+      "id": "random-rings-p4-l300",
+      "group": "random-rings",
+      "pairs": 4,
+      "letters": 300,
+      "rings": "random",
+      "texts": 30,
+      "successes": 0,
+      "rate": 0,
+      "medianMs": 10354
+    }
+  ]
+}

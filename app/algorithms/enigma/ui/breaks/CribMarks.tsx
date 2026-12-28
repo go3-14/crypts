@@ -25,29 +25,36 @@ export function CribMarks({
     <div className="crib-marks">
       <Collapsible.Root open className="crib-marks__root">
         <Collapsible.Panel className="crib-marks__panel" keepMounted>
-          <table className="crib-marks__table">
-            <thead>
-              <tr>
-                <th scope="col">Position</th>
-                <th scope="col">Result</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((position) => {
-                const clash = ruledOut.get(position);
-                return (
-                  <tr key={position}>
-                    <td className="crib-marks__position">{position + 1}</td>
-                    <td>
-                      {clash === undefined
-                        ? "Possible"
-                        : `Ruled out, clash at letter ${position + clash.conflictIndex + 1}`}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div
+            className="crib-marks__scroll"
+            role="region"
+            tabIndex={0}
+            aria-label="Every position of the crib, with its mark"
+          >
+            <table className="crib-marks__table">
+              <thead>
+                <tr>
+                  <th scope="col">Position</th>
+                  <th scope="col">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((position) => {
+                  const clash = ruledOut.get(position);
+                  return (
+                    <tr key={position}>
+                      <td className="crib-marks__position">{position + 1}</td>
+                      <td>
+                        {clash === undefined
+                          ? "Possible"
+                          : `Ruled out, clash at letter ${position + clash.conflictIndex + 1}`}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </Collapsible.Panel>
       </Collapsible.Root>
       <p className="crib-marks__summary">

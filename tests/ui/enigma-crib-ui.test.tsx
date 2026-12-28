@@ -5,7 +5,10 @@ import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { cribPositions } from "../../app/algorithms/enigma/attacks/cribDrag";
 import { ENIGMA_PRACTICE } from "../../app/algorithms/enigma/practice";
-import { CribPanel } from "../../app/algorithms/enigma/ui/breaks/CribPanel";
+import {
+  clashCountText,
+  CribPanel,
+} from "../../app/algorithms/enigma/ui/breaks/CribPanel";
 import { CribStrip } from "../../app/algorithms/enigma/ui/breaks/CribStrip";
 import { enigmaLetters } from "../../app/engine/enigma";
 import { PlayerProvider, usePlayer } from "../../app/ui/player/PlayerProvider";
@@ -78,7 +81,7 @@ function PlayerState() {
 }
 
 describe("Enigma crib field", () => {
-  test("crib field: heading, intro and the default THE with its computed count", async () => {
+  test("crib field: heading, intro and the default THE with the plain helper copy", async () => {
     await render(<CribPanel ciphertext={PRACTICE} />);
     expect(
       page.getByRole("heading", { name: "Crib dragging, by hand" }).element(),
@@ -87,11 +90,20 @@ describe("Enigma crib field", () => {
       "A crib is a word you think is in the message.",
     );
     expect(field().value).toBe("THE");
-    const count = cribPositions(PRACTICE, "THE");
-    expect(count.status).toBe("ok");
-    if (count.status !== "ok") return;
     expect(bodyText()).toContain(
-      `The default THE occurs in the practice text at ${count.allowed.length} places, and one of them is the true position.`,
+      "A word or phrase you expect in the message. THE is common in English, so it is a good first try.",
+    );
+    // A count of allowed positions would hint at the plaintext, so the helper shows no count.
+    expect(bodyText()).not.toMatch(/occurs in the practice text/);
+  });
+
+  test("crib field: clash copy says 1 clash for one and the plural for more", () => {
+    expect(clashCountText(0)).toBe(
+      "No clashes here. This position is possible.",
+    );
+    expect(clashCountText(1)).toBe("1 clash here. This position is ruled out.");
+    expect(clashCountText(3)).toBe(
+      "3 clashes here. This position is ruled out.",
     );
   });
 
@@ -111,11 +123,7 @@ describe("Enigma crib field", () => {
     if (result.status !== "ok") return;
     const clashes =
       result.eliminated.find((entry) => entry.position === 0)?.clashes ?? 0;
-    const sentence =
-      clashes > 0
-        ? `${clashes} clashes here. This position is ruled out.`
-        : "No clashes here. This position is possible.";
-    expect(bodyText()).toContain(sentence);
+    expect(bodyText()).toContain(clashCountText(clashes));
   });
 
   test("crib field: an empty crib shows the length message and no strip", async () => {
@@ -200,7 +208,64 @@ describe("Enigma crib strip", () => {
   });
 });
 
+describe("Enigma crib strip alignment", () => {
+  // Each crib letter must sit in the same column as the ciphertext letter it covers, at the start, in the
+  // middle and at the end of the text, and at a clash (where a cross is drawn).
+  function centreOf(element: Element): number {
+    const box = element.getBoundingClientRect();
+    return box.left + box.width / 2;
+  }
+
+  for (const position of [0, 1, 150, PRACTICE.length - 3]) {
+    test(`strip: crib letters sit under their ciphertext letters at position ${position}`, async () => {
+      const crib = "THE";
+      await render(
+        <CribStrip ciphertext={PRACTICE} crib={crib} position={position} />,
+      );
+      const rows = document.querySelectorAll(".crib-strip > .crib-strip__row");
+      const cipherCells = Array.from(rows[0]?.children ?? []);
+      const cribCells = Array.from(rows[1]?.children ?? []);
+      expect(cipherCells.length).toBe(cribCells.length);
+      let covered = 0;
+      cribCells.forEach((cell, column) => {
+        if (!cell.classList.contains("crib-strip__cell--crib")) return;
+        covered++;
+        expect(
+          Math.abs(centreOf(cell) - centreOf(cipherCells[column]!)),
+        ).toBeLessThan(1);
+      });
+      expect(covered).toBe(crib.length);
+    });
+  }
+
+  test("strip: a clash letter with its cross stays in the ciphertext column", async () => {
+    // Ciphertext starts with C, so crib C at position 0 clashes with the letter above it.
+    await render(<CribStrip ciphertext="CABCDE" crib="CX" position={0} />);
+    const rows = document.querySelectorAll(".crib-strip > .crib-strip__row");
+    const clashCell = rows[1]?.children[0] as HTMLElement | undefined;
+    expect(clashCell?.classList.contains("crib-strip__cell--clash")).toBe(true);
+    expect(
+      Math.abs(centreOf(clashCell!) - centreOf(rows[0]!.children[0]!)),
+    ).toBeLessThan(1);
+  });
+});
+
 describe("Enigma mark every position", () => {
+  test("marks: the table sits in a labelled scroll box that takes a tab stop and is at most 320px tall", async () => {
+    await render(<CribPanel ciphertext={PRACTICE} />);
+    await page.getByRole("button", { name: "Mark every position" }).click();
+    await expect.poll(() => markRows().length).toBeGreaterThan(0);
+    const box = document.querySelector<HTMLElement>(".crib-marks__scroll");
+    expect(box).not.toBeNull();
+    expect(box?.getAttribute("role")).toBe("region");
+    expect(box?.getAttribute("aria-label")).toBeTruthy();
+    expect(box?.tabIndex).toBe(0);
+    expect(
+      box?.contains(document.querySelector("#demo-crib-dragging table")),
+    ).toBe(true);
+    expect(box!.getBoundingClientRect().height).toBeLessThanOrEqual(320);
+  });
+
   test("marks: the table opens with one row per position and the summary matches the engine", async () => {
     await render(<CribPanel ciphertext={PRACTICE} />);
     expect(markRows().length).toBe(0);
