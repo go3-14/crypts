@@ -67,6 +67,7 @@ test("backstop: the affine mapping picture at 320 pixels has no horizontal page 
 for (const { slug, run } of [
   { slug: "substitution", run: "Run search" },
   { slug: "affine", run: "Run attack" },
+  { slug: "playfair", run: "Run the square search" },
 ]) {
   test(`backstop: the ${slug} page creates its attack worker before Run is pressed`, async ({
     page,
@@ -91,6 +92,7 @@ for (const { slug, run } of [
 for (const { slug, run } of [
   { slug: "autokey", run: "Run the primer search" },
   { slug: "hill", run: "Solve the key" },
+  { slug: "enigma", run: "Run the staged search" },
 ]) {
   test(`backstop: the ${slug} page shows its run control, ${run}`, async ({
     page,

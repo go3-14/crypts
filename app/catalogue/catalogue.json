@@ -65,7 +65,7 @@
     "status": "broken",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "playfair",
@@ -74,7 +74,7 @@
     "status": "broken",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "hill",

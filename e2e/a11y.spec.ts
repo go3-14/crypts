@@ -15,7 +15,7 @@ const PAGES = [
     })),
   { name: "lab", address: "lab" },
   { name: "attack index", address: "attacks" },
-  { name: "planned page", address: "ciphers/enigma" },
+  { name: "planned page", address: "ciphers/des" },
   { name: "404 page", address: "ciphers/no-such-page" },
 ];
 

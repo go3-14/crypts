@@ -309,6 +309,41 @@ const ROUND_TRIP_PAGES: RoundTripPage[] = [
           );
     },
   },
+  {
+    slug: "playfair",
+    name: "Playfair cipher",
+    carriesSection: true,
+    // The keyword is the learner's own key. It is sent in k as typed, letters and spaces.
+    setKey: async (page) => {
+      await page.getByLabel("Keyword", { exact: true }).fill("MONARCHY");
+      return async () =>
+        page.getByLabel("Keyword", { exact: true }).inputValue();
+    },
+  },
+  {
+    slug: "enigma",
+    name: "Enigma machine",
+    carriesSection: true,
+    // The three window letters are the key fields on the page. The rotors, rings and plugboard stay at the
+    // working settings, which sit under More settings.
+    modes: ["Encrypt"],
+    setKey: async (page) => {
+      const windowLabels = ["Window, left", "Window, middle", "Window, right"];
+      for (const [index, label] of windowLabels.entries()) {
+        await page
+          .getByLabel(label, { exact: true })
+          .fill(["A", "B", "C"][index] ?? "");
+      }
+      return async () =>
+        (
+          await Promise.all(
+            windowLabels.map((label) =>
+              page.getByLabel(label, { exact: true }).inputValue(),
+            ),
+          )
+        ).join("");
+    },
+  },
 ];
 
 // The section in view, by the same rule the page uses to write sec into a link: the last section whose top is

@@ -9,6 +9,16 @@ import {
 import { autokeyEncrypt } from "../../../app/engine/autokey";
 import { buildAutokeyPayload } from "../../../app/algorithms/autokey/share";
 import { buildHillPayload } from "../../../app/algorithms/hill/share";
+import { buildPlayfairPayload } from "../../../app/algorithms/playfair/share";
+import { buildEnigmaPayload } from "../../../app/algorithms/enigma/share";
+import {
+  PLAYFAIR_KEYWORD,
+  PLAYFAIR_WORKING_TEXT,
+} from "../../../app/algorithms/playfair/examples";
+import {
+  ENIGMA_WORKING_CIPHERTEXT,
+  ENIGMA_WORKING_SETTINGS,
+} from "../../../app/algorithms/enigma/examples";
 
 // A 300 letter passage. The caesar link carries it in the input field.
 const PASSAGE = "ATTACK AT DAWN ".repeat(20);
@@ -108,6 +118,31 @@ describe("monoalphabetic share payloads", () => {
     });
     expect(built.a).toBe("hill");
     expect(built.k).toBe("DDCF");
+    expect(roundTrip(built)).toEqual({ ok: true, payload: built });
+  });
+
+  it("round trips a playfair payload built by the Playfair page, with the keyword in k", () => {
+    const built = buildPlayfairPayload({
+      mode: "encrypt",
+      stepId: "enc/p3",
+      text: PLAYFAIR_WORKING_TEXT,
+      keyword: PLAYFAIR_KEYWORD,
+      sectionId: null,
+    });
+    expect(built.a).toBe("playfair");
+    expect(built.k).toBe(PLAYFAIR_KEYWORD);
+    expect(roundTrip(built)).toEqual({ ok: true, payload: built });
+  });
+
+  it("round trips an enigma payload built by the Enigma page, with the settings form in k", () => {
+    const built = buildEnigmaPayload({
+      ciphertext: ENIGMA_WORKING_CIPHERTEXT,
+      settings: ENIGMA_WORKING_SETTINGS,
+      stepId: "enc/start",
+      sectionId: null,
+    });
+    expect(built.a).toBe("enigma");
+    expect(built.i).toBe(ENIGMA_WORKING_CIPHERTEXT);
     expect(roundTrip(built)).toEqual({ ok: true, payload: built });
   });
 

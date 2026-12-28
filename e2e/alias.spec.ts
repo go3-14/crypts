@@ -8,6 +8,8 @@ const PAGES = [
   { slug: "caesar", heading: "Caesar cipher" },
   { slug: "autokey", heading: "Autokey cipher" },
   { slug: "hill", heading: "Hill cipher" },
+  { slug: "playfair", heading: "Playfair cipher" },
+  { slug: "enigma", heading: "Enigma machine" },
 ] as const;
 
 async function playerHeader(page: Page): Promise<string> {
