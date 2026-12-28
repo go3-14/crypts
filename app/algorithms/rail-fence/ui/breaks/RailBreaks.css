@@ -1,0 +1,126 @@
+/* The rail fence break panel: the hand count field, the ranking and the reliability note. Colours come from
+   the role and control tokens in app/ui/tokens.css. The table itself uses the shared .ranked-table styles. */
+
+.rail-breaks {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.rail-hand {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rail-hand__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rail-hand__label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.rail-hand__number {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.rail-hand__input {
+  width: 72px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text-1);
+  font: inherit;
+  font-family: var(--font-mono, monospace);
+  text-align: center;
+}
+
+.rail-hand__input--invalid {
+  color: var(--error, #b3261e);
+  outline: 2px solid var(--error, #b3261e);
+  outline-offset: -2px;
+}
+
+.rail-hand__step {
+  min-width: 40px;
+  border: 0;
+  background: var(--surface-2, transparent);
+  color: var(--text-1);
+  font: inherit;
+  cursor: pointer;
+}
+
+.rail-hand__message {
+  font-size: 13px;
+  color: var(--error, #b3261e);
+  margin: 0;
+}
+
+.rail-hand__result {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.rail-hand__preview {
+  letter-spacing: 0.04em;
+  font-variant-ligatures: none;
+}
+
+.rail-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.rail-ranking__controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.rail-ranking__label,
+.rail-ranking__caption,
+.rail-ranking__scale {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.rail-ranking__hidden {
+  margin: 0;
+}
+
+.rail-ranking__error {
+  margin: 0;
+  color: var(--error, #b3261e);
+}
+
+.rail-ranking__table td[data-label="Preview"] {
+  overflow-wrap: anywhere;
+  font-variant-ligatures: none;
+}
+
+.rail-ranking__pick {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* On a phone the ranking table stacks its rows (as .ranked-table does), so each cell keeps its label. */
+@media (max-width: 640px) {
+  .rail-hand__input {
+    width: 56px;
+  }
+}
