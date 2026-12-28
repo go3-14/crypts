@@ -99,8 +99,9 @@ function prefillFor(
   return { plain, cipher };
 }
 
+// The key row by row: numbers separated by spaces, rows separated by semicolons, so "3 3; 2 5" reads as a matrix.
 function formatKey(key: HillKey): string {
-  return `[${key.map((row) => `[${row.join(", ")}]`).join(", ")}]`;
+  return key.map((row) => row.join(" ")).join("; ");
 }
 
 // Matches on the whole passage: each block of the text is encrypted with the solved key and compared with the
@@ -226,7 +227,11 @@ export function KnownPlaintextPanel({ size, text }: KnownPlaintextPanelProps) {
           </div>
         ))}
       </div>
-      <button type="button" className="hill-breaks__solve" onClick={solve}>
+      <button
+        type="button"
+        className="attack-btn attack-btn--secondary hill-breaks__solve"
+        onClick={solve}
+      >
         Solve the key
       </button>
       <output className="hill-breaks__result">

@@ -17,6 +17,7 @@ import {
   MIN_MEASURED_LETTERS,
   NO_RUN_BODY,
   NO_RUN_HEADING,
+  PREVIEW_LETTERS,
   RELIABILITY_LEAD,
   lettersInRange,
 } from "./shared";
@@ -24,10 +25,9 @@ import { ReliabilityNote } from "../../../../ui/attacks/ReliabilityNote";
 import "./AutokeyBreaks.css";
 
 export const DEFAULT_WORD = "MYDEARLIZZY";
-export const DEFAULT_WORD_PRIMER = 6;
+export const DEFAULT_WORD_PRIMER = 5;
 const WORD_MIN = 2;
 const WORD_MAX = 12;
-const PREVIEW_LETTERS = 32;
 
 // The UI-SPEC copy of this panel. Each sentence is copied word for word; {k}, {c} and so on are filled in.
 const WORD_HELPER =
@@ -123,7 +123,7 @@ export function wordResultLines(check: WordCheck, k: number): string[] {
       ];
     case "disagree":
       return [
-        `${check.disagree} later key letters disagree with the word, so a primer of ${k} letters does not fit it.`,
+        `${check.disagree} later key letters disagree with the word, so the word does not fit a primer of ${k} letters.`,
       ];
     case "partial":
       return [
@@ -179,9 +179,9 @@ export function ProbableWordPanel({ ciphertext }: ProbableWordPanelProps) {
   return (
     <div
       id="demo-probable-word"
-      className="autokey-breaks autokey-breaks--word"
+      className="attack-runner autokey-breaks autokey-breaks--word"
     >
-      <h3 className="autokey-breaks__heading">Probable word</h3>
+      <h2 className="attack-runner__title">Probable word</h2>
       <div className="autokey-breaks__field">
         <label className="autokey-breaks__label" htmlFor={wordId}>
           Probable word at the start
@@ -232,7 +232,7 @@ export function ProbableWordPanel({ ciphertext }: ProbableWordPanelProps) {
         </NumberField.Root>
         <p className="autokey-breaks__helper">{LENGTH_HELPER}</p>
       </div>
-      <p className="autokey-breaks__helper">
+      <p className="autokey-breaks__explain">
         {RULE_COPY(kOk ? k : DEFAULT_WORD_PRIMER)}
       </p>
       <ReliabilityNote
@@ -245,7 +245,7 @@ export function ProbableWordPanel({ ciphertext }: ProbableWordPanelProps) {
       />
       <button
         type="button"
-        className="attack-btn attack-btn--secondary"
+        className="attack-btn attack-btn--secondary autokey-breaks__run"
         disabled={!runnable}
         onClick={onRun}
       >

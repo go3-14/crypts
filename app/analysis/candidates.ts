@@ -14,11 +14,10 @@ export type LengthFlag = "top" | "multiple" | "none" | "not-enough-letters";
 
 // For each key length from 1 to maxLength, the mean index of coincidence of its columns.
 // A length with fewer than two letters per column has a null mean. Columns with fewer
-// than two letters are ignored in the mean.
-export function meanIocByLength(
-  letters: string,
-  maxLength = 20,
-): LengthScore[] {
+// than two letters are ignored in the mean. Only the letters A to Z count: spaces and
+// punctuation are dropped first, so text with and without them gives the same scores.
+export function meanIocByLength(text: string, maxLength = 20): LengthScore[] {
+  const letters = text.toUpperCase().replace(/[^A-Z]/g, "");
   const scores: LengthScore[] = [];
   for (let length = 1; length <= maxLength; length++) {
     if (letters.length < 2 * length) {

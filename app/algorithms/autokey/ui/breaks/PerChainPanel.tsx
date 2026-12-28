@@ -3,15 +3,19 @@
 // reliability note says how far it works, and it never reads the practice primer.
 import { useId, useMemo, useState } from "react";
 import { NumberField } from "@base-ui/react/number-field";
-import { AttackRunner } from "../../../../ui/attacks/AttackRunner";
+import {
+  AttackRunner,
+  type AttackMode,
+} from "../../../../ui/attacks/AttackRunner";
 import { ReliabilityNote } from "../../../../ui/attacks/ReliabilityNote";
 import { useAttack, type AttackState } from "../../../../workers/useAttack";
 import {
   AUTOKEY_PRIMER_MAX,
   AUTOKEY_PRIMER_MIN,
+  autokeyDecrypt,
 } from "../../../../engine/autokey";
 import { lettersOf } from "../../../../engine/vigenere";
-import { reliabilityFor } from "../../reliability";
+import { nearestMeasuredCopy, reliabilityFor } from "../../reliability";
 import type { PerChainRunResult } from "../../attacks/perChain";
 import type { PerChainResult } from "../../attacks/perChain";
 import {
@@ -20,15 +24,33 @@ import {
   MIN_MEASURED_LETTERS,
   NO_RUN_BODY,
   NO_RUN_HEADING,
+  PREVIEW_LETTERS,
   RELIABILITY_LEAD,
 } from "./shared";
 import "./AutokeyBreaks.css";
 
-const DEFAULT_LENGTH = 6;
+// Five letters: the default one for the three attacks. It is the length the practice primer is not.
+const DEFAULT_LENGTH = 5;
 const PER_CHAIN_BODY =
   "Each primer letter is found from one chain of letters, taken every k places, and each chain is scored alone. An error in an early letter carries into the later ones, so long primers fail.";
+const CHECK_PREVIEW_COPY = "Check the preview.";
+const ORDINALS: readonly string[] = [
+  "first",
+  "second",
+  "third",
+  "fourth",
+  "fifth",
+  "sixth",
+  "seventh",
+  "eighth",
+  "ninth",
+  "tenth",
+  "eleventh",
+  "twelfth",
+];
 
-// The reliability sentence above Run (UI-SPEC), from the committed file only.
+// The reliability sentence above Run (UI-SPEC), from the committed file only. A length the file does not hold
+// names the nearest measured lengths with their counts.
 export function perChainReliabilityBody(
   length: number | null,
   letters: number,
@@ -41,9 +63,22 @@ export function perChainReliabilityBody(
     row.successes !== null &&
     row.texts !== null
   ) {
-    return `At ${letters} letters with a primer of ${length} letters, the primer was exact in ${row.successes} of ${row.texts} runs. This is ${BAND_WORDS[row.band]}.`;
+    return `At ${letters} letters with a primer of ${length} letters, the primer was exact in ${row.successes} of ${row.texts} runs. ${BAND_WORDS[row.band]}.`;
   }
-  return `Not measured for ${letters} letters with a primer of ${length} letters. The search runs anyway.`;
+  return (
+    nearestMeasuredCopy("per-chain-chi", length, letters) ??
+    `Not measured for ${letters} letters with a primer of ${length} letters. The search runs anyway.`
+  );
+}
+
+// The sentence after the result: a wrong letter in one chain spoils every k-th letter after it, where k is the
+// primer length. For a length of one, the next letter is the one spoiled.
+export function previewWarning(length: number): string {
+  const spoil =
+    length === 1
+      ? "the letter after it"
+      : `every ${ORDINALS[length - 1] ?? `${length}th`} letter after it`;
+  return `${CHECK_PREVIEW_COPY} A wrong letter spoils ${spoil}.`;
 }
 
 // The best three letters for each primer position with their chi-squared values, then the primer they give.
@@ -108,47 +143,70 @@ export function PerChainPanel({ ciphertext }: PerChainPanelProps) {
     const run = current.result as PerChainRunResult | null;
     const result = run?.results[0];
     if (result === undefined) return null;
-    return <ChainTable result={result} />;
+    // The preview is the text decrypted with the primer the chains give, so a wrong letter shows in it.
+    const preview = autokeyDecrypt(lettersOf(ciphertext), result.primer).slice(
+      0,
+      PREVIEW_LETTERS,
+    );
+    return (
+      <>
+        <ChainTable result={result} />
+        <p className="autokey-breaks__preview mono">Preview: {preview}</p>
+        <p className="autokey-breaks__explain">
+          {previewWarning(result.primer.length)}
+        </p>
+      </>
+    );
   }
+
+  const modes: AttackMode[] = [
+    {
+      id: "chain",
+      label: "Per-chain",
+      controls: (
+        <>
+          <p className="autokey-breaks__explain">{PER_CHAIN_BODY}</p>
+          <div className="autokey-breaks__field">
+            <label className="autokey-breaks__label" htmlFor={lengthId}>
+              Primer length
+            </label>
+            <NumberField.Root
+              id={lengthId}
+              className="autokey-breaks__number"
+              min={AUTOKEY_PRIMER_MIN}
+              max={AUTOKEY_PRIMER_MAX}
+              value={length}
+              onValueChange={(value) => setLength(value)}
+            >
+              <NumberField.Decrement
+                className="autokey-breaks__step"
+                aria-label="Decrease the primer length"
+              >
+                −
+              </NumberField.Decrement>
+              <NumberField.Input className="autokey-breaks__input" />
+              <NumberField.Increment
+                className="autokey-breaks__step"
+                aria-label="Increase the primer length"
+              >
+                +
+              </NumberField.Increment>
+            </NumberField.Root>
+          </div>
+        </>
+      ),
+    },
+  ];
 
   return (
     <div id="demo-per-chain" className="autokey-breaks autokey-breaks--chain">
-      <h3 className="autokey-breaks__heading">Per-chain chi-squared</h3>
-      <p className="autokey-breaks__helper">{PER_CHAIN_BODY}</p>
-      <div className="autokey-breaks__field">
-        <label className="autokey-breaks__label" htmlFor={lengthId}>
-          Primer length
-        </label>
-        <NumberField.Root
-          id={lengthId}
-          className="autokey-breaks__number"
-          min={AUTOKEY_PRIMER_MIN}
-          max={AUTOKEY_PRIMER_MAX}
-          value={length}
-          onValueChange={(value) => setLength(value)}
-        >
-          <NumberField.Decrement
-            className="autokey-breaks__step"
-            aria-label="Decrease the primer length"
-          >
-            −
-          </NumberField.Decrement>
-          <NumberField.Input className="autokey-breaks__input" />
-          <NumberField.Increment
-            className="autokey-breaks__step"
-            aria-label="Increase the primer length"
-          >
-            +
-          </NumberField.Increment>
-        </NumberField.Root>
-      </div>
       <ReliabilityNote
         lead={RELIABILITY_LEAD}
         body={perChainReliabilityBody(lengthOk ? length : null, letters)}
       />
       <AttackRunner
         title="Per-chain chi-squared"
-        modes={[{ id: "chain", label: "Per-chain", controls: null }]}
+        modes={modes}
         modeLabel="Method"
         selectedMode="chain"
         onModeChange={() => undefined}

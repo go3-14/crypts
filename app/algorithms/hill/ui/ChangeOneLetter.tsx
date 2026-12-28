@@ -61,7 +61,8 @@ export function ChangeOneLetter({ matrix, block }: ChangeOneLetterProps) {
     movesInChange[1] === true
       ? ""
       : `, because ${secondKey} times ${CHANGE} is ${secondKey * CHANGE}, which is 0 mod 26`;
-  const caption = `Change one letter of the block. An output letter moves only if its key entry for that letter, times the change, is not 0 mod 26. In this example the first output letter ${firstWord}, and the second ${secondWord}${reason}.`;
+  // The picture always uses the 2 by 2 working key, so its caption names two output letters. It says so.
+  const caption = `Change one letter of the block. An output letter moves only if its key entry for that letter, times the change, is not 0 mod 26. In this example the first output letter ${firstWord}, and the second ${secondWord}${reason}. This picture uses the 2 by 2 working key.`;
 
   return (
     <section className="hill-change">

@@ -11,7 +11,12 @@ export const HILL_ATTACK_ROWS: readonly AttackMapRow[] = [
     needs:
       "Two known blocks of plaintext and their ciphertext, each the size of the key",
     exploits:
-      "The cipher is linear: C = K P mod 26. When the plaintext matrix has an inverse mod 26, K = C P^-1 gives the whole key",
+      "The cipher is linear: C = K P mod 26. When the plaintext matrix has an inverse mod 26, K = C P-1 gives the whole key",
+    exploitsParts: [
+      "The cipher is linear: C = K P mod 26. When the plaintext matrix has an inverse mod 26, K = C P",
+      { sup: "-1" },
+      " gives the whole key",
+    ],
     result: "The full key, or a refusal when the blocks have no inverse",
     complexity: "Constant time: one matrix inverse mod 26",
     cause: "algorithm",
@@ -19,7 +24,7 @@ export const HILL_ATTACK_ROWS: readonly AttackMapRow[] = [
     feasibility: "practical",
     feasibilityNote: "Practical with two known blocks",
     demo: "live-below",
-    demoNote: "The solve runs on the blocks you enter below.",
+    demoNote: "",
   },
   {
     id: "brute-force-2x2",
@@ -40,7 +45,6 @@ export const HILL_ATTACK_ROWS: readonly AttackMapRow[] = [
     feasibility: "practical",
     feasibilityNote: "Practical: 26 to the power 4 keys",
     demo: "text-only",
-    demoNote:
-      "This page does not run that search. Its size is explained under How it breaks.",
+    demoNote: "",
   },
 ];

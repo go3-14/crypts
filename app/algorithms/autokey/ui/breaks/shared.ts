@@ -18,6 +18,9 @@ export const TABLE_LOADING_COPY = "The scoring table is loading.";
 export const TABLE_FAILED_COPY =
   "The scoring table could not load, so the search cannot run. Reload the page.";
 
+// The letters of the preview under a result: the first 32 letters of the decryption.
+export const PREVIEW_LETTERS = 32;
+
 // The band words of UI-SPEC: Usually works, Marginal and Often fails.
 export const BAND_WORDS: Record<ReliabilityBand, string> = {
   "usually-works": "Usually works",

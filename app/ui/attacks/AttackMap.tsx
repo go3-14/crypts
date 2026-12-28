@@ -51,6 +51,21 @@ export function demoText(row: AttackMapRow): string {
   return row.demoNote === "" ? DEMO_WORD[row.demo] : row.demoNote;
 }
 
+// One inline run of text and superscript parts, so a phone grid cell keeps a power or index on the same line.
+function renderParts(parts: readonly (string | { sup: string })[]) {
+  return (
+    <span>
+      {parts.map((part, index) =>
+        typeof part === "string" ? (
+          <Fragment key={index}>{part}</Fragment>
+        ) : (
+          <sup key={index}>{part.sup}</sup>
+        ),
+      )}
+    </span>
+  );
+}
+
 // The demo kinds that run a live demo on the page. Their rows get a demo anchor (UI spec, Anchors).
 const LIVE_DEMOS: readonly DemoKind[] = [
   "live-above",
@@ -144,23 +159,16 @@ export function AttackMap({ rows }: { rows: readonly AttackMapRow[] }) {
                   {row.name}
                 </th>
                 <td data-label="Attacker needs">{row.needs}</td>
-                <td data-label="Exploits">{row.exploits}</td>
+                <td data-label="Exploits">
+                  {row.exploitsParts === undefined
+                    ? row.exploits
+                    : renderParts(row.exploitsParts)}
+                </td>
                 <td data-label="Result">{row.result}</td>
                 <td data-label="Complexity">
-                  {row.complexityParts === undefined ? (
-                    row.complexity
-                  ) : (
-                    // One inline run, so the phone grid cell keeps the power on the same line.
-                    <span>
-                      {row.complexityParts.map((part, index) =>
-                        typeof part === "string" ? (
-                          <Fragment key={index}>{part}</Fragment>
-                        ) : (
-                          <sup key={index}>{part.sup}</sup>
-                        ),
-                      )}
-                    </span>
-                  )}
+                  {row.complexityParts === undefined
+                    ? row.complexity
+                    : renderParts(row.complexityParts)}
                 </td>
                 <td data-label="Cause">{causeText(row)}</td>
                 <td data-label="Feasibility">{feasibilityText(row)}</td>

@@ -10,10 +10,11 @@
   gap: 12px;
 }
 
+/* Each block field group keeps 16px from the next, so a phone shows the two labels apart. */
 .hill-breaks__pair {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 16px;
 }
 
 .hill-breaks__field {
@@ -44,21 +45,11 @@
   outline-offset: 2px;
 }
 
+/* The Solve button is the shared secondary attack button (attack-btn--secondary). Only its layout is set
+   here, so it keeps its own width inside the column. */
 .hill-breaks__solve {
   justify-self: start;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--ink);
-  border-radius: 999px;
-  background: var(--surface-1);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
-.hill-breaks__solve:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  align-self: flex-start;
 }
 
 .hill-breaks__result {

@@ -64,3 +64,19 @@ requirements-completed: []
 - No 320px viewport test; the 248px frame is checked by DOM width at the test viewport.
 - Keyboard and screen-reader checks were not run with a real assistive technology.
 - ChangeOneLetter.tsx keeps two jsx-a11y warnings from 04-28.
+
+## After review
+
+1. **Two frames in the matrix picture.** Each matrix column has one frame now. The state grid draws no frame of its own in this picture, and the key frame keeps the danger border when the key has no inverse (test in `tests/ui/hill-review.test.tsx`).
+2. **Key label.** The key matrix has a "Key" label above it, like Block and Result, and the three column tops line up.
+3. **320px wrap.** Cells are 40px, so Key, Block and Result share one row for a 3 by 3 key at 320px.
+4. **Example button.** "Load the 3 by 3 example" keeps its own width instead of stretching across the page (`hill-page__load-example`).
+5. **Solve button.** "Solve the key" uses the shared secondary attack button (`attack-btn attack-btn--secondary`). Its pill shape is gone, and its radius is checked in the test.
+6. **Block field spacing.** The block field groups are 16px apart on a phone (`.hill-breaks__pair`).
+7. **Exploits superscript.** "K = C P-1" sets the -1 as a real superscript. `exploitsParts` on the attack row carries the parts, and `AttackMap` renders them with the same helper as the complexity column (tests in `tests/engine/hill-review.test.ts` and `tests/ui/hill-review.test.tsx`).
+8. **Demo column.** The solve row shows "Live, below" and the brute-force row shows "Text only", from the legend, so the page-specific notes are removed.
+9. **Listing marks.** Row 1 of a block marks only the read and multiply lines. The output line is marked on the last row of the block, when the block's letters are output (`tests/engine/hill-review.test.ts`).
+10. **Change picture.** The caption says "This picture uses the 2 by 2 working key.", because the picture always uses that key.
+11. **Key found.** The key is written row by row, "Key found: 3 3; 2 5.", instead of as a raw array (`tests/ui/hill-breaks.test.tsx`).
+
+UI-SPEC section 4 (Hill) is updated for the label, frame, button, caption and key-format changes.

@@ -15,7 +15,12 @@ import {
   wordCheck,
   wordResultLines,
 } from "../../app/algorithms/autokey/ui/breaks/ProbableWordPanel";
-import { PerChainPanel } from "../../app/algorithms/autokey/ui/breaks/PerChainPanel";
+import {
+  PerChainPanel,
+  perChainReliabilityBody,
+  previewWarning,
+} from "../../app/algorithms/autokey/ui/breaks/PerChainPanel";
+import { autokeyDecrypt } from "../../app/engine/autokey";
 import { AutokeyLimits } from "../../app/algorithms/autokey/ui/breaks/PrimerClimbPanel";
 
 const mock = vi.hoisted(() => ({
@@ -114,7 +119,7 @@ test("the reliability sentence reads the committed cell for try every length", a
   await expect
     .element(
       page.getByText(
-        /At 200 letters, with every primer length from 1 to 12, the exact primer was ranked first in \d+ of 20 runs\. This is (Usually works|Marginal|Often fails)\./,
+        /At 200 letters, with every primer length from 1 to 12, the exact primer was ranked first in \d+ of 20 runs\. (Usually works|Marginal|Often fails)\./,
       ),
     )
     .toBeVisible();
@@ -246,17 +251,31 @@ test("the probable word check returns the primer the word fixes, with the agreem
   ]);
 });
 
-test("the probable word check reports the disagreeing letters when the primer length does not fit", () => {
-  const check = wordCheck(PRACTICE, "MYDEARLIZZY", 7);
-  const [line] = wordResultLines(check, 7);
+test("the probable word check says the word does not fit a primer length it disagrees with", () => {
+  const check = wordCheck(PRACTICE, "MYDEARLIZZY", 5);
+  const [line] = wordResultLines(check, 5);
   expect(line).toMatch(
-    /^\d+ later key letters disagree with the word, so a primer of 7 letters does not fit it\.$/,
+    /^\d+ later key letters disagree with the word, so the word does not fit a primer of 5 letters\.$/,
   );
 });
 
 test("the probable word panel runs the check on Run and never before it", async () => {
   await render(<ProbableWordPanel ciphertext={PRACTICE} />);
   await expect.element(page.getByText("No search run yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Run the word check" }).click();
+  // The default length is 5, which the word does not fit.
+  await expect
+    .element(
+      page.getByText(
+        /^\d+ later key letters disagree with the word, so the word does not fit a primer of 5 letters\.$/,
+      ),
+    )
+    .toBeVisible();
+  // A length of 6 is the one the word fixes, so the same run now finds the primer.
+  await userEvent.fill(
+    page.getByRole("textbox", { name: "Primer length" }),
+    "6",
+  );
   await page.getByRole("button", { name: "Run the word check" }).click();
   await expect
     .element(
@@ -330,4 +349,97 @@ test("the limits paragraph names the three attacks and their toy-only method", a
       ),
     )
     .toBeVisible();
+});
+
+test("the three break panels each draw one heading inside the same card", async () => {
+  setState("idle");
+  await render(
+    <>
+      <PrimerClimbPanel ciphertext={PRACTICE} practicePrimer={HIDDEN} />
+      <ProbableWordPanel ciphertext={PRACTICE} />
+      <PerChainPanel ciphertext={PRACTICE} />
+    </>,
+  );
+  const titles = Array.from(
+    document.querySelectorAll<HTMLElement>("h2.attack-runner__title"),
+  );
+  expect(titles.map((title) => title.textContent)).toEqual([
+    "Primer hill climb",
+    "Probable word",
+    "Per-chain chi-squared",
+  ]);
+  for (const title of titles) {
+    expect(title.closest(".attack-runner")).not.toBeNull();
+  }
+  // The old second heading in the per-chain panel is gone, so its name appears once.
+  const bodyText = document.body.textContent ?? "";
+  expect(bodyText.split("Per-chain chi-squared").length - 1).toBe(1);
+  expect(document.querySelectorAll("h3.autokey-breaks__heading")).toHaveLength(
+    0,
+  );
+});
+
+test("the probable word and per-chain panels default to a primer of 5", async () => {
+  setState("idle");
+  await render(<ProbableWordPanel ciphertext={PRACTICE} />);
+  await expect
+    .element(page.getByRole("textbox", { name: "Primer length" }))
+    .toHaveValue("5");
+});
+
+test("the per-chain panel defaults to a primer of 5", async () => {
+  setState("idle");
+  await render(<PerChainPanel ciphertext={PRACTICE} />);
+  await expect
+    .element(page.getByRole("textbox", { name: "Primer length" }))
+    .toHaveValue("5");
+});
+
+test("the per-chain result shows the 32-letter preview and how far a wrong letter spreads", async () => {
+  const candidates = Array.from({ length: 6 }, () => [
+    { letter: "A", chi: 10.5 },
+  ]);
+  setState("done", {
+    results: [{ primerLength: 6, primer: "SISTEV", candidates, toyOnly: true }],
+    toyOnly: true,
+    complete: true,
+  });
+  await render(<PerChainPanel ciphertext={PRACTICE} />);
+  const preview = autokeyDecrypt(PRACTICE, "SISTEV").slice(0, 32);
+  expect(preview).toHaveLength(32);
+  await expect
+    .element(page.getByText(`Preview: ${preview}`, { exact: true }))
+    .toBeVisible();
+  await expect
+    .element(
+      page.getByText(
+        "Check the preview. A wrong letter spoils every sixth letter after it.",
+        { exact: true },
+      ),
+    )
+    .toBeVisible();
+});
+
+test("the spread sentence names the primer length in words", () => {
+  expect(previewWarning(5)).toBe(
+    "Check the preview. A wrong letter spoils every fifth letter after it.",
+  );
+  expect(previewWarning(1)).toBe(
+    "Check the preview. A wrong letter spoils the letter after it.",
+  );
+  expect(previewWarning(12)).toBe(
+    "Check the preview. A wrong letter spoils every twelfth letter after it.",
+  );
+});
+
+test("an unmeasured primer length names the nearest measured lengths with their counts", () => {
+  expect(perChainReliabilityBody(6, 200)).toBe(
+    "Not measured for a primer of 6 letters. At 200 letters, 5 letters worked in 19 of 20 runs and 7 letters in 15 of 20.",
+  );
+});
+
+test("a measured primer length gives the count and the band as its own sentence", () => {
+  expect(perChainReliabilityBody(5, 200)).toMatch(
+    /^At 200 letters with a primer of 5 letters, the primer was exact in 19 of 20 runs\. (Usually works|Marginal|Often fails)\.$/,
+  );
 });

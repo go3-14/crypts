@@ -610,7 +610,7 @@ export default function HillPage() {
         )}
         <button
           type="button"
-          className="control-button"
+          className="control-button hill-page__load-example"
           onClick={loadThreeByThree}
         >
           Load the 3 by 3 example
