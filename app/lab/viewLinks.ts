@@ -50,10 +50,7 @@ export const DEFAULT_LAB_VIEWS: LabViews = {
 };
 
 // Applies a link to the page's views. Sections without a view leave the views as they are.
-export function applyLabViewLink(
-  views: LabViews,
-  link: LabViewLink,
-): LabViews {
+export function applyLabViewLink(views: LabViews, link: LabViewLink): LabViews {
   switch (link.section) {
     case "letters":
       return { ...views, letters: link.order };
