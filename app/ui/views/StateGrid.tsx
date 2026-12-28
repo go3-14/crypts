@@ -89,6 +89,15 @@ export interface StateGridProps {
   onEscape?: () => boolean;
   // Hover, focus and click reports for the dependency highlight. Used only when interactive.
   pointer?: GridPointerHandlers;
+  // Optional text and accessible name for a cell, for a grid whose cells are not bytes (the Playfair square
+  // shows letters). Absent, the byte text and cellName apply, so the AES grids are unchanged.
+  cellText?: (cell: StateGridCell) => string;
+  nameCell?: (
+    row: number,
+    column: number,
+    index: number,
+    cell: StateGridCell,
+  ) => string;
 }
 
 // The size of the AES state grid, used when a caller gives no rows or cols.
@@ -191,6 +200,8 @@ export function StateGrid({
   onActivate,
   onEscape,
   pointer,
+  cellText,
+  nameCell,
 }: StateGridProps) {
   const [ownCurrent, setOwnCurrent] = useState(0);
   const flat = current ?? ownCurrent;
@@ -324,17 +335,21 @@ export function StateGrid({
                 key={column}
                 {...cellProps}
                 className={cellClasses.join(" ")}
-                aria-label={cellName(
-                  row,
-                  column,
-                  cell,
-                  {
-                    byteOutline: isByteOutline,
-                    couldAffect: isCouldAffect && !isPinned,
-                    pinned: isPinned,
-                  },
-                  { rows, cols },
-                )}
+                aria-label={
+                  nameCell
+                    ? nameCell(row, column, index, cell)
+                    : cellName(
+                        row,
+                        column,
+                        cell,
+                        {
+                          byteOutline: isByteOutline,
+                          couldAffect: isCouldAffect && !isPinned,
+                          pinned: isPinned,
+                        },
+                        { rows, cols },
+                      )
+                }
                 data-index={index}
                 data-changed={cell.changed ? "true" : "false"}
                 data-marked={cell.marked === true ? "true" : "false"}
@@ -348,7 +363,9 @@ export function StateGrid({
                     {index}
                   </span>
                 ) : null}
-                <span className="state-grid__value">{valueText(cell)}</span>
+                <span className="state-grid__value">
+                  {cellText ? cellText(cell) : valueText(cell)}
+                </span>
                 {(cell.tags ?? []).map((tag) => (
                   <span
                     key={tag}
