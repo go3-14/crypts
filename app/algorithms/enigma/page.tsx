@@ -20,7 +20,6 @@ import { InputPanel, type InputMode } from "../../ui/input/InputPanel";
 import { ReplaceDialog } from "../../ui/input/ReplaceDialog";
 import { Player } from "../../ui/player/Player";
 import { StatusBadge } from "../../ui/StatusBadge";
-import { Tex } from "../../ui/Tex";
 import { AttackMap, attackMapAnchorIds } from "../../ui/attacks/AttackMap";
 import {
   BreakSource,
@@ -109,7 +108,8 @@ const STAGE_ORDER: readonly EnigmaStage[] = [
   "right-back",
   "plugboard-out",
 ];
-const TAPE_PANE_IDS = ["in", "signal", "out"];
+// The tape shows the letters only: the signal path is drawn as the picture above it, not as a tape.
+const TAPE_PANE_IDS = ["in", "out"];
 const OUTPUT_PANE_ID = "out";
 
 const ENTRY: CatalogueEntry | undefined = findEntry("enigma");
@@ -471,9 +471,7 @@ export default function EnigmaPage() {
         </p>
         <dl className="facts">
           <dt>Formula</dt>
-          <dd>
-            <Tex math={ENIGMA_MANIFEST.facts.formulaGeneral} displayMode />
-          </dd>
+          <dd>{ENIGMA_MANIFEST.facts.formulaGeneral}</dd>
           <dt>Key</dt>
           <dd>{ENIGMA_MANIFEST.facts.keyRule}</dd>
           <dt>Block size</dt>

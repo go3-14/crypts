@@ -88,6 +88,27 @@ Enigma page at /ciphers/enigma with the four rail-fence-style sections, a key ar
 - Escape and keyboard paths for the crib marks and the search limits were checked by the UI tests only, not by hand.
 - The step-0 signal path draws nine blank stage boxes, so the path shape is visible but the letters are blank by design.
 
+## After review
+
+Review findings (fix-enigma.md), each closed:
+
+1. Tape: the signal path is no longer on the tape. The tape shows plaintext and ciphertext, one column per letter. Every stage of letter i marks column i (write mark on the ciphertext cell, read mark on the plaintext cell), so the marker stays on the current letter. Tested at letters 1, 5 and 12 (engine test).
+2. Words in the signal path: no word breaks outside a hyphen. The two long names carry a soft hyphen (Plug-board, Reflec-tor B). The row is used only where the picture is wide enough (container query at 640px), otherwise the column layout is used. Checked at 1280 dark and 320 light.
+3. Caption: the new copy is in SignalPath.tsx and in 04-UI-SPEC.md section 2.
+4. Formula: body text, no KaTeX.
+5. Score curve: marker labels are clamped inside the chart (placeLabel in app/ui/analysis/ScoreCurve.tsx), and the "Candidate" header sits on its own row above the restart numbers. Other user: substitution ResultsPanel (its tests pass).
+6. Progress: the bar and the text count the same unit. Stage 1 counts rotor orders out of 60, stage 2 counts candidates out of 20, from the same snapshot. AttackRunner takes an optional barProgress prop; other users are unchanged.
+7. Replay: the start reads "Start of this restart: no pairs yet. Score {score}." when the start board is empty, and "Start of this restart: pairs {pairs}. Score {score}." otherwise, because restarts after the first start from a random plugboard. The replay still ends on the found board (existing engine test).
+8. Limits: one sentence for 6, 8 and 10 pairs when the file's longest rows agree ("The search tries at most 4 pairs. With 6, 8 or 10 pairs it recovered 0 of 20 messages each at 500 letters."). If they differ, each count gets its own sentence. The Limits block uses the standard note frame.
+9. Spec: 04-UI-SPEC.md now matches reliability.json: 100 and 200 letters are measured, the below-length line reads 100, random rings use 20 restarts and read 0 of 30 at 300 letters, and the 6, 8 and 10 pair rows read 0 of 20. The stage 1 timing line reads timing.json (provisional).
+10. Buttons: Previous letter comes before Next letter.
+
+Also changed: the bar and text for stage 1 now carry the count ("Stage 1: n of 60 rotor orders tried."), and the 13px scale is used for signal path names (the type-size test allows only 13, 16, 20 and 28px).
+
+Checks run: typecheck exit 0, lint exit 0 (warnings only, none in the touched files), format:check exit 0, whole engine project exit 0 (105 files, 1522 tests), UI files touched (enigma page, search, visuals, crib, score curve, attack runner, search results, and the autokey, columnar, vigenere and substitution users) exit 0. A temporary build with the page switched on was made and the catalogue flag restored.
+
+Screenshots looked at (not committed): How it works at step 0, letter 5 and the last step at 1280 dark and 320 light; the staged search while running and after the run at 1280 dark and 320 light. The search rows and the curve were checked after the header fix.
+
 ## Self-Check: PASSED
 
 - Files listed under key-files exist in the worktree.

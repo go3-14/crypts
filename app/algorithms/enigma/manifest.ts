@@ -10,10 +10,11 @@ export const ENIGMA_MANIFEST: AlgorithmManifest = {
     "A letter never encrypts to itself. This page shows the path, the stepping, and two attacks with their limits.",
   ],
   facts: {
+    // The formula is a sentence in body text, not KaTeX: a long line in a fact column ran out of its box.
     formulaGeneral:
-      "\\text{Each letter passes the plugboard, the right, middle and left rotors, the reflector, and then back through the same rotors and the plugboard.}",
+      "Each letter passes the plugboard, the right, middle and left rotors, the reflector, and then back through the same rotors and the plugboard.",
     formulaDecrypt:
-      "\\text{Decryption is the same operation from the same start window.}",
+      "Decryption is the same operation from the same start window.",
     keyRule:
       "Three rotors chosen from I to V, each used once (60 orders), a window and rings of three letters each (17,576 of each), and up to 10 plugboard pairs. Reflector B is fixed.",
     blockSize: "None: letter by letter",

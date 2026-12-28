@@ -507,7 +507,7 @@ Two Collapsible notes, closed by default: "Why no letter maps to itself" and "Wh
    - The plugboard box is key role (amber, dashed border). Its cables are drawn as key lines.
    - Each rotor box is key role for its window letter. The reflector box is intermediate grey with the label "Reflector B", since it is fixed.
    - The internal path is an intermediate dotted line. The current box has a 2px accent outline.
-   - Caption (Label, muted): "One line goes in and comes back out. It passes through the same rotors twice, once forward and once back, so the wiring changes with each press."
+   - Caption (Label, muted): "One line goes in and comes back out. It passes through the same rotors twice, once forward and once back, The rotors turn before each letter, so the wiring changes with each press."
    - Step header (Label): "Letter 8 of 12. Right rotor, forward." (the box names in the header follow the step).
 2. The rotor windows (`RotorWindows`): three windows, labelled "Left", "Middle", "Right", each with its window letter in mono 20px. The notch letter of each rotor has a small triangle and the word "notch". Caption (Body): "Before each letter the right rotor steps. The middle rotor steps when the right rotor passes its notch. The left rotor steps when the middle rotor passes its notch. The middle rotor can step twice in a row."
 3. The double step example. Button "Show the double step" (secondary). Pressing it sets rotors I, II and III, window ADU, and the three-letter message "AAA" in Encrypt mode, and it moves the player to the start. A short table then shows each press:
@@ -515,7 +515,7 @@ Two Collapsible notes, closed by default: "Why no letter maps to itself" and "Wh
    - "Press 2: ADV to AEW. The right rotor passes its notch, so the middle rotor steps."
    - "Press 3: AEW to BFX. The middle rotor is at its notch, so it steps again, and the left rotor steps with it. The right rotor also steps."
    Body under the table: "The middle rotor moved on two presses in a row. A counter would not do that." The double step example works straight away (D-06).
-4. Header line, the tape of letters, the transport (Phase 1), and two buttons: "Next letter" and "Previous letter" (secondary). They move by whole letters, so a learner can skip the sub-steps of one letter. The player keys still play, pause and step.
+4. Header line, the tape of letters, the transport (Phase 1), and two buttons: "Previous letter" and "Next letter" (secondary), in that order. They move by whole letters, so a learner can skip the sub-steps of one letter. The player keys still play, pause and step.
 
 Key area (in the input panel): three one-letter fields, labelled "Window, left", "Window, middle" and "Window, right". Helper (Label, muted): "The start positions of the rotors. Letters only."
 
@@ -560,22 +560,21 @@ Attack map rows: crib dragging, staged ciphertext search.
 - Heading "Staged ciphertext-only search". Intro (Body): "The search assumes the rings are AAA. It finds the rotors and start positions first. Then it looks for up to 4 plugboard pairs. Each stage shows its own result. Rings that are not AAA make the search less reliable: stage 1 scores every rotor order and start position with the rings at AAA, so when the real rings differ, the middle and left rotors step at other points, part of the message decrypts wrongly, and the score ranks the wrong settings."
 - Break source control ("Break this ciphertext"), as set out above. Practice ciphertext: 501 letters from chapter 35, rings AAA, four plugboard pairs (EZ, KP, LM, BD), all hidden. Source line: "Pride and Prejudice, chapter 35, Project Gutenberg eBook 1342. The settings are not shown."
 - Setting "Plugboard pairs to try" NumberField, 0 to 4, default 4. Fixed text (Label): "Rings assumed: AAA. This search does not change them."
-- Reliability note above Run (lead "Reliability"): "At {n} letters, with 4 plugboard pairs, rings AAA, the top 20 stage 1 candidates and 20 restarts, the whole message was recovered in {s} of {t} runs. This is {band}." For a length below 300, the body reads: "Not measured for {n} letters with 20 restarts. The shortest measured length is {m} letters. The search runs anyway."
+- Reliability note above Run (lead "Reliability"): "At {n} letters, with 4 plugboard pairs, rings AAA, the top 20 stage 1 candidates and 20 restarts, the whole message was recovered in {s} of {t} runs. This is {band}." For a length below 100 (the shortest measured length, from the file), the body reads: "Not measured for {n} letters with 20 restarts. The shortest measured length is 100 letters. The search runs anyway."
 - Button "Run the staged search" (secondary).
 - Stage 1 panel (Heading "Stage 1: rotors and start positions"). Intro (Body): "Tries all 60 rotor orders and all 17,576 start positions. That is 1,054,560 candidates. Each is ranked by letter statistics." Result (after the run): "Stage 1 ranks {rotors} at {window} first. The next best scores {x} and is {rotors2} at {window2}." Table: `RankedTable`, Rank, Rotors, Window, Score, Preview, top 10 rows.
 - Stage 2 panel (Heading "Stage 2: plugboard pairs"). Intro (Body): "Takes the 20 best stage 1 candidates in rank order. For each one it climbs the plugboard by swapping letters, with 20 restarts, and keeps the best result. The unit is a candidate: one of the 20 stage 1 settings. Restarts are not counted in progress." The planner confirms that this is the method the measured rates used (Open Item 27). Progress line (Label, polite): "Stage 2: {k} of 20 candidates tried." `ScoreCurve` with restart markers for the candidate being climbed. Result: "Stage 2 found {n} pairs from candidate {k}: {pairs}." or "Stage 2 found no pairs from the 20 candidates. The start setting stays."
 - Result line after both stages (Body): "The decrypted text starts with: {preview}."
 - Button "Replay the best restart" (secondary). Shows the accepted swaps one at a time (`ReplayPanel`). Copy: "Each accepted swap raised the score." The copy ships only if the climb code accepts no other move (Open Item 27).
 - Limits (Collapsible, open after the run, always in the DOM): 
-  - "This search tries up to 4 plugboard pairs. In testing, a message with {p} pairs at {n} letters was recovered in {s} of {t} runs with 20 restarts." The {p} is 10 and its values come from the file. The line is repeated for each pair count the file holds.
-  - "With rings other than AAA, the search found the message in {s} of {t} runs at {n} letters with 4 pairs and 3 restarts. The rings are assumed, so this search does not set them."
-  - "In testing, a message with {p} pairs at {n} letters was recovered in {s} of {t} runs with 20 restarts. This search does not offer more than 4 pairs." (Used for 6 pairs, from the file.)
+  - "The search tries at most 4 pairs. With 6, 8 or 10 pairs it recovered {s} of {t} messages each at {n} letters." Used when the longest rows of 6, 8 and 10 pairs in the file share a length and a result (today: 0 of 20 each at 500 letters). If they differ, the file's values are listed, one sentence for each pair count, for example "This search tries up to 4 pairs. In testing, a message with {p} pairs at {n} letters was recovered in {s} of {t} runs with 20 restarts." A pair count the file lacks reads "Not measured at {p} pairs."
+  - "With rings other than AAA, the search found the message in {s} of {t} runs at {n} letters with 4 pairs and 20 restarts. The rings are assumed, so this search does not set them." (Today: 0 of 30 runs at 300 letters.)
   - "In testing, stage 1 took {b} seconds to build its table and {s} seconds to search {n} letters, in one browser worker on the machine it was measured on."
 - Input cap line (Label): "This search tries up to 4 pairs. Your message uses {n} pairs. The search will not find a message with more than 4 pairs." (shown when the source is the input and the plugboard has more than 4 pairs)
 
 **States (Enigma).**
 - Before a run: "No search run yet. Press Run to start the staged search."
-- Stage 1 running: "Stage 1 is running. Stage 2 starts when stage 1 finishes."
+- Stage 1 running: "Stage 1: {n} of 60 rotor orders tried." The bar counts the same rotor orders. Before the first progress report the stage 1 wording is "Stage 1 is running. Stage 2 starts when stage 1 finishes."
 - Stage 2 running: "Stage 2: {k} of 20 candidates tried." The progress bar counts candidates, not restarts.
 - Partial after cancel: "Partial. Cancelled in stage {s} after {n} of {total} {unit}."
 - Stopped: "The search stopped: {reason}. Your input is unchanged."
@@ -937,23 +936,27 @@ Browser timing (M6, Chromium 160 headless, one worker): 2,500,000 iterations at 
 
 | Letters | Pairs | Whole message recovered | Band |
 |---------|-------|--------------------------|------|
-| 300 | 4 | 15 of 20 | Marginal |
-| 500 | 4 | 18 of 20 | Usually works |
+| 100 | 4 | 3 of 20 | Often fails |
+| 200 | 4 | 17 of 20 | Usually works |
+| 300 | 4 | 20 of 20 | Usually works |
+| 500 | 4 | 19 of 20 | Usually works |
+
+These are the values in `app/algorithms/enigma/attacks/reliability.json`, which the page reads. The page and this table must agree with that file, not with earlier research figures. Below 100 letters the rate is "Not measured".
 
 Stored for the limits copy only (not used for a band on the page). Only these were measured; every other pair count and length reads "Not measured":
 
 | Letters | Pairs | Recovered | Band |
 |---------|-------|-----------|------|
-| 300 | 6 | 8 of 20 | Often fails |
-| 500 | 6 | 11 of 20 | Marginal |
+| 300 | 6 | 0 of 20 | Often fails |
+| 500 | 6 | 0 of 20 | Often fails |
 | 300 | 8 | 0 of 20 | Often fails |
-| 500 | 8 | 3 of 20 | Often fails |
+| 500 | 8 | 0 of 20 | Often fails |
 | 300 | 10 | 0 of 20 | Often fails |
 | 500 | 10 | 0 of 20 | Often fails |
 
-Random rings (3 restarts, 30 trials, 4 pairs): 300 letters, 7 of 30 (Often fails). 500 letters, 9 of 30 (Often fails). This is the figure the limits copy quotes.
+Random rings (20 restarts, 30 trials, 4 pairs): 300 letters, 0 of 30 (Often fails). This is the figure the limits copy quotes.
 
-Browser timing for stage 1 (M6, one worker, 300 letters): build 1.4 seconds, search 0.85 seconds. Stage 2 and stage 3 timings in the browser are not measured (Open Items).
+Browser timing for stage 1 (one worker, 300 letters) is read from `app/algorithms/enigma/timing.json`, which is provisional until plan 04-24 writes it again: build 0.9 seconds, search 1.5 seconds at the time of the provisional run. Stage 2 and stage 3 timings in the browser are not measured (Open Items).
 
 The 20-restart rate is not measured below {m} letters. The page says so and runs anyway (D-20).
 
