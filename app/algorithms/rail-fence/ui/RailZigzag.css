@@ -44,10 +44,21 @@
   white-space: nowrap;
 }
 
-/* The word cue for the rail being written or read. It sits under the rail name, so the state is not colour alone. */
+/* The rail label holds the rail name and, on one rail, the word cue. Every rail has the same two-line box, so a
+   cue never makes its row taller and the picture keeps one height at every step. The cue is not colour alone. */
+.rail-zigzag__rail {
+  height: 36px;
+  vertical-align: middle;
+}
+
+.rail-zigzag__rail-name,
 .rail-zigzag__cue {
   display: block;
   font-size: 13px;
+  line-height: 16px;
+}
+
+.rail-zigzag__cue {
   color: var(--text-1);
 }
 
@@ -78,14 +89,15 @@
   outline-offset: 1px;
 }
 
-/* A letter already read: a check mark in the corner, so a read letter is not told apart by colour. */
-.rail-zigzag__tick {
+/* A letter already read: a short line under the letter. It sits below the glyph, so it never covers the letter at
+   the 22px cell size, and it is a shape, so a read letter is not told apart by colour alone. */
+.rail-zigzag__read-line {
   position: absolute;
-  top: 0;
-  right: 1px;
-  font-size: 13px;
-  line-height: 1;
-  color: var(--text-1);
+  left: 4px;
+  right: 4px;
+  bottom: 2px;
+  height: 2px;
+  background: var(--text-1);
 }
 
 /* An empty cell, and a cell not yet written, is a null cell: a 1px outline and the word "empty" for screen

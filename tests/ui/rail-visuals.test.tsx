@@ -123,11 +123,51 @@ describe("the zigzag follows the step player", () => {
     expect(readOffText()).toBe("");
   });
 
-  test("at a middle read step the read letters are ticked, the letter being read is outlined, and one line is drawn", async () => {
+  test("every rail keeps one height at every step, so a cue never makes its row taller", async () => {
+    const view = await renderAt(START);
+    const measure = () => ({
+      heights: Array.from(
+        block().querySelectorAll<HTMLElement>("th.rail-zigzag__rail"),
+      ).map((rail) => Math.round(rail.getBoundingClientRect().height)),
+      rows: Array.from(
+        block().querySelectorAll<HTMLElement>(".rail-zigzag__grid tr"),
+      ).map((row) => Math.round(row.getBoundingClientRect().height)),
+    });
+    const reference = measure();
+    expect(reference.rows).toHaveLength(3);
+    expect(new Set(reference.rows).size).toBe(1);
+    for (const index of [MIDDLE_WRITE, MIDDLE_READ, LAST]) {
+      await view.rerender(<RailZigzag trace={trace} index={index} />);
+      const at = measure();
+      expect(at.rows).toEqual(reference.rows);
+      expect(at.heights).toEqual(reference.heights);
+    }
+  });
+
+  test("a read letter is marked by a line under it that stays clear of the letter", async () => {
     await renderAt(MIDDLE_READ);
-    // Ten ciphertext letters are read, and the tick marks each read letter, not only the current one.
+    const read = block().querySelector<HTMLElement>(
+      ".rail-zigzag__cell--letter:has(.rail-zigzag__read-line)",
+    );
+    expect(read).not.toBeNull();
+    const cell = read!.getBoundingClientRect();
+    const line = read!
+      .querySelector(".rail-zigzag__read-line")!
+      .getBoundingClientRect();
+    expect(line.height).toBeGreaterThan(0);
+    expect(line.height).toBeLessThanOrEqual(3);
+    // The line sits in the bottom quarter of the cell, under the letter.
+    expect(line.top).toBeGreaterThan(cell.top + cell.height * 0.75);
+    expect(line.bottom).toBeLessThanOrEqual(cell.bottom);
+  });
+
+  test("at a middle read step the read letters are marked, the letter being read is outlined, and one line is drawn", async () => {
+    await renderAt(MIDDLE_READ);
+    // Ten ciphertext letters are read, and the line marks each read letter, not only the current one.
     expect(readOffText()).toBe(WORKED_CIPHER.slice(0, 10));
-    expect(block().querySelectorAll(".rail-zigzag__tick")).toHaveLength(10);
+    expect(block().querySelectorAll(".rail-zigzag__read-line")).toHaveLength(
+      10,
+    );
     expect(currentCell()).not.toBeNull();
     expect(cueWords()).toEqual(["Reading"]);
     const lines = await measuredLines(1);
@@ -170,7 +210,9 @@ describe("the zigzag follows the step player", () => {
     await renderAt(LAST);
     expect(readOffText()).toBe(WORKED_CIPHER);
     expect(letterCells()).toHaveLength(25);
-    expect(block().querySelectorAll(".rail-zigzag__tick")).toHaveLength(25);
+    expect(block().querySelectorAll(".rail-zigzag__read-line")).toHaveLength(
+      25,
+    );
     const lines = await measuredLines(1);
     expect(lines).toHaveLength(1);
   });

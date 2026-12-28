@@ -57,10 +57,15 @@ import {
   matchesPractice,
   previewOf,
   reliabilityNote,
+  replayBoardText,
+  stageBarOf,
   stageOneIntro,
+  stageOneProgress,
   stageOneResult,
   stageTwoProgress,
   stageTwoResult,
+  stageTwoTried,
+  STAGE_ONE_ORDERS,
   stoppedText,
 } from "./stagedView";
 import "./StagedSearchPanel.css";
@@ -159,9 +164,8 @@ export function StagedSearchPanel({
   const curveSource: readonly EnigmaRestartScore[] =
     result !== null ? result.restarts : restarts;
   const curve = curveOf(curveSource);
-  const completedCandidates = restarts.filter(
-    (entry) => entry.restart === 20,
-  ).length;
+  // The stage 2 count is read from the latest snapshot, so the text and the bar count the same candidates.
+  const tried = stageTwoTried(snapshot);
   const stageTwoRunning = state.status === "running" && snapshot?.stage === 2;
   const revealed = check === "match" || givenUp;
   const preview =
@@ -238,9 +242,13 @@ export function StagedSearchPanel({
   const progressLabel =
     state.status === "running"
       ? snapshot?.stage === 2
-        ? stageTwoProgress(completedCandidates)
-        : STAGE_ONE_RUNNING
+        ? stageTwoProgress(tried)
+        : snapshot?.stage === 1
+          ? stageOneProgress(snapshot.orderIndex ?? 0)
+          : STAGE_ONE_RUNNING
       : null;
+  // The bar counts the stage the text names: rotor orders in stage 1, candidates in stage 2.
+  const barProgress = state.status === "running" ? stageBarOf(snapshot) : null;
 
   return (
     <section
@@ -267,6 +275,7 @@ export function StagedSearchPanel({
         disabledReason={loadFailed ? LOAD_FAILED_COPY : disabledReason}
         state={state}
         progressLabel={progressLabel}
+        barProgress={barProgress}
         progressUnit="orders"
         copy={{
           runLabel: RUN_LABEL,
@@ -274,12 +283,13 @@ export function StagedSearchPanel({
           emptyBody: NO_RUN,
           resultNoun: "candidates",
         }}
-        cancelledText={(current) =>
-          cancelledText(
-            stageOf(current.progress?.snapshot ?? null)?.stage === 2 ? 2 : 1,
-            current.progress?.done ?? 0,
-          )
-        }
+        cancelledText={(current) => {
+          const at = stageOf(current.progress?.snapshot ?? null);
+          // Stage 2 reports its candidates after the stage 1 orders, so its count is added on from the orders.
+          return at?.stage === 2
+            ? cancelledText(2, STAGE_ONE_ORDERS + stageTwoTried(at))
+            : cancelledText(1, current.progress?.done ?? 0);
+        }}
         stoppedText={stoppedText}
         resultCount={result !== null ? result.candidates.length : null}
         onRun={() => {
@@ -318,11 +328,7 @@ export function StagedSearchPanel({
           </p>
         ) : null}
         {stageTwoRunning ? (
-          <>
-            <p className="staged__progress">
-              {stageTwoProgress(completedCandidates)}
-            </p>
-          </>
+          <p className="staged__progress">{stageTwoProgress(tried)}</p>
         ) : null}
         {curve.points.length > 0 ? (
           <ScoreCurve
@@ -387,29 +393,31 @@ export function StagedSearchPanel({
             if (board === undefined) return null;
             return (
               <p className="staged__board mono">
-                {`Pairs: ${board.pairs === "" ? "none" : board.pairs}. Score ${board.score.toFixed(3)}.`}
+                {replayBoardText(index, board)}
               </p>
             );
           }}
         />
       ) : null}
 
-      <Collapsible.Root
-        open={limitsChoice ?? result !== null}
-        onOpenChange={(open) => setLimitsChoice(open)}
-        className="staged__limits"
-      >
-        <Collapsible.Trigger className="note__trigger">
-          {LIMITS_HEADING}
-        </Collapsible.Trigger>
-        <Collapsible.Panel className="staged__limits-body" keepMounted>
-          <ul className="staged__limits-list">
-            {limitSentences().map((sentence) => (
-              <li key={sentence}>{sentence}</li>
-            ))}
-          </ul>
-        </Collapsible.Panel>
-      </Collapsible.Root>
+      <div className="notes">
+        <Collapsible.Root
+          open={limitsChoice ?? result !== null}
+          onOpenChange={(open) => setLimitsChoice(open)}
+          className="note staged__limits"
+        >
+          <Collapsible.Trigger className="note__trigger">
+            {LIMITS_HEADING}
+          </Collapsible.Trigger>
+          <Collapsible.Panel className="note__body" keepMounted>
+            <ul className="staged__limits-list">
+              {limitSentences().map((sentence) => (
+                <li key={sentence}>{sentence}</li>
+              ))}
+            </ul>
+          </Collapsible.Panel>
+        </Collapsible.Root>
+      </div>
     </section>
   );
 }

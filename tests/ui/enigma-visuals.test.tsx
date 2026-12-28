@@ -92,7 +92,7 @@ describe("Enigma signal path", () => {
     );
     expect(bodyText()).toContain("Letter 8 of 12. Right rotor, forward.");
     expect(bodyText()).toContain(
-      "One line goes in and comes back out. It passes through the same rotors twice, once forward and once back, so the wiring changes with each press.",
+      "One line goes in and comes back out. It passes through the same rotors twice, once forward and once back. The rotors turn before each letter, so the wiring changes with each press.",
     );
     const active = document.querySelector<HTMLElement>(
       ".signal-path__box--active",
@@ -129,7 +129,10 @@ describe("Enigma signal path", () => {
     expect(getComputedStyle(plugboard).borderTopStyle).toBe("dashed");
     expect(boxes[2]!.classList.contains("signal-path__box--key")).toBe(true);
     const reflector = boxes[5]!;
-    expect(reflector.textContent).toContain("Reflector B");
+    // The soft hyphen in the long name is a break point only, so the name reads "Reflector B" to a reader.
+    expect(reflector.textContent?.replace(/\u00AD/g, "")).toContain(
+      "Reflector B",
+    );
     expect(reflector.classList.contains("signal-path__box--intermediate")).toBe(
       true,
     );

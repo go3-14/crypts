@@ -1,5 +1,5 @@
-// The Playfair attack map rows, in table order. Two rows, from the UI-SPEC attack map table: quadgram
-// annealing is live below the map, and letter-pair scoring is text only. The row ids are public anchors
+// The Playfair attack map rows, in table order. Both rows run live below the map, because the break offers
+// both scorers in one panel. The row ids are public anchors
 // (attack-<id>, and demo-<id> for a live demo), so they do not change after release.
 import type { AttackMapRow } from "../../attacks/types";
 
@@ -27,13 +27,13 @@ export const PLAYFAIR_ATTACK_ROWS: readonly AttackMapRow[] = [
     needs: "Ciphertext and English letter-pair frequencies",
     exploits:
       "A square is scored on its pairs only, so a near miss can score as well as the key",
-    result: "A square ranked by letter pairs",
+    result: "The squares ranked by how English their letter pairs look",
     complexity: "The same fixed number of steps as quadgram annealing",
     cause: "algorithm",
     causeNote: "One square fixes every pair, so the search space is small",
     feasibility: "practical",
     feasibilityNote: "Practical at the measured text lengths",
-    demo: "text-only",
-    demoNote: "Explained here. The page does not run this scorer on the map.",
+    demo: "live-below",
+    demoNote: "The search runs on this page, below the map.",
   },
 ];

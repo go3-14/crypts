@@ -155,18 +155,20 @@ export function buildEnigmaTrace(input: EnigmaTraceInput): Trace {
         ? { pane: "in", cell: i }
         : { pane: "signal", cell: k - 1 };
       const links: Link[] = [{ to: toCell, from: [fromCell] }];
+      // The tape follows the letter, not the small step: the player marks the current column from the write
+      // mark, so every stage of letter i marks column i of the letter tapes (plaintext and ciphertext).
+      const letterIn: CellRef = { pane: "in", cell: i };
+      const letterOut: CellRef = { pane: "out", cell: i };
       const marks: Mark[] = [
-        { ref: fromCell, mark: "read" },
-        { ref: toCell, mark: "write" },
+        { ref: letterIn, mark: "read" },
+        { ref: letterOut, mark: "write" },
       ];
       if (isLast) {
         // The output letter is the plugboard's value, computed from the letter before it.
-        const outCell: CellRef = { pane: "out", cell: i };
         links.push({
-          to: outCell,
+          to: letterOut,
           from: [{ pane: "signal", cell: k - 1 }],
         });
-        marks.push({ ref: outCell, mark: "write" });
       }
       const previous = isFirst ? letter : (press.steps[j - 1]?.letter ?? "");
       const lead = isFirst

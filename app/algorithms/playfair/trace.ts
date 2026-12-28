@@ -151,7 +151,8 @@ export function buildPlayfairTrace(input: PlayfairTraceInput): Trace {
       links,
       formula: {
         general: "c_1 c_2 = \\text{rule}(p_1, p_2)",
-        worked,
+        // Words go in \text so the spaces survive the maths renderer ("IT is rectangle: DN").
+        worked: `\\text{${worked}}`,
       },
       note: `${first}${second} is ${RULE_WORDS[kind].toLowerCase()}. ${RULE_SENTENCES[kind]} Output ${out1}${out2}.${isLast ? " Done. The last pair has been processed." : ""}`,
     });

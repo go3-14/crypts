@@ -7,6 +7,7 @@
 // render, in an effect, so nothing reads the window while rendering.
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Step, TapePane } from "../../../trace/types";
+import { Marker } from "../../../ui/views/TapeRow";
 import { useNarrow } from "../../../ui/useNarrow";
 import "./KeyStreamPicture.css";
 
@@ -143,7 +144,7 @@ export function KeyStreamPicture({
       : "";
   const columns = end - start;
   const template = {
-    gridTemplateColumns: `auto repeat(${columns}, minmax(1.5rem, 2.25rem))`,
+    gridTemplateColumns: `auto repeat(${columns}, minmax(var(--kp-cell-min), 2.25rem))`,
   };
   const indexes = Array.from(
     { length: columns },
@@ -179,11 +180,17 @@ export function KeyStreamPicture({
   return (
     <div className="kp" role="group" aria-label={name}>
       <div className="kp-grid" ref={rootRef} style={template}>
-        <span className="kp-label kp-label--plain">Plaintext</span>
+        <span className="kp-label kp-label--plain">
+          <Marker role="plain" />
+          Plaintext
+        </span>
         {indexes.map((index) =>
           cellOf(plain, index, "plain", "kp-cell--plain"),
         )}
-        <span className="kp-label kp-label--key">Key</span>
+        <span className="kp-label kp-label--key">
+          <Marker role="key" />
+          Key
+        </span>
         {indexes.map((index) =>
           cellOf(
             key,
@@ -192,7 +199,10 @@ export function KeyStreamPicture({
             index < primer.length ? "kp-cell--primer" : "kp-cell--copied",
           ),
         )}
-        <span className="kp-label kp-label--cipher">Ciphertext</span>
+        <span className="kp-label kp-label--cipher">
+          <Marker role="cipher" />
+          Ciphertext
+        </span>
         {indexes.map((index) =>
           cellOf(cipher, index, "cipher", "kp-cell--cipher"),
         )}

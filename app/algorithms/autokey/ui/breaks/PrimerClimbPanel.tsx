@@ -245,11 +245,28 @@ export function PrimerClimbPanel({
         ? LENGTH_ERROR
         : null;
 
+  // The reliability note sits inside the card, above the Run button, under either length choice.
+  const reliability = (
+    <ReliabilityNote
+      lead={RELIABILITY_LEAD}
+      body={primerReliabilityBody(
+        mode,
+        isValidLength(oneLength) ? oneLength : null,
+        letters,
+      )}
+    />
+  );
+
   const modes: AttackMode[] = [
     {
       id: ALL,
       label: "Try every length",
-      controls: <p className="autokey-breaks__helper">{TOGGLE_HELPER}</p>,
+      controls: (
+        <>
+          <p className="autokey-breaks__helper">{TOGGLE_HELPER}</p>
+          {reliability}
+        </>
+      ),
     },
     {
       id: ONE,
@@ -281,6 +298,7 @@ export function PrimerClimbPanel({
               +
             </NumberField.Increment>
           </NumberField.Root>
+          {reliability}
         </div>
       ),
     },
@@ -369,14 +387,6 @@ export function PrimerClimbPanel({
       id="demo-primer-hill-climb"
       className="autokey-breaks autokey-breaks--primer"
     >
-      <ReliabilityNote
-        lead={RELIABILITY_LEAD}
-        body={primerReliabilityBody(
-          mode,
-          isValidLength(oneLength) ? oneLength : null,
-          letters,
-        )}
-      />
       <AttackRunner
         title="Primer hill climb"
         modes={modes}

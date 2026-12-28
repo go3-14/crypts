@@ -2,12 +2,14 @@
    column, with the forward line down the left edge and the return line, dotted, beside the lower boxes. Letters use
    the mono face with ligatures off, so a letter never merges with its neighbour. */
 
+/* The picture sizes its own boxes, so the row or the column is chosen by the picture's width, not the page's. */
 .signal-path {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
   max-width: 100%;
+  container-type: inline-size;
 }
 
 .signal-path__header {
@@ -55,7 +57,7 @@
   min-width: 0;
   min-height: 76px;
   box-sizing: border-box;
-  padding: 6px 4px;
+  padding: 6px 2px;
   border: 1px solid var(--hair);
   border-radius: 12px;
   background: var(--surface-1);
@@ -63,7 +65,9 @@
   font-size: 13px;
   line-height: 1.25;
   text-align: center;
-  overflow-wrap: anywhere;
+  /* A word breaks only at a hyphen: the long names carry a soft hyphen, and nothing breaks inside a word. */
+  overflow-wrap: normal;
+  hyphens: manual;
 }
 
 .signal-path__box--plain {
@@ -128,8 +132,9 @@
   border: 0;
 }
 
-/* Phone: the same order top to bottom. The forward line runs down the left edge, and the return line runs up it. */
-@media (max-width: 640px) {
+/* Narrow picture (a phone, or a desktop column too narrow for eleven boxes): the same order top to bottom. The
+   forward line runs down the left edge, and the return line runs up it. */
+@container (max-width: 639px) {
   .signal-path__track {
     grid-template-columns: 24px minmax(0, 1fr);
     grid-template-rows: none;

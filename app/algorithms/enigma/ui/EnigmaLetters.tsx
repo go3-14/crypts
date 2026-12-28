@@ -34,6 +34,16 @@ export function LetterButtons({ starts }: { starts: readonly number[] }) {
       <button
         type="button"
         className="attack-btn attack-btn--secondary"
+        disabled={letter === 0}
+        onClick={() =>
+          dispatch({ type: "jump", index: previousStart(starts, index) })
+        }
+      >
+        Previous letter
+      </button>
+      <button
+        type="button"
+        className="attack-btn attack-btn--secondary"
         disabled={letter >= starts.length}
         onClick={() => {
           const next = starts[letter];
@@ -41,16 +51,6 @@ export function LetterButtons({ starts }: { starts: readonly number[] }) {
         }}
       >
         Next letter
-      </button>
-      <button
-        type="button"
-        className="attack-btn attack-btn--secondary"
-        disabled={letter === 0}
-        onClick={() =>
-          dispatch({ type: "jump", index: previousStart(starts, index) })
-        }
-      >
-        Previous letter
       </button>
     </div>
   );

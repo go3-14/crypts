@@ -28,6 +28,26 @@ const FULL_LABEL_WIDTH = 88;
 const LABEL_GAP = 20;
 // About one x tick every 80 pixels, and never fewer than two, so tick labels do not run together on a phone.
 const TICK_PIXELS = 80;
+// A 13px mono character is about 8px wide. A label is kept inside the box with this estimate.
+const LABEL_CHAR_WIDTH = 8;
+
+export type LabelAnchor = "start" | "middle" | "end";
+
+// Where a marker label goes so that it stays inside the chart. The anchor is kept when the label fits. A label that
+// would run past the left edge starts at the left edge, and one that would run past the right edge ends there.
+export function placeLabel(
+  at: number,
+  text: string,
+  anchor: LabelAnchor,
+  width: number,
+): { x: number; anchor: LabelAnchor } {
+  const size = text.length * LABEL_CHAR_WIDTH;
+  const left =
+    anchor === "start" ? at : anchor === "middle" ? at - size / 2 : at - size;
+  if (left < 0) return { x: 0, anchor: "start" };
+  if (left + size > width) return { x: width, anchor: "end" };
+  return { x: at, anchor };
+}
 
 export interface ScoreCurveProps {
   readonly points: readonly CurvePoint[];
@@ -186,16 +206,26 @@ export function ScoreCurve({
               </text>
             </g>
           ))}
-          {markers.length > 0 && !fullLabels ? (
-            <text
-              className="score-curve__marker-label mono"
-              x={MARGIN.left - 12}
-              y={MARGIN.top - 8}
-              textAnchor="end"
-            >
-              {markerLabel}
-            </text>
-          ) : null}
+          {markers.length > 0 && !fullLabels
+            ? (() => {
+                const head = placeLabel(
+                  MARGIN.left - 12,
+                  markerLabel,
+                  "end",
+                  width,
+                );
+                return (
+                  <text
+                    className="score-curve__marker-label mono"
+                    x={head.x}
+                    y={MARGIN.top - 22}
+                    textAnchor={head.anchor}
+                  >
+                    {markerLabel}
+                  </text>
+                );
+              })()
+            : null}
           {markers.map((marker) => (
             <g key={`restart-${marker.restart}`}>
               <line
@@ -205,18 +235,29 @@ export function ScoreCurve({
                 y1={MARGIN.top}
                 y2={baseline}
               />
-              {labelled.has(marker.restart) ? (
-                <text
-                  className="score-curve__marker-label mono"
-                  x={x(marker.x)}
-                  y={MARGIN.top - 8}
-                  textAnchor={fullLabels ? "start" : "middle"}
-                >
-                  {fullLabels
-                    ? `${markerLabel} ${marker.restart}`
-                    : marker.restart}
-                </text>
-              ) : null}
+              {labelled.has(marker.restart)
+                ? (() => {
+                    const text = fullLabels
+                      ? `${markerLabel} ${marker.restart}`
+                      : String(marker.restart);
+                    const place = placeLabel(
+                      x(marker.x),
+                      text,
+                      fullLabels ? "start" : "middle",
+                      width,
+                    );
+                    return (
+                      <text
+                        className="score-curve__marker-label mono"
+                        x={place.x}
+                        y={MARGIN.top - 8}
+                        textAnchor={place.anchor}
+                      >
+                        {text}
+                      </text>
+                    );
+                  })()
+                : null}
             </g>
           ))}
           <path

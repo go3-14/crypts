@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildPlayfairTrace } from "../../app/algorithms/playfair/trace";
 import {
   PLAYFAIR_FILLER,
   playfairDecrypt,
@@ -176,5 +177,22 @@ describe("playfair letter count", () => {
 
   it("counts the 25 letters of the published plaintext", () => {
     expect(playfairLetterCount(PUBLISHED_PLAIN)).toBe(25);
+  });
+});
+
+describe("playfair worked step words (fix 04-41)", () => {
+  it("shows the worked pair as words with spaces, not as run-together maths", () => {
+    const trace = buildPlayfairTrace({
+      text: "IT IS RECTANGLE",
+      keyword: "PLAYFAIR",
+    });
+    const pair = trace.find("enc/p1");
+    expect(pair).toBeGreaterThan(0);
+    const worked = trace.at(pair).formula?.worked ?? "";
+    expect(worked.startsWith("\\text{")).toBe(true);
+    const words = worked.slice("\\text{".length, -1);
+    expect(words).toContain(" is ");
+    expect(words).not.toMatch(/^\S+$/);
+    expect(words).toMatch(/^[A-Z]{2} is [A-Za-z ]+: [A-Z]{2}$/);
   });
 });

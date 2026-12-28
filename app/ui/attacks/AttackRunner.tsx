@@ -67,6 +67,9 @@ export type AttackRunnerProps = {
   disabledReason: string | null;
   state: AttackState;
   progressLabel?: string | null;
+  // The count the bar shows, when the page's own count is the one its text reads (for example one stage of a
+  // staged search). Null or absent: the bar reads the state's overall progress.
+  barProgress?: { done: number; total: number } | null;
   notice?: string | null;
   // What the progress counts, for the cancelled line: "keys tried", "steps" and so on.
   progressUnit?: string;
@@ -148,6 +151,7 @@ export function AttackRunner({
   disabledReason,
   state,
   progressLabel = null,
+  barProgress = null,
   notice = null,
   progressUnit = "steps",
   topResult = null,
@@ -165,7 +169,8 @@ export function AttackRunner({
   const progress = state.progress;
   const done = progress?.done ?? 0;
   const total = progress?.total ?? 0;
-  const barWidth = percent(done, total);
+  const bar = barProgress ?? { done, total };
+  const barWidth = percent(bar.done, bar.total);
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === "Escape" && running) {
