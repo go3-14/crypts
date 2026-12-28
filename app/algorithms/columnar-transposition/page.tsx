@@ -9,7 +9,7 @@ import {
   columnarEncrypt,
   columnarOrderFromKeyword,
 } from "../../engine/columnar";
-import { PLAYER_CHAR_LIMIT } from "../../engine/limits";
+import { ANALYSIS_CHAR_LIMIT, PLAYER_CHAR_LIMIT } from "../../engine/limits";
 import { lettersOf } from "../../engine/vigenere";
 import { findEntry, type CatalogueEntry } from "../../catalogue/catalogue";
 import { SectionNav, type SectionItem } from "../../ui/algorithm/SectionNav";
@@ -34,7 +34,12 @@ import { PlayerStepBridge } from "../../share/PlayerStepBridge";
 import { readLink, sectionInHash } from "../../share/readLink";
 import { resolveStep } from "../../share/resolveStep";
 import { useAddressLink } from "../../share/useAddressLink";
-import { readShareParam, useFragmentState } from "../../share/useFragmentState";
+import {
+  readShareParam,
+  SHARE_PARAM,
+  useFragmentState,
+  writeFragmentParams,
+} from "../../share/useFragmentState";
 import "../../ui/algorithm/sections.css";
 import "./page.css";
 import {
@@ -100,7 +105,10 @@ const GIVE_UP_DIALOG = {
   confirm: "Show the key",
   cancel: "Keep trying",
 };
-const LIMIT_NOTE = `Only the first ${PLAYER_CHAR_LIMIT} characters are shown in the step player.`;
+// The player shows the first 400 letters and the search reads the first 4,000 letters. Both limits count letters,
+// because the trace and the analysis cut letters, not characters (B-06, B-11).
+const PLAYER_LIMIT_NOTE = `Only the first ${PLAYER_CHAR_LIMIT} letters are shown in the step player.`;
+const ANALYSIS_LIMIT_NOTE = `Only the first ${ANALYSIS_CHAR_LIMIT} letters are analysed.`;
 
 // The problem with a keyword as typed. An empty keyword and an invalid one have their own sentences.
 export function keywordProblemOf(raw: string): KeywordProblem {
@@ -185,10 +193,23 @@ export default function ColumnarPage() {
     () => columnarEncrypt(lettersOf(text), keyword),
     [text, keyword],
   );
-  const letterCount = lettersOf(text).length;
-  const limitMessage = letterCount > PLAYER_CHAR_LIMIT ? LIMIT_NOTE : null;
+  const letters = lettersOf(text);
+  const letterCount = letters.length;
+  // The analysed letters are the first ANALYSIS_CHAR_LIMIT letters of the text. The break, the hand board and the
+  // search all read this one text, and the count under the input shows its length.
+  const analysedLetters = Math.min(letterCount, ANALYSIS_CHAR_LIMIT);
+  const analysedOutput = useMemo(
+    () => columnarEncrypt(letters.slice(0, ANALYSIS_CHAR_LIMIT), keyword),
+    [letters, keyword],
+  );
+  const limitMessage =
+    letterCount > ANALYSIS_CHAR_LIMIT
+      ? `${ANALYSIS_LIMIT_NOTE} ${PLAYER_LIMIT_NOTE}`
+      : letterCount > PLAYER_CHAR_LIMIT
+        ? PLAYER_LIMIT_NOTE
+        : null;
   const breakCiphertext =
-    breakSource === "practice" ? COLUMNAR_PRACTICE.ciphertext : output;
+    breakSource === "practice" ? COLUMNAR_PRACTICE.ciphertext : analysedOutput;
 
   // The quadgram table loads once, after the page is shown. Until it loads, the hand board has no score line.
   useEffect(() => {
@@ -264,7 +285,7 @@ export default function ColumnarPage() {
       if (fromNavigation) resetToExample();
       if (applied.reason === "wrong-cipher") {
         const target = CIPHER_PAGES[read.payload.a];
-        const href = `${target.route}#${new URLSearchParams({ s1: read.fragment }).toString()}`;
+        const href = `${target.route}#${writeFragmentParams(new Map([[SHARE_PARAM, read.fragment]]))}`;
         setBanner(bannerOf("wrong-cipher", { page: target.name, href }));
       } else {
         setBanner(bannerOf("cannot-read"));
@@ -296,7 +317,6 @@ export default function ColumnarPage() {
 
   function changeText(next: string): void {
     setText(next);
-    setExampleId((current) => current);
     dropLink();
   }
 
@@ -335,7 +355,7 @@ export default function ColumnarPage() {
         onKeyChange={() => {}}
         keyMessage={null}
         keyLetterCount={0}
-        analysedLetters={Math.min(letterCount, PLAYER_CHAR_LIMIT)}
+        analysedLetters={analysedLetters}
         limitMessage={limitMessage}
         examples={EXAMPLE_OPTIONS}
         selectedExampleId={exampleId}
@@ -510,7 +530,7 @@ export default function ColumnarPage() {
         )}
         <ColumnBoard mode="hand" text={breakCiphertext} scoreFn={scoreFn} />
         <ColumnSearchPanel
-          key={breakSource}
+          key={`${breakSource}:${breakCiphertext}`}
           ciphertext={breakCiphertext}
           practiceKeyword={
             breakSource === "practice" ? COLUMNAR_PRACTICE_KEYWORD : null

@@ -163,7 +163,7 @@ function moveButton(
 describe("static grid (How it works)", () => {
   test("writes the plaintext in 6 columns and 5 rows, with the last row short", async () => {
     await renderGrid();
-    const empties = document.querySelectorAll('[aria-label="empty"]');
+    const empties = document.querySelectorAll(".column-board__cell--empty");
     expect(empties.length).toBe(5);
     const numbers = Array.from(
       document.querySelectorAll(".column-board__key-number"),
@@ -267,7 +267,9 @@ describe("grid follows the trace steps (How it works)", () => {
     expect(document.querySelectorAll(".column-board__cell--plain").length).toBe(
       25,
     );
-    expect(document.querySelectorAll('[aria-label="empty"]').length).toBe(5);
+    expect(document.querySelectorAll(".column-board__cell--empty").length).toBe(
+      5,
+    );
     expect(document.querySelector(".column-board__reading")?.textContent).toBe(
       columnarEncrypt(COLUMNAR_EXAMPLE.plaintext, COLUMNAR_EXAMPLE.keyword),
     );

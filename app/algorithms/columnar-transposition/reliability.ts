@@ -152,7 +152,12 @@ export function columnarReliabilityCopy(letters: number): {
   const t = lookup.texts;
   let body = `At ${m} letters, the width was exact in ${lookup.widthSuccesses} of ${t} runs. With the width known, the order was exact in ${lookup.orderSuccesses} of ${t} runs. These counts cover widths 2 to 12 together, so they do not show the width of this text. ${BAND_SENTENCE[lookup.band as Exclude<ReliabilityBand, "not-measured">]}`;
   if (m !== letters) {
-    body += ` Measured at ${m} letters, the next shorter measured length, because this text has ${letters} letters.`;
+    // Above the longest measured length the figures are for that longest length, not a shorter neighbour (B-19).
+    const longest = Math.max(...ROWS.map((row) => row.letters));
+    body +=
+      m === longest
+        ? ` Measured at ${m} letters, the longest measured length, because this text has ${letters} letters.`
+        : ` Measured at ${m} letters, the next shorter measured length, because this text has ${letters} letters.`;
   }
   return { lead: "Reliability", body };
 }

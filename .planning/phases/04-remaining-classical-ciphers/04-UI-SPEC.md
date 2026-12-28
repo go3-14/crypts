@@ -787,6 +787,8 @@ Two Collapsible notes, closed by default: "Why the width is the keyword length" 
 
 Key area (input panel): one text field, labelled "Keyword", mono 16px. Helper (Label, muted): "Letters only. The keyword's length is the width of the grid, from 2 to 12. A letter that repeats is read from left to right." Error copy: "Use 2 to 12 letters, and letters only." Empty copy: "Enter a keyword to encrypt. Its length sets the width."
 
+Length limits (input panel, columnar). The count under the input is "Letters analysed: {n}.", where {n} is the number of letters analysed, at most 4000. The step player shows the first 400 letters, with the note "Only the first 400 letters are shown in the step player." Above 4000 letters the note reads "Only the first 4000 letters are analysed.", followed by the player sentence. The hand board and the search read the same first 4000 letters, and the search job never receives more, so the count and the job use one limit.
+
 Working example: keyword ZEBRAS on "WEAREDISCOVEREDFLEEATONCE". It encrypts to "EVLNACDTESEAROFODEECWIREE". Source line as for the rail fence: a standard worked example, not a passage from a book. Its 25 letters are not a multiple of the width 6, so its hand board uses the recut rule below.
 
 **What it leaks.** Heading "What it leaks". Summary (Body, first): "Columnar transposition keeps every letter, so the letter counts match before and after. The order of the columns is the key, and a letter chart cannot show it."
@@ -811,7 +813,7 @@ Heading (Heading): "Move the columns by hand". Intro (Body): "Each column is a b
 
 **Search** (`demo-anagram-columns`, live, limited). Heading "Search the widths and orders". Intro (Body): "The search tries every width from 2 to 12. Up to a fixed width it tries every order. Above that width it climbs with 30 restarts. Each climb step moves one column to any place or swaps two columns." The intro names no width. The widest width searched in full is the practice width here, so naming it would hint at the hidden width before the run.
 
-1. Reliability note above the Run button (lead "Reliability"): "At {n} letters, the width was exact in {s} of {t} runs. With the width known, the order was exact in {k} of {t} runs. This is {band}." For a width with no measured rate: "Not measured for width {w} at {n} letters. The search runs anyway." For a text below {m} letters: "Not measured below {m} letters. The search runs anyway."
+1. Reliability note above the Run button (lead "Reliability"): "At {n} letters, the width was exact in {s} of {t} runs. With the width known, the order was exact in {k} of {t} runs. This is {band}." When the text is longer than the longest measured length, the note reads "Measured at {m} letters, the longest measured length, because this text has {n} letters." Between two measured lengths it reads "Measured at {m} letters, the next shorter measured length, because this text has {n} letters." For a width with no measured rate: "Not measured for width {w} at {n} letters. The search runs anyway." For a text below {m} letters: "Not measured below {m} letters. The search runs anyway."
 2. Button "Run the width and order search" (secondary).
 3. Results (`RankedTable`): columns Rank, Width, Order (the key numbers, mono 16px), Score, Preview (32 letters). Row 1 carries "Top". Limit 10 rows. `sourceColumn` is "Width". There is no action column, so there is no Use this key button.
 4. Result line (Body): "The best reading uses width {w}. Its score is {x}."

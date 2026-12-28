@@ -94,3 +94,17 @@ Tests: `tests/ui/reliability-ranked.test.tsx` (no action column), `tests/ui/colu
 
 Screenshots looked at (temporary build, not committed): search run, whole page at 1280 dark and 320 light (the 320 one before the overflow fix; width re-measured after); How it works at step 0 and 8 at 1280 dark, step 30 and the last step at 320 light.
 
+
+## After review (part B)
+
+Review part B findings on the columnar page, closed in one commit.
+
+1. **Break follows the text (B-05).** The search panel is keyed on the source and the break ciphertext, so an edit to the input text clears the result, a running search and the replay. Test in `tests/ui/columnar-page.test.tsx`: the search element is replaced after an edit with the input source.
+2. **One analysis limit (B-06).** The break, the hand board and the search read the first 4000 letters of the text. The count under the input is "Letters analysed: {n}." with n at most 4000, and the note reads "Only the first 4000 letters are analysed." above that. `ColumnSearchPanel` also caps what it sends, so the job never receives more than 4000 letters (a test sends 4,100 letters and checks the job gets 4,000: `tests/ui/columnar-analysis-limit.test.tsx`). UI-SPEC section 6 updated.
+3. **Limit note counts letters (B-11).** "Only the first 400 letters are shown in the step player." The trace cuts letters, so the note counts them. Test in `tests/ui/columnar-page.test.tsx`.
+4. **No-op removed (B-12).** `changeText` no longer calls `setExampleId` with its own value.
+5. **Search after unmount (B-15).** A table load that ends after the panel unmounts starts no search. Test: `tests/ui/columnar-search-unmount.test.tsx`, which fails without the guard.
+6. **Share-style link (B-16).** The wrong-cipher banner link is built with `writeFragmentParams` and `SHARE_PARAM`, as the other pages build theirs.
+7. **Empty cells unnamed (B-18).** The `role="img"` and "empty" name on the hand board's empty cells is removed. Tests count empty cells by their class, and check that no cell is named "empty" (`tests/ui/columnar-page.test.tsx`, `tests/ui/column-board.test.tsx`).
+8. **Reliability wording above the longest length (B-19).** Above the longest measured length the note says "the longest measured length". The next-shorter wording stays between two lengths. Test: `tests/engine/columnar-reliability-copy.test.ts`. UI-SPEC section 6 updated.
+9. **Weak assertions (B-21).** `tests/trials/columnar.test.ts` checks the row's width and letters; `tests/trials/autokey.test.ts` and `tests/trials/railfence.test.ts` check values in the same way.
