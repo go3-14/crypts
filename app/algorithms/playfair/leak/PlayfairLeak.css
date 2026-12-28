@@ -1,0 +1,65 @@
+/* The digram picture. The heatmap box scrolls inside its border on a phone, with a fade at the right edge
+   as the scroll cue. Font sizes are on the scale: 13px for labels and 16px for body text. */
+.playfair-leak {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 100%;
+}
+
+.playfair-leak__picture {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.playfair-leak__scroll {
+  overflow-x: auto;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--text-3);
+  border-radius: 4px;
+  padding: 8px;
+  background:
+    linear-gradient(
+      to right,
+      transparent calc(100% - 16px),
+      var(--bg, transparent)
+    ),
+    transparent;
+}
+
+.playfair-leak__readout,
+.playfair-leak__equal {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.playfair-leak__caption,
+.playfair-leak__limits {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text-2);
+}
+
+.playfair-leak__pair {
+  display: grid;
+  gap: 8px;
+  max-width: 480px;
+  min-width: 0;
+}
+
+.playfair-leak__trigger {
+  font-size: 13px;
+  color: var(--text-2);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.playfair-leak__table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
