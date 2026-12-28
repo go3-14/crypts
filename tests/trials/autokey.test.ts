@@ -55,7 +55,11 @@ describe("autokey reliability file", () => {
           row.primerLength === primer &&
           row.letters === 100,
       );
-      expect(cell, `primer ${primer} at 100 letters`).toBeDefined();
+      expect(cell, `primer ${primer} at 100 letters`).toMatchObject({
+        method: "primer-hill-climb",
+        primerLength: primer,
+        letters: 100,
+      });
     }
   });
 

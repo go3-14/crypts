@@ -92,11 +92,14 @@ describe("the zigzag follows the step player", () => {
       ),
     ).toEqual(["Rail 1", "Rail 2", "Rail 3"]);
     expect(letterCells()).toHaveLength(0);
-    // 3 rails by 25 columns is 75 cells, and every one is empty.
-    const empties = Array.from(
+    // 3 rails by 25 columns is 75 cells, and every one is an unnamed null cell (B-17): a screen reader hears no "empty".
+    expect(block().querySelectorAll(".rail-zigzag__cell--null")).toHaveLength(
+      75,
+    );
+    const named = Array.from(
       block().querySelectorAll<HTMLElement>(".rail-zigzag__sr"),
     ).filter((node) => node.textContent === "empty");
-    expect(empties).toHaveLength(75);
+    expect(named).toHaveLength(0);
     expect(readOffText()).toBe("");
     expect(currentCell()).toBeNull();
     expect(cueWords()).toEqual([]);
@@ -159,6 +162,17 @@ describe("the zigzag follows the step player", () => {
     // The line sits in the bottom quarter of the cell, under the letter.
     expect(line.top).toBeGreaterThan(cell.top + cell.height * 0.75);
     expect(line.bottom).toBeLessThanOrEqual(cell.bottom);
+    // Painted, not only sized: the line has a colour (a token that is not defined paints nothing, as the first
+    // version did) and the topmost element at its centre is the line itself, so nothing covers it.
+    const lineEl = read!.querySelector<HTMLElement>(".rail-zigzag__read-line")!;
+    const painted = getComputedStyle(lineEl).backgroundColor;
+    expect(painted).not.toBe("rgba(0, 0, 0, 0)");
+    expect(painted).not.toBe("transparent");
+    const hit = document.elementFromPoint(
+      line.left + line.width / 2,
+      line.top + line.height / 2,
+    );
+    expect(hit).toBe(lineEl);
   });
 
   test("at a middle read step the read letters are marked, the letter being read is outlined, and one line is drawn", async () => {
@@ -218,13 +232,14 @@ describe("the zigzag follows the step player", () => {
   });
 });
 
-test("at the last step 50 of the 75 cells are empty, and each is named empty", async () => {
+test("at the last step 50 of the 75 cells are empty, and none of them is named", async () => {
   await renderAt(LAST);
-  const empties = Array.from(
+  // 3 rails by 25 letters is 75 cells, and 25 of them hold a letter.
+  expect(block().querySelectorAll(".rail-zigzag__cell--null")).toHaveLength(50);
+  const named = Array.from(
     block().querySelectorAll<HTMLElement>(".rail-zigzag__sr"),
   ).filter((node) => node.textContent === "empty");
-  // 3 rails by 25 letters is 75 cells, and 25 of them hold a letter.
-  expect(empties).toHaveLength(50);
+  expect(named).toHaveLength(0);
 });
 
 test("each ciphertext letter has its read-off place named on its rail", async () => {
@@ -463,4 +478,15 @@ test("at 320px a rail label covers the box's left edge, so no scrolled cell show
     rect.top + rect.height / 2,
   );
   expect(hit?.closest("th")).toBe(label);
+});
+
+test("each ciphertext letter is a named image, so its aria-label has a role (B-09)", async () => {
+  await renderAt(LAST);
+  const named = block().querySelectorAll(
+    '[role="img"][aria-label^="Ciphertext letter"]',
+  );
+  expect(named).toHaveLength(25);
+  expect(named[0]?.getAttribute("aria-label")).toMatch(
+    /^Ciphertext letter 1 is on rail \d, position \d+\.$/,
+  );
 });

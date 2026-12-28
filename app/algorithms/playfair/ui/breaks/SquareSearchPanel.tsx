@@ -252,6 +252,9 @@ export function SquareSearchPanel({
   const { state, preload, start, cancel, reset } = attack;
   const tableRef = useRef<PlayfairTableBytes | null>(null);
   const alive = useRef(true);
+  // Counts the Run presses and scorer changes. A table load that finishes after a later press or change is stale
+  // and starts nothing, so an old scorer never runs after the learner has chosen another (B-04).
+  const launchToken = useRef(0);
 
   // The worker and the quadgram table are made on mount, never during render. Run then starts at once.
   useEffect(() => {
@@ -292,9 +295,11 @@ export function SquareSearchPanel({
   function launch(): void {
     if (!runnable) return;
     setCheck("none");
+    launchToken.current += 1;
+    const token = launchToken.current;
     const attackKey = PLAYFAIR_ATTACK_KEY[scorer];
     const send = (bytes: PlayfairTableBytes | null) => {
-      if (!alive.current) return;
+      if (!alive.current || token !== launchToken.current) return;
       const params =
         scorer === "quadgram"
           ? {
@@ -316,10 +321,12 @@ export function SquareSearchPanel({
     loadPlayfairTable().then(
       (bytes) => {
         tableRef.current = bytes;
+        if (token !== launchToken.current) return;
         setStarting(false);
         send(bytes);
       },
       () => {
+        if (token !== launchToken.current) return;
         setStarting(false);
         setTableFailed(true);
       },
@@ -329,6 +336,9 @@ export function SquareSearchPanel({
   function changeScorer(next: PlayfairScorer): void {
     if (next === scorer) return;
     // A setting that changes the result clears the results and stops a running search (CR-02).
+    // A table load still in flight belongs to the old scorer, so its run is dropped and Run is enabled again.
+    launchToken.current += 1;
+    setStarting(false);
     reset();
     setCheck("none");
     setScorer(next);

@@ -274,9 +274,7 @@ export function RailZigzag({ trace, index }: RailZigzagProps) {
                         <td
                           key={k}
                           className="rail-zigzag__cell rail-zigzag__cell--null"
-                        >
-                          <span className="rail-zigzag__sr">empty</span>
-                        </td>
+                        />
                       );
                     }
                     const isCurrent = cell === current;
@@ -350,6 +348,7 @@ export function RailZigzag({ trace, index }: RailZigzagProps) {
                 key={i}
                 data-out={i}
                 className="rail-zigzag__out"
+                role="img"
                 aria-label={`Ciphertext letter ${i + 1} is on rail ${rail + 1}, position ${position}.`}
               >
                 {ch}

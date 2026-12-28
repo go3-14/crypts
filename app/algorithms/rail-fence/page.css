@@ -19,7 +19,7 @@
 }
 
 .rail-page__decrypt {
-  color: var(--text-1);
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 

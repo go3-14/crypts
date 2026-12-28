@@ -132,3 +132,13 @@ Review findings on the Autokey page, fixed in one commit. Each finding has a tes
 9. **Per-chain preview.** The 32-letter preview is shown after the result, followed by "Check the preview. A wrong letter spoils every fifth letter after it." The ordinal comes from the real primer length.
 
 UI-SPEC section 1 is updated to match (row order, default length, copy, band sentences, preview sentence). `meanIocByLength` now uppercases its input before counting, so lowercase letters count as well; every caller passes letters.
+
+## After review (part B)
+
+Review part B findings on the Autokey page, and the earlier wip work on it, closed in one commit.
+
+1. **Length-1 spoil copy (B-01).** With a primer of 1 letter, the preview sentence reads "A wrong letter spoils every letter after it." (it spoils every later letter, not only the next). Test in `tests/ui/autokey-breaks.test.tsx`; UI-SPEC section 1 updated.
+2. **Probable word helper (B-02).** The default word stays. The helper now says the default word is chosen to work on this passage, and it no longer calls the word a reasonable first guess. Test in `tests/ui/autokey-breaks.test.tsx`; UI-SPEC section 1 updated.
+3. **Key stream colours (review fix 7).** Plaintext cells use the plaintext role, key cells the key role, ciphertext cells the ciphertext role, with the same row markers as the other tapes. Primer and copied cells still differ by more than colour. Checked in the 1280 dark screenshot of the built page and in `tests/ui/autokey-visuals.test.tsx`.
+4. **Reliability notes inside their cards (review fix 8).** "Per-chain chi-squared" and "Primer hill climb" carry their reliability note inside the card, above the button, as "Probable word" does. Checked in the built page.
+5. **Word check at length 5 (review fix 9).** The check for a wrong length says "the word does not fit a primer of 5 letters", tested in `tests/ui/autokey-breaks.test.tsx`.

@@ -223,7 +223,7 @@ Roles follow the data. Each role keeps its tint or graphic colour, its border st
 | Playfair output pair | Two ciphertext cells with the double border | The step text names the output pair |
 | Hill block and result | The block as a column in plaintext cells, the result as a column in ciphertext cells | The row labels "Block" and "Result" |
 | Hill key with no inverse | The matrix frame gets a 2px danger border | The error text and the determinant value |
-| Rail zigzag null cell | Empty cell with a 1px `ctrl` outline | The word "empty" in the cell's name |
+| Rail zigzag null cell | Empty cell with a 1px `ctrl` outline | No accessible name, so the table reads only the letters |
 | Columnar column being moved | The column header has a 2px accent outline and the word "Moving" | The header's text names its position, "Column 3 of 5" |
 | Columnar column in its key position | The key number in the header | The number itself |
 | Autokey repeat that the Kasiski test counts | The repeat is marked in the table with a repeat tag | The word "Repeat" in its row |
@@ -259,7 +259,7 @@ No new token. The pairs below are computed from the existing hex values in `app/
 | `ink` on `bg` | 18.10:1 | 17.10:1 | 3:1 | Focus rings |
 | `danger` on `surface-1` | 6.02:1 | 7.84:1 | 4.5:1 | Error text |
 
-The `ctrl` outline on `surface-1` is 3.18:1 in the light theme, above the 3:1 boundary requirement. Null cells also carry their word "empty" in the accessible name, so the outline is not the only cue.
+The `ctrl` outline on `surface-1` is 3.18:1 in the light theme, above the 3:1 boundary requirement. Null cells have no accessible name. A screen reader hears the letters and their rails, not every empty cell
 
 ---
 
@@ -462,7 +462,7 @@ Limits (Body): "This test failed on one text. Kasiski can also fail on short Vig
 - Button "Replay the best restart" (secondary), shown after a climb run. It uses `ReplayPanel`. One step is one change to a primer letter. The hill climb accepts only a change that raises the score, so each step raised it (the planner confirms this in the climb code). Copy: "Each accepted letter change raised the score." The replay shows the steps of the best restart, with a log capped at 200 steps, and says so when the log is cut. Under "Try every length", the replay is for the length with the top result.
 
 **Probable word** (`demo-probable-word`, live, limited):
-- Field "Probable word at the start", mono 16px, letters only, 2 to 12 letters, default "MYDEARLIZZY" (11 letters, the greeting that opens the practice passage, which is the start of the practice text). Helper (Label): "A word the message probably starts with. The attack places it at the start of the ciphertext. "MYDEARLIZZY" is a greeting with a name, the way a speech or a letter often opens, so it is a reasonable first guess for this passage. The check below tells you whether it fits the primer length." The default word is the true start of the practice text, so the default run has a true answer to find. It is 11 letters, 6 more than the default primer of 5, so the check has six later key letters to test. With the default length the word does not fit, and the check says so.
+- Field "Probable word at the start", mono 16px, letters only, 2 to 12 letters, default "MYDEARLIZZY" (11 letters, the greeting that opens the practice passage, which is the start of the practice text). Helper (Label): "A word the message probably starts with. The attack places it at the start of the ciphertext. The default word is chosen to work on this passage. For other text, type the word you expect there. The check below tells you whether it fits the primer length." The default word is the true start of the practice text, so the default run has a true answer to find. It is 11 letters, 6 more than the default primer of 5, so the check has six later key letters to test. With the default length the word does not fit, and the check says so.
 - NumberField "Primer length", 1 to 12, default 5. Helper (Label): "The length to test. Where the word is longer than the primer, the page checks the length against the word."
 - Rule text (Body, always shown): "The word gives a key letter at each of its positions. The first {k} key letters are the primer. When the word is longer than the primer, each later key letter must copy a letter of the word, and the page checks that. A primer longer than the word is not checked, and the letters the word does not reach are filled by a search."
 - Result when the word fixes the whole primer (Body): "The word fixes all {k} primer letters: {P}. {c} later key letters agree with the word." When a later key letter disagrees: "{c} later key letters disagree with the word, so the word does not fit a primer of {k} letters." When the word does not reach the whole primer: "The word fixes {a} of {k} primer letters: {letters}. A search fills the other {k minus a}."
@@ -475,7 +475,7 @@ Limits (Body): "This test failed on one text. Kasiski can also fail on short Vig
 - Primer length NumberField, 1 to 12, default 5.
 - Explanation (Body, inside the card, before the field): "Each primer letter is found from one chain of letters, taken every k places, and each chain is scored alone. An error in an early letter carries into the later ones, so long primers fail."
 - Reliability note above Run: "At {n} letters with a primer of {k} letters, the primer was exact in {s} of {t} runs. {band}." The band word is its own sentence: "Usually works.", "Marginal." or "Often fails.". For a length the file does not hold, the note names the nearest measured lengths with their counts from the file: "Not measured for a primer of {k} letters. At {n} letters, {a} letters worked in {s} of {t} runs and {b} letters in {s} of {t}." Where the file holds no row at that text length, the note reads "Not measured for {n} letters with a primer of {k} letters. The search runs anyway."
-- Result: for each primer position, the best three letters with their chi-squared values in a small table, then the primer they give (Body). Then the preview of the first 32 letters, decrypted with that primer (mono 16px), and the sentence (Body): "Check the preview. A wrong letter spoils every {ordinal} letter after it.", where {ordinal} is the primer length in words (fifth for 5, sixth for 6). For a length of 1 the sentence reads "A wrong letter spoils the letter after it."
+- Result: for each primer position, the best three letters with their chi-squared values in a small table, then the primer they give (Body). Then the preview of the first 32 letters, decrypted with that primer (mono 16px), and the sentence (Body): "Check the preview. A wrong letter spoils every {ordinal} letter after it.", where {ordinal} is the primer length in words (fifth for 5, sixth for 6). For a length of 1 the sentence reads "A wrong letter spoils every letter after it.", because one chain makes every later letter depend on the wrong letter.
 
 **Limits of the three attacks (Body, under the rows).** "The primer hill climb is the first attack on this page. Its rates come from many random samples of the book, and each rate names its length. The word attack depends on the word. The per-chain test is the contrast for short primers: it is toy-only, and its reliability note says how far it works."
 
@@ -612,7 +612,7 @@ Two Collapsible notes, closed by default: "How the square is filled" and "Why qu
 4. The step player: one step per pair. The tape shows the plaintext pair in plaintext role and the output pair in ciphertext role. The step text names the rule (for example, "HI is a rectangle: H takes the letter in its row and in I's column").
 5. Header line, tape, transport (Phase 1).
 
-Key area (input panel): one text field, labelled "Keyword", mono 16px. Helper (Label, muted): "Letters only. A letter used twice counts once. J is written as I." Error copy: "Use letters only." Empty copy: "Enter a keyword to encrypt. The square is made from it."
+Key area (input panel): one text field, labelled "Keyword", mono 16px. Helper (Label, muted): "Letters only. Spaces are dropped. A letter used twice counts once. J is written as I." Error copy: "Use letters only." Empty copy: "Enter a keyword to encrypt. The square is made from it."
 
 Working example: keyword PLAYFAIR, text: the Pride and Prejudice opening passage (302 letters, 155 pairs after the fillers are added).
 
@@ -728,14 +728,18 @@ Two Collapsible notes, closed by default: "Why the letters do not change" and "W
 
 **How it works.** Visual column, in this order:
 
-1. The zigzag (`RailZigzag`). One row per rail, one column per position along the zigzag. Each rail is named in Label size at the left ("Rail 1" to "Rail {n}"). The letters are in plaintext role. Empty cells are null cells, with a 1px `ctrl` outline and the accessible name "empty". The cells are 22px square with 2px spacing at every width, so the 25 letters of the working example fit the zigzag column at 1280px. The box scrolls when the rails are wider than the box. The letter being written or read keeps half a cell clear of each edge when scrolled to, and the rail labels cover the box edge. The link line runs down from the cell being read, along the gap under the zigzag, and down to its read-off letter, so it crosses no letter.
+1. The zigzag (`RailZigzag`). One row per rail, one column per position along the zigzag. Each rail is named in Label size at the left ("Rail 1" to "Rail {n}"). The letters are in plaintext role. Empty cells are null cells, with a 1px `ctrl` outline and no accessible name, so the table reads only the letters. The cells are 22px square with 2px spacing at every width, so the 25 letters of the working example fit the zigzag column at 1280px. The box scrolls when the rails are wider than the box. The letter being written or read keeps half a cell clear of each edge when scrolled to, and the rail labels cover the box edge. The link line runs down from the cell being read, along the gap under the zigzag, and down to its read-off letter, so it crosses no letter.
 2. The read-off. Body: "Read the rails one after another, from rail 1 to the last rail. The ciphertext is those letters in that order." The ciphertext letters are in ciphertext role, and each has a link line to its place on the zigzag.
 3. Caption (Body, muted): "The letters go down and up the rails. Reading row by row gives the ciphertext."
 4. Header line of the player, the tape and the transport (Phase 1).
 
 Key area (input panel): one NumberField, labelled "Rails", range 2 to 10, default 3. Helper (Label, muted): "The number of rails. Each rail is one row of the zigzag." Error copy: "Enter a whole number from 2 to 10." Nothing is clamped.
 
-Working example: "WEAREDISCOVEREDFLEEATONCE" with 3 rails. It is the standard worked example for the rail fence, not a passage from a book, and its source line says so. It encrypts to "WECRLTEERDSOEEFEAOCAIVDEN".
+Working example: "WEAREDISCOVEREDFLEEATONCE" with 3 rails. It is the standard worked example for the rail fence, not a passage from a book, and its source line says so. It encrypts to "WECRLTEERDSOEEFEAOCAIVDEN". The engine computes this value, and the page reads it from there.
+
+Decrypt mode. The zigzag and its step player are not shown, because they describe encryption. The page shows only "Decrypted text: {text}". With no letters it reads "Enter some letters to decrypt."
+
+Limit note (Body, when the text has more than 400 letters, in Encrypt only): "Only the first 400 letters are shown in the step player." The count is letters, because the trace cuts letters.
 
 **What it leaks.** Heading "What it leaks". Summary (Body, first): "Rail fence moves letters but does not change them. The letter counts are the same before and after, so a letter chart shows nothing about the rails."
 
@@ -785,6 +789,8 @@ Two Collapsible notes, closed by default: "Why the width is the keyword length" 
 
 Key area (input panel): one text field, labelled "Keyword", mono 16px. Helper (Label, muted): "Letters only. The keyword's length is the width of the grid, from 2 to 12. A letter that repeats is read from left to right." Error copy: "Use 2 to 12 letters, and letters only." Empty copy: "Enter a keyword to encrypt. Its length sets the width."
 
+Length limits (input panel, columnar). The count under the input is "Letters analysed: {n}.", where {n} is the number of letters analysed, at most 4000. The step player shows the first 400 letters, with the note "Only the first 400 letters are shown in the step player." Above 4000 letters the note reads "Only the first 4000 letters are analysed.", followed by the player sentence. The hand board and the search read the same first 4000 letters, and the search job never receives more, so the count and the job use one limit.
+
 Working example: keyword ZEBRAS on "WEAREDISCOVEREDFLEEATONCE". It encrypts to "EVLNACDTESEAROFODEECWIREE". Source line as for the rail fence: a standard worked example, not a passage from a book. Its 25 letters are not a multiple of the width 6, so its hand board uses the recut rule below.
 
 **What it leaks.** Heading "What it leaks". Summary (Body, first): "Columnar transposition keeps every letter, so the letter counts match before and after. The order of the columns is the key, and a letter chart cannot show it."
@@ -809,7 +815,7 @@ Heading (Heading): "Move the columns by hand". Intro (Body): "Each column is a b
 
 **Search** (`demo-anagram-columns`, live, limited). Heading "Search the widths and orders". Intro (Body): "The search tries every width from 2 to 12. Up to a fixed width it tries every order. Above that width it climbs with 30 restarts. Each climb step moves one column to any place or swaps two columns." The intro names no width. The widest width searched in full is the practice width here, so naming it would hint at the hidden width before the run.
 
-1. Reliability note above the Run button (lead "Reliability"): "At {n} letters, the width was exact in {s} of {t} runs. With the width known, the order was exact in {k} of {t} runs. This is {band}." For a width with no measured rate: "Not measured for width {w} at {n} letters. The search runs anyway." For a text below {m} letters: "Not measured below {m} letters. The search runs anyway."
+1. Reliability note above the Run button (lead "Reliability"): "At {n} letters, the width was exact in {s} of {t} runs. With the width known, the order was exact in {k} of {t} runs. This is {band}." When the text is longer than the longest measured length, the note reads "Measured at {m} letters, the longest measured length, because this text has {n} letters." Between two measured lengths it reads "Measured at {m} letters, the next shorter measured length, because this text has {n} letters." For a width with no measured rate: "Not measured for width {w} at {n} letters. The search runs anyway." For a text below {m} letters: "Not measured below {m} letters. The search runs anyway."
 2. Button "Run the width and order search" (secondary).
 3. Results (`RankedTable`): columns Rank, Width, Order (the key numbers, mono 16px), Score, Preview (32 letters). Row 1 carries "Top". Limit 10 rows. `sourceColumn` is "Width". There is no action column, so there is no Use this key button.
 4. Result line (Body): "The best reading uses width {w}. Its score is {x}."

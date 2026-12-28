@@ -31,7 +31,7 @@ const WORD_MAX = 12;
 
 // The UI-SPEC copy of this panel. Each sentence is copied word for word; {k}, {c} and so on are filled in.
 const WORD_HELPER =
-  'A word the message probably starts with. The attack places it at the start of the ciphertext. "MYDEARLIZZY" is a greeting with a name, the way a speech or a letter often opens, so it is a reasonable first guess for this passage. The check below tells you whether it fits the primer length.';
+  "A word the message probably starts with. The attack places it at the start of the ciphertext. The default word is chosen to work on this passage. For other text, type the word you expect there. The check below tells you whether it fits the primer length.";
 const LENGTH_HELPER =
   "The length to test. Where the word is longer than the primer, the page checks the length against the word.";
 const RULE_COPY = (k: number) =>

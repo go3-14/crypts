@@ -217,6 +217,12 @@ export class PlayfairAnneal {
     seed: number,
     iterations: number,
   ) {
+    // A Playfair ciphertext is read in pairs, so an odd count has no last pair to decrypt (B-20).
+    if (ciphertext.length % 2 !== 0) {
+      throw new RangeError(
+        "A Playfair ciphertext needs an even number of letters.",
+      );
+    }
     this.ciphertext = ciphertext;
     this.letters = ciphertext.length;
     this.scoreFn = scoreFn;

@@ -2,7 +2,7 @@
 // (registry key columnar-transposition/column-anagramming) through the shared runner, shows the reliability for the
 // length without naming the hidden width, ranks the widths, checks the top width against the practice keyword, and
 // replays the best climbed restart. The practice keyword is shown only after a matching check.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AttackRunner,
   type AttackMode,
@@ -23,6 +23,7 @@ import {
   columnarOrderFromKeyword,
 } from "../../../../engine/columnar";
 import { lettersOf } from "../../../../engine/vigenere";
+import { ANALYSIS_CHAR_LIMIT } from "../../../../engine/limits";
 import {
   COLUMNAR_CLIMB_RESTARTS,
   columnMove,
@@ -131,7 +132,13 @@ export function ColumnSearchPanel({
   const [check, setCheck] = useState<"none" | "match" | "miss">("none");
   const [tableFailed, setTableFailed] = useState(false);
 
-  const letters = useMemo(() => lettersOf(ciphertext).length, [ciphertext]);
+  // The search never receives more than ANALYSIS_CHAR_LIMIT letters, whatever the page passes (B-06). The count
+  // under the input and the letters the job scores are the same letters.
+  const searched = useMemo(
+    () => lettersOf(ciphertext).slice(0, ANALYSIS_CHAR_LIMIT),
+    [ciphertext],
+  );
+  const letters = searched.length;
   const practiceOrder = useMemo(
     () =>
       practiceKeyword === null
@@ -144,10 +151,16 @@ export function ColumnSearchPanel({
     [letters],
   );
 
-  // The worker and the table are made before Run is pressed, in an effect and never in render.
+  // The worker and the table are made before Run is pressed, in an effect and never in render. A table load that
+  // ends after the panel has unmounted starts no search (B-15).
+  const alive = useRef(true);
   useEffect(() => {
+    alive.current = true;
     preload();
     loadColumnarTable().catch(() => setTableFailed(true));
+    return () => {
+      alive.current = false;
+    };
   }, [preload]);
 
   const result = useMemo(() => resultOf(state), [state]);
@@ -174,15 +187,18 @@ export function ColumnSearchPanel({
     setCheck("none");
     loadColumnarTable()
       .then((binary) => {
+        if (!alive.current) return;
         setTableFailed(false);
         start(ATTACK, {
-          ciphertext,
+          ciphertext: searched,
           seed: SEARCH_SEED,
           binary,
           meta: COLUMNAR_QUADGRAM_META,
         });
       })
-      .catch(() => setTableFailed(true));
+      .catch(() => {
+        if (alive.current) setTableFailed(true);
+      });
   }
 
   function checkTop(): void {

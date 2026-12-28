@@ -31,7 +31,7 @@
   padding: 0 8px;
   border: 0;
   background: transparent;
-  color: var(--text-1);
+  color: var(--text);
   font: inherit;
   font-family: var(--font-mono, monospace);
   text-align: center;
@@ -46,7 +46,7 @@
   min-width: 40px;
   border: 0;
   background: var(--surface-2, transparent);
-  color: var(--text-1);
+  color: var(--text);
   font: inherit;
   cursor: pointer;
 }

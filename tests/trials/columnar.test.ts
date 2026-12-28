@@ -33,7 +33,7 @@ describe("committed columnar reliability", () => {
     expect(data.rows).toHaveLength(44);
     for (const width of WIDTHS) {
       for (const letters of LENGTHS) {
-        expect(rowAt(width, letters)).toBeDefined();
+        expect(rowAt(width, letters)).toMatchObject({ width, letters });
       }
     }
   });
@@ -78,7 +78,7 @@ describe("committed columnar reliability", () => {
 describe("columnar reliability lookup", () => {
   it("reads a measured cell with its texts and successes", () => {
     const row = rowAt(8, 200);
-    expect(row).toBeDefined();
+    expect(row).toMatchObject({ width: 8, letters: 200 });
     const lookup = reliabilityFor("order", 8, 200);
     expect(lookup.status).toBe("measured");
     expect(lookup.successes).toBe(row?.orderSuccesses);

@@ -47,6 +47,13 @@ describe("playfair annealer", () => {
     expect(result.square).not.toContain("J");
   });
 
+  it("refuses an odd-length ciphertext at the annealer, not only in the job (B-20)", () => {
+    const odd = Uint8Array.from([0, 1, 2]);
+    expect(() => new PlayfairAnneal(odd, toyScore, 1, 10)).toThrow(RangeError);
+    expect(() => anneal(odd, toyScore, 1, 10)).toThrow(RangeError);
+    expect(() => new PlayfairAnneal(CODES, toyScore, 1, 10)).not.toThrow();
+  });
+
   it("gives the same square and score for the same seed", () => {
     const first = anneal(CODES, toyScore, 42, 300);
     const second = anneal(CODES, toyScore, 42, 300);

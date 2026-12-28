@@ -72,6 +72,7 @@ const INTRO_BREAK =
   "Set a rail count and read what comes out. Then rank the counts in the candidate set.";
 const DECRYPT_NOTE = "Decrypted text";
 const EMPTY_COPY = "Enter some letters to see the zigzag.";
+const DECRYPT_EMPTY_COPY = "Enter some letters to decrypt.";
 const GIVE_UP_COPY = {
   button: "Give up and show the practice key",
   title: "Show the practice key?",
@@ -102,6 +103,12 @@ function letterCountOf(text: string): number {
   return lettersOf(text).length;
 }
 
+// The working example's ciphertext, computed from the engine so the page cannot drift from it (B-13).
+const WORKED_CIPHERTEXT = railEncrypt(
+  RAIL_EXAMPLE.plaintext,
+  RAIL_EXAMPLE.rails,
+);
+
 export default function RailFencePage() {
   const idBase = useId();
   const [mode, setMode] = useState<InputMode>("encrypt");
@@ -127,9 +134,10 @@ export default function RailFencePage() {
   const differsFromExample =
     text !== example.plaintext || rails !== example.rails || mode !== "encrypt";
   const letters = letterCountOf(text);
+  // The trace cuts letters, not characters, so the note counts letters. Decrypt has no step player, so no note (B-07, B-08).
   const limitMessage =
-    Array.from(text).length > PLAYER_CHAR_LIMIT
-      ? `Only the first ${PLAYER_CHAR_LIMIT} characters are shown in the step player.`
+    mode === "encrypt" && letters > PLAYER_CHAR_LIMIT
+      ? `Only the first ${PLAYER_CHAR_LIMIT} letters are shown in the step player.`
       : null;
   const trace = useMemo(
     () => (letters > 0 ? buildRailTrace({ text, rails }) : null),
@@ -350,7 +358,17 @@ export default function RailFencePage() {
           Write the letters down the rails in a zigzag. Read the rails one after
           another.
         </p>
-        {trace === null ? (
+        {mode === "decrypt" ? (
+          decrypted === null ? (
+            <p className="rail-page__empty" role="status">
+              {DECRYPT_EMPTY_COPY}
+            </p>
+          ) : (
+            <p className="rail-page__decrypt">
+              {DECRYPT_NOTE}: <span className="mono">{decrypted}</span>
+            </p>
+          )
+        ) : trace === null ? (
           <p className="rail-page__empty" role="status">
             {EMPTY_COPY}
           </p>
@@ -368,14 +386,9 @@ export default function RailFencePage() {
             )}
           />
         )}
-        {decrypted !== null && (
-          <p className="rail-page__decrypt">
-            {DECRYPT_NOTE}: <span className="mono">{decrypted}</span>
-          </p>
-        )}
         <p className="rail-page__working">
           Working example: {RAIL_EXAMPLE.plaintext} with {RAIL_EXAMPLE.rails}{" "}
-          rails encrypts to WECRLTEERDSOEEFEAOCAIVDEN.
+          rails encrypts to {WORKED_CIPHERTEXT}.
         </p>
       </section>
 

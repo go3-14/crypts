@@ -1,11 +1,12 @@
 import "../../app/ui/tokens.css";
 import "../../app/ui/base.css";
-import { afterEach, describe, expect, test } from "vitest";
-import { page } from "vitest/browser";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { MemoryRouter } from "react-router";
 import RailFencePage from "../../app/algorithms/rail-fence/page";
 import {
+  RAIL_EXAMPLE,
   RAIL_EXAMPLES,
   RAIL_TOO_SHORT_TEXT,
 } from "../../app/algorithms/rail-fence/examples";
@@ -68,6 +69,55 @@ describe("the rail fence page", () => {
     expect(zigzagRows()).toBe(3);
     expect(text()).toContain(WORKED_CIPHER);
     expect(railEncrypt("WEAREDISCOVEREDFLEEATONCE", 3)).toBe(WORKED_CIPHER);
+  });
+
+  test("the worked ciphertext is computed by the engine, not typed (B-13)", async () => {
+    await render(
+      <MemoryRouter initialEntries={["/ciphers/rail-fence"]}>
+        <RailFencePage />
+      </MemoryRouter>,
+    );
+    const line =
+      document.querySelector(".rail-page__working")?.textContent ?? "";
+    expect(line).toContain(
+      `encrypts to ${railEncrypt(RAIL_EXAMPLE.plaintext, RAIL_EXAMPLE.rails)}.`,
+    );
+  });
+
+  test("decrypt mode has no zigzag and no step player, only the decrypted text (B-08)", async () => {
+    await render(
+      <MemoryRouter initialEntries={["/ciphers/rail-fence"]}>
+        <RailFencePage />
+      </MemoryRouter>,
+    );
+    const decrypt = Array.from(document.querySelectorAll("button")).find(
+      (button) => button.textContent?.trim() === "Decrypt",
+    );
+    if (decrypt === undefined) throw new Error("no Decrypt toggle");
+    decrypt.click();
+    await vi.waitFor(() => {
+      expect(text()).toContain("Decrypted text: ");
+    });
+    expect(zigzagRows()).toBe(0);
+    expect(document.querySelector(".rail-zigzag")).toBeNull();
+    expect(document.querySelector(".player-layout")).toBeNull();
+    expect(text()).not.toContain("Encrypt, step");
+  });
+
+  test("the limit note counts letters: 401 letters trigger it, 400 do not (B-07)", async () => {
+    await render(
+      <MemoryRouter initialEntries={["/ciphers/rail-fence"]}>
+        <RailFencePage />
+      </MemoryRouter>,
+    );
+    const field = document.querySelector<HTMLTextAreaElement>("#text-input");
+    if (field === null) throw new Error("no text field");
+    await userEvent.fill(field, "AB".repeat(200));
+    expect(text()).not.toContain("are shown in the step player");
+    await userEvent.fill(field, "A".repeat(401));
+    expect(text()).toContain(
+      "Only the first 400 letters are shown in the step player.",
+    );
   });
 
   test("a rail count of 1 shows the range copy and keeps the zigzag at 3 rails", async () => {

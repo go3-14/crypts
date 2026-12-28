@@ -241,8 +241,9 @@ export default function PlayfairPage() {
     [text],
   );
   const characterCount = Array.from(text).length;
+  // Only Encrypt has a step player to limit. Decrypt reads the whole text, so it shows no limit note (B-14).
   const limitMessage =
-    characterCount > PLAYER_CHAR_LIMIT
+    mode === "encrypt" && characterCount > PLAYER_CHAR_LIMIT
       ? `Only the first ${PLAYER_CHAR_LIMIT} characters are shown in the step player.`
       : null;
   const textHasOther = /[^A-Za-z]/.test(text);
@@ -260,8 +261,8 @@ export default function PlayfairPage() {
     [mode, text, keyword],
   );
   const decrypted = useMemo(
-    () => (mode === "decrypt" ? decryptText(limitedText, keyword) : null),
-    [mode, limitedText, keyword],
+    () => (mode === "decrypt" ? decryptText(text, keyword) : null),
+    [mode, text, keyword],
   );
   // The output the lab receives: the encryption of the text, or the typed ciphertext in Decrypt mode.
   const labCiphertext = useMemo(

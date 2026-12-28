@@ -296,8 +296,6 @@ function GridBoard({
           return letter === null ? (
             <span
               key={`cell-${index}`}
-              role="img"
-              aria-label="empty"
               className={classes.join(" ")}
               style={{ gridColumn: column + 1, gridRow: row + 3 }}
             />

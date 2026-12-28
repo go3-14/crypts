@@ -5,20 +5,27 @@ import { useId } from "react";
 import "./PlayfairKeyArea.css";
 
 export const KEYWORD_HELPER_COPY =
-  "Letters only. A letter used twice counts once. J is written as I.";
+  "Letters only. Spaces are dropped. A letter used twice counts once. J is written as I.";
 export const KEYWORD_ERROR_COPY = "Use letters only.";
 export const KEYWORD_EMPTY_COPY =
   "Enter a keyword to encrypt. The square is made from it.";
 
-// A keyword is one or more letters, A to Z in either case.
+// Spaces are word breaks. The engine drops them, so the field drops them too before it checks the keyword (B-03).
+export function compactKeyword(raw: string): string {
+  return raw.replace(/ /g, "");
+}
+
+// A keyword is one or more letters, A to Z in either case, with any spaces dropped.
 export function isKeywordValid(raw: string): boolean {
-  return raw.length > 0 && /^[A-Za-z]+$/.test(raw);
+  const compact = compactKeyword(raw);
+  return compact.length > 0 && /^[A-Za-z]+$/.test(compact);
 }
 
 // The message under the field, or null when the keyword is valid.
 export function keywordMessage(raw: string): string | null {
-  if (raw.length === 0) return KEYWORD_EMPTY_COPY;
-  if (!/^[A-Za-z]+$/.test(raw)) return KEYWORD_ERROR_COPY;
+  const compact = compactKeyword(raw);
+  if (compact.length === 0) return KEYWORD_EMPTY_COPY;
+  if (!/^[A-Za-z]+$/.test(compact)) return KEYWORD_ERROR_COPY;
   return null;
 }
 
