@@ -56,7 +56,7 @@
     "status": "broken",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "enigma",
@@ -65,7 +65,7 @@
     "status": "broken",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "playfair",
@@ -74,7 +74,7 @@
     "status": "broken",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "hill",
@@ -83,7 +83,7 @@
     "status": "broken",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "rail-fence",
@@ -92,7 +92,7 @@
     "status": "broken",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "columnar-transposition",
@@ -101,7 +101,7 @@
     "status": "broken",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "one-time-pad",

@@ -1,0 +1,82 @@
+/* The known-plaintext solve and the brute-force note on the Hill page. Colours come from tokens.css. Every
+   input and button has its own style, so no native control shows in a screenshot. */
+.hill-breaks {
+  display: grid;
+  gap: 12px;
+}
+
+.hill-breaks__fields {
+  display: grid;
+  gap: 12px;
+}
+
+/* Each block field group keeps 16px from the next, so a phone shows the two labels apart. */
+.hill-breaks__pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.hill-breaks__field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--state-text);
+}
+
+.hill-breaks__input {
+  box-sizing: border-box;
+  width: 6.5ch;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--state-graphic);
+  border-radius: 6px;
+  background: var(--surface-1);
+  color: var(--ink);
+  font-family: "JetBrains Mono Variable", monospace;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-ligatures: none;
+}
+
+.hill-breaks__input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The Solve button is the shared secondary attack button (attack-btn--secondary). Only its layout is set
+   here, so it keeps its own width inside the column. */
+.hill-breaks__solve {
+  justify-self: start;
+  align-self: flex-start;
+}
+
+.hill-breaks__result {
+  display: grid;
+  gap: 6px;
+}
+
+.hill-breaks__line {
+  display: block;
+}
+
+.hill-breaks__body,
+.hill-breaks__note p {
+  margin: 0;
+}
+
+.hill-breaks__found {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.hill-breaks__refused {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.hill-breaks__note {
+  display: grid;
+  gap: 8px;
+}

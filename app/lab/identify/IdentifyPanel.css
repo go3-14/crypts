@@ -1,0 +1,175 @@
+/* The identification section of /lab (plan 04-45). Colours come from the tokens in app/ui/tokens.css only, and
+   the type sizes are the four of the scale (13, 16, 20 and 28 px). No motion: the ranking appears at once. */
+
+.ident-lead {
+  max-width: 68ch;
+  margin: 0;
+  color: var(--text);
+}
+
+.ident-short {
+  margin: 0;
+  color: var(--text);
+}
+
+.ident-table > caption {
+  caption-side: bottom;
+  text-align: left;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.4;
+  padding-top: 8px;
+}
+
+.ident-table th[scope="row"] {
+  font-weight: 600;
+  text-align: left;
+}
+
+.ident-view-link {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ident-view-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ident-controls {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.ident-show {
+  min-height: 40px;
+}
+
+.ident-status {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.ident-ranking {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.ident-card {
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  padding: 12px 16px;
+  background: var(--bg);
+  min-width: 0;
+}
+
+.ident-card--tie {
+  border-style: dashed;
+}
+
+.ident-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.ident-card__name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ident-card__rank {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.ident-card__reason {
+  margin: 8px 0 0;
+  color: var(--text);
+}
+
+.ident-card__group {
+  margin-top: 8px;
+}
+
+.ident-card__word {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ident-card__list {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  color: var(--text);
+  list-style-type: disc;
+}
+
+.ident-card__side {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hair);
+}
+
+.ident-card__sub {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* The closed part of the ranking: the other families, under a Collapsible (UI-SPEC section 7). */
+.ident-more {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  min-width: 0;
+  margin-top: 12px;
+}
+
+.ident-more__panel {
+  width: 100%;
+  min-width: 0;
+}
+
+.ident-more__panel[hidden] {
+  display: none;
+}
+
+.ident-mark {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--text);
+  border-radius: 2px;
+}
+
+.ident-mark--solid {
+  background: var(--text);
+}
+
+.ident-guess-result,
+.ident-accuracy {
+  margin: 0;
+  color: var(--text);
+}
+
+.ident-accuracy {
+  font-size: 13px;
+  color: var(--text-2);
+}

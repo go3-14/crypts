@@ -1,0 +1,70 @@
+/* The rail count field in the input panel. Colours come from the control and error tokens in app/ui/tokens.css. */
+
+.rail-key {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rail-key__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rail-key__label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.rail-key__number {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.rail-key__input {
+  width: 72px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-family: "JetBrains Mono Variable", monospace;
+  text-align: center;
+}
+
+.rail-key__input--invalid {
+  outline: 2px solid var(--danger);
+  outline-offset: -2px;
+}
+
+.rail-key__step {
+  min-width: 40px;
+  border: 0;
+  background: var(--surface-2, transparent);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.rail-key__helper,
+.rail-key__message {
+  margin: 0;
+  font-size: 13px;
+}
+
+.rail-key__helper {
+  color: var(--text-2);
+}
+
+.rail-key__message {
+  color: var(--danger);
+}
+
+.rail-key__number {
+  align-self: flex-start;
+}

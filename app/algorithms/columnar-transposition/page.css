@@ -1,0 +1,31 @@
+/* The columnar page. Page styles use the columnar-page prefix. Colours and sizes come from the tokens. */
+
+/* The sections and the input panel sit in one column with the same gaps as the rail fence page. */
+.columnar-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .columnar-page {
+    gap: 16px;
+  }
+}
+
+.columnar-page__lead {
+  max-width: 68ch;
+}
+
+.columnar-page__give-up {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.columnar-page__reveal {
+  margin: 0;
+}

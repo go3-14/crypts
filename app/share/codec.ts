@@ -18,6 +18,12 @@ export const SHARE_ALGORITHMS = [
   "atbash",
   "affine",
   "subst",
+  "autokey",
+  "enigma",
+  "playfair",
+  "hill",
+  "rail",
+  "columnar",
 ] as const;
 
 export const SharePayloadSchema = v.strictObject({

@@ -1,0 +1,204 @@
+/* The key stream picture: Plaintext, Key and Ciphertext rows in the same columns. Cells are mono 20px (Phase 1 tape
+   size). Each row has its data role as the Phase 1 tapes do: the same tint, text colour and border as .tape--plain,
+   .tape--key and .tape--cipher, and the same row marker (circle, diamond, triangle). The primer and the copied key
+   cells differ by border style as well as colour: primer cells have a dashed outline, copied cells a solid one.
+   The current column is outlined in every row. */
+.kp {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  /* The narrowest a cell may get. At phone width the labels and eight letters must fit 288px, so cells shrink. */
+  --kp-cell-min: 1.5rem;
+}
+
+@media (max-width: 640px) {
+  .kp {
+    --kp-cell-min: 1.375rem;
+  }
+}
+
+.kp-grid {
+  position: relative;
+  display: grid;
+  align-items: stretch;
+  row-gap: 0.75rem;
+  column-gap: 2px;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* The row labels sit in the first column, and read as the row names, each in its role colour with its marker. */
+.kp-label {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.kp-label--plain {
+  color: var(--plain-text);
+}
+
+.kp-label--key {
+  color: var(--key-text);
+}
+
+.kp-label--cipher {
+  color: var(--cipher-text);
+}
+
+.kp-label--plain {
+  grid-row: 1;
+}
+
+.kp-label--key {
+  grid-row: 2;
+}
+
+.kp-label--cipher {
+  grid-row: 3;
+}
+
+.kp-cell {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  font-family: "JetBrains Mono Variable", monospace;
+  font-size: 20px;
+  line-height: 1;
+  font-variant-ligatures: none;
+  border: 1px solid var(--hair, currentColor);
+  border-radius: 4px;
+}
+
+/* Row placement: plaintext is row 1, key row 2, ciphertext row 3. The label takes column 1 in each row. */
+.kp-cell[data-kp-row="plain"] {
+  grid-row: 1;
+}
+
+.kp-cell[data-kp-row="key"] {
+  grid-row: 2;
+}
+
+.kp-cell[data-kp-row="cipher"] {
+  grid-row: 3;
+}
+
+/* The data roles, as on the tapes: plaintext is a 1px solid outline, key cells a tint with a 2px outline and
+   ciphertext cells a 3px double outline. */
+.kp-cell--plain:not(:empty) {
+  background: var(--plain-tint);
+  color: var(--plain-cell-text);
+  border: 1px solid var(--plain-graphic);
+}
+
+.kp-cell--cipher:not(:empty) {
+  background: var(--cipher-tint);
+  color: var(--cipher-cell-text);
+  border: 3px double var(--cipher-graphic);
+}
+
+/* A primer cell is key-tinted with a dashed outline. */
+.kp-cell--primer:not(:empty) {
+  background: var(--key-tint);
+  color: var(--key-cell-text);
+  border: 2px dashed var(--key-graphic);
+}
+
+/* A copied key cell is key-tinted with a solid outline, so it reads apart from the primer without colour. */
+.kp-cell--copied:not(:empty) {
+  background: var(--key-tint);
+  color: var(--key-cell-text);
+  border: 2px solid var(--key-graphic);
+}
+
+.kp-cell:empty {
+  border-color: var(--hair, currentColor);
+  opacity: 0.45;
+}
+
+/* The current column: an outline inside each cell of the column, so it reads without colour. */
+.kp-cell--current {
+  box-shadow: inset 0 0 0 2px currentColor;
+  font-weight: 600;
+}
+
+/* The link line sits over the grid. It runs in the gap between the plaintext row and the key row. */
+.kp-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* The link line appears over 200ms when the step changes. The keyed line restarts this animation. */
+.kp-link {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  animation: kp-link-in 200ms ease-out both;
+}
+
+@keyframes kp-link-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.kp-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.kp-swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid currentColor;
+  margin-left: 0.5rem;
+}
+
+.kp-swatch--primer {
+  border-style: dashed;
+  border-width: 2px;
+  border-color: var(--key-graphic);
+}
+
+.kp-swatch--derived {
+  background: var(--key-tint);
+  border-color: var(--key-graphic);
+}
+
+.kp-caption,
+.kp-decrypt-line {
+  margin: 0;
+}
+
+.kp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kp-link {
+    animation-duration: 0ms;
+  }
+}

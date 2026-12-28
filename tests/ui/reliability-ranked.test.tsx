@@ -472,3 +472,28 @@ test("scoreNote replaces the explanation text and nothing else", async () => {
     )
     .toBeVisible();
 });
+
+test("without onUseKey the table has no action column and no Use this key button", async () => {
+  await render(
+    <RankedTable
+      candidates={CANDIDATES}
+      matchedRank={null}
+      closestRank={null}
+      closestCorrect={null}
+      keyLength={6}
+      copy={RANKED_COPY}
+    />,
+  );
+  const heads = Array.from(document.querySelectorAll("thead th")).map((th) =>
+    th.textContent?.trim(),
+  );
+  expect(heads).toEqual(["Rank", "Key candidate", "Score", "Preview"]);
+  expect(document.querySelectorAll(".ranked-table__cell--action").length).toBe(
+    0,
+  );
+  expect(
+    Array.from(document.querySelectorAll("button")).some(
+      (button) => button.textContent?.trim() === "Use this key",
+    ),
+  ).toBe(false);
+});

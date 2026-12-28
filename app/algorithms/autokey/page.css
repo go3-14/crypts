@@ -1,0 +1,92 @@
+/* Styles for the Autokey page only. The section frame is in app/ui/algorithm/sections.css, the key stream
+   picture in ui/KeyStreamPicture.css, the break panels in ui/breaks/AutokeyBreaks.css and the leak charts in
+   leak/AutokeyLeak.css. Font sizes stay on the four-size scale (13, 16, 20, 28). */
+
+.autokey-page {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.autokey-page__lead {
+  margin: 0;
+  max-width: 68ch;
+  font-size: 16px;
+}
+
+.autokey-key {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  max-width: 320px;
+}
+
+.autokey-key__input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  font-size: 16px;
+  font-variant-ligatures: none;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--ctrl);
+  border-radius: 6px;
+  text-transform: uppercase;
+}
+
+.autokey-key__error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.autokey-break-source {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+
+.autokey-breaks {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.autokey-giveup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.autokey-giveup__line {
+  margin: 0;
+  font-size: 16px;
+  font-family: "JetBrains Mono Variable", monospace;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+/* A key stream row scrolls inside its own box on a phone, so the page itself never scrolls sideways. */
+.autokey-page .kp-rows {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+@media (max-width: 480px) {
+  .autokey-page {
+    gap: 32px;
+  }
+
+  .autokey-key {
+    max-width: 100%;
+  }
+}

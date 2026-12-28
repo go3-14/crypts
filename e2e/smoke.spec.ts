@@ -67,6 +67,8 @@ test("backstop: the affine mapping picture at 320 pixels has no horizontal page 
 for (const { slug, run } of [
   { slug: "substitution", run: "Run search" },
   { slug: "affine", run: "Run attack" },
+  { slug: "playfair", run: "Run the square search" },
+  { slug: "columnar-transposition", run: "Run the width and order search" },
 ]) {
   test(`backstop: the ${slug} page creates its attack worker before Run is pressed`, async ({
     page,
@@ -83,6 +85,23 @@ for (const { slug, run } of [
         ),
       )
       .toBeGreaterThanOrEqual(1);
+  });
+}
+
+// The Autokey and Hill pages do not preload a worker, so the backstop above does not apply to them. Each page
+// shows its run control, the one a learner presses to start its break.
+for (const { slug, run } of [
+  { slug: "autokey", run: "Run the primer search" },
+  { slug: "hill", run: "Solve the key" },
+  { slug: "enigma", run: "Run the staged search" },
+]) {
+  test(`backstop: the ${slug} page shows its run control, ${run}`, async ({
+    page,
+  }) => {
+    await page.goto(`ciphers/${slug}`);
+    await expect(
+      page.getByRole("button", { name: run, exact: true }).first(),
+    ).toBeVisible({ timeout: 60_000 });
   });
 }
 

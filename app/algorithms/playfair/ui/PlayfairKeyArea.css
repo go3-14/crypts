@@ -1,0 +1,43 @@
+/* The keyword field. The field keeps its own width and does not stretch. Its font is mono 16px. */
+.playfair-key {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.playfair-key__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.playfair-key__input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 20ch;
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--surface-1);
+  border: 1px solid var(--text-3);
+  border-radius: 4px;
+}
+
+.playfair-key__input--invalid {
+  border-color: var(--danger, var(--text));
+}
+
+.playfair-key__helper,
+.playfair-key__message {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.playfair-key__message {
+  color: var(--text);
+  font-weight: 600;
+}

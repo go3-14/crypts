@@ -1,0 +1,18 @@
+{
+  "pressFiveA": "BDZGO",
+  "repeatOfA": {
+    "letter": "B",
+    "first": 1,
+    "second": 13
+  },
+  "selfMapCount": 0,
+  "settings": {
+    "order": "I II III",
+    "window": "AAA",
+    "rings": "AAA",
+    "plugboard": "none"
+  },
+  "windowsChecked": 17576,
+  "lettersChecked": 26,
+  "script": "scripts/measure-enigma.mjs"
+}

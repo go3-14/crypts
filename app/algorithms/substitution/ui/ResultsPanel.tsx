@@ -25,7 +25,7 @@ import {
 import type { SearchRun } from "../searchRun";
 import { keyComparison, type KeyComparison } from "../comparison";
 import { KeyComparisonBlock } from "./KeyComparison";
-import { ScoreCurve } from "./ScoreCurve";
+import { ScoreCurve } from "../../../ui/analysis/ScoreCurve";
 import "../page.css";
 
 // The ranked restarts show this many rows, unless the learner asks for all of them.

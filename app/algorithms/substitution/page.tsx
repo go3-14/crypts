@@ -74,7 +74,7 @@ import {
   PRACTICE_SOURCE,
 } from "./practice";
 import { HandBoard } from "./ui/HandBoard";
-import { ReplayPanel } from "./ui/ReplayPanel";
+import { SubstitutionReplay } from "./ui/SubstitutionReplay";
 import { ResultsPanel } from "./ui/ResultsPanel";
 import { SearchRunner } from "./ui/SearchRunner";
 import { SUBSTITUTION_ATTACK_MAP } from "./attack-map";
@@ -823,7 +823,7 @@ export default function SubstitutionPage() {
               />
               {/* The replay follows the results above: it goes when the run is cleared. Its key restarts it from
                   swap 0 for each run. */}
-              <ReplayPanel key={search.run.jobId} run={search.run} />
+              <SubstitutionReplay key={search.run.jobId} run={search.run} />
             </>
           </DemoAnchor>
         </section>

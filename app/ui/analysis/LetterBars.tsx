@@ -6,6 +6,7 @@ import "./leak.css";
 // Shared UI: this file must not import from app/algorithms (lint boundary).
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const LETTER_LIST: readonly string[] = LETTERS.split("");
 // On a phone the drawing is about as wide as the screen, so its 13px text is not scaled down.
 const VIEW_WIDTH = 520;
 const VIEW_WIDTH_NARROW = 340;
@@ -14,6 +15,10 @@ const MARGIN_LEFT_NARROW = 26;
 const DEFAULT_HEIGHT = 160;
 const DEFAULT_Y_MAX = 15;
 const Y_TICKS = [0, 5, 10, 15];
+// Steps for a scale above 15. The first step that leaves at most four intervals is used, so a larger scale
+// gets its own labels instead of bars with none. Scales of 15 or lower keep Y_TICKS exactly as before.
+const TICK_STEPS = [5, 10, 20, 25, 50, 100];
+const MAX_INTERVALS = 4;
 
 export type LetterRole = "plain" | "cipher" | "state";
 
@@ -57,7 +62,27 @@ export type LetterBarsProps = {
   height?: number;
   // Words put before the visually hidden summary, for example "Plaintext".
   label?: string;
+  // The letter under each bar, in bar order. The default is A to Z. Twenty-six letters, one per bar.
+  letters?: readonly string[];
 };
+
+// The y tick values for a scale maximum: the fixed ticks up to 15, and for a larger scale multiples of a step.
+export function yTicksFor(yMax: number): number[] {
+  if (yMax <= DEFAULT_Y_MAX) {
+    return Y_TICKS.filter((tick) => tick <= yMax);
+  }
+  const step =
+    TICK_STEPS.find(
+      (candidate) => Math.floor(yMax / candidate) <= MAX_INTERVALS,
+    ) ??
+    TICK_STEPS[TICK_STEPS.length - 1] ??
+    100;
+  const ticks: number[] = [];
+  for (let tick = 0; tick <= yMax; tick += step) {
+    ticks.push(tick);
+  }
+  return ticks;
+}
 
 // Keeps a bad value from reaching the scale: NaN and negatives count as zero.
 function clean(value: number | undefined): number {
@@ -65,13 +90,16 @@ function clean(value: number | undefined): number {
 }
 
 // The most common letter and its share, or null when every value is zero.
-function mostCommon(values: readonly number[]): {
+function mostCommon(
+  values: readonly number[],
+  letters: readonly string[],
+): {
   letter: string;
   percent: number;
 } | null {
   let best = -1;
   let bestValue = 0;
-  for (let i = 0; i < LETTERS.length; i++) {
+  for (let i = 0; i < letters.length; i++) {
     const value = clean(values[i]);
     if (value > bestValue) {
       best = i;
@@ -81,15 +109,16 @@ function mostCommon(values: readonly number[]): {
   if (best < 0) {
     return null;
   }
-  return { letter: LETTERS.charAt(best), percent: bestValue };
+  return { letter: letters[best] ?? "", percent: bestValue };
 }
 
 function summaryOf(
   values: readonly number[],
   label: string | undefined,
+  letters: readonly string[],
 ): string {
   const prefix = label ? `${label}: ` : "";
-  const top = mostCommon(values);
+  const top = mostCommon(values, letters);
   if (top === null) {
     return `${prefix}None is the most common letter.`;
   }
@@ -134,6 +163,7 @@ export function LetterBars({
   yMax = DEFAULT_Y_MAX,
   height = DEFAULT_HEIGHT,
   label,
+  letters = LETTER_LIST,
 }: LetterBarsProps) {
   const look = ROLE_LOOK[role];
   const narrow = useNarrow();
@@ -144,7 +174,7 @@ export function LetterBars({
   const plotBottom = height - MARGIN.bottom;
 
   const x = scaleBand<string>()
-    .domain(LETTERS.split(""))
+    .domain([...letters])
     .range([plotLeft, plotRight])
     .paddingInner(0.2)
     .paddingOuter(0.1);
@@ -154,7 +184,7 @@ export function LetterBars({
 
   const bandWidth = x.bandwidth();
   const referenceSteps = reference
-    ? LETTERS.split("").map((letter, i) => {
+    ? letters.map((letter, i) => {
         const left = x(letter) ?? 0;
         const at = yOf(clean(reference[i]));
         return `M${left} ${at} H${left + bandWidth}`;
@@ -187,7 +217,7 @@ export function LetterBars({
         preserveAspectRatio="xMidYMid meet"
         style={{ display: "block", width: "100%", height, overflow: "visible" }}
       >
-        {Y_TICKS.filter((tick) => tick <= yMax).map((tick) => (
+        {yTicksFor(yMax).map((tick) => (
           <text
             key={tick}
             data-tick={tick}
@@ -202,7 +232,7 @@ export function LetterBars({
           </text>
         ))}
 
-        {LETTERS.split("").map((letter, i) => {
+        {letters.map((letter, i) => {
           const value = clean(values[i]);
           const barY = yOf(value);
           return (
@@ -231,7 +261,7 @@ export function LetterBars({
           style={{ stroke: "var(--text-2)", strokeWidth: 1 }}
         />
 
-        {LETTERS.split("").map((letter) => (
+        {letters.map((letter) => (
           <text
             key={letter}
             data-axis={letter}
@@ -260,7 +290,7 @@ export function LetterBars({
         ) : null}
       </svg>
 
-      <p className="leak-sr-only">{summaryOf(values, label)}</p>
+      <p className="leak-sr-only">{summaryOf(values, label, letters)}</p>
     </figure>
   );
 }

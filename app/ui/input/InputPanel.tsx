@@ -51,6 +51,8 @@ export type InputPanelProps = {
   // Optional key area that replaces the text key field (Caesar wheel, affine fields, substitution alphabet).
   // Without it the panel renders the text key field exactly as before.
   keyArea?: ReactNode;
+  // Off for an algorithm that cannot decrypt yet: the Decrypt choice is then not offered. Default on.
+  showDecrypt?: boolean;
   // Optional action row (Open in the lab, Copy link). Renders nothing when not given.
   actions?: ReactNode;
 };
@@ -83,6 +85,7 @@ export function Marker({
 
 export function InputPanel({
   mode,
+  showDecrypt = true,
   onModeChange,
   text,
   onTextChange,
@@ -124,24 +127,27 @@ export function InputPanel({
   return (
     <section className="input-panel" aria-label="Input">
       <div className="input-panel__row">
-        <ToggleGroup
-          aria-label="Mode"
-          className="control-group"
-          value={[mode]}
-          onValueChange={(values) => {
-            const next = values[0];
-            if (next === "encrypt" || next === "decrypt") {
-              onModeChange(next);
-            }
-          }}
-        >
-          <Toggle value="encrypt" className="control-group__item">
-            Encrypt
-          </Toggle>
-          <Toggle value="decrypt" className="control-group__item">
-            Decrypt
-          </Toggle>
-        </ToggleGroup>
+        {/* One mode is no choice, so with showDecrypt off there is no mode control at all. */}
+        {showDecrypt && (
+          <ToggleGroup
+            aria-label="Mode"
+            className="control-group"
+            value={[mode]}
+            onValueChange={(values) => {
+              const next = values[0];
+              if (next === "encrypt" || next === "decrypt") {
+                onModeChange(next);
+              }
+            }}
+          >
+            <Toggle value="encrypt" className="control-group__item">
+              Encrypt
+            </Toggle>
+            <Toggle value="decrypt" className="control-group__item">
+              Decrypt
+            </Toggle>
+          </ToggleGroup>
+        )}
 
         <div className="input-panel__example">
           <Select.Root

@@ -1,0 +1,248 @@
+/* The Enigma crib dragging panel. Font sizes stay on the type scale (13, 16 and 20 px). Letters use the mono
+   face with ligatures off, so ciphertext and crib letters never merge. */
+
+.crib-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.crib-panel__heading {
+  margin: 0;
+}
+
+.crib-panel__intro {
+  margin: 0;
+  max-width: 68ch;
+}
+
+.crib-panel__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 68ch;
+}
+
+.crib-panel__label {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.crib-panel__input {
+  width: 100%;
+  max-width: 16ch;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  background: var(--surface-1);
+  color: var(--text);
+  font-size: 16px;
+  font-variant-ligatures: none;
+  text-transform: uppercase;
+}
+
+.crib-panel__helper {
+  margin: 0;
+}
+
+.crib-panel__placement {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.crib-panel__slider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 68ch;
+}
+
+.crib-panel__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  touch-action: none;
+}
+
+.crib-panel__track {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--ctrl);
+}
+
+.crib-panel__indicator {
+  position: absolute;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.crib-panel__thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.crib-panel__value,
+.crib-panel__result {
+  margin: 0;
+}
+
+.crib-panel__state {
+  margin: 0;
+}
+
+.crib-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.crib-panel__button,
+.crib-marks__clear {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The strip scrolls inside its own box, so a long text never widens the page. */
+.crib-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 100%;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.crib-strip__row {
+  display: flex;
+  gap: 2px;
+  width: max-content;
+}
+
+.crib-strip__cell {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 32px;
+  box-sizing: border-box;
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 16px;
+  font-variant-ligatures: none;
+}
+
+.crib-strip__cell--cipher {
+  background: var(--cipher-tint);
+  color: var(--cipher-cell-text);
+}
+
+.crib-strip__cell--crib {
+  position: relative;
+  background: var(--state-tint);
+  color: var(--state-cell-text);
+}
+
+.crib-strip__cell--empty {
+  background: transparent;
+}
+
+/* A clash has a cross, the word Clash and a 2px dotted outline. The shape carries it, not the colour alone. */
+.crib-strip__cell--clash {
+  outline: 2px dotted var(--state-graphic);
+  outline-offset: -2px;
+}
+
+/* The cross sits in the corner, out of the flow, so the crib letter stays centred over its ciphertext letter. */
+.crib-strip__cross {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--state-graphic);
+}
+
+.crib-strip__cell--word {
+  width: 28px;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.crib-marks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* The mark table scrolls inside a box of at most 320px, so a long text does not push the page down. The heading
+   row stays in view while the rows scroll. */
+.crib-marks__scroll {
+  box-sizing: border-box;
+  max-height: 320px;
+  max-width: 68ch;
+  overflow-y: auto;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+}
+
+.crib-marks__scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.crib-marks__table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-1);
+}
+
+.crib-marks__table {
+  width: 100%;
+  max-width: 68ch;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+
+.crib-marks__table th,
+.crib-marks__table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--hair);
+  text-align: left;
+}
+
+.crib-marks__position {
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-variant-ligatures: none;
+}
+
+.crib-marks__summary,
+.crib-marks__caption {
+  margin: 0;
+  max-width: 68ch;
+}

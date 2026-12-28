@@ -1,0 +1,275 @@
+{
+  "source": {
+    "title": "Pride and Prejudice",
+    "author": "Jane Austen",
+    "url": "https://www.gutenberg.org/cache/epub/1342/pg1342.txt",
+    "licence": "Public domain in the USA, Project Gutenberg eBook 1342",
+    "retrieved": "2026-12-28",
+    "corpusSha256": "db9ada266958b1876bb95abedc2e9531813daafcb2ff9c6cf1218d1bfe856883",
+    "corpusLetters": 563924
+  },
+  "seed": 2026,
+  "asOf": "2026-12-28",
+  "texts": 20,
+  "measure": {
+    "ranking": "rankRails (app/algorithms/rail-fence/attacks/bruteForceRails.ts): every rail count from 2 to 10, scored with the quadgram table app/analysis/data/english-quadgrams.q8 through loadQuadgrams",
+    "success": "the first-ranked count equals the count the text was encrypted with. A tie goes to the smaller count, as the page ranks it",
+    "counts": [2, 3, 4, 5, 6, 7, 8, 9, 10],
+    "lengths": [50, 100, 200, 400],
+    "script": "scripts/measure-rail-fence.mjs"
+  },
+  "rows": [
+    {
+      "rails": 2,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 2,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 2,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 2,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 3,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 3,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 3,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 3,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 4,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 4,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 4,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 4,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 5,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 5,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 5,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 5,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 6,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 6,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 6,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 6,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 7,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 7,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 7,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 7,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 8,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 8,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 8,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 8,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 9,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 9,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 9,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 9,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 10,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 10,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 10,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "rails": 10,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    }
+  ]
+}

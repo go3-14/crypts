@@ -1,0 +1,108 @@
+/* The Playfair square. The StateGrid base and the key role come from aes.css; these rules set the
+   size, the number axes and the pair marks for this page. Font sizes are on the scale: 13px for labels
+   and 16px for body text. */
+.playfair-square {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  max-width: 100%;
+}
+
+.playfair-square__frame {
+  display: grid;
+  grid-template-columns: 20px auto;
+  column-gap: 4px;
+  align-items: start;
+}
+
+.playfair-square__cols {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(5, 48px);
+  column-gap: 4px;
+  padding-inline: 4px;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--text-3);
+  text-align: center;
+}
+
+.playfair-square__body {
+  display: grid;
+  grid-template-columns: 20px auto;
+  column-gap: 4px;
+}
+
+.playfair-square__rows {
+  display: grid;
+  grid-template-rows: repeat(5, 48px);
+  row-gap: 4px;
+  padding-block: 4px;
+  font-size: 13px;
+  color: var(--text-3);
+  line-height: 48px;
+  text-align: center;
+}
+
+.playfair-square .state-grid {
+  padding: 4px;
+  max-width: 100%;
+}
+
+/* The grid and the dotted rule share one box, so the rule lines up with the cell centres. */
+.playfair-square__grid {
+  position: relative;
+  max-width: 100%;
+}
+
+.playfair-square__rule-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  color: var(--text);
+}
+
+.playfair-square__rule {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.playfair-square__rule-word {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.playfair-square__rule-sentence {
+  font-size: 16px;
+}
+
+.playfair-square__live {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.playfair-conventions {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  font-size: 13px;
+  color: var(--text-2);
+  display: grid;
+  gap: 4px;
+}
+
+/* Pair outline moves in 200ms on a step change. Reduced motion makes it instant. */
+.playfair-square .state-grid__cell {
+  transition:
+    outline-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playfair-square .state-grid__cell {
+    transition: none;
+  }
+}

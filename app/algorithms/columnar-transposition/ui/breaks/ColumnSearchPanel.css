@@ -1,0 +1,33 @@
+/* The width and order search panel. Page styles use the columnar-search prefix. Colours come from the tokens. */
+
+.columnar-search {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.columnar-search__intro,
+.columnar-search__limits {
+  margin: 0;
+  max-width: 68ch;
+}
+
+.columnar-search__result,
+.columnar-search__message,
+.columnar-search__replay-note,
+.columnar-search__compare {
+  margin: 0;
+}
+
+.columnar-search__check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.columnar-search__replay-step {
+  margin: 0;
+  /* The reading is 32 letters with no spaces, so it breaks anywhere rather than past the edge of a phone. */
+  overflow-wrap: anywhere;
+}

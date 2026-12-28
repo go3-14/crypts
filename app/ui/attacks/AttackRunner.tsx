@@ -28,12 +28,21 @@ export type AttackRunnerCopy = {
   resultNoun: string;
   // The text under the empty-state heading, before any run.
   emptyBody: string;
+  // The empty-state heading. Defaults to "No attack run yet". Empty draws no heading.
+  emptyHeading: string;
+  // The run button label. Defaults to "Run attack".
+  runLabel: string;
+  // Words added after the cancelled line, as in "The best square so far is shown.". Empty by default.
+  partialNote: string;
 };
 
 const DEFAULT_COPY: AttackRunnerCopy = {
   progressLabel: "Working",
   resultNoun: "results",
   emptyBody: "Run the attack to see its results here.",
+  emptyHeading: "No attack run yet",
+  runLabel: "Run attack",
+  partialNote: "",
 };
 const UNSUPPORTED_COPY =
   "This browser cannot run the attack in the background. The visuals still work.";
@@ -47,14 +56,20 @@ export function groupThousands(n: number): string {
 }
 
 export type AttackRunnerProps = {
-  title?: string;
+  // The heading of the run area. Null draws no heading, for a page that heads the section itself.
+  title?: string | null;
   modes: readonly AttackMode[];
+  // The accessible name of the mode group. Defaults to "Attack".
+  modeLabel?: string;
   selectedMode: string;
   onModeChange: (mode: string) => void;
   runnable: boolean;
   disabledReason: string | null;
   state: AttackState;
   progressLabel?: string | null;
+  // The count the bar shows, when the page's own count is the one its text reads (for example one stage of a
+  // staged search). Null or absent: the bar reads the state's overall progress.
+  barProgress?: { done: number; total: number } | null;
   notice?: string | null;
   // What the progress counts, for the cancelled line: "keys tried", "steps" and so on.
   progressUnit?: string;
@@ -68,6 +83,10 @@ export type AttackRunnerProps = {
   copy?: Partial<AttackRunnerCopy>;
   reliability?: ReactNode | null;
   footer?: ReactNode | null;
+  // The line for a cancelled run. Default: "Partial. Cancelled after {done} of {total} {unit}."
+  cancelledText?: (state: AttackState) => string;
+  // The line for a failed run, given the worker's message. Default: the stopped copy with a retry sentence.
+  stoppedText?: (message: string | null) => string;
 };
 
 // The error copy. The hook reports a generic message when the worker itself stops, so that case
@@ -125,12 +144,14 @@ export function AttackRunner({
   title = "Run an attack",
   copy: copyOverrides = {},
   modes,
+  modeLabel = "Attack",
   selectedMode,
   onModeChange,
   runnable,
   disabledReason,
   state,
   progressLabel = null,
+  barProgress = null,
   notice = null,
   progressUnit = "steps",
   topResult = null,
@@ -140,13 +161,16 @@ export function AttackRunner({
   resultCount = null,
   reliability = null,
   footer = null,
+  cancelledText,
+  stoppedText,
 }: AttackRunnerProps) {
   const copy: AttackRunnerCopy = { ...DEFAULT_COPY, ...copyOverrides };
   const running = state.status === "running";
   const progress = state.progress;
   const done = progress?.done ?? 0;
   const total = progress?.total ?? 0;
-  const barWidth = percent(done, total);
+  const bar = barProgress ?? { done, total };
+  const barWidth = percent(bar.done, bar.total);
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === "Escape" && running) {
@@ -220,12 +244,14 @@ export function AttackRunner({
       >
         {announcement}
       </output>
-      <h2 className="attack-runner__title">{title}</h2>
+      {title === null ? null : (
+        <h2 className="attack-runner__title">{title}</h2>
+      )}
 
       {/* One mode leaves nothing to choose, so the choice is drawn only for two or more. */}
       {modes.length > 1 && (
         <ToggleGroup
-          aria-label="Attack"
+          aria-label={modeLabel}
           className="attack-toggle"
           value={[selectedMode]}
           onValueChange={handleModeChange}
@@ -258,7 +284,7 @@ export function AttackRunner({
             onRun(selectedMode);
           }}
         >
-          {running ? "Running" : "Run attack"}
+          {running ? "Running" : copy.runLabel}
         </button>
         {running && (
           <button
@@ -305,8 +331,8 @@ export function AttackRunner({
       <div className="attack-runner__result">
         {state.status === "idle" && (
           <div className="attack-runner__empty">
-            <h3>No attack run yet</h3>
-            <p>{copy.emptyBody}</p>
+            {copy.emptyHeading === "" ? null : <h3>{copy.emptyHeading}</h3>}
+            {copy.emptyBody === "" ? null : <p>{copy.emptyBody}</p>}
           </div>
         )}
 
@@ -325,7 +351,9 @@ export function AttackRunner({
         {state.status === "cancelled" && (
           <>
             <p className="attack-runner__status">
-              {`Partial. Cancelled after ${groupThousands(done)} of ${groupThousands(total)} ${progressUnit}.`}
+              {cancelledText !== undefined
+                ? cancelledText(state)
+                : `Partial. Cancelled after ${groupThousands(done)} of ${groupThousands(total)} ${progressUnit}.${copy.partialNote === "" ? "" : ` ${copy.partialNote}`}`}
             </p>
             {renderResult?.(state)}
             {reliability}
@@ -337,7 +365,9 @@ export function AttackRunner({
             className="attack-runner__status attack-runner__danger"
             role="alert"
           >
-            {stoppedCopy(state.message)}
+            {stoppedText !== undefined
+              ? stoppedText(state.message)
+              : stoppedCopy(state.message)}
           </p>
         )}
 

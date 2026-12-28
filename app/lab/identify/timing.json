@@ -1,0 +1,14 @@
+{
+  "asOf": "2026-12-29",
+  "browser": "Chromium 158.0.8127.88",
+  "cores": 16,
+  "node": "v26.12.0",
+  "measuredBy": "One browser page running the identification analysis (analyseText) on the first 4,000 letters of a public-domain text, on the page thread. One warm-up run, then the timed runs.",
+  "letters": 4000,
+  "trials": 5,
+  "runsMs": [3.3, 3.3, 2.5, 2.4, 2.2],
+  "medianMs": 2.5,
+  "maxMs": 3.3,
+  "targetMs": 100,
+  "decision": "main thread"
+}

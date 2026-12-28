@@ -1,0 +1,80 @@
+/* Styles for the Hill page only. The section frame is in app/ui/algorithm/sections.css. The key area is in
+   ui/HillKeyArea.css and the matrix picture in ui/MatrixSteps.css. */
+
+.hill-page {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-width: 0;
+}
+
+/* Only for screen readers: the polite region that announces an invalid key after a short pause. */
+.hill-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.hill-page__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 260px;
+  min-width: 0;
+}
+
+.hill-page__label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.hill-page__input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "JetBrains Mono Variable", monospace;
+  font-size: 16px;
+  text-transform: uppercase;
+}
+
+@media (max-width: 639px) {
+  .hill-page__input {
+    min-height: 44px;
+  }
+}
+
+.hill-page__note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.hill-page__output {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* The 3 by 3 example button keeps its own width instead of stretching across the page. */
+.hill-page__load-example {
+  justify-self: start;
+  align-self: flex-start;
+}
+
+.hill-page__subheading {
+  margin: 16px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+}

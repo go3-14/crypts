@@ -1,0 +1,119 @@
+/* The lab view choices of plan 04-25: the single-choice groups, the readouts under each view, and the
+   marked diagonal of the block grids. Colours come from the tokens in app/ui/tokens.css only. */
+
+.lab-view-toggle {
+  justify-self: start;
+  width: max-content;
+  max-width: 100%;
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.lab-view-toggle__item {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.lab-view-toggle__item + .lab-view-toggle__item {
+  border-left: 1px solid var(--ctrl);
+}
+
+.lab-view-toggle__item[data-pressed] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.lab-view-toggle__item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.lab-view-readout {
+  margin: 0;
+  color: var(--text);
+}
+
+/* The diagonal of a block grid holds the blocks whose two letters are the same. It is outlined in the
+   text colour (not the accent), 2px, on the square of each diagonal cell. Heatmap26 is not changed. */
+.lab-heatmap__box--blocks [data-cell="0,0"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="1,1"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="2,2"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="3,3"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="4,4"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="5,5"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="6,6"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="7,7"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="8,8"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="9,9"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="10,10"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="11,11"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="12,12"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="13,13"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="14,14"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="15,15"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="16,16"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="17,17"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="18,18"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="19,19"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="20,20"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="21,21"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="22,22"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="23,23"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="24,24"] .heatmap26__square,
+.lab-heatmap__box--blocks [data-cell="25,25"] .heatmap26__square {
+  stroke: var(--text);
+  stroke-width: 2px;
+}
+
+/* Letter order: the bars and the table of letters, when the largest share comes first. */
+.lab-letters__readouts {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.lab-letters__readouts p {
+  margin: 0;
+  color: var(--text);
+}
+
+.lab-letters__controls {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* On a phone (the 639px breakpoint of the section navigation) the choices stack in one column, each the full
+   width of the group, with one outline around the group and a divider between the choices. */
+@media (max-width: 639px) {
+  .lab-view-toggle {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .lab-view-toggle__item {
+    width: 100%;
+    min-height: 44px;
+    justify-content: flex-start;
+  }
+
+  .lab-view-toggle__item + .lab-view-toggle__item {
+    border-left: 0;
+    border-top: 1px solid var(--ctrl);
+  }
+}

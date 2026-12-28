@@ -1,0 +1,50 @@
+/* The five presses picture. Row one is the letter A five times (plaintext), row two is the five outputs (ciphertext).
+   Letters use the mono face with ligatures off. */
+
+.five-presses {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.five-presses__heading {
+  margin: 0;
+}
+
+.five-presses__grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 40ch;
+}
+
+.five-presses__input,
+.five-presses__output {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 8px;
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 20px;
+  font-variant-ligatures: none;
+}
+
+.five-presses__input {
+  background: var(--plain-tint);
+  color: var(--plain-cell-text);
+}
+
+.five-presses__output {
+  background: var(--cipher-tint);
+  color: var(--cipher-cell-text);
+}
+
+.five-presses__sentence,
+.five-presses__limits {
+  margin: 0;
+  max-width: 68ch;
+}

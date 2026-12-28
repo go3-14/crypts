@@ -1,12 +1,13 @@
-// The score curve of the substitution search (plan 03-25, UI-SPEC "Search for the key", D-08). It is an SVG line
-// drawn with d3 scale and shape maths only. React owns the DOM: d3 never mutates it. The points are decimated to
+// The score curve of a search (plan 03-25, UI-SPEC "Search for the key", D-08). It is an SVG line drawn with d3
+// scale and shape maths only. React owns the DOM: d3 never mutates it. The points are decimated to
 // at most CURVE_POINT_LIMIT before drawing, and each restart is a dashed marker with its number. The viewBox is the
 // width of the box the curve sits in, so its 13px text is drawn at 13px on every width instead of shrinking on a phone.
+// The copy is passed in as props. The defaults are the substitution search's copy, so a page that passes none is unchanged.
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { scaleLinear } from "d3-scale";
 import { curveStepAfter, line } from "d3-shape";
-import { thinCurve, type CurveMarker, type CurvePoint } from "../results";
-import "../page.css";
+import { thinCurve, type CurveMarker, type CurvePoint } from "./curve";
+import "./scoreCurve.css";
 
 const FALLBACK_WIDTH = 640;
 const MIN_WIDTH = 280;
@@ -14,9 +15,15 @@ const MAX_WIDTH = 960;
 // The UI-SPEC heights: 240px on desktop, 200px on phone.
 const PHONE_WIDTH = 480;
 const MARGIN = { top: 28, right: 16, bottom: 44, left: 72 };
-const X_LABEL = "Swaps tried";
-const Y_LABEL = "Score (higher is closer to English)";
-const EMPTY_COPY = "The curve appears here once the search has scored a swap.";
+// The row of the restart labels. The head label "Restart" and the per-marker numbers share it, so they line up (C-10).
+// The head once sat 22px above the plot, which put it on the figure's y-label line and above the SVG.
+const MARKER_LABEL_Y = MARGIN.top - 8;
+const DEFAULT_TITLE = "Score by swap";
+const DEFAULT_X_LABEL = "Swaps tried";
+const DEFAULT_Y_LABEL = "Score (higher is closer to English)";
+const DEFAULT_EMPTY_COPY =
+  "The curve appears here once the search has scored a swap.";
+const DEFAULT_MARKER_LABEL = "Restart";
 // Restart labels sit above the plot, clear of the line. "Restart 1" is used when every marker has this much room.
 // Otherwise the row is headed "Restart" and each marker shows its number.
 const FULL_LABEL_WIDTH = 88;
@@ -24,12 +31,39 @@ const FULL_LABEL_WIDTH = 88;
 const LABEL_GAP = 20;
 // About one x tick every 80 pixels, and never fewer than two, so tick labels do not run together on a phone.
 const TICK_PIXELS = 80;
+// A 13px mono character is about 8px wide. A label is kept inside the box with this estimate.
+const LABEL_CHAR_WIDTH = 8;
+
+export type LabelAnchor = "start" | "middle" | "end";
+
+// Where a marker label goes so that it stays inside the chart. The anchor is kept when the label fits. A label that
+// would run past the left edge starts at the left edge, and one that would run past the right edge ends there.
+export function placeLabel(
+  at: number,
+  text: string,
+  anchor: LabelAnchor,
+  width: number,
+): { x: number; anchor: LabelAnchor } {
+  const size = text.length * LABEL_CHAR_WIDTH;
+  const left =
+    anchor === "start" ? at : anchor === "middle" ? at - size / 2 : at - size;
+  if (left < 0) return { x: 0, anchor: "start" };
+  if (left + size > width) return { x: width, anchor: "end" };
+  return { x: at, anchor };
+}
 
 export interface ScoreCurveProps {
   readonly points: readonly CurvePoint[];
   readonly markers: readonly CurveMarker[];
   // The best score so far, read aloud in a visually hidden summary. Null when there is none.
   readonly bestScore: number | null;
+  // The copy of the curve. Each defaults to the substitution search's wording.
+  readonly title?: string;
+  readonly xLabel?: string;
+  readonly yLabel?: string;
+  readonly emptyCopy?: string;
+  // Heads the restart markers, and prefixes each number when every marker has room for its label.
+  readonly markerLabel?: string;
 }
 
 // The width of the box the curve sits in, measured once the page is in the browser. Until then the fallback is
@@ -54,14 +88,23 @@ function useBoxWidth(): [RefObject<HTMLDivElement | null>, number] {
   return [ref, width];
 }
 
-export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
+export function ScoreCurve({
+  points,
+  markers,
+  bestScore,
+  title = DEFAULT_TITLE,
+  xLabel = DEFAULT_X_LABEL,
+  yLabel = DEFAULT_Y_LABEL,
+  emptyCopy = DEFAULT_EMPTY_COPY,
+  markerLabel = DEFAULT_MARKER_LABEL,
+}: ScoreCurveProps) {
   const [frameRef, width] = useBoxWidth();
   const height = width < PHONE_WIDTH ? 200 : 240;
 
   if (points.length === 0) {
     return (
       <div className="score-curve">
-        <p className="label-muted">{EMPTY_COPY}</p>
+        <p className="label-muted">{emptyCopy}</p>
       </div>
     );
   }
@@ -117,8 +160,8 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
 
   return (
     <figure className="score-curve">
-      <p className="field-label">Score by swap</p>
-      <p className="score-curve__y-label">{Y_LABEL}</p>
+      <p className="field-label">{title}</p>
+      <p className="score-curve__y-label">{yLabel}</p>
       <div ref={frameRef} className="score-curve__frame">
         <svg
           className="score-curve__svg"
@@ -166,16 +209,26 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
               </text>
             </g>
           ))}
-          {markers.length > 0 && !fullLabels ? (
-            <text
-              className="score-curve__marker-label mono"
-              x={MARGIN.left - 12}
-              y={MARGIN.top - 8}
-              textAnchor="end"
-            >
-              Restart
-            </text>
-          ) : null}
+          {markers.length > 0 && !fullLabels
+            ? (() => {
+                const head = placeLabel(
+                  MARGIN.left - 12,
+                  markerLabel,
+                  "end",
+                  width,
+                );
+                return (
+                  <text
+                    className="score-curve__marker-label mono"
+                    x={head.x}
+                    y={MARKER_LABEL_Y}
+                    textAnchor={head.anchor}
+                  >
+                    {markerLabel}
+                  </text>
+                );
+              })()
+            : null}
           {markers.map((marker) => (
             <g key={`restart-${marker.restart}`}>
               <line
@@ -185,16 +238,29 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
                 y1={MARGIN.top}
                 y2={baseline}
               />
-              {labelled.has(marker.restart) ? (
-                <text
-                  className="score-curve__marker-label mono"
-                  x={x(marker.x)}
-                  y={MARGIN.top - 8}
-                  textAnchor={fullLabels ? "start" : "middle"}
-                >
-                  {fullLabels ? `Restart ${marker.restart}` : marker.restart}
-                </text>
-              ) : null}
+              {labelled.has(marker.restart)
+                ? (() => {
+                    const text = fullLabels
+                      ? `${markerLabel} ${marker.restart}`
+                      : String(marker.restart);
+                    const place = placeLabel(
+                      x(marker.x),
+                      text,
+                      fullLabels ? "start" : "middle",
+                      width,
+                    );
+                    return (
+                      <text
+                        className="score-curve__marker-label mono"
+                        x={place.x}
+                        y={MARKER_LABEL_Y}
+                        textAnchor={place.anchor}
+                      >
+                        {text}
+                      </text>
+                    );
+                  })()
+                : null}
             </g>
           ))}
           <path
@@ -209,7 +275,7 @@ export function ScoreCurve({ points, markers, bestScore }: ScoreCurveProps) {
             y={height - 6}
             textAnchor="middle"
           >
-            {X_LABEL}
+            {xLabel}
           </text>
         </svg>
       </div>

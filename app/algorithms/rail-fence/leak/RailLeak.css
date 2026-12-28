@@ -1,0 +1,26 @@
+/* The rail fence letter-count picture. The two charts stack on a phone and sit side by side from 640px. */
+
+.rail-leak {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+.rail-leak__charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (min-width: 640px) {
+  .rail-leak__charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.rail-leak__caption,
+.rail-leak__limits {
+  margin: 0;
+  max-width: 68ch;
+}

@@ -1,0 +1,80 @@
+{
+  "asOf": "2026-12-28",
+  "source": {
+    "title": "Pride and Prejudice",
+    "eBook": 1342,
+    "sha256": "db9ada266958b1876bb95abedc2e9531813daafcb2ff9c6cf1218d1bfe856883"
+  },
+  "profiles": "app/lab/identify/profiles.json, measured on the tuning text",
+  "tieRule": "R2",
+  "tieTol": 0.5,
+  "samplesPerLength": 900,
+  "byLength": [
+    {
+      "length": 50,
+      "belowPageLimit": true,
+      "samples": 900,
+      "top1": 439,
+      "top2": 571,
+      "top1Rate": 0.48777777777777775,
+      "top2Rate": 0.6344444444444445
+    },
+    {
+      "length": 100,
+      "belowPageLimit": true,
+      "samples": 900,
+      "top1": 536,
+      "top2": 661,
+      "top1Rate": 0.5955555555555555,
+      "top2Rate": 0.7344444444444445
+    },
+    {
+      "length": 200,
+      "belowPageLimit": false,
+      "samples": 900,
+      "top1": 678,
+      "top2": 787,
+      "top1Rate": 0.7533333333333333,
+      "top2Rate": 0.8744444444444445,
+      "tie": {
+        "reportedTrue": 690,
+        "reportedRate": 0.7666666666666667,
+        "twoFamilyReports": 40,
+        "expectedCreditHalves": 1353,
+        "expectedCreditRate": 0.7516666666666667
+      }
+    },
+    {
+      "length": 400,
+      "belowPageLimit": false,
+      "samples": 900,
+      "top1": 733,
+      "top2": 842,
+      "top1Rate": 0.8144444444444444,
+      "top2Rate": 0.9355555555555556,
+      "tie": {
+        "reportedTrue": 740,
+        "reportedRate": 0.8222222222222222,
+        "twoFamilyReports": 18,
+        "expectedCreditHalves": 1466,
+        "expectedCreditRate": 0.8144444444444444
+      }
+    },
+    {
+      "length": 1000,
+      "belowPageLimit": false,
+      "samples": 900,
+      "top1": 774,
+      "top2": 845,
+      "top1Rate": 0.86,
+      "top2Rate": 0.9388888888888889,
+      "tie": {
+        "reportedTrue": 774,
+        "reportedRate": 0.86,
+        "twoFamilyReports": 3,
+        "expectedCreditHalves": 1548,
+        "expectedCreditRate": 0.86
+      }
+    }
+  ]
+}

@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.5
-current_phase: 3
-current_phase_name: Monoalphabetic Ciphers and Analysis Lab
+current_phase: 04
+current_phase_name: Remaining Classical Ciphers
 status: verifying
-stopped_at: Phase 3 planned, ready to execute
-last_updated: "2026-12-24T23:52:30.379Z"
-last_activity: 2026-12-25
-last_activity_desc: Phase 3 verified, PR 5 opened
-state_head: 66369c996d2f2c642c29bc8ae452f026ae7df110
+stopped_at: Phase 4 UI-SPEC approved
+last_updated: "2026-12-28T22:12:13.558Z"
+last_activity: 2026-12-29
+last_activity_desc: Phase 4 verified, PR 7 opened
+state_head: 4797f46ed73979f94efefed986cc0fdd352aca5b
 progress:
   total_phases: 11
   completed_phases: 1
-  total_plans: 71
-  completed_plans: 39
+  total_plans: 122
+  completed_plans: 71
 ---
 
 # Project State
@@ -23,17 +23,18 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-23)
 
 **Core value:** For every algorithm, a learner can see the link between how it works, what it leaks, and how that leak breaks it, and can explain that link afterwards.
-**Current focus:** Phase 3 — Monoalphabetic Ciphers and Analysis Lab
+**Current focus:** Phase 04 — Remaining Classical Ciphers
 
 ## Current Position
 
-Phase: 3 (Monoalphabetic Ciphers and Analysis Lab) — EXECUTING
-Plan: 32 of 32
-Status: Verifying Phase 3
-Next: Do the four manual checks in 03-UAT.md with /gsd-verify-work 3, then discuss phase 4
-Last activity: 2026-12-25 — Phase 3 verified, PR 5 opened
+Phase: 04 (Remaining Classical Ciphers) — EXECUTING
+Plan: 51 of 51
+Status: Verifying Phase 4
+Next: Do the manual checks in 03-UAT.md and 04-UAT.md with /gsd-verify-work 3 and /gsd-verify-work 4, then discuss phase 5
+Last activity: 2026-12-29 — Phase 4 verified, PR 7 opened
 
 Progress: [█░░░░░░░░░] 9%
+Also planned: Phase 4 (Remaining Classical Ciphers) — 51 plans
 
 ## Performance Metrics
 
@@ -92,6 +93,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-24T09:42:40.197Z
-Stopped at: Phase 3 planned, ready to execute
-Resume file: .planning/phases/03-monoalphabetic-ciphers-and-analysis-lab/03-01-PLAN.md
+Last session: 2026-12-28T08:22:02.555Z
+Stopped at: Phase 4 UI-SPEC approved
+Resume file: .planning/phases/04-remaining-classical-ciphers/04-UI-SPEC.md

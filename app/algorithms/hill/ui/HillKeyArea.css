@@ -1,0 +1,69 @@
+/* The Hill key area in the input panel. The frame is 248px outside for a 3 by 3 key: 72px cells, 8px gaps and
+   8px padding on each side. The frame border is an inset shadow, so the outer width does not change. */
+
+.hill-key {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hill-key__frame {
+  display: grid;
+  gap: 8px;
+  width: max-content;
+  max-width: 100%;
+  padding: 8px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--ctrl);
+}
+
+.hill-key__frame--invalid {
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+.hill-key__number {
+  display: block;
+  min-width: 0;
+}
+
+.hill-key__input {
+  box-sizing: border-box;
+  width: 72px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--ctrl);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "JetBrains Mono Variable", monospace;
+  font-size: 16px;
+  text-align: center;
+  appearance: textfield;
+}
+
+.hill-key__input--invalid {
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+@media (max-width: 639px) {
+  .hill-key__input {
+    min-height: 44px;
+  }
+}
+
+.hill-key__helper {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.hill-key__message {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.hill-key__message--error {
+  color: var(--danger);
+}

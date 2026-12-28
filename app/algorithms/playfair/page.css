@@ -1,0 +1,45 @@
+/* The Playfair page. The frame, sections and notes come from app/ui/algorithm/sections.css. Only the rules that
+   belong to this page are here. Body text is 16px and labels 13px. */
+.playfair-page {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.playfair-page__note,
+.playfair-page__source {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.playfair-page__output {
+  margin: 0;
+  font-family: "JetBrains Mono Variable", monospace;
+  font-size: 16px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.playfair-page__give-up {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.playfair-page__message {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text);
+}
+
+/* On a phone the square and the heatmap box fit the width. The heatmap box scrolls inside its own border. */
+@media (max-width: 480px) {
+  .playfair-page .page-section {
+    min-width: 0;
+  }
+
+  .playfair-page .playfair-square {
+    max-width: 100%;
+  }
+}
