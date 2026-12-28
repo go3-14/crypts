@@ -1,5 +1,6 @@
 import {
   useState,
+  type CSSProperties,
   type FocusEvent,
   type MouseEvent,
   type PointerEvent,
@@ -57,8 +58,11 @@ export interface GridPointerHandlers {
 export interface StateGridProps {
   // The accessible name of the grid, for example "State after SubBytes, round 1, 4 by 4".
   label: string;
-  // Sixteen cells in column-major order: index is row + 4 * column.
+  // The cells in column-major order: index is row + rows * column. There are rows times cols of them.
   cells: readonly StateGridCell[];
+  // Rows and columns of the grid. Both default to 4, the AES state, so the AES callers need no change.
+  rows?: number;
+  cols?: number;
   // The data role. It sets the tint, border and marker of the cells. Defaults to the intermediate role.
   role?: StateGridRole;
   // Cell side in pixels. The frame is 4 cells, three 4px gaps and 8px padding on each side.
@@ -76,7 +80,7 @@ export interface StateGridProps {
   // A grid with keys and focus. Defaults to true. A picture passes false: it then takes no tab stop,
   // handles no keys and shows no pointer cue.
   interactive?: boolean;
-  // The current cell as a flat index (row + 4 * column). When this is absent the grid keeps its
+  // The current cell as a flat index (row + rows * column). When this is absent the grid keeps its
   // own current cell, starting at index 0. Used only when interactive.
   current?: number;
   onCurrentChange?: (index: number) => void;
@@ -87,8 +91,18 @@ export interface StateGridProps {
   pointer?: GridPointerHandlers;
 }
 
-const SIDE = 4;
-const INDEXES: readonly number[] = [0, 1, 2, 3];
+// The size of the AES state grid, used when a caller gives no rows or cols.
+const DEFAULT_SIZE = 4;
+
+// The indexes 0 up to count minus 1, in order, for drawing each row and column.
+function indexesUpTo(count: number): readonly number[] {
+  return Array.from({ length: count }, (_, index) => index);
+}
+
+// A grid size is a whole number of at least 1.
+function isGridSize(value: number): boolean {
+  return Number.isInteger(value) && value >= 1;
+}
 
 // The flat index of the cell an event came from, or null when it came from outside any cell.
 function cellIndexOf(target: EventTarget | null): number | null {
@@ -122,8 +136,12 @@ export function cellName(
   col: number,
   cell: StateGridCell,
   cues: CellCues = {},
+  shape: { rows: number; cols: number } = {
+    rows: DEFAULT_SIZE,
+    cols: DEFAULT_SIZE,
+  },
 ): string {
-  const index = row + SIDE * col;
+  const index = row + shape.rows * col;
   const parts = [`byte ${index}, row ${row}, column ${col}`];
   if (cell.value === null) {
     parts.push("not yet computed");
@@ -136,7 +154,7 @@ export function cellName(
     parts.push("changed in this step");
   }
   if (cues.byteOutline === true) {
-    parts.push(`current byte, ${index + 1} of ${SIDE * SIDE}`);
+    parts.push(`current byte, ${index + 1} of ${shape.rows * shape.cols}`);
   }
   if (cues.couldAffect === true) {
     parts.push("could affect");
@@ -152,12 +170,14 @@ function valueText(cell: StateGridCell): string {
   return cell.value === null ? "\u00b7" : hexByte(cell.value);
 }
 
-// A 4 by 4 grid of bytes. Interactive grids use the shared roving-focus model (UI spec, Grid keyboard
-// behaviour): one tab stop, arrow keys, Home and End, and Enter and Space through onActivate. A picture
-// that is not interactive is read-only: no cell takes focus and no key is handled.
+// A grid of bytes, 4 by 4 unless rows and cols say otherwise. Interactive grids use the shared roving-focus
+// model (UI spec, Grid keyboard behaviour): one tab stop, arrow keys, Home and End, and Enter and Space
+// through onActivate. A picture that is not interactive is read-only: no cell takes focus and no key is handled.
 export function StateGrid({
   label,
   cells,
+  rows = DEFAULT_SIZE,
+  cols = DEFAULT_SIZE,
   role = "state",
   size = 56,
   byteOutline = null,
@@ -175,26 +195,41 @@ export function StateGrid({
   const [ownCurrent, setOwnCurrent] = useState(0);
   const flat = current ?? ownCurrent;
   const grid = useRovingGrid({
-    rows: SIDE,
-    cols: SIDE,
-    current: { row: flat % SIDE, col: Math.floor(flat / SIDE) },
+    rows,
+    cols,
+    current: { row: flat % rows, col: Math.floor(flat / rows) },
     onCurrentChange: (row, col) => {
-      const index = row + SIDE * col;
+      const index = row + rows * col;
       if (current === undefined) {
         setOwnCurrent(index);
       }
       onCurrentChange?.(index);
     },
     // Always supplied, so Enter and Space are handled here and do not scroll the page.
-    onActivate: (row, col) => onActivate?.(row + SIDE * col),
+    onActivate: (row, col) => onActivate?.(row + rows * col),
     onEscape,
   });
 
-  if (cells.length !== SIDE * SIDE) {
+  if (!isGridSize(rows) || !isGridSize(cols)) {
     throw new RangeError(
-      `a state grid needs ${SIDE * SIDE} bytes, found ${cells.length}`,
+      `a state grid needs whole rows and columns of at least 1, found ${rows} by ${cols}`,
     );
   }
+  if (cells.length !== rows * cols) {
+    throw new RangeError(
+      `a state grid needs ${rows * cols} bytes, found ${cells.length}`,
+    );
+  }
+  const rowIndexes = indexesUpTo(rows);
+  const columnIndexes = indexesUpTo(cols);
+  // The AES grids keep their 4 by 4 column template in aes.css. Any other size sets it here, with the
+  // axis column first when the axis labels are shown.
+  const columnsStyle =
+    cols === DEFAULT_SIZE
+      ? undefined
+      : ({
+          "--state-cols": `${axisLabels ? "40px " : ""}repeat(${cols}, var(--state-cell))`,
+        } as CSSProperties);
 
   const frameProps = interactive
     ? grid.frameProps
@@ -237,11 +272,12 @@ export function StateGrid({
       {...pointerProps}
       aria-label={label}
       className={classes.join(" ")}
+      style={columnsStyle}
     >
       {axisLabels ? (
         <div className="state-grid__row state-grid__row--head">
           <span className="state-grid__axis" aria-hidden="true" />
-          {INDEXES.map((column) => (
+          {columnIndexes.map((column) => (
             <span
               key={column}
               className="state-grid__axis-label"
@@ -252,15 +288,15 @@ export function StateGrid({
           ))}
         </div>
       ) : null}
-      {INDEXES.map((row) => (
+      {rowIndexes.map((row) => (
         <div key={row} role="row" className="state-grid__row">
           {axisLabels ? (
             <span className="state-grid__axis" aria-hidden="true">
               {`Row ${row}`}
             </span>
           ) : null}
-          {INDEXES.map((column) => {
-            const index = row + SIDE * column;
+          {columnIndexes.map((column) => {
+            const index = row + rows * column;
             const cell = cells[index];
             if (cell === undefined) {
               throw new RangeError(`no byte at row ${row}, column ${column}`);
@@ -288,11 +324,17 @@ export function StateGrid({
                 key={column}
                 {...cellProps}
                 className={cellClasses.join(" ")}
-                aria-label={cellName(row, column, cell, {
-                  byteOutline: isByteOutline,
-                  couldAffect: isCouldAffect && !isPinned,
-                  pinned: isPinned,
-                })}
+                aria-label={cellName(
+                  row,
+                  column,
+                  cell,
+                  {
+                    byteOutline: isByteOutline,
+                    couldAffect: isCouldAffect && !isPinned,
+                    pinned: isPinned,
+                  },
+                  { rows, cols },
+                )}
                 data-index={index}
                 data-changed={cell.changed ? "true" : "false"}
                 data-marked={cell.marked === true ? "true" : "false"}
