@@ -22,10 +22,11 @@ export const ENIGMA_EXAMPLE_SOURCE: ExampleSource = {
 export const ENIGMA_WORKING_TEXT: string =
   "It is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife. However little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families, that he is considered as the rightful property of some one or other of their daughters";
 
-// The working settings: rotors I, II and III, window ADU, rings AAA and the plugboard pairs AB and CD.
+// The working settings: rotors I, II and III, window AAA, rings AAA and the plugboard pairs AB and CD.
+// The double step example below uses its own window, ADU.
 export const ENIGMA_WORKING_SETTINGS: EnigmaSettings = {
   order: ["I", "II", "III"],
-  window: "ADU",
+  window: "AAA",
   rings: "AAA",
   plugPairs: ["AB", "CD"],
 };

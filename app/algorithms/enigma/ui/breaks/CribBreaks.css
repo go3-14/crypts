@@ -157,6 +157,7 @@
 }
 
 .crib-strip__cell--crib {
+  position: relative;
   background: var(--state-tint);
   color: var(--state-cell-text);
 }
@@ -171,8 +172,11 @@
   outline-offset: -2px;
 }
 
+/* The cross sits in the corner, out of the flow, so the crib letter stays centred over its ciphertext letter. */
 .crib-strip__cross {
-  margin-left: 2px;
+  position: absolute;
+  top: 1px;
+  right: 2px;
   font-size: 13px;
   line-height: 1;
   color: var(--state-graphic);
@@ -192,6 +196,29 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+}
+
+/* The mark table scrolls inside a box of at most 320px, so a long text does not push the page down. The heading
+   row stays in view while the rows scroll. */
+.crib-marks__scroll {
+  box-sizing: border-box;
+  max-height: 320px;
+  max-width: 68ch;
+  overflow-y: auto;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+}
+
+.crib-marks__scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.crib-marks__table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-1);
 }
 
 .crib-marks__table {
