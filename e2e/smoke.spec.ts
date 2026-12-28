@@ -86,6 +86,22 @@ for (const { slug, run } of [
   });
 }
 
+// The Autokey and Hill pages do not preload a worker, so the backstop above does not apply to them. Each page
+// shows its run control, the one a learner presses to start its break.
+for (const { slug, run } of [
+  { slug: "autokey", run: "Run the primer search" },
+  { slug: "hill", run: "Solve the key" },
+]) {
+  test(`backstop: the ${slug} page shows its run control, ${run}`, async ({
+    page,
+  }) => {
+    await page.goto(`ciphers/${slug}`);
+    await expect(
+      page.getByRole("button", { name: run, exact: true }).first(),
+    ).toBeVisible({ timeout: 60_000 });
+  });
+}
+
 // A page whose Worker constructor throws. The search says the browser cannot run it, and Run stays disabled.
 // The visuals on the page still render.
 test("backstop: the substitution page shows the unavailable message and disables Run when Worker throws", async ({

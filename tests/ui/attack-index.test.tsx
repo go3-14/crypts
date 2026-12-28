@@ -14,9 +14,11 @@ import { ATBASH_ATTACK_MAP } from "../../app/algorithms/atbash/attack-map";
 import { SUBSTITUTION_ATTACK_MAP } from "../../app/algorithms/substitution/attack-map";
 import { VIGENERE_ATTACK_MAP } from "../../app/algorithms/vigenere/attack-map";
 import { AES_ATTACK_MAP } from "../../app/algorithms/aes/attack-map";
+import { AUTOKEY_ATTACK_MAP } from "../../app/algorithms/autokey/attack-map";
+import { HILL_ATTACK_MAP } from "../../app/algorithms/hill/attack-map";
 import type { AttackMapRow } from "../../app/attacks/types";
 
-// The rows of the six open pages, keyed by page slug, as the index must list them.
+// The rows of the eight open pages, keyed by page slug, as the index must list them.
 const PAGE_ROWS: [string, readonly AttackMapRow[]][] = [
   ["caesar", CAESAR_ATTACK_MAP],
   ["affine", AFFINE_ATTACK_MAP],
@@ -24,6 +26,8 @@ const PAGE_ROWS: [string, readonly AttackMapRow[]][] = [
   ["substitution", SUBSTITUTION_ATTACK_MAP],
   ["vigenere", VIGENERE_ATTACK_MAP],
   ["aes", AES_ATTACK_MAP],
+  ["autokey", AUTOKEY_ATTACK_MAP],
+  ["hill", HILL_ATTACK_MAP],
 ];
 const TOTAL_ROWS = PAGE_ROWS.reduce((sum, [, rows]) => sum + rows.length, 0);
 
@@ -95,7 +99,7 @@ test("the header names the techniques and pages from the maps, and the summary i
     .element(page.getByRole("heading", { level: 1, name: "Attacks" }))
     .toBeVisible();
   const summary = scope.querySelector(".attack-index__header .label-muted");
-  expect(summary?.textContent).toMatch(/^\d+ techniques on 6 pages\. /);
+  expect(summary?.textContent).toMatch(/^\d+ techniques on 8 pages\. /);
 });
 
 test("with every filter off the full list shows and the count of entries is stated", async () => {

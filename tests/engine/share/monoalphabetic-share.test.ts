@@ -6,6 +6,9 @@ import {
   decodeShare,
   encodeShare,
 } from "../../../app/share/codec";
+import { autokeyEncrypt } from "../../../app/engine/autokey";
+import { buildAutokeyPayload } from "../../../app/algorithms/autokey/share";
+import { buildHillPayload } from "../../../app/algorithms/hill/share";
 
 // A 300 letter passage. The caesar link carries it in the input field.
 const PASSAGE = "ATTACK AT DAWN ".repeat(20);
@@ -77,6 +80,35 @@ describe("monoalphabetic share payloads", () => {
     for (const payload of cases) {
       expect(roundTrip(payload)).toEqual({ ok: true, payload });
     }
+  });
+
+  it("round trips an autokey payload built by the Autokey page, with the primer in k", () => {
+    const plaintext = "ATTACKATDAWN";
+    const built = buildAutokeyPayload({
+      mode: "encrypt",
+      stepId: "enc/c2",
+      ciphertext: autokeyEncrypt(plaintext, "QUEEN"),
+      primer: "QUEEN",
+      sectionId: null,
+    });
+    expect(built.a).toBe("autokey");
+    expect(roundTrip(built)).toEqual({ ok: true, payload: built });
+  });
+
+  it("round trips a hill payload built by the Hill page, with the key letters in k", () => {
+    const built = buildHillPayload({
+      mode: "encrypt",
+      stepId: "enc/b1",
+      text: "ACT",
+      key: [
+        [3, 3],
+        [2, 5],
+      ],
+      sectionId: null,
+    });
+    expect(built.a).toBe("hill");
+    expect(built.k).toBe("DDCF");
+    expect(roundTrip(built)).toEqual({ ok: true, payload: built });
   });
 
   it("refuses an algorithm value outside the picklist", () => {

@@ -14,6 +14,8 @@ import { ATBASH_ATTACK_MAP } from "../../app/algorithms/atbash/attack-map";
 import { SUBSTITUTION_ATTACK_MAP } from "../../app/algorithms/substitution/attack-map";
 import { VIGENERE_ATTACK_MAP } from "../../app/algorithms/vigenere/attack-map";
 import { AES_ATTACK_MAP } from "../../app/algorithms/aes/attack-map";
+import { AUTOKEY_ATTACK_MAP } from "../../app/algorithms/autokey/attack-map";
+import { HILL_ATTACK_MAP } from "../../app/algorithms/hill/attack-map";
 
 // Fixtures: one row, with the values the index reads. Each test overrides only what it checks.
 function row(
@@ -80,6 +82,8 @@ const REAL_MAPS: Record<string, readonly AttackMapRow[]> = {
   substitution: SUBSTITUTION_ATTACK_MAP,
   vigenere: VIGENERE_ATTACK_MAP,
   aes: AES_ATTACK_MAP,
+  autokey: AUTOKEY_ATTACK_MAP,
+  hill: HILL_ATTACK_MAP,
 };
 
 function realModules(): Record<string, AttackMapModule> {
@@ -256,11 +260,20 @@ describe("attack index from the real attack maps", () => {
     t.rows.map((r) => ({ technique: t, ...r })),
   );
 
-  test("the six open pages with attack maps are counted, and no planned page is", () => {
-    expect(index.pageCount).toBe(6);
+  test("the eight open pages with attack maps are counted, and no planned page is", () => {
+    expect(index.pageCount).toBe(8);
     const slugs = new Set(allRows.map((r) => r.slug));
     expect([...slugs].sort()).toEqual(
-      ["aes", "affine", "atbash", "caesar", "substitution", "vigenere"].sort(),
+      [
+        "aes",
+        "affine",
+        "atbash",
+        "autokey",
+        "caesar",
+        "hill",
+        "substitution",
+        "vigenere",
+      ].sort(),
     );
   });
 

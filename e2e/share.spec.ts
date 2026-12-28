@@ -202,6 +202,12 @@ type RoundTripPage = {
   carriesSection: boolean;
   // Sets the key the page keeps in the link. Returns a reader for that key, used before and after the copy.
   setKey: (page: Page) => Promise<() => Promise<string>>;
+  // The text a fresh page shows after the link is opened, when it differs from the text typed. Absent means the
+  // text comes back as typed.
+  restoredText?: (typed: string, mode: "Encrypt" | "Decrypt") => string;
+  // The modes this round trip runs in. Absent means both. The Hill page has no step player in Decrypt mode (it shows
+  // the decrypted text instead), so its step and link round trip is checked in Encrypt only.
+  modes?: readonly ("Encrypt" | "Decrypt")[];
 };
 
 const ROUND_TRIP_TEXT = "ROUND TRIP TEXT";
@@ -262,6 +268,47 @@ const ROUND_TRIP_PAGES: RoundTripPage[] = [
       return async () => page.locator("#key-input").inputValue();
     },
   },
+  {
+    slug: "autokey",
+    name: "Autokey cipher",
+    carriesSection: true,
+    // The primer is the learner's own key. It is the only key field on the page.
+    setKey: async (page) => {
+      await page.getByLabel("Primer", { exact: true }).fill("QUEEN");
+      return async () =>
+        page.getByLabel("Primer", { exact: true }).inputValue();
+    },
+    // An Encrypt link carries the ciphertext, which has no spaces or punctuation, so the page opens the link with
+    // the plaintext letters only. A Decrypt link carries the typed ciphertext as it was typed.
+    restoredText: (typed, mode) =>
+      mode === "Encrypt" ? typed.replace(/[^A-Za-z]/g, "") : typed,
+  },
+  {
+    slug: "hill",
+    name: "Hill cipher",
+    carriesSection: true,
+    // The 2 by 2 key is four number fields, read in row order. The key 7 8; 3 5 has an inverse mod 26.
+    modes: ["Encrypt"],
+    setKey: async (page) => {
+      const cells: [number, number, string][] = [
+        [1, 1, "7"],
+        [1, 2, "8"],
+        [2, 1, "3"],
+        [2, 2, "5"],
+      ];
+      for (const [row, column, value] of cells) {
+        await page
+          .getByLabel(`Row ${row}, column ${column}`, { exact: true })
+          .fill(value);
+      }
+      return async () =>
+        page
+          .locator('input[aria-label^="Row "]')
+          .evaluateAll((els) =>
+            els.map((el) => (el as HTMLInputElement).value).join(" "),
+          );
+    },
+  },
 ];
 
 // The section in view, by the same rule the page uses to write sec into a link: the last section whose top is
@@ -282,6 +329,7 @@ async function sectionInView(page: Page): Promise<string> {
 
 for (const mode of ["Encrypt", "Decrypt"] as const) {
   for (const target of ROUND_TRIP_PAGES) {
+    if (target.modes !== undefined && !target.modes.includes(mode)) continue;
     test(`${target.slug} round trip in ${mode}: the text, key, step and section come back on a fresh page`, async ({
       page,
     }) => {
@@ -350,7 +398,11 @@ for (const mode of ["Encrypt", "Decrypt"] as const) {
       // Leave the page first. A change of fragment alone keeps the page, and its fields would still hold the values.
       await page.goto("about:blank");
       await page.goto(`ciphers/${target.slug}#${fragment}`);
-      await expect(page.locator("#text-input")).toHaveValue(canonicalText);
+      await expect(page.locator("#text-input")).toHaveValue(
+        target.restoredText
+          ? target.restoredText(canonicalText, mode)
+          : canonicalText,
+      );
       await expect
         .poll(() => playerHeader(page), { timeout: 60_000 })
         .toBe(canonicalStep);

@@ -10,6 +10,8 @@ const PAGES = [
   { name: "Caesar page", address: "ciphers/caesar" },
   { name: "affine page", address: "ciphers/affine" },
   { name: "Atbash page", address: "ciphers/atbash" },
+  { name: "Autokey page", address: "ciphers/autokey" },
+  { name: "Hill page", address: "ciphers/hill" },
   { name: "lab", address: "lab" },
   { name: "attack index", address: "attacks" },
   { name: "planned page", address: "ciphers/enigma" },

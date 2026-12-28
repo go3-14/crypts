@@ -2,10 +2,14 @@ import { describe, expect, test } from "vitest";
 import type { AttackMapRow } from "../../app/attacks/types";
 import { VIGENERE_ATTACK_MAP } from "../../app/algorithms/vigenere/attack-map";
 import { AES_ATTACK_MAP } from "../../app/algorithms/aes/attack-map";
+import { AUTOKEY_ATTACK_MAP } from "../../app/algorithms/autokey/attack-map";
+import { HILL_ATTACK_MAP } from "../../app/algorithms/hill/attack-map";
 
 const ALL_ROWS: readonly AttackMapRow[] = [
   ...VIGENERE_ATTACK_MAP,
   ...AES_ATTACK_MAP,
+  ...AUTOKEY_ATTACK_MAP,
+  ...HILL_ATTACK_MAP,
 ];
 
 // The technique ids and names from UI spec Open Item 5 and plan 03-06, keyed by page and row id.
@@ -34,10 +38,20 @@ const EXPECTED_TECHNIQUE: Record<string, { id: string; name: string }> = {
   },
   "aes/full-key": { id: "full-key-recovery", name: "Full key recovery" },
   "aes/timing-cache": { id: "table-timing", name: "Table-lookup timing" },
+  "autokey/primer-hill-climb": {
+    id: "primer-hill-climb",
+    name: "Primer hill climb",
+  },
+  "autokey/probable-word": { id: "probable-word", name: "Probable word" },
+  "autokey/per-chain": { id: "per-chain-chi", name: "Per-chain chi-squared" },
+  "hill/known-plaintext": { id: "known-plaintext", name: "Known plaintext" },
+  "hill/brute-force-2x2": {
+    id: "brute-force-keys",
+    name: "Brute force over keys",
+  },
 };
 
-// The cause and feasibility each row had before this plan. Only the technique is new, so these
-// must not change.
+// The cause and feasibility each row carries. Plans 04-39 and 04-40 set them, and this test locks them.
 const EXPECTED_CAUSE_FEASIBILITY: Record<
   string,
   { cause: string; feasibility: string }
@@ -54,10 +68,21 @@ const EXPECTED_CAUSE_FEASIBILITY: Record<
   "aes/square-4": { cause: "parameters", feasibility: "toy-only" },
   "aes/full-key": { cause: "none-known", feasibility: "none-known" },
   "aes/timing-cache": { cause: "implementation", feasibility: "practical" },
+  "autokey/primer-hill-climb": {
+    cause: "algorithm",
+    feasibility: "practical",
+  },
+  "autokey/probable-word": { cause: "misuse", feasibility: "misuse-only" },
+  "autokey/per-chain": { cause: "algorithm", feasibility: "toy-only" },
+  "hill/known-plaintext": { cause: "algorithm", feasibility: "practical" },
+  "hill/brute-force-2x2": { cause: "parameters", feasibility: "practical" },
 };
 
-function pageOf(row: AttackMapRow): "vigenere" | "aes" {
-  return VIGENERE_ATTACK_MAP.includes(row) ? "vigenere" : "aes";
+function pageOf(row: AttackMapRow): string {
+  if (VIGENERE_ATTACK_MAP.includes(row)) return "vigenere";
+  if (AUTOKEY_ATTACK_MAP.includes(row)) return "autokey";
+  if (HILL_ATTACK_MAP.includes(row)) return "hill";
+  return "aes";
 }
 
 function keyOf(row: AttackMapRow): string {
@@ -66,7 +91,7 @@ function keyOf(row: AttackMapRow): string {
 
 describe("attack-map technique objects", () => {
   test("every row on both pages carries a technique object with an id and a name", () => {
-    expect(ALL_ROWS).toHaveLength(9);
+    expect(ALL_ROWS).toHaveLength(14);
     for (const row of ALL_ROWS) {
       expect(typeof row.technique, keyOf(row)).toBe("object");
       expect(row.technique.id.length, keyOf(row)).toBeGreaterThan(0);
@@ -93,7 +118,7 @@ describe("attack-map technique objects", () => {
     }
   });
 
-  test("the cause and feasibility of the nine existing rows are unchanged", () => {
+  test("the cause and feasibility of every row are unchanged", () => {
     for (const row of ALL_ROWS) {
       expect(
         { cause: row.cause, feasibility: row.feasibility },
