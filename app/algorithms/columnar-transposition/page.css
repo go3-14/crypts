@@ -1,0 +1,16 @@
+/* The columnar page. Page styles use the columnar-page prefix. Colours and sizes come from the tokens. */
+
+.columnar-page__lead {
+  max-width: 68ch;
+}
+
+.columnar-page__give-up {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.columnar-page__reveal {
+  margin: 0;
+}

@@ -12,6 +12,8 @@ import { COLUMNAR_EXAMPLE } from "../../app/algorithms/columnar-transposition/ex
 import { columnarEncrypt } from "../../app/engine/columnar";
 import { lettersOf } from "../../app/engine/vigenere";
 import type { ScoreFn } from "../../app/engine/substitution-search";
+import { buildColumnarTrace } from "../../app/algorithms/columnar-transposition/trace";
+import type { Step } from "../../app/trace/types";
 
 const TABLE_URL = new URL(
   "../../app/analysis/data/english-quadgrams.q8",
@@ -64,12 +66,13 @@ async function renderHand(
   await tick();
 }
 
-async function renderGrid(): Promise<void> {
+async function renderGrid(step?: Step): Promise<void> {
   const result = await render(
     <ColumnBoard
       mode="grid"
       text={COLUMNAR_EXAMPLE.plaintext}
       keyword={COLUMNAR_EXAMPLE.keyword}
+      step={step}
     />,
   );
   cleanup = async () => {
@@ -179,6 +182,98 @@ describe("static grid (How it works)", () => {
   });
 });
 
+// The grid cells in order (written letters and empty cells), the way a reader meets them row by row.
+function gridCellsNow(): HTMLElement[] {
+  return Array.from(
+    document.querySelectorAll<HTMLElement>(
+      ".column-board__grid > .column-board__cell",
+    ),
+  );
+}
+
+describe("grid follows the trace steps (How it works)", () => {
+  const trace = buildColumnarTrace(
+    COLUMNAR_EXAMPLE.plaintext,
+    COLUMNAR_EXAMPLE.keyword,
+  );
+  const stepNamed = (id: string): Step => trace.at(trace.find(id));
+
+  test("step 0: the keyword header and an empty grid, and no reading yet", async () => {
+    await renderGrid(stepNamed("enc/start"));
+    const header = Array.from(
+      document.querySelectorAll(".column-board__key-letter"),
+    ).map((el) => el.textContent);
+    expect(header.join("")).toBe("ZEBRAS");
+    expect(document.querySelectorAll(".column-board__cell--plain").length).toBe(
+      0,
+    );
+    expect(document.querySelectorAll("[aria-current]").length).toBe(0);
+    expect(document.querySelector(".column-board__reading")?.textContent).toBe(
+      "",
+    );
+  });
+
+  test("a middle write step: three letters written, the cell it writes is outlined solid", async () => {
+    await renderGrid(stepNamed("enc/w3"));
+    const cells = gridCellsNow();
+    const written = cells.filter((el) =>
+      el.classList.contains("column-board__cell--plain"),
+    );
+    expect(written.map((el) => el.textContent).join("")).toBe("WEA");
+    const marked = cells.indexOf(
+      document.querySelector<HTMLElement>("[aria-current]") as HTMLElement,
+    );
+    expect(marked).toBe(2);
+    expect(cells[2]?.classList.contains("column-board__cell--write")).toBe(
+      true,
+    );
+    expect(document.querySelector(".column-board__reading")?.textContent).toBe(
+      "",
+    );
+  });
+
+  test("a middle read step: all letters in the grid, the cell and its column marked, the letter added to the reading", async () => {
+    await renderGrid(stepNamed("enc/o10"));
+    const cells = gridCellsNow();
+    expect(
+      cells.filter((el) => el.classList.contains("column-board__cell--plain"))
+        .length,
+    ).toBe(25);
+    // Output letter 10 is read from grid cell 7 (row 2, column 2), since columns 4, 2 and 1 come first.
+    const read = cells.indexOf(
+      document.querySelector<HTMLElement>("[aria-current]") as HTMLElement,
+    );
+    expect(read).toBe(7);
+    expect(cells[7]?.classList.contains("column-board__cell--read")).toBe(true);
+    const column = cells.filter((el) =>
+      el.classList.contains("column-board__cell--column"),
+    );
+    // Column 2 spans five rows: four letters and the empty cell of the short last row.
+    expect(column.length).toBe(5);
+    expect(
+      document.querySelector(".column-board__key-letter--active")?.textContent,
+    ).toBe("E");
+    const reading = Array.from(
+      document.querySelectorAll(".column-board__reading .column-board__cell"),
+    );
+    expect(reading.map((el) => el.textContent).join("")).toBe("EVLNACDTES");
+    expect(reading[9]?.classList.contains("column-board__cell--write")).toBe(
+      true,
+    );
+  });
+
+  test("the last step: the whole grid and the whole reading", async () => {
+    await renderGrid(stepNamed("enc/o25"));
+    expect(document.querySelectorAll(".column-board__cell--plain").length).toBe(
+      25,
+    );
+    expect(document.querySelectorAll('[aria-label="empty"]').length).toBe(5);
+    expect(document.querySelector(".column-board__reading")?.textContent).toBe(
+      columnarEncrypt(COLUMNAR_EXAMPLE.plaintext, COLUMNAR_EXAMPLE.keyword),
+    );
+  });
+});
+
 describe("width field and recut sentence", () => {
   test("starts at width 5 and shows five columns", async () => {
     await renderHand(PRACTICE, 5);
@@ -244,6 +339,50 @@ describe("moving the columns", () => {
     await press(0, " ");
     expect(orderNow()).toEqual(byPointer);
     expect(readoutNow()).toBe(readoutByPointer);
+  });
+
+  test("during a pointer drag the column follows the pointer and a marker shows the landing slot", async () => {
+    await renderHand(PRACTICE);
+    const source = headerOf(0);
+    const target = document.querySelector<HTMLElement>(
+      `.column-board__col[data-slot="2"] .column-board__header`,
+    );
+    if (target === null) throw new Error("no header in slot 2");
+    const startX = centreOf(source);
+    const x = centreOf(target);
+    source.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 0,
+        clientX: startX,
+        clientY: 10,
+      }),
+    );
+    await tick();
+    window.dispatchEvent(
+      new PointerEvent("pointermove", { clientX: x, clientY: 10 }),
+    );
+    await tick();
+    // The dragged column keeps its slot and is offset by the pointer movement.
+    const dragged = source.closest<HTMLElement>(".column-board__col");
+    expect(dragged?.style.transform).toBe(`translateX(${x - startX}px)`);
+    expect(dragged?.classList.contains("column-board__col--dragging")).toBe(
+      true,
+    );
+    expect(orderNow()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    // Dragging right from slot 1 to slot 3: the column in slot 3 gets the marker on its right.
+    const displaced = document.querySelector<HTMLElement>(
+      '.column-board__col[data-slot="2"]',
+    );
+    expect(displaced?.classList.contains("column-board__col--drop-right")).toBe(
+      true,
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointerup", { clientX: x, clientY: 10 }),
+    );
+    await tick();
+    expect(orderNow().slice(0, 3)).toEqual([1, 2, 0]);
+    expect(document.querySelector(".column-board__col--drop-right")).toBeNull();
   });
 
   test("the Move right button gives the same order as one Right move from the keyboard", async () => {

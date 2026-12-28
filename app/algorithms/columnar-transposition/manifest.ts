@@ -10,9 +10,9 @@ export const COLUMNAR_MANIFEST: AlgorithmManifest = {
   ],
   facts: {
     formulaGeneral:
-      "\\text{Write the letters in rows of the keyword's length. Read the columns in the order of the keyword's letters.}",
+      "Write the letters in rows of the keyword's length. Read the columns in the order of the keyword's letters.",
     formulaDecrypt:
-      "\\text{Write the ciphertext down the columns in key order, then read the rows.}",
+      "Write the ciphertext down the columns in key order, then read the rows.",
     keyRule:
       "A keyword of 2 to 12 letters. Its length is the width of the grid.",
     blockSize: "The width, which is the keyword length",

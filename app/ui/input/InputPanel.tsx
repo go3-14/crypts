@@ -51,6 +51,8 @@ export type InputPanelProps = {
   // Optional key area that replaces the text key field (Caesar wheel, affine fields, substitution alphabet).
   // Without it the panel renders the text key field exactly as before.
   keyArea?: ReactNode;
+  // Off for an algorithm that cannot decrypt yet: the Decrypt choice is then not offered. Default on.
+  showDecrypt?: boolean;
   // Optional action row (Open in the lab, Copy link). Renders nothing when not given.
   actions?: ReactNode;
 };
@@ -83,6 +85,7 @@ export function Marker({
 
 export function InputPanel({
   mode,
+  showDecrypt = true,
   onModeChange,
   text,
   onTextChange,
@@ -138,9 +141,11 @@ export function InputPanel({
           <Toggle value="encrypt" className="control-group__item">
             Encrypt
           </Toggle>
-          <Toggle value="decrypt" className="control-group__item">
-            Decrypt
-          </Toggle>
+          {showDecrypt && (
+            <Toggle value="decrypt" className="control-group__item">
+              Decrypt
+            </Toggle>
+          )}
         </ToggleGroup>
 
         <div className="input-panel__example">
