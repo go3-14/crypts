@@ -16,6 +16,10 @@ import {
   COLUMNAR_PRACTICE_CIPHERTEXT,
   COLUMNAR_PRACTICE_KEYWORD,
 } from "../../app/algorithms/columnar-transposition/practice";
+import {
+  columnarReliabilityCopy,
+  columnarScorerComparison,
+} from "../../app/algorithms/columnar-transposition/reliability";
 
 const SHORT_TEXT = "WEAREDISCOVEREDFLEEATONCE";
 const SEARCH_TIMEOUT = 120_000;
@@ -216,4 +220,58 @@ describe("the replay of the best restart", () => {
     const wider = entryAt(3, -2.0, false);
     expect(replayNoteOf([narrow, wider], narrow)).toBeNull();
   });
+});
+
+// The letter pair scorer, the second choice of the search. It needs no table, and its figures are its own.
+describe("columnar width and order search, with letter pairs", () => {
+  test("the letter pair note and the comparison come from the two files, and name no width", async () => {
+    await renderPanel(COLUMNAR_PRACTICE_CIPHERTEXT, COLUMNAR_PRACTICE_KEYWORD);
+    buttonNamed("Letter pairs only").click();
+    const copy = columnarReliabilityCopy(200, "digram");
+    await expect
+      .poll(() => bodyText().includes(copy.body), { timeout: 5000 })
+      .toBe(true);
+    expect(bodyText()).toContain(columnarScorerComparison(200) ?? "");
+    expect(bodyText()).not.toMatch(/width 8/);
+    expect(bodyText()).not.toContain(COLUMNAR_PRACTICE_KEYWORD);
+  });
+
+  test(
+    "a letter pair run needs no table, names its score, and shows the ranking",
+    async () => {
+      await renderPanel(
+        COLUMNAR_PRACTICE_CIPHERTEXT,
+        COLUMNAR_PRACTICE_KEYWORD,
+      );
+      buttonNamed("Letter pairs only").click();
+      await runSearch();
+      const text = bodyText();
+      expect(text).toContain("The letter pair score of the decrypted text.");
+      expect(text).toContain("The best reading uses width");
+      expect(text).not.toContain("The quadgram score of the decrypted text.");
+    },
+    SEARCH_TIMEOUT + 30_000,
+  );
+
+  test(
+    "changing the scorer clears the result and the check",
+    async () => {
+      await renderPanel(
+        COLUMNAR_PRACTICE_CIPHERTEXT,
+        COLUMNAR_PRACTICE_KEYWORD,
+      );
+      await runSearch();
+      buttonNamed("Letter pairs only").click();
+      await expect
+        .poll(
+          () => bodyText().includes("No search run yet. Press Run to start."),
+          {
+            timeout: 5000,
+          },
+        )
+        .toBe(true);
+      expect(bodyText()).not.toContain("The best reading uses width");
+    },
+    SEARCH_TIMEOUT + 30_000,
+  );
 });

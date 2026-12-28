@@ -1,6 +1,6 @@
 // The Playfair search job: one annealing run over the square, scored on the decrypt, streamed to the
 // attack harness as progress. Pure: no DOM types, no React and no worker globals, so it runs in Node.
-import { logProbability } from "../../../analysis/bigram";
+import { digramScore } from "../../../analysis/digramScore";
 import type { AttackProgress, AttackRun } from "../../../attacks/types";
 import {
   PLAYFAIR_SEARCH_LETTER_LIMIT,
@@ -124,15 +124,6 @@ export function playfairJobIterations(
     budget ?? PLAYFAIR_LETTER_ITERATION_BUDGET,
   );
 }
-
-// The digram scorer: the sum of the English log probabilities of each adjacent pair of plain letters.
-const digramScore: ScoreFn = (plain) => {
-  let total = 0;
-  for (let i = 1; i < plain.length; i++) {
-    total += logProbability(plain[i - 1] ?? 0, plain[i] ?? 0);
-  }
-  return total;
-};
 
 function scoreFor(params: PlayfairSearchParams): ScoreFn {
   if (params.scorer === "digram") return digramScore;

@@ -11,7 +11,7 @@ export const COLUMNAR_ATTACK_ROWS: readonly AttackMapRow[] = [
     technique: { id: "column-anagramming", name: "Column anagramming" },
     needs: "Ciphertext, and a way to recognise English",
     exploits:
-      "Each column keeps its letters together, so the columns can be moved into an order until the text reads as English",
+      "Each column keeps its letters together, so the columns can be moved into an order until the text reads as English. The search scores readings by quadgrams or by letter pairs",
     result: "The width and the column order",
     complexity:
       "Every column order at the widths the search enumerates in full, and a restart climb at the wider widths",

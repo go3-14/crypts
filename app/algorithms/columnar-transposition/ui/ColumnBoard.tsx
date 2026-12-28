@@ -32,6 +32,7 @@ import {
 } from "../../../engine/columnar";
 import { lettersOf } from "../../../engine/vigenere";
 import type { ScoreFn } from "../../../engine/substitution-search";
+import { digramScore } from "../../../analysis/digramScore";
 import type { GridPane, Step, TapePane } from "../../../trace/types";
 import { columnMove, keywordForOrder } from "../attacks/anagramSearch";
 import "./ColumnBoard.css";
@@ -51,7 +52,8 @@ export interface ColumnBoardProps {
   keyword?: string;
   // hand only: the width the Try a width field starts with.
   initialWidth?: number;
-  // hand only: the quadgram score of a reading. Without it the readout has no score line.
+  // hand only: the quadgram score of a reading. Without it the readout shows only the letter pair score, which needs
+  // no table.
   scoreFn?: ScoreFn | null;
   // grid only: one step of the encrypt trace. The grid then shows that step. Without it the grid is static.
   step?: Step;
@@ -77,6 +79,9 @@ const MOVE_RIGHT = "Move right";
 const RESET_ORDER = "Reset the order";
 const READOUT_LEAD = "Reading the columns in this order gives:";
 const SCORE_LINE_LEAD = "Higher is closer to English.";
+// One short muted line on why letter pairs help when two columns are joined (the hand board only).
+const PAIRS_NOTE =
+  "When two columns belong together, their letters sit side by side, so common pairs such as TH appear at the join.";
 
 // A column move in progress. A keyboard pick-up shows the column at its pending slot. A pointer drag keeps the
 // committed order, moves the column with the pointer (dx, in pixels from the press) and marks the slot it would
@@ -425,6 +430,14 @@ function HandBoard({
         ? null
         : scoreFn(indicesOf(committedReading)),
     [scoreFn, committedReading],
+  );
+  // The letter pair score needs no table, so it is there from the first render.
+  const pairScore = useMemo(
+    () =>
+      committedReading.length === 0
+        ? null
+        : digramScore(indicesOf(committedReading)),
+    [committedReading],
   );
 
   // Commits a move: the committed order changes, the readout follows it, and the announcement names the move.
@@ -817,10 +830,15 @@ function HandBoard({
               {READOUT_LEAD}{" "}
               <span className="mono column-board__preview">{preview}</span>.
             </p>
-            {score === null ? null : (
+            {pairScore === null ? null : (
               <p>
-                Score: {score.toFixed(1)}. {SCORE_LINE_LEAD}
+                {score === null
+                  ? `Letter pair score: ${pairScore.toFixed(1)}. ${SCORE_LINE_LEAD}`
+                  : `Quadgram score: ${score.toFixed(1)}. Letter pair score: ${pairScore.toFixed(1)}. ${SCORE_LINE_LEAD}`}
               </p>
+            )}
+            {pairScore === null ? null : (
+              <p className="column-board__pairs label-muted">{PAIRS_NOTE}</p>
             )}
           </div>
         </>

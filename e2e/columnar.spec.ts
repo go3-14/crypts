@@ -171,3 +171,33 @@ test("the practice search finds the known opening ONSATURDAYMORNINGELIZABETH", a
     page.getByText(/ONSATURDAYMORNINGELIZABETH/).first(),
   ).toBeVisible({ timeout: 60_000 });
 });
+
+test("the letter pair search runs with no table and shows its own reliability", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.goto(ADDRESS);
+  await expect(
+    page.getByRole("heading", { level: 1, name: HEADING, exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Letter pairs only", exact: true })
+    .first()
+    .click();
+  await expect(
+    page.getByText("with letter-pair scoring, the width was exact in").first(),
+  ).toBeVisible();
+  await page
+    .getByRole("button", {
+      name: "Run the width and order search",
+      exact: true,
+    })
+    .first()
+    .click();
+  await expect(
+    page.getByText("The best reading uses width").first(),
+  ).toBeVisible({ timeout: 60_000 });
+  await expect(
+    page.getByText(/ONSATURDAYMORNINGELIZABETH/).first(),
+  ).toBeVisible({ timeout: 60_000 });
+});
