@@ -1,5 +1,5 @@
 /* The rail fence zigzag and its read-off. Colours come from the role tokens in app/ui/tokens.css. This file
-   adds layout, the scroll box, the link lines and their motion only. */
+   adds layout, the scroll box, the state marks, the one link line and its motion only. */
 
 .rail-zigzag {
   position: relative;
@@ -10,11 +10,14 @@
   max-width: 100%;
 }
 
-/* The grid scrolls inside its own border on a phone. The rail labels stay visible at the left. */
+/* The grid scrolls inside its own box on a phone. The box has the same border and corners as the note panels.
+   The rail labels stay visible at the left. */
 .rail-zigzag__scroll {
   overflow-x: auto;
   max-width: 100%;
-  border: 1px solid var(--ctrl);
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+  background: var(--surface-1);
   padding: 8px;
 }
 
@@ -29,13 +32,21 @@
   position: sticky;
   left: 0;
   z-index: 1;
-  background: var(--bg);
+  min-width: 64px;
+  background: var(--surface-1);
   padding: 0 8px 0 0;
   text-align: start;
   font-size: 13px;
   font-weight: 600;
   color: var(--text-2);
   white-space: nowrap;
+}
+
+/* The word cue for the rail being written or read. It sits under the rail name, so the state is not colour alone. */
+.rail-zigzag__cue {
+  display: block;
+  font-size: 13px;
+  color: var(--text-1);
 }
 
 .rail-zigzag__cell {
@@ -53,17 +64,36 @@
 .rail-zigzag__cell--letter {
   background: var(--plain-tint);
   color: var(--plain-cell-text);
+  border: 1px solid var(--plain-graphic);
   border-radius: 4px;
 }
 
-/* An empty cell is a null cell: a 1px outline and the word "empty" for screen readers. */
+/* The cell the step is writing or reading: a 2px accent outline, and the word cue on its rail. */
+.rail-zigzag__cell--current {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* A letter already read: a check mark in the corner, so a read letter is not told apart by colour. */
+.rail-zigzag__tick {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--text-1);
+}
+
+/* An empty cell, and a cell not yet written, is a null cell: a 1px outline and the word "empty" for screen
+   readers. */
 .rail-zigzag__cell--null {
   outline: 1px solid var(--ctrl);
   outline-offset: -1px;
   border-radius: 4px;
 }
 
-.rail-zigzag__empty {
+.rail-zigzag__empty,
+.rail-zigzag__sr {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -75,8 +105,8 @@
   white-space: nowrap;
 }
 
-/* The link lines sit over the block. The layer clips them, so a line to a cell scrolled out of view does not
-   widen the page. The lines fade in once the positions are measured, over 200ms. */
+/* The one link line sits over the block. The layer clips it, so a line to a cell scrolled out of view does not
+   widen the page. The line fades in over 200ms each time its step is shown. */
 .rail-zigzag__layer {
   position: absolute;
   inset: 0;
@@ -88,17 +118,21 @@
   display: block;
   width: 100%;
   height: 100%;
-  opacity: 0;
-  transition: opacity 200ms ease-out;
-}
-
-.rail-zigzag__links[data-measured="true"] {
-  opacity: 1;
 }
 
 .rail-zigzag__link {
   stroke: var(--text-2);
-  stroke-width: 1;
+  stroke-width: 1.5;
+  animation: rail-zigzag-link-in 200ms ease-out;
+}
+
+@keyframes rail-zigzag-link-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .rail-zigzag__intro,
@@ -107,37 +141,59 @@
   max-width: 68ch;
 }
 
+/* The gap above the read-off is where the one link line runs, so nothing else sits there. On desktop the
+   read-off is one row in its own box, so the link never runs across another letter. */
+.rail-zigzag__readoff-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  margin-top: 16px;
+  padding: 2px 0;
+}
+
 .rail-zigzag__readoff {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  width: max-content;
   gap: 4px;
+  min-height: 24px;
   margin: 0;
   font-family: var(--font-mono, monospace);
   font-variant-ligatures: none;
 }
 
-/* A ciphertext letter in ciphertext role. */
+/* A ciphertext letter in ciphertext role: a 3px double border, so the role does not rely on colour. */
 .rail-zigzag__out {
   display: inline-block;
   min-width: 24px;
-  padding: 2px 4px;
+  padding: 2px 2px;
   text-align: center;
   background: var(--cipher-tint);
   color: var(--cipher-cell-text);
+  border: 3px double var(--cipher-graphic);
   border-radius: 4px;
   font-size: 16px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rail-zigzag__links {
-    transition: none;
+  .rail-zigzag__link {
+    animation: none;
   }
 }
 
-/* On a phone the link lines cross the read-off text and hurt reading. The letters and the outline already
-   show where each ciphertext letter sits, so the lines are hidden on narrow screens. */
+/* On a phone the link line crosses the read-off gap and hurts reading. The letters and the outline already show
+   where each ciphertext letter sits, so the line is hidden on narrow screens. */
 @media (max-width: 640px) {
   .rail-zigzag__layer {
     display: none;
+  }
+
+  /* On a phone the read-off wraps, so every letter is visible without a sideways scroll. */
+  .rail-zigzag__readoff-scroll {
+    overflow: visible;
+  }
+
+  .rail-zigzag__readoff {
+    flex-wrap: wrap;
+    width: auto;
   }
 }

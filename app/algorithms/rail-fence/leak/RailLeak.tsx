@@ -84,8 +84,7 @@ export function RailLeak({ text, rails }: RailLeakProps) {
         substitution, finds nothing here.
       </p>
       <p className="rail-leak__limits">
-        Equal counts do not show the rail count. Only the zigzag and the search
-        find it.
+        Equal counts do not show the rail count. Trying every count does.
       </p>
     </div>
   );

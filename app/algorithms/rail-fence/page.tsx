@@ -9,7 +9,6 @@ import { InputPanel, type InputMode } from "../../ui/input/InputPanel";
 import { ReplaceDialog } from "../../ui/input/ReplaceDialog";
 import { Player } from "../../ui/player/Player";
 import { StatusBadge } from "../../ui/StatusBadge";
-import { Tex } from "../../ui/Tex";
 import { AttackMap, attackMapAnchorIds } from "../../ui/attacks/AttackMap";
 import { CIPHER_PAGES } from "../../share/cipherPages";
 import { OPEN_IN_LAB_COPY, OpenInLab } from "../../share/OpenInLab";
@@ -23,7 +22,12 @@ import { readLink, sectionInHash } from "../../share/readLink";
 import { readShareParam, useFragmentState } from "../../share/useFragmentState";
 import "../../ui/algorithm/sections.css";
 import "./page.css";
-import { RAIL_EXAMPLE, RAIL_EXAMPLES, type RailExample } from "./examples";
+import {
+  RAIL_EXAMPLE,
+  RAIL_EXAMPLES,
+  RAIL_WORKED_SOURCE_LINE,
+  type RailExample,
+} from "./examples";
 import { RAIL_LISTING_LINES } from "./listing";
 import { RAIL_MANIFEST } from "./manifest";
 import { RAIL_FENCE_ATTACK_MAP } from "./attack-map";
@@ -82,11 +86,15 @@ const EXAMPLE_OPTIONS = RAIL_EXAMPLES.map((example) => ({
   id: example.id,
   label: example.label,
 }));
-const TAPE_PANE_IDS = ["in", "out"];
+// The page shows no tape. The zigzag and its read-off show the letters and their places, and a tape that
+// lined plaintext above ciphertext would suggest each letter turns into the one below it.
+const NO_TAPES: readonly string[] = [];
 const OUTPUT_PANE_ID = "out";
 
+// The working example is a textbook example, so it has no book line. A book passage gives its book.
 function sourceLine(example: RailExample): string {
   const { source } = example;
+  if (source === null) return RAIL_WORKED_SOURCE_LINE;
   return `Source: ${source.title} by ${source.author}, ${source.publisher}. ${source.note}. ${source.licence}. Retrieved ${source.retrieved}.`;
 }
 
@@ -297,9 +305,7 @@ export default function RailFencePage() {
         </p>
         <dl className="facts">
           <dt>Formula</dt>
-          <dd>
-            <Tex math={RAIL_MANIFEST.facts.formulaGeneral} displayMode />
-          </dd>
+          <dd>{RAIL_MANIFEST.facts.formulaGeneral}</dd>
           <dt>Key</dt>
           <dd>{RAIL_MANIFEST.facts.keyRule}</dd>
           <dt>Block size</dt>
@@ -355,9 +361,11 @@ export default function RailFencePage() {
             listing={RAIL_LISTING_LINES}
             modeLabel="Encrypt"
             keyLength={null}
-            tapePaneIds={TAPE_PANE_IDS}
+            tapePaneIds={NO_TAPES}
             outputPaneId={OUTPUT_PANE_ID}
-            renderViews={() => <RailZigzag rails={rails} text={text} />}
+            renderViews={(_step, index) => (
+              <RailZigzag trace={trace} index={index} />
+            )}
           />
         )}
         {decrypted !== null && (

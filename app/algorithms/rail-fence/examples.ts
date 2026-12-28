@@ -1,7 +1,12 @@
 // Example text for the rail fence page. The working example is the standard worked example for the rail
-// fence, not a passage from a book, so its source line says so (UI-SPEC rail fence page). With 3 rails it
+// fence, not a passage from a book, so it has no book to cite (UI-SPEC rail fence page). With 3 rails it
 // encrypts to WECRLTEERDSOEEFEAOCAIVDEN.
 import type { ExampleSource } from "../caesar/examples";
+
+// The source line of the working example. It is a textbook example, so it is not given a book, edition or
+// retrieval date.
+export const RAIL_WORKED_SOURCE_LINE =
+  "A standard textbook example, not a passage from a book.";
 
 export type RailExample = {
   id: string;
@@ -9,7 +14,8 @@ export type RailExample = {
   plaintext: string;
   // The number of rails the example is encrypted with. The page opens with this value in its key field.
   rails: number;
-  source: ExampleSource;
+  // The book the example comes from, or null for the textbook working example.
+  source: ExampleSource | null;
 };
 
 export const RAIL_WORKED_TEXT = "WEAREDISCOVEREDFLEEATONCE";
@@ -20,15 +26,7 @@ export const RAIL_EXAMPLE: RailExample = {
   label: "Analysis example (default)",
   plaintext: RAIL_WORKED_TEXT,
   rails: RAIL_WORKED_RAILS,
-  source: {
-    title: "Rail fence worked example",
-    author: "Standard textbook example",
-    publisher: "Not a book passage",
-    url: null,
-    licence: "Not applicable",
-    retrieved: "Not applicable",
-    note: "The standard worked example for the rail fence. It is not a passage from a book.",
-  },
+  source: null,
 };
 
 // The first 30 letters of Pride and Prejudice, chapter 1: the opening the Caesar page uses. The working

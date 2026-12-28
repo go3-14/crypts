@@ -741,7 +741,7 @@ Visual: two `LetterBars` charts, one above the other on phone and side by side o
 
 Caption (Body, muted): "The two charts are the same. Letter frequency analysis, which breaks substitution, finds nothing here."
 
-Limits (Body): "Equal counts do not show the rail count. Only the zigzag and the search find it."
+Limits (Body): "Equal counts do not show the rail count. Trying every count does."
 
 **How it breaks.** Heading "How it breaks". Attack map row: brute force over rail counts (live, below).
 
