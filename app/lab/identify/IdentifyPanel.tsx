@@ -28,6 +28,27 @@ const SHORT_TEXT_LETTERS = 200;
 const LEAD =
   "The tool measures your text first. If you ask, it then ranks the cipher families by how well the measurements fit each one. It uses only statistics of your text, and it runs no attack.";
 
+// The accuracy line (UI-SPEC section 7). The figure is the research value for the largest measured length at or
+// below the text. When that length is the text's own length, the sentence says so and drops the "closest below" clause.
+function accuracyLine(
+  accuracy: { length: number; top1Rate: number } | null,
+  letters: number,
+  tieShown: boolean,
+): string {
+  if (accuracy === null) {
+    return "Not measured for this length.";
+  }
+  const percent = Math.round(accuracy.top1Rate * 100);
+  const first =
+    accuracy.length === letters
+      ? `In testing on another book, the family ranked first was the right one for ${percent} percent of texts with ${accuracy.length} letters.`
+      : `In testing on another book, the family ranked first was the right one for ${percent} percent of texts with ${accuracy.length} letters, the measured length closest below yours.`;
+  const tieClause = tieShown
+    ? " A tie counts only the family ranked first."
+    : "";
+  return `${first} Figures as of ${ACCURACY.asOf}.${tieClause}`;
+}
+
 // The identification section of /lab (D-07): measurements first, then an optional guess, then the ranking on request.
 // It takes the text of the lab's input box, and analyses only its letters, up to the 4,000 character limit.
 export function IdentifyPanel({
@@ -149,8 +170,10 @@ function IdentifyBody({
             <>
               <RankingList
                 entries={entries}
+                candidates={ranked?.candidates ?? []}
                 measurements={analysis.measurements}
                 peakPeriod={analysis.peak?.period ?? null}
+                guess={guess}
                 onOpenView={onOpenView}
               />
               {guessResult() !== null ? (
@@ -162,9 +185,7 @@ function IdentifyBody({
                 </p>
               ) : null}
               <p className="ident-accuracy" data-testid="ident-accuracy">
-                {accuracy === null
-                  ? "Not measured for this length."
-                  : `In testing on another book, the top family was right for ${Math.round(accuracy.top1Rate * 100)} percent of texts of ${accuracy.length} letters. The figure is the research value for the largest measured length at or below your text, from the nine-statistic table in Reliability. Ties are not counted apart: the figure counts only the family ranked first. Figures as of ${ACCURACY.asOf}.`}
+                {accuracyLine(accuracy, letters, tie !== null)}
               </p>
             </>
           ) : null}

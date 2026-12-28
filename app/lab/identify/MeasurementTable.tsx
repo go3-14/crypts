@@ -43,11 +43,8 @@ export function MeasurementTable({
   return (
     <table className="leak-table ident-table">
       <caption className="ident-caption">
-        All nine measurements are used by the ranking and named in the reasons.
-        Each one has a view in an existing lab section, and each reason links to
-        that view. The card sentences use these plain names, for example:
-        "Neighbouring pair score is {"{value}"}, close to the typical{" "}
-        {"{family}"} value."
+        The ranking uses all nine measurements. Each one links to the lab view
+        that shows it.
       </caption>
       <thead>
         <tr>
@@ -70,7 +67,9 @@ export function MeasurementTable({
                   ? NEEDS_LETTERS_COPY
                   : textValue(info, value, peakPeriod)}
               </td>
-              <td data-label="What it measures">{info.measures}</td>
+              <td data-label="What it measures" className="label-muted">
+                {info.measures}
+              </td>
               <td data-label="Lab view">
                 <ViewLink link={info.view} onOpen={onOpenView}>
                   {info.viewName}

@@ -48,4 +48,13 @@ status: complete
 - No recovered star on "Matches your guess". The guess result sentences were checked by screenshot, not by a UI test.
 - Screenshots (not committed) of empty, 120 letters, Vigenere 300 before and after the ranking, an Autokey 300 tie and a Playfair 1000 with a guess, at 1280 dark, and 320 light. The sticky nav covers the top of element screenshots, which is a capture artifact.
 
+## After review
+
+- The table caption is the plain sentence "The ranking uses all nine measurements. Each one links to the lab view that shows it." The "What it measures" column is in Label size and muted.
+- The accuracy line says "the family ranked first was the right one for {p} percent of texts with {n} letters, the measured length closest below yours. Figures as of {asOf}." At a measured length the clause is dropped. A shown tie adds "A tie counts only the family ranked first."
+- A tie card lists each family's Fits and Does not fit under the family's name.
+- The first three places are open (a tie counts as two). The other families sit in a closed Collapsible, "Show the other {n} families". Its list starts at the next place number, and it opens when the guess is in it.
+- Card bullets use the page's disc style, not nested circles.
+- Guess result sentences (ranked first, in the tie, lower) have UI tests. This closes the matching gap above.
+
 ## Self-Check: PASSED
