@@ -55,7 +55,7 @@ requirements-completed: []
 - Dark, phone 320px: `dark-phone-matrix3.png` (3 by 3 key, ACT becomes POH), `dark-phone-change.png`. `dark-phone-matrix-invalid.png` was looked at before the no-output gating (deviation 3), so it shows the old result line and is not the final state.
 - Desktop 1280px light: `light-desk-matrix2.png` and `light-desk-change.png`.
 
-Shots are in `/tmp/claude-1000/s/499901115786/scratchpad/shots/`, not committed.
+The screenshots were taken for review only and are not committed.
 
 ## Self-Check: PASSED
 - `CHROME_EXE=/usr/bin/chromium npx vitest run --project ui tests/ui/hill-visuals.test.tsx` : 0 (8 passed)

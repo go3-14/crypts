@@ -56,7 +56,7 @@ requirements-completed: []
 - Light, phone 320px: `light-phone-2x2-found.png` (solved key and check line).
 - Dark, phone 320px: `dark-phone-2x2-refused.png` (refusal in danger red), `dark-phone-3x3-note.png` (3 by 3 prefill and the computed note).
 
-Shots are in `/tmp/claude-1000/s/499901115786/scratchpad/shots/`, not committed.
+The screenshots were taken for review only and are not committed.
 
 ## Self-Check: PASSED
 - `CHROME_EXE=/usr/bin/chromium npx vitest run --project ui tests/ui/hill-breaks.test.tsx` : 0 (7 passed)
