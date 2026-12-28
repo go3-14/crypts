@@ -1,0 +1,80 @@
+/* The key stream picture. The rows are the shared tape; the link line is drawn over them. */
+.kp {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.kp-rows {
+  position: relative;
+}
+
+.kp-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* The link line appears over 200ms when the step changes. The keyed line restarts this animation. */
+.kp-link {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  animation: kp-link-in 200ms ease-out both;
+}
+
+@keyframes kp-link-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.kp-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.kp-swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid currentColor;
+  margin-left: 0.5rem;
+}
+
+.kp-swatch--primer {
+  border-style: dashed;
+}
+
+.kp-swatch--derived {
+  background: currentColor;
+  opacity: 0.3;
+}
+
+.kp-caption,
+.kp-decrypt-line {
+  margin: 0;
+}
+
+.kp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kp-link {
+    animation-duration: 0ms;
+  }
+}
