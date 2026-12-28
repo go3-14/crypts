@@ -32,6 +32,7 @@ import {
 } from "../../../engine/columnar";
 import { lettersOf } from "../../../engine/vigenere";
 import type { ScoreFn } from "../../../engine/substitution-search";
+import type { GridPane, Step, TapePane } from "../../../trace/types";
 import { columnMove, keywordForOrder } from "../attacks/anagramSearch";
 import "./ColumnBoard.css";
 
@@ -52,6 +53,8 @@ export interface ColumnBoardProps {
   initialWidth?: number;
   // hand only: the quadgram score of a reading. Without it the readout has no score line.
   scoreFn?: ScoreFn | null;
+  // grid only: one step of the encrypt trace. The grid then shows that step. Without it the grid is static.
+  step?: Step;
 }
 
 // The copy the board shows. Strings are from UI-SPEC section 6, columnar page.
@@ -166,7 +169,13 @@ function nearestSlot(centres: readonly number[], x: number): number {
 
 export function ColumnBoard(props: ColumnBoardProps) {
   if (props.mode === "grid") {
-    return <GridBoard text={props.text} keyword={props.keyword ?? ""} />;
+    return (
+      <GridBoard
+        text={props.text}
+        keyword={props.keyword ?? ""}
+        step={props.step}
+      />
+    );
   }
   return (
     <HandBoard
@@ -177,9 +186,27 @@ export function ColumnBoard(props: ColumnBoardProps) {
   );
 }
 
-// The static grid for How it works. The plaintext is written in rows; the reading is the columns in key order.
-function GridBoard({ text, keyword }: { text: string; keyword: string }) {
-  const letters = lettersOf(text);
+// The grid for How it works. Without a step it is a static picture: the whole grid and the whole reading. With a
+// step it shows that step of the encrypt trace (app/algorithms/columnar-transposition/trace.ts): the grid cells the
+// trace has written so far, the cell and column the step marks, and the reading letters emitted so far. The step's
+// own panes and marks are read as they are. The only thing computed here is the key number under each column.
+function GridBoard({
+  text,
+  keyword,
+  step,
+}: {
+  text: string;
+  keyword: string;
+  step: Step | undefined;
+}) {
+  const gridPane = step?.panes.find(
+    (pane): pane is GridPane => pane.kind === "grid",
+  );
+  const outPane = step?.panes.find(
+    (pane): pane is TapePane => pane.kind === "tape" && pane.id === "out",
+  );
+  const followed = step !== undefined && gridPane !== undefined;
+
   const keyLetters = lettersOf(keyword);
   let order: number[];
   try {
@@ -191,29 +218,60 @@ function GridBoard({ text, keyword }: { text: string; keyword: string }) {
       </p>
     );
   }
-  if (letters.length === 0) {
+  const letters = lettersOf(text);
+  if (!followed && letters.length === 0) {
     return <p className="column-board__message">{EMPTY_TEXT}</p>;
   }
-  const width = order.length;
-  const rows = Math.ceil(letters.length / width);
+  const width = followed ? gridPane.cols : order.length;
+  const rows = followed ? gridPane.rows : Math.ceil(letters.length / width);
   // The key number of each column is its place in the reading order.
   const keyNumber = new Array<number>(width).fill(0);
   order.forEach((column, place) => {
     keyNumber[column] = place + 1;
   });
-  const ciphertext = columnarEncrypt(text, keyword);
+
+  // The cells: the trace's own grid cells when following a step, otherwise the plaintext in rows.
+  const cells: (string | null)[] = followed
+    ? gridPane.cells.map((value) => (value === null ? null : String(value)))
+    : Array.from({ length: rows * width }, (_, index) =>
+        index < letters.length ? letters.charAt(index) : null,
+      );
+  const stepMarks = followed ? step.marks : [];
+  const gridMarks = stepMarks.filter((mark) => mark.ref.pane === "grid");
+  const markedCell = gridMarks[0];
+  const markedColumn =
+    markedCell === undefined ? -1 : markedCell.ref.cell % width;
+  const markOf = (cell: number): "read" | "write" | undefined => {
+    const found = gridMarks.find((mark) => mark.ref.cell === cell);
+    return found?.mark === "read" || found?.mark === "write"
+      ? found.mark
+      : undefined;
+  };
+
+  // The reading: the emitted letters when following a step, otherwise the whole ciphertext.
+  const reading = followed
+    ? (outPane?.cells.slice(0, outPane.filled ?? 0).map(String) ?? [])
+    : columnarEncrypt(text, keyword).split("");
+  const outMarks = followed
+    ? stepMarks.filter((mark) => mark.ref.pane === "out")
+    : [];
+
   return (
     <div className="column-board column-board--grid">
       <div
         role="group"
-        aria-label={`Columnar grid, width ${width}, ${rows} rows, ${letters.length} letters. Keyword ${keyLetters}.`}
+        aria-label={`Columnar grid, width ${width}, ${rows} rows, ${followed ? gridPane.cells.filter((value) => value !== null).length : letters.length} letters. Keyword ${keyLetters}.`}
         className="column-board__grid"
         style={{ gridTemplateColumns: `repeat(${width}, var(--cb-cell))` }}
       >
         {keyLetters.split("").map((letter, column) => (
           <span
             key={`key-${column}`}
-            className="column-board__key-letter"
+            className={
+              column === markedColumn
+                ? "column-board__key-letter column-board__key-letter--active"
+                : "column-board__key-letter"
+            }
             style={{ gridColumn: column + 1, gridRow: 1 }}
           >
             {letter}
@@ -222,24 +280,36 @@ function GridBoard({ text, keyword }: { text: string; keyword: string }) {
         {Array.from({ length: rows * width }, (_, index) => {
           const row = Math.floor(index / width);
           const column = index % width;
-          const letter = letters.charAt(index);
-          const filled = index < letters.length;
-          return filled ? (
-            <span
-              key={`cell-${index}`}
-              className="column-board__cell column-board__cell--plain"
-              style={{ gridColumn: column + 1, gridRow: row + 2 }}
-            >
-              {letter}
-            </span>
-          ) : (
+          const letter = cells[index] ?? null;
+          const mark = markOf(index);
+          const classes = ["column-board__cell"];
+          if (letter === null) {
+            classes.push("column-board__cell--empty");
+          } else {
+            classes.push("column-board__cell--plain");
+          }
+          if (followed && column === markedColumn) {
+            classes.push("column-board__cell--column");
+          }
+          if (mark === "write") classes.push("column-board__cell--write");
+          if (mark === "read") classes.push("column-board__cell--read");
+          return letter === null ? (
             <span
               key={`cell-${index}`}
               role="img"
               aria-label="empty"
-              className="column-board__cell column-board__cell--empty"
+              className={classes.join(" ")}
               style={{ gridColumn: column + 1, gridRow: row + 2 }}
             />
+          ) : (
+            <span
+              key={`cell-${index}`}
+              className={classes.join(" ")}
+              aria-current={mark === undefined ? undefined : "step"}
+              style={{ gridColumn: column + 1, gridRow: row + 2 }}
+            >
+              {letter}
+            </span>
           );
         })}
         {keyNumber.map((number, column) => (
@@ -254,14 +324,23 @@ function GridBoard({ text, keyword }: { text: string; keyword: string }) {
       </div>
       <p>{GRID_READING_LEAD}</p>
       <p className="column-board__reading mono">
-        {ciphertext.split("").map((letter, index) => (
-          <span
-            key={`out-${index}`}
-            className="column-board__cell column-board__cell--cipher"
-          >
-            {letter}
-          </span>
-        ))}
+        {reading.map((letter, index) => {
+          const written = outMarks.some(
+            (mark) => mark.ref.cell === index && mark.mark === "write",
+          );
+          return (
+            <span
+              key={`out-${index}`}
+              className={
+                written
+                  ? "column-board__cell column-board__cell--cipher column-board__cell--write"
+                  : "column-board__cell column-board__cell--cipher"
+              }
+            >
+              {letter}
+            </span>
+          );
+        })}
       </p>
       <p className="column-board__caption">{GRID_CAPTION}</p>
     </div>

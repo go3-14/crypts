@@ -12,6 +12,8 @@ import { COLUMNAR_EXAMPLE } from "../../app/algorithms/columnar-transposition/ex
 import { columnarEncrypt } from "../../app/engine/columnar";
 import { lettersOf } from "../../app/engine/vigenere";
 import type { ScoreFn } from "../../app/engine/substitution-search";
+import { buildColumnarTrace } from "../../app/algorithms/columnar-transposition/trace";
+import type { Step } from "../../app/trace/types";
 
 const TABLE_URL = new URL(
   "../../app/analysis/data/english-quadgrams.q8",
@@ -64,12 +66,13 @@ async function renderHand(
   await tick();
 }
 
-async function renderGrid(): Promise<void> {
+async function renderGrid(step?: Step): Promise<void> {
   const result = await render(
     <ColumnBoard
       mode="grid"
       text={COLUMNAR_EXAMPLE.plaintext}
       keyword={COLUMNAR_EXAMPLE.keyword}
+      step={step}
     />,
   );
   cleanup = async () => {
@@ -174,6 +177,98 @@ describe("static grid (How it works)", () => {
       document.querySelector(".column-board__reading")?.textContent ?? "";
     expect(reading).toBe("EVLNACDTESEAROFODEECWIREE");
     expect(reading).toBe(
+      columnarEncrypt(COLUMNAR_EXAMPLE.plaintext, COLUMNAR_EXAMPLE.keyword),
+    );
+  });
+});
+
+// The grid cells in order (written letters and empty cells), the way a reader meets them row by row.
+function gridCellsNow(): HTMLElement[] {
+  return Array.from(
+    document.querySelectorAll<HTMLElement>(
+      ".column-board__grid > .column-board__cell",
+    ),
+  );
+}
+
+describe("grid follows the trace steps (How it works)", () => {
+  const trace = buildColumnarTrace(
+    COLUMNAR_EXAMPLE.plaintext,
+    COLUMNAR_EXAMPLE.keyword,
+  );
+  const stepNamed = (id: string): Step => trace.at(trace.find(id));
+
+  test("step 0: the keyword header and an empty grid, and no reading yet", async () => {
+    await renderGrid(stepNamed("enc/start"));
+    const header = Array.from(
+      document.querySelectorAll(".column-board__key-letter"),
+    ).map((el) => el.textContent);
+    expect(header.join("")).toBe("ZEBRAS");
+    expect(document.querySelectorAll(".column-board__cell--plain").length).toBe(
+      0,
+    );
+    expect(document.querySelectorAll("[aria-current]").length).toBe(0);
+    expect(document.querySelector(".column-board__reading")?.textContent).toBe(
+      "",
+    );
+  });
+
+  test("a middle write step: three letters written, the cell it writes is outlined solid", async () => {
+    await renderGrid(stepNamed("enc/w3"));
+    const cells = gridCellsNow();
+    const written = cells.filter((el) =>
+      el.classList.contains("column-board__cell--plain"),
+    );
+    expect(written.map((el) => el.textContent).join("")).toBe("WEA");
+    const marked = cells.indexOf(
+      document.querySelector<HTMLElement>("[aria-current]") as HTMLElement,
+    );
+    expect(marked).toBe(2);
+    expect(cells[2]?.classList.contains("column-board__cell--write")).toBe(
+      true,
+    );
+    expect(document.querySelector(".column-board__reading")?.textContent).toBe(
+      "",
+    );
+  });
+
+  test("a middle read step: all letters in the grid, the cell and its column marked, the letter added to the reading", async () => {
+    await renderGrid(stepNamed("enc/o10"));
+    const cells = gridCellsNow();
+    expect(
+      cells.filter((el) => el.classList.contains("column-board__cell--plain"))
+        .length,
+    ).toBe(25);
+    // Output letter 10 is read from grid cell 7 (row 2, column 2), since columns 4, 2 and 1 come first.
+    const read = cells.indexOf(
+      document.querySelector<HTMLElement>("[aria-current]") as HTMLElement,
+    );
+    expect(read).toBe(7);
+    expect(cells[7]?.classList.contains("column-board__cell--read")).toBe(true);
+    const column = cells.filter((el) =>
+      el.classList.contains("column-board__cell--column"),
+    );
+    // Column 2 spans five rows: four letters and the empty cell of the short last row.
+    expect(column.length).toBe(5);
+    expect(
+      document.querySelector(".column-board__key-letter--active")?.textContent,
+    ).toBe("E");
+    const reading = Array.from(
+      document.querySelectorAll(".column-board__reading .column-board__cell"),
+    );
+    expect(reading.map((el) => el.textContent).join("")).toBe("EVLNACDTES");
+    expect(reading[9]?.classList.contains("column-board__cell--write")).toBe(
+      true,
+    );
+  });
+
+  test("the last step: the whole grid and the whole reading", async () => {
+    await renderGrid(stepNamed("enc/o25"));
+    expect(document.querySelectorAll(".column-board__cell--plain").length).toBe(
+      25,
+    );
+    expect(document.querySelectorAll('[aria-label="empty"]').length).toBe(5);
+    expect(document.querySelector(".column-board__reading")?.textContent).toBe(
       columnarEncrypt(COLUMNAR_EXAMPLE.plaintext, COLUMNAR_EXAMPLE.keyword),
     );
   });
