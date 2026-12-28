@@ -87,3 +87,38 @@ export function reliabilityFor(
     note: "",
   };
 }
+
+// "1 letter" or "5 letters".
+function lettersPhrase(count: number): string {
+  return count === 1 ? "1 letter" : `${count} letters`;
+}
+
+// The copy for a primer length the file does not hold, at a text length it does hold. It names the nearest
+// measured primer length below and above, with their counts from the file. Null when the file holds no row at
+// that text length, so the caller keeps its plain not-measured copy. No rate is typed here.
+export function nearestMeasuredCopy(
+  method: string,
+  primerLength: number,
+  letters: number,
+  table: AutokeyTable = AUTOKEY_TABLE,
+): string | null {
+  const rows = table.rows.filter(
+    (row) =>
+      row.method === method &&
+      row.letters === letters &&
+      row.primerLength !== null,
+  );
+  const below = rows
+    .filter((row) => (row.primerLength ?? 0) < primerLength)
+    .sort((a, b) => (b.primerLength ?? 0) - (a.primerLength ?? 0))[0];
+  const above = rows
+    .filter((row) => (row.primerLength ?? 0) > primerLength)
+    .sort((a, b) => (a.primerLength ?? 0) - (b.primerLength ?? 0))[0];
+  const head = `Not measured for a primer of ${lettersPhrase(primerLength)}.`;
+  if (below !== undefined && above !== undefined) {
+    return `${head} At ${letters} letters, ${lettersPhrase(below.primerLength ?? 0)} worked in ${below.successes} of ${below.texts} runs and ${lettersPhrase(above.primerLength ?? 0)} in ${above.successes} of ${above.texts}.`;
+  }
+  const near = below ?? above;
+  if (near === undefined) return null;
+  return `${head} At ${letters} letters, ${lettersPhrase(near.primerLength ?? 0)} worked in ${near.successes} of ${near.texts} runs.`;
+}

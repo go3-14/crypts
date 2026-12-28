@@ -75,7 +75,8 @@ const SECTIONS: readonly SectionItem[] = [
   { id: "how-it-breaks", label: "How it breaks" },
 ];
 
-const TAPE_PANE_IDS: readonly string[] = ["in", "key", "out"];
+// The key stream picture draws the three rows, so the player draws no tape window (as the rail fence page does).
+const NO_TAPES: readonly string[] = [];
 const OUTPUT_PANE_ID = "out";
 const EXAMPLE_OPTIONS = AUTOKEY_EXAMPLES.map((example) => ({
   id: example.id,
@@ -565,7 +566,7 @@ export default function AutokeyPage() {
           listing={autokeyLines()}
           modeLabel={mode === "encrypt" ? "Encrypt" : "Decrypt"}
           keyLength={null}
-          tapePaneIds={TAPE_PANE_IDS}
+          tapePaneIds={NO_TAPES}
           outputPaneId={OUTPUT_PANE_ID}
           lineSize={16}
           header={(_step, index, lastIndex) => [

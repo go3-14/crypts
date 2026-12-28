@@ -3,17 +3,13 @@
 // test working, the Autokey repeat test failing) and the limits. The page draws the section heading.
 // The panels always use the working example, never the break text, so that text is not shown before
 // the break.
-import {
-  meanIocByLength,
-  suggestedLength,
-  topLength,
-} from "../../../analysis/candidates";
-import { repeatedSequences } from "../../../analysis/kasiski";
-import { autokeyEncrypt } from "../../../engine/autokey";
-import { encrypt, lettersOf } from "../../../engine/vigenere";
 import { IocChart } from "../../../ui/analysis/IocChart";
 import { KasiskiTable } from "../../../ui/analysis/KasiskiTable";
-import { AUTOKEY_EXAMPLE } from "../examples";
+import {
+  LEAK_AUTOKEY_CIPHER,
+  LEAK_VIGENERE_CIPHER,
+  leakPanelData,
+} from "./leakPanels";
 import {
   KASISKI_AUTOKEY_WORKING,
   KASISKI_VIGENERE_WORKING,
@@ -35,36 +31,8 @@ export const AUTOKEY_LEAK_EXAMPLE_NOTE =
 export const AUTOKEY_LEAK_LIMITS =
   "This test failed on one text. Kasiski can also fail on short Vigenère text. A test that finds nothing is not proof of a long key.";
 
-// The longest key length the IoC chart shows, as the substitution and Vigenère pages use it.
-const MAX_KEY_LENGTH = 20;
-// Every repeat is kept, so the table can count them. The table shows its own first rows.
-const ALL_REPEATS = 1_000_000;
-
-// The working example's ciphertexts, computed once. Both use the keyword LEMON and the same text.
-const VIGENERE_CIPHER = encrypt(
-  AUTOKEY_EXAMPLE.plaintext,
-  AUTOKEY_EXAMPLE.primer,
-);
-const AUTOKEY_CIPHER = autokeyEncrypt(
-  AUTOKEY_EXAMPLE.plaintext,
-  AUTOKEY_EXAMPLE.primer,
-);
-
-function panelData(cipher: string) {
-  const scores = meanIocByLength(cipher, MAX_KEY_LENGTH);
-  return {
-    repeats: repeatedSequences(cipher, {
-      minLength: 3,
-      maxRows: ALL_REPEATS,
-    }),
-    scores,
-    top: topLength(scores),
-    suggested: suggestedLength(scores),
-  };
-}
-
-const VIGENERE_PANEL = panelData(VIGENERE_CIPHER);
-const AUTOKEY_PANEL = panelData(AUTOKEY_CIPHER);
+const VIGENERE_PANEL = leakPanelData(LEAK_VIGENERE_CIPHER);
+const AUTOKEY_PANEL = leakPanelData(LEAK_AUTOKEY_CIPHER);
 
 export function AutokeyLeak() {
   return (

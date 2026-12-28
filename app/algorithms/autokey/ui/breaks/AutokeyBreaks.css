@@ -8,11 +8,6 @@
   min-width: 0;
 }
 
-.autokey-breaks__heading {
-  margin: 0;
-  font-size: 20px;
-}
-
 .autokey-breaks__field {
   display: grid;
   gap: 6px;
@@ -25,10 +20,23 @@
   font-weight: 600;
 }
 
+/* Helpers are Label size (13px). Explanations below are Body size (16px), as in UI-SPEC. */
 .autokey-breaks__helper {
   margin: 0;
   font-size: 13px;
   color: var(--text-muted, var(--text));
+}
+
+.autokey-breaks__explain {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* The button keeps its own width, so it does not stretch across the card (the card is a flex column). */
+.autokey-breaks__run {
+  align-self: flex-start;
+  justify-self: start;
 }
 
 .autokey-breaks__colnote {
@@ -124,10 +132,12 @@
   max-width: 100%;
 }
 
+/* The preview is mono 16px, as the ranking preview is in UI-SPEC. */
 .autokey-breaks__preview {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: 13px;
+  font-size: 16px;
+  line-height: 1.5;
 }
 
 .autokey-breaks__letters {
@@ -163,6 +173,6 @@
 
 .autokey-breaks__limits {
   margin: 0;
-  font-size: 13px;
-  color: var(--text-muted, var(--text));
+  font-size: 16px;
+  line-height: 1.5;
 }

@@ -116,3 +116,19 @@ The temporary test file and its output were deleted from the worktree. The scree
 
 - Files created and modified exist, as listed under key-files.
 - Commit: the feat(04-39) commit made after this file was written.
+
+## After review
+
+Review findings on the Autokey page, fixed in one commit. Each finding has a test or a checked screenshot.
+
+1. **Leak chart counted spaces.** `meanIocByLength` now keeps only the letters A to Z (test: same scores with and without spaces and punctuation). The leak panels pass letters only, for the scores and the repeats (`leak/leakPanels.ts`). The Vigenère panel peaks at 5, 10, 15 and 20, with suggested length 5 (test in `tests/engine/autokey-leak-panels.test.ts`). The leak sentences match the new numbers.
+2. **Three tapes replaced by one picture.** The key stream picture shows Plaintext, Key and Ciphertext in the same columns, with a window of 15 letters (8 at phone width) that follows the step. The current column is outlined, and one link line runs from plaintext i-k to key i, in the gap between rows, for the current step only. Primer cells are dashed and copied cells are solid and shaded. The player gets no tape window. Tests in `tests/ui/autokey-visuals.test.tsx`.
+3. **Cards.** Probable word and per-chain now use the same `attack-runner` card as the primer climb, each with one `h2` title. The per-chain panel no longer shows its name twice (test in `tests/ui/autokey-breaks.test.tsx`).
+4. **Word check button.** It keeps its own width (`align-self: flex-start`, because the card is a flex column).
+5. **Band words.** "Usually works.", "Marginal." and "Often fails." are their own sentences.
+6. **Default length 5.** In the primer climb, the probable word and the per-chain test. The word check now says "so the word does not fit a primer of 5 letters."
+7. **Unmeasured lengths.** `nearestMeasuredCopy` in `reliability.ts` names the nearest measured lengths from the committed file, e.g. "Not measured for a primer of 6 letters. At 200 letters, 5 letters worked in 19 of 20 runs and 7 letters in 15 of 20."
+8. **Text sizes.** Explanations and limits are Body (16px), helpers stay Label (13px), and the preview is mono 16px.
+9. **Per-chain preview.** The 32-letter preview is shown after the result, followed by "Check the preview. A wrong letter spoils every fifth letter after it." The ordinal comes from the real primer length.
+
+UI-SPEC section 1 is updated to match (row order, default length, copy, band sentences, preview sentence). `meanIocByLength` now uppercases its input before counting, so lowercase letters count as well; every caller passes letters.

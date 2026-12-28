@@ -12,7 +12,7 @@ import { ReliabilityNote } from "../../../../ui/attacks/ReliabilityNote";
 import { ReplayPanel } from "../../../../ui/attacks/ReplayPanel";
 import { useAttack, type AttackState } from "../../../../workers/useAttack";
 import { lettersOf } from "../../../../engine/vigenere";
-import { reliabilityFor } from "../../reliability";
+import { nearestMeasuredCopy, reliabilityFor } from "../../reliability";
 import {
   PRIMER_REPLAY_STEPS,
   PRIMER_RESTARTS,
@@ -40,7 +40,8 @@ export const PRIMER_SEED = 2026;
 const RANK_LIMIT = 10;
 const LENGTH_MIN = 1;
 const LENGTH_MAX = 12;
-const DEFAULT_ONE_LENGTH = 6;
+// Five letters: the default for the three attacks, so the practice primer is not given away.
+const DEFAULT_ONE_LENGTH = 5;
 
 const ALL = "all";
 const ONE = "one";
@@ -81,9 +82,12 @@ export function primerReliabilityBody(
       row.successes !== null &&
       row.texts !== null
     ) {
-      return `At ${letters} letters with a primer of ${length} letters, the search found the exact primer in ${row.successes} of ${row.texts} runs, with ${PRIMER_RESTARTS} restarts. This is ${BAND_WORDS[row.band]}.`;
+      return `At ${letters} letters with a primer of ${length} letters, the search found the exact primer in ${row.successes} of ${row.texts} runs, with ${PRIMER_RESTARTS} restarts. ${BAND_WORDS[row.band]}.`;
     }
-    return `Not measured for ${letters} letters with a primer of ${length} letters. The search runs anyway.`;
+    return (
+      nearestMeasuredCopy("primer-hill-climb", length, letters) ??
+      `Not measured for ${letters} letters with a primer of ${length} letters. The search runs anyway.`
+    );
   }
   const row = reliabilityFor("primer-hill-climb-try-all", null, letters);
   if (
@@ -91,7 +95,7 @@ export function primerReliabilityBody(
     row.successes !== null &&
     row.texts !== null
   ) {
-    return `At ${letters} letters, with every primer length from 1 to 12, the exact primer was ranked first in ${row.successes} of ${row.texts} runs. This is ${BAND_WORDS[row.band]}.`;
+    return `At ${letters} letters, with every primer length from 1 to 12, the exact primer was ranked first in ${row.successes} of ${row.texts} runs. ${BAND_WORDS[row.band]}.`;
   }
   return `Not measured for ${letters} letters with every primer length from 1 to 12. The search runs anyway.`;
 }
