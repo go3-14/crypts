@@ -1,0 +1,270 @@
+{
+  "source": {
+    "title": "Pride and Prejudice",
+    "author": "Jane Austen",
+    "url": "https://www.gutenberg.org/cache/epub/1342/pg1342.txt",
+    "licence": "Public domain in the USA, Project Gutenberg eBook 1342",
+    "retrieved": "2026-12-24",
+    "corpusSha256": "db9ada266958b1876bb95abedc2e9531813daafcb2ff9c6cf1218d1bfe856883",
+    "corpusLetters": 563924
+  },
+  "asOf": "2026-12-28",
+  "seed": 2026,
+  "chosenBudget": 2000000000,
+  "chosenBy": "override: no candidate matches the 15 second column; 2000000000 is the closest candidate, with 5 of 6 lengths matching",
+  "candidates": [500000000, 1000000000, 1500000000, 2000000000],
+  "measure": {
+    "ranking": "anneal from app/engine/playfair-search.ts: simulated annealing over the 5 by 5 square, scored on the decrypt, with T0 = letters / 15, T1 = letters / 150 and the moves of that file. Iterations = ceil(budget / letters), so a budget is a fixed count of letter-iterations, which sets the time",
+    "success": "the best square decrypts the ciphertext to exactly the prepared plaintext (playfairPrepare, cut to the text length). Two squares that decrypt the same text both count",
+    "sampling": "text t of length L is the first L letters of the preparation of a corpus window, with the window, a random square used as the keyword, and the search seed drawn from a generator seeded from the run seed, L and t (research trial m1). The same texts are used at every budget",
+    "scorers": {
+      "quadgram": "the quadgram table app/analysis/data/english-quadgrams.q8, read with loadQuadgrams, measured at all candidate budgets",
+      "digram": "the sum of log probabilities of adjacent plain letters (logProbability in app/analysis/bigram.ts), measured at the chosen budget only, text only"
+    },
+    "columnRule": "smallest candidate whose quadgram bands match the 15 second column: 100 letters below 0.5 (Often fails), and 200, 300, 400, 600 and 1000 letters at least 0.9 (Usually works)",
+    "chosenBy": "the planner reads the --select table and records the smallest matching budget. The budget is a fixed letter-iteration count (decision 1, Open Item 3)",
+    "script": "scripts/measure-playfair.mjs"
+  },
+  "rows": [
+    {
+      "scorer": "digram",
+      "budget": 2000000000,
+      "letters": 100,
+      "texts": 20,
+      "successes": 1,
+      "rate": 0.05
+    },
+    {
+      "scorer": "digram",
+      "budget": 2000000000,
+      "letters": 200,
+      "texts": 20,
+      "successes": 10,
+      "rate": 0.5
+    },
+    {
+      "scorer": "digram",
+      "budget": 2000000000,
+      "letters": 300,
+      "texts": 20,
+      "successes": 16,
+      "rate": 0.8
+    },
+    {
+      "scorer": "digram",
+      "budget": 2000000000,
+      "letters": 400,
+      "texts": 20,
+      "successes": 17,
+      "rate": 0.85
+    },
+    {
+      "scorer": "digram",
+      "budget": 2000000000,
+      "letters": 600,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "scorer": "digram",
+      "budget": 2000000000,
+      "letters": 1000,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 500000000,
+      "letters": 100,
+      "texts": 20,
+      "successes": 6,
+      "rate": 0.3
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 500000000,
+      "letters": 200,
+      "texts": 20,
+      "successes": 7,
+      "rate": 0.35
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 500000000,
+      "letters": 300,
+      "texts": 20,
+      "successes": 15,
+      "rate": 0.75
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 500000000,
+      "letters": 400,
+      "texts": 20,
+      "successes": 19,
+      "rate": 0.95
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 500000000,
+      "letters": 600,
+      "texts": 20,
+      "successes": 18,
+      "rate": 0.9
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 500000000,
+      "letters": 1000,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 1000000000,
+      "letters": 100,
+      "texts": 20,
+      "successes": 2,
+      "rate": 0.1
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 1000000000,
+      "letters": 200,
+      "texts": 20,
+      "successes": 13,
+      "rate": 0.65
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 1000000000,
+      "letters": 300,
+      "texts": 20,
+      "successes": 16,
+      "rate": 0.8
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 1000000000,
+      "letters": 400,
+      "texts": 20,
+      "successes": 19,
+      "rate": 0.95
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 1000000000,
+      "letters": 600,
+      "texts": 20,
+      "successes": 19,
+      "rate": 0.95
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 1000000000,
+      "letters": 1000,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 1500000000,
+      "letters": 100,
+      "texts": 20,
+      "successes": 6,
+      "rate": 0.3
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 1500000000,
+      "letters": 200,
+      "texts": 20,
+      "successes": 13,
+      "rate": 0.65
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 1500000000,
+      "letters": 300,
+      "texts": 20,
+      "successes": 16,
+      "rate": 0.8
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 1500000000,
+      "letters": 400,
+      "texts": 20,
+      "successes": 19,
+      "rate": 0.95
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 1500000000,
+      "letters": 600,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 1500000000,
+      "letters": 1000,
+      "texts": 20,
+      "successes": 18,
+      "rate": 0.9
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 2000000000,
+      "letters": 100,
+      "texts": 20,
+      "successes": 7,
+      "rate": 0.35
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 2000000000,
+      "letters": 200,
+      "texts": 20,
+      "successes": 18,
+      "rate": 0.9
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 2000000000,
+      "letters": 300,
+      "texts": 20,
+      "successes": 17,
+      "rate": 0.85
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 2000000000,
+      "letters": 400,
+      "texts": 20,
+      "successes": 19,
+      "rate": 0.95
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 2000000000,
+      "letters": 600,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "scorer": "quadgram",
+      "budget": 2000000000,
+      "letters": 1000,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    }
+  ]
+}
