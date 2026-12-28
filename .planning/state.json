@@ -16,12 +16,12 @@
     {
       "number": "3",
       "name": "Monoalphabetic Ciphers and Analysis Lab",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "number": "4",
       "name": "Remaining Classical Ciphers",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "number": "5",
@@ -61,8 +61,8 @@
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 3 of 11 · executing"
+    "label": "Advance to the next step (verify)",
+    "reason": "Phase 3 of 11 · ready to verify"
   },
-  "updated_at": "2026-12-24T09:48:14.172Z"
+  "updated_at": "2026-12-28T11:23:44.999Z"
 }
