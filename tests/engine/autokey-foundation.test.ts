@@ -28,6 +28,16 @@ import { traceViolations } from "../../app/trace/invariants";
 const LINE_IDS = new Set(autokeyLines().map((line) => line.id));
 const HIDDEN_PRIMER = "SISTER";
 
+// Every run of three words in a row, lower-cased, with punctuation dropped.
+function threeWordRuns(text: string): Set<string> {
+  const words = text.toLowerCase().match(/[a-z]+/g) ?? [];
+  const runs = new Set<string>();
+  for (let i = 0; i + 2 < words.length; i += 1) {
+    runs.add(words.slice(i, i + 3).join(" "));
+  }
+  return runs;
+}
+
 describe("practice text", () => {
   it("has a passage of 200 letters", () => {
     expect(lettersOf(AUTOKEY_PRACTICE.passage)).toHaveLength(200);
@@ -70,15 +80,16 @@ describe("working example and too-short example", () => {
     expect(traceViolations(trace, LINE_IDS)).toEqual([]);
   });
 
-  it("uses the first 50 letters of the practice passage with a 12-letter primer", () => {
+  it("uses the first 50 letters of the working example with a 12-letter primer", () => {
     const letters = lettersOf(AUTOKEY_TOO_SHORT_EXAMPLE.plaintext);
     expect(letters).toHaveLength(50);
     expect(AUTOKEY_TOO_SHORT_EXAMPLE.plaintext).toBe(
-      AUTOKEY_PRACTICE.passage.slice(
+      AUTOKEY_EXAMPLE.plaintext.slice(
         0,
         AUTOKEY_TOO_SHORT_EXAMPLE.plaintext.length,
       ),
     );
+    expect(AUTOKEY_TOO_SHORT_EXAMPLE.source.note).toContain("Chapter 1");
     expect(AUTOKEY_TOO_SHORT_EXAMPLE.primer).toHaveLength(12);
     expect(checkPrimer(AUTOKEY_TOO_SHORT_EXAMPLE.primer).ok).toBe(true);
     expect(AUTOKEY_EXAMPLES).toEqual([
@@ -97,6 +108,16 @@ describe("working example and too-short example", () => {
     const working = lettersOf(AUTOKEY_EXAMPLE.plaintext);
     const practice = lettersOf(AUTOKEY_PRACTICE.passage);
     expect(working.includes(practice.slice(0, 20))).toBe(false);
+  });
+
+  it("shares no three words in a row with the practice passage", () => {
+    const practiceRuns = threeWordRuns(AUTOKEY_PRACTICE.passage);
+    for (const example of AUTOKEY_EXAMPLES) {
+      const shared = [...threeWordRuns(example.plaintext)].filter((run) =>
+        practiceRuns.has(run),
+      );
+      expect(shared, example.id).toEqual([]);
+    }
   });
 });
 

@@ -1,7 +1,8 @@
 // Example texts for the Autokey page. The working example is the opening of Pride and Prejudice
 // chapter 1, the first 302 letters, from Project Gutenberg eBook 1342 (public domain in the United
-// States). The too-short example is the first 50 letters of the practice passage in chapter 59, with
-// its own 12-letter primer. Neither example carries the practice primer.
+// States). The too-short example is the first 50 letters of the working example, with its own
+// 12-letter primer. Neither example carries the practice primer or shows the opening of the practice
+// passage in chapter 59.
 import type { ExampleSource } from "../caesar/examples";
 
 export type AutokeyExample = {
@@ -32,17 +33,16 @@ export const AUTOKEY_EXAMPLE: AutokeyExample = {
   },
 };
 
-// The first 50 letters of the practice passage. The text ends inside a word, because a word boundary
-// would give 51 letters. Its primer is a 12-letter primer chosen for this example.
+// The first 50 letters of the working example. The text ends inside a word, because cutting at the
+// word boundary would give 51 letters. Its primer is a 12-letter primer chosen for this example.
 export const AUTOKEY_TOO_SHORT_EXAMPLE: AutokeyExample = {
   id: "too-short",
   label: "Too-short example, 50 letters",
-  plaintext:
-    'My dear Lizzy, where can you have been walking to?" was a questio',
+  plaintext: "It is a truth universally acknowledged, that a single man in p",
   primer: "ELIZABETHBEN",
   source: {
     ...AUTOKEY_EXAMPLE.source,
-    note: "Chapter 59, the first 50 letters of the practice passage",
+    note: "Chapter 1, the first 50 letters of the working example",
   },
 };
 

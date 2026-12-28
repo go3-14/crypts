@@ -1,0 +1,1130 @@
+{
+  "source": {
+    "title": "Pride and Prejudice",
+    "author": "Jane Austen",
+    "url": "https://www.gutenberg.org/cache/epub/1342/pg1342.txt",
+    "licence": "Public domain in the USA, Project Gutenberg eBook 1342",
+    "retrieved": "2026-12-24",
+    "corpusSha256": "db9ada266958b1876bb95abedc2e9531813daafcb2ff9c6cf1218d1bfe856883",
+    "corpusLetters": 563924
+  },
+  "asOf": "2026-12-28",
+  "measured": "2026-12-28",
+  "seed": 2026,
+  "texts": 20,
+  "restarts": 20,
+  "measure": {
+    "primer-hill-climb": "primerHillClimb (app/algorithms/autokey/attacks/primerHillClimb.ts) with lengths [k] and the page's restart budget; success when bestPrimer equals the true primer",
+    "primer-hill-climb-try-all": "primerHillClimb over lengths 1 to 12; text t has primer length (t mod 12) + 1; success when the top ranked primer equals the true primer with the true length",
+    "probable-word": "probableWordAttack (app/algorithms/autokey/attacks/probableWord.ts) with the first 11 letters of the sample as the word and the true primer length; success when found with the true primer; a refusal is a failure and is counted in refusals",
+    "per-chain-chi": "perChainChi (app/algorithms/autokey/attacks/perChain.ts) at the true primer length; success when its primer equals the true primer. Toy-only",
+    "sampling": "text t of a cell is the first N letters of a span of the corpus letters, with the start drawn from a generator seeded from the run seed, the text length, the primer label and t; the primer is drawn from the same generator",
+    "script": "scripts/measure-autokey.mjs"
+  },
+  "rows": [
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 1,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 2,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 3,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 4,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 5,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 6,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 7,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 8,
+      "letters": 50,
+      "texts": 20,
+      "successes": 19,
+      "rate": 0.95
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 9,
+      "letters": 50,
+      "texts": 20,
+      "successes": 17,
+      "rate": 0.85
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 10,
+      "letters": 50,
+      "texts": 20,
+      "successes": 12,
+      "rate": 0.6
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 11,
+      "letters": 50,
+      "texts": 20,
+      "successes": 6,
+      "rate": 0.3
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 12,
+      "letters": 50,
+      "texts": 20,
+      "successes": 7,
+      "rate": 0.35
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 1,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 2,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 3,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 4,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 5,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 6,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 7,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 8,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 9,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 10,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 11,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 12,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 1,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 2,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 3,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 4,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 5,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 6,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 7,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 8,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 9,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 10,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 11,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 12,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 1,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 2,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 3,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 4,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 5,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 6,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 7,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 8,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 9,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 10,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 11,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb",
+      "primerLength": 12,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb-try-all",
+      "primerLength": null,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb-try-all",
+      "primerLength": null,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb-try-all",
+      "primerLength": null,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "primer-hill-climb-try-all",
+      "primerLength": null,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 1,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 2,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 3,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 4,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 5,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 6,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 7,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 8,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 9,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 10,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 11,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 12,
+      "letters": 50,
+      "texts": 20,
+      "successes": 0,
+      "rate": 0,
+      "refusals": 20
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 1,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 2,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 3,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 4,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 5,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 6,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 7,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 8,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 9,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 10,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 11,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 12,
+      "letters": 100,
+      "texts": 20,
+      "successes": 0,
+      "rate": 0,
+      "refusals": 20
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 1,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 2,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 3,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 4,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 5,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 6,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 7,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 8,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 9,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 10,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 11,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 12,
+      "letters": 200,
+      "texts": 20,
+      "successes": 0,
+      "rate": 0,
+      "refusals": 20
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 1,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 2,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 3,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 4,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 5,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 6,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 7,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 8,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 9,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 10,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 11,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1,
+      "refusals": 0
+    },
+    {
+      "method": "probable-word",
+      "primerLength": 12,
+      "letters": 400,
+      "texts": 20,
+      "successes": 0,
+      "rate": 0,
+      "refusals": 20
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 1,
+      "letters": 50,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 2,
+      "letters": 50,
+      "texts": 20,
+      "successes": 19,
+      "rate": 0.95
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 4,
+      "letters": 50,
+      "texts": 20,
+      "successes": 5,
+      "rate": 0.25
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 5,
+      "letters": 50,
+      "texts": 20,
+      "successes": 3,
+      "rate": 0.15
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 7,
+      "letters": 50,
+      "texts": 20,
+      "successes": 0,
+      "rate": 0
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 8,
+      "letters": 50,
+      "texts": 20,
+      "successes": 0,
+      "rate": 0
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 11,
+      "letters": 50,
+      "texts": 20,
+      "successes": 0,
+      "rate": 0
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 12,
+      "letters": 50,
+      "texts": 20,
+      "successes": 0,
+      "rate": 0
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 1,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 2,
+      "letters": 100,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 4,
+      "letters": 100,
+      "texts": 20,
+      "successes": 16,
+      "rate": 0.8
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 5,
+      "letters": 100,
+      "texts": 20,
+      "successes": 13,
+      "rate": 0.65
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 7,
+      "letters": 100,
+      "texts": 20,
+      "successes": 5,
+      "rate": 0.25
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 8,
+      "letters": 100,
+      "texts": 20,
+      "successes": 4,
+      "rate": 0.2
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 11,
+      "letters": 100,
+      "texts": 20,
+      "successes": 0,
+      "rate": 0
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 12,
+      "letters": 100,
+      "texts": 20,
+      "successes": 0,
+      "rate": 0
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 1,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 2,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 4,
+      "letters": 200,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 5,
+      "letters": 200,
+      "texts": 20,
+      "successes": 19,
+      "rate": 0.95
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 7,
+      "letters": 200,
+      "texts": 20,
+      "successes": 15,
+      "rate": 0.75
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 8,
+      "letters": 200,
+      "texts": 20,
+      "successes": 14,
+      "rate": 0.7
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 11,
+      "letters": 200,
+      "texts": 20,
+      "successes": 7,
+      "rate": 0.35
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 12,
+      "letters": 200,
+      "texts": 20,
+      "successes": 7,
+      "rate": 0.35
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 1,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 2,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 4,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 5,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 7,
+      "letters": 400,
+      "texts": 20,
+      "successes": 20,
+      "rate": 1
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 8,
+      "letters": 400,
+      "texts": 20,
+      "successes": 19,
+      "rate": 0.95
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 11,
+      "letters": 400,
+      "texts": 20,
+      "successes": 16,
+      "rate": 0.8
+    },
+    {
+      "method": "per-chain-chi",
+      "primerLength": 12,
+      "letters": 400,
+      "texts": 20,
+      "successes": 16,
+      "rate": 0.8
+    }
+  ]
+}

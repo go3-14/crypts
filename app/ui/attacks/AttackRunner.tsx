@@ -28,12 +28,18 @@ export type AttackRunnerCopy = {
   resultNoun: string;
   // The text under the empty-state heading, before any run.
   emptyBody: string;
+  // The empty-state heading. Defaults to "No attack run yet".
+  emptyHeading: string;
+  // The run button label. Defaults to "Run attack".
+  runLabel: string;
 };
 
 const DEFAULT_COPY: AttackRunnerCopy = {
   progressLabel: "Working",
   resultNoun: "results",
   emptyBody: "Run the attack to see its results here.",
+  emptyHeading: "No attack run yet",
+  runLabel: "Run attack",
 };
 const UNSUPPORTED_COPY =
   "This browser cannot run the attack in the background. The visuals still work.";
@@ -49,6 +55,8 @@ export function groupThousands(n: number): string {
 export type AttackRunnerProps = {
   title?: string;
   modes: readonly AttackMode[];
+  // The accessible name of the mode group. Defaults to "Attack".
+  modeLabel?: string;
   selectedMode: string;
   onModeChange: (mode: string) => void;
   runnable: boolean;
@@ -125,6 +133,7 @@ export function AttackRunner({
   title = "Run an attack",
   copy: copyOverrides = {},
   modes,
+  modeLabel = "Attack",
   selectedMode,
   onModeChange,
   runnable,
@@ -225,7 +234,7 @@ export function AttackRunner({
       {/* One mode leaves nothing to choose, so the choice is drawn only for two or more. */}
       {modes.length > 1 && (
         <ToggleGroup
-          aria-label="Attack"
+          aria-label={modeLabel}
           className="attack-toggle"
           value={[selectedMode]}
           onValueChange={handleModeChange}
@@ -258,7 +267,7 @@ export function AttackRunner({
             onRun(selectedMode);
           }}
         >
-          {running ? "Running" : "Run attack"}
+          {running ? "Running" : copy.runLabel}
         </button>
         {running && (
           <button
@@ -305,7 +314,7 @@ export function AttackRunner({
       <div className="attack-runner__result">
         {state.status === "idle" && (
           <div className="attack-runner__empty">
-            <h3>No attack run yet</h3>
+            <h3>{copy.emptyHeading}</h3>
             <p>{copy.emptyBody}</p>
           </div>
         )}

@@ -1,0 +1,168 @@
+/* Styles of the three Autokey break panels (plan 04-27). Every input and step button has its own rules, so no
+   native grey control shows. Colour comes from the Material 3 tokens; the letters that change in the replay get an
+   outline as well as a colour. */
+
+.autokey-breaks {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.autokey-breaks__heading {
+  margin: 0;
+  font-size: 20px;
+}
+
+.autokey-breaks__field {
+  display: grid;
+  gap: 6px;
+  justify-items: stretch;
+  min-width: 0;
+}
+
+.autokey-breaks__label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.autokey-breaks__helper {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted, var(--text));
+}
+
+.autokey-breaks__colnote {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-muted, var(--text));
+}
+
+.autokey-breaks__text,
+.autokey-breaks__input {
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 16px;
+  font-variant-ligatures: none;
+}
+
+.autokey-breaks__text {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 320px;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  padding: 0 12px;
+}
+
+.autokey-breaks__text[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+.autokey-breaks__number {
+  justify-self: start;
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.autokey-breaks__input {
+  width: 72px;
+  text-align: center;
+}
+
+.autokey-breaks__step {
+  min-width: 40px;
+  min-height: 40px;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.autokey-breaks__text:focus-visible,
+.autokey-breaks__input:focus-visible,
+.autokey-breaks__step:focus-visible {
+  outline: 2px solid var(--focus, var(--text));
+  outline-offset: 2px;
+}
+
+.autokey-breaks__error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.autokey-breaks__result {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.autokey-breaks__check {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.autokey-breaks__check-line {
+  margin: 0;
+  font-size: 16px;
+}
+
+.autokey-breaks__preview-cell {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
+}
+
+.autokey-breaks__preview {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.autokey-breaks__letters {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.autokey-breaks__letter {
+  display: inline-block;
+  min-width: 1.4em;
+  text-align: center;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+.autokey-breaks__letter--changed {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+  font-weight: 700;
+}
+
+.autokey-breaks__score {
+  margin: 0;
+  font-size: 13px;
+}
+
+.autokey-breaks__replay {
+  display: grid;
+  gap: 8px;
+}
+
+.autokey-breaks__limits {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted, var(--text));
+}
