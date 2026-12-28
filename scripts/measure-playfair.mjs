@@ -41,7 +41,6 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
-  rmSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
 import {
@@ -60,7 +59,10 @@ const META_PATH = resolve(
   REPO_ROOT,
   "app/analysis/data/english-quadgrams.meta.json",
 );
-const DEFAULT_OUT = resolve(REPO_ROOT, "app/algorithms/playfair/attacks/reliability.json");
+const DEFAULT_OUT = resolve(
+  REPO_ROOT,
+  "app/algorithms/playfair/attacks/reliability.json",
+);
 const SOURCE = {
   title: "Pride and Prejudice",
   author: "Jane Austen",
@@ -73,7 +75,10 @@ const BUDGETS = [500000000, 1000000000, 1500000000, 2000000000];
 const LENGTHS = [100, 200, 300, 400, 600, 1000];
 const SCORERS = ["quadgram", "digram"];
 const TEXTS = 20;
-const COLUMN_RULE_LENGTHS = { often: [100], usually: [200, 300, 400, 600, 1000] };
+const COLUMN_RULE_LENGTHS = {
+  often: [100],
+  usually: [200, 300, 400, 600, 1000],
+};
 const SEARCH_SEED_MIX = 0x9e3779b9;
 const KEY_SEED_MIX = 0x5bd1e995;
 const PLAYFAIR_J = 9;
@@ -107,10 +112,13 @@ function parseArguments(argv) {
       "out",
       "chosen",
     ],
-    flagNames: ["select", "assemble", "dry-cells", "fresh"],
+    flagNames: ["select", "assemble", "dry-cells", "fresh", "override"],
   });
-  const modes = ["select", "assemble", "dry-cells"].filter((name) => options[name]);
-  if (modes.length > 1) throw usage("choose one of --select, --assemble or --dry-cells");
+  const modes = ["select", "assemble", "dry-cells"].filter(
+    (name) => options[name],
+  );
+  if (modes.length > 1)
+    throw usage("choose one of --select, --assemble or --dry-cells");
   const mode = modes[0] ?? "measure";
   const outDir =
     options["out-dir"] === undefined
@@ -125,7 +133,8 @@ function parseArguments(argv) {
     throw usage(`--length must be one of ${LENGTHS.join(", ")}`);
   }
   const scorer = options.scorer ?? "quadgram";
-  if (!SCORERS.includes(scorer)) throw usage("--scorer must be quadgram or digram");
+  if (!SCORERS.includes(scorer))
+    throw usage("--scorer must be quadgram or digram");
   const parsed = {
     mode,
     outDir,
@@ -149,10 +158,15 @@ function parseArguments(argv) {
   parsed.seed = Number(options.seed);
   if (mode === "assemble") {
     const chosen = numberOption(options.chosen, "chosen");
-    if (chosen === undefined || !BUDGETS.includes(chosen)) {
+    if (chosen !== undefined && !BUDGETS.includes(chosen)) {
+      throw usage(`--chosen must be one of ${BUDGETS.join(", ")}`);
+    }
+    // --length rewrites one length of the committed file and keeps its chosen budget, so --chosen is optional then.
+    if (chosen === undefined && options.length === undefined) {
       throw usage(`--assemble needs --chosen, one of ${BUDGETS.join(", ")}`);
     }
     parsed.chosen = chosen;
+    parsed.override = options.override;
     return parsed;
   }
   const texts = numberOption(options.texts, "texts") ?? TEXTS;
@@ -169,7 +183,9 @@ function parseArguments(argv) {
   parsed.part = part;
   parsed.of = of;
   if (parsed.scorer === "digram" && parsed.budget === undefined) {
-    throw usage("the digram scorer runs only at the chosen budget: pass --budget W");
+    throw usage(
+      "the digram scorer runs only at the chosen budget: pass --budget W",
+    );
   }
   return parsed;
 }
@@ -286,8 +302,17 @@ function randomSquare(rng) {
 
 // Builds one text and runs one search. Returns the run record.
 function measureRun(run, context) {
-  const { engines, letters, seed, corpusSha256, date, quadgramScore, digramScore } = context;
-  const { playfairPrepare, playfairEncrypt, playfairDecrypt } = engines.playfair;
+  const {
+    engines,
+    letters,
+    seed,
+    corpusSha256,
+    date,
+    quadgramScore,
+    digramScore,
+  } = context;
+  const { playfairPrepare, playfairEncrypt, playfairDecrypt } =
+    engines.playfair;
   const { anneal, ciphertextCodes, playfairIterations } = engines.search;
   const runSeedValue = runSeed(seed, run.length, run.text);
   const rng = mulberry32(runSeedValue);
@@ -329,6 +354,7 @@ function measureRun(run, context) {
     date,
     seedRun: seed,
     corpusSha256,
+    at: new Date().toISOString(),
     script: "scripts/measure-playfair.mjs",
   };
 }
@@ -369,11 +395,15 @@ function dryCellsMode(options) {
   let runs = quadgramRuns.length;
   if (options.budget !== undefined) {
     const digramRuns = runsFor({ ...options, scorer: "digram", texts: TEXTS });
-    lines.push(`digram at budget ${options.budget}: ${cellCount(digramRuns)} cells, ${digramRuns.length} runs`);
+    lines.push(
+      `digram at budget ${options.budget}: ${cellCount(digramRuns)} cells, ${digramRuns.length} runs`,
+    );
     cells += cellCount(digramRuns);
     runs += digramRuns.length;
   } else {
-    lines.push("digram: measured at the chosen budget only (pass --budget W to count it)");
+    lines.push(
+      "digram: measured at the chosen budget only (pass --budget W to count it)",
+    );
   }
   lines.push(`total: ${cells} cells, ${runs} runs`);
   process.stdout.write(`${lines.join("\n")}\n`);
@@ -381,7 +411,8 @@ function dryCellsMode(options) {
 }
 
 function cellCount(runs) {
-  return new Set(runs.map((run) => `${run.scorer}|${run.budget}|${run.length}`)).size;
+  return new Set(runs.map((run) => `${run.scorer}|${run.budget}|${run.length}`))
+    .size;
 }
 
 // The one-shot measurement of one part. Runs already in any part file are skipped.
@@ -389,13 +420,18 @@ async function measureMode(options, text, sha256) {
   const letters = corpusLetters(text);
   const runs = runsFor(options);
   const owner = ownersOf(runs, options.of);
-  const done = new Set(
-    readRecords(options.outDir)
-      .filter((record) => record.scorer === options.scorer)
-      .map((record) => record.key),
+  // With --fresh every run of this part is measured again. The newer record of a text wins when the cells are read.
+  const done = options.fresh
+    ? new Set()
+    : new Set(
+        readRecords(options.outDir)
+          .filter((record) => record.scorer === options.scorer)
+          .map((record) => record.key),
+      );
+  const file = join(
+    options.outDir,
+    partFileName(options.scorer, options.part, options.of),
   );
-  const file = join(options.outDir, partFileName(options.scorer, options.part, options.of));
-  if (options.fresh && existsSync(file)) rmSync(file);
   mkdirSync(options.outDir, { recursive: true });
   const engines = await loadEngines();
   const quadgramBinary = new Uint8Array(readFileSync(Q8_PATH));
@@ -406,7 +442,10 @@ async function measureMode(options, text, sha256) {
     seed: options.seed,
     corpusSha256: sha256,
     date: options.date,
-    quadgramScore: engines.quadgrams.loadQuadgrams(quadgramBinary, quadgramMeta),
+    quadgramScore: engines.quadgrams.loadQuadgrams(
+      quadgramBinary,
+      quadgramMeta,
+    ),
     digramScore: digramScorerOf(engines),
   };
   let count = 0;
@@ -420,37 +459,46 @@ async function measureMode(options, text, sha256) {
       `${run.scorer} budget ${run.budget}, ${run.length} letters, text ${run.text}: ${record.success ? "recovered" : "missed"}, ${record.ms} ms, ${record.iterations} iterations\n`,
     );
   }
-  process.stdout.write(`part ${options.part} of ${options.of} (${options.scorer}): ${count} runs written to ${file}\n`);
+  process.stdout.write(
+    `part ${options.part} of ${options.of} (${options.scorer}): ${count} runs written to ${file}\n`,
+  );
   return 0;
 }
 
 // Groups the records into cells, checking that all records come from one corpus, seed and date.
 function cellsFrom(records) {
-  if (records.length === 0) throw new Error("no part files were found in the output folder");
+  if (records.length === 0)
+    throw new Error("no part files were found in the output folder");
   const { corpusSha256, seedRun, date } = records[0];
   const cells = new Map();
   for (const record of records) {
     if (record.corpusSha256 !== corpusSha256) {
-      throw new Error("a record was measured from a different corpus (sha256 differs)");
+      throw new Error(
+        "a record was measured from a different corpus (sha256 differs)",
+      );
     }
     if (record.seedRun !== seedRun || record.date !== date) {
-      throw new Error("the records were measured with different seeds or dates");
+      throw new Error(
+        "the records were measured with different seeds or dates",
+      );
     }
     const cellKey = `${record.scorer}|${record.budget}|${record.length}`;
     if (!cells.has(cellKey)) cells.set(cellKey, new Map());
     const texts = cells.get(cellKey);
     const previous = texts.get(record.text);
-    if (previous !== undefined && previous.success !== record.success) {
-      throw new Error(`text ${record.text} of ${cellKey} was recorded twice with different results`);
+    // A text can be recorded twice when it was measured again with --fresh. The later record wins.
+    if (previous === undefined || (record.at ?? "") >= (previous.at ?? "")) {
+      texts.set(record.text, record);
     }
-    texts.set(record.text, record);
   }
   return cells;
 }
 
 function cellRow(cellKey, texts) {
   const [scorer, budget, length] = cellKey.split("|");
-  const successes = [...texts.values()].filter((record) => record.success).length;
+  const successes = [...texts.values()].filter(
+    (record) => record.success,
+  ).length;
   return {
     scorer,
     budget: Number(budget),
@@ -467,7 +515,10 @@ function bandsAt(cells, budget, bandFor) {
   for (const length of LENGTHS) {
     const texts = cells.get(runKey3("quadgram", budget, length));
     if (texts === undefined || texts.size < TEXTS) continue;
-    bands.set(length, bandFor(cellRow(runKey3("quadgram", budget, length), texts).rate));
+    bands.set(
+      length,
+      bandFor(cellRow(runKey3("quadgram", budget, length), texts).rate),
+    );
   }
   return bands;
 }
@@ -480,8 +531,12 @@ function runKey3(scorer, budget, length) {
 function matchesColumn(bands) {
   if (bands.size !== LENGTHS.length) return false;
   return (
-    COLUMN_RULE_LENGTHS.often.every((length) => bands.get(length) === "often-fails") &&
-    COLUMN_RULE_LENGTHS.usually.every((length) => bands.get(length) === "usually-works")
+    COLUMN_RULE_LENGTHS.often.every(
+      (length) => bands.get(length) === "often-fails",
+    ) &&
+    COLUMN_RULE_LENGTHS.usually.every(
+      (length) => bands.get(length) === "usually-works",
+    )
   );
 }
 
@@ -495,7 +550,9 @@ function chosenFrom(cells, bandFor) {
 
 function selectMode(options, bandFor) {
   const cells = cellsFrom(readRecords(options.outDir));
-  const lines = ["budget | letters | scorer | successes of texts | rate | band"];
+  const lines = [
+    "budget | letters | scorer | successes of texts | rate | band",
+  ];
   for (const budget of BUDGETS) {
     for (const length of LENGTHS) {
       const texts = cells.get(runKey3("quadgram", budget, length));
@@ -519,7 +576,9 @@ function selectMode(options, bandFor) {
   for (const budget of BUDGETS) {
     const bands = bandsAt(cells, budget, bandFor);
     const matched = matchesColumn(bands);
-    lines.push(`budget ${budget}: quadgram bands match the 15 second column: ${matched ? "yes" : "no"}`);
+    lines.push(
+      `budget ${budget}: ${columnMatches(cells, budget, bandFor)} of ${LENGTHS.length} lengths match the 15 second column${matched ? " (rule met)" : ""}`,
+    );
   }
   const chosen = chosenFrom(cells, bandFor);
   lines.push(
@@ -531,24 +590,81 @@ function selectMode(options, bandFor) {
   return 0;
 }
 
+// The number of lengths whose quadgram band at this budget matches the column band for that length.
+function columnMatches(cells, budget, bandFor) {
+  const bands = bandsAt(cells, budget, bandFor);
+  return LENGTHS.filter((length) => bands.get(length) === columnBand(length))
+    .length;
+}
+
+function columnBand(length) {
+  return COLUMN_RULE_LENGTHS.often.includes(length)
+    ? "often-fails"
+    : "usually-works";
+}
+
+function readExistingResult(path) {
+  if (!existsSync(path)) {
+    throw new Error(
+      "--length rewrites one length of the committed file, which does not exist yet: run the full assemble first",
+    );
+  }
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+// Writes the committed file. Without --length it writes every cell. With --length (and optionally --budget) it
+// rewrites only the rows of that length, keeping the other rows and the chosen budget already in the file.
 function assembleMode(options, bandFor, sha256, corpusLetterCount) {
   const cells = cellsFrom(readRecords(options.outDir));
-  const chosen = chosenFrom(cells, bandFor);
-  if (chosen !== options.chosen) {
-    throw new Error(
-      `--chosen ${options.chosen} is not the smallest matching budget (${chosen === undefined ? "none" : chosen}); run --select first`,
-    );
+  const existing =
+    options.length === undefined ? undefined : readExistingResult(options.out);
+  let chosen;
+  let chosenBy;
+  if (existing !== undefined) {
+    chosen = existing.chosenBudget;
+    chosenBy = existing.chosenBy;
+  } else {
+    const rule = chosenFrom(cells, bandFor);
+    if (options.override) {
+      chosen = options.chosen;
+      chosenBy = `override: no candidate matches the 15 second column; ${chosen} is the closest candidate, with ${columnMatches(cells, chosen, bandFor)} of ${LENGTHS.length} lengths matching`;
+    } else {
+      if (rule !== options.chosen) {
+        throw new Error(
+          `--chosen ${options.chosen} is not the smallest matching budget (${rule === undefined ? "none" : rule}); run --select first, or pass --override for a closest candidate`,
+        );
+      }
+      chosen = options.chosen;
+      chosenBy =
+        "column rule: the smallest candidate whose quadgram bands match the 15 second column";
+    }
   }
   const expected = [];
   for (const budget of BUDGETS) {
-    for (const length of LENGTHS) expected.push(runKey3("quadgram", budget, length));
+    for (const length of LENGTHS)
+      expected.push(runKey3("quadgram", budget, length));
   }
-  for (const length of LENGTHS) expected.push(runKey3("digram", options.chosen, length));
+  for (const length of LENGTHS)
+    expected.push(runKey3("digram", chosen, length));
+  const wanted = expected.filter((cellKey) => {
+    const [, budget, length] = cellKey.split("|");
+    if (options.length !== undefined && Number(length) !== options.length)
+      return false;
+    if (
+      options.budget !== undefined &&
+      cellKey.startsWith("quadgram") &&
+      Number(budget) !== options.budget
+    )
+      return false;
+    return true;
+  });
   const rows = [];
-  for (const cellKey of expected) {
+  for (const cellKey of wanted) {
     const texts = cells.get(cellKey);
     if (texts === undefined || texts.size !== TEXTS) {
-      throw new Error(`cell ${cellKey} is incomplete: ${texts === undefined ? 0 : texts.size} of ${TEXTS} texts`);
+      throw new Error(
+        `cell ${cellKey} is incomplete: ${texts === undefined ? 0 : texts.size} of ${TEXTS} texts`,
+      );
     }
     rows.push(cellRow(cellKey, texts));
   }
@@ -557,16 +673,30 @@ function assembleMode(options, bandFor, sha256, corpusLetterCount) {
       throw new Error(`unexpected cell ${cellKey} in the output folder`);
     }
   }
-  const sorted = rows.sort(
-    (a, b) =>
-      a.scorer.localeCompare(b.scorer) || a.budget - b.budget || a.letters - b.letters,
+  const replaced = new Set(
+    rows.map((row) => `${row.scorer}|${row.budget}|${row.letters}`),
   );
-  const { corpusSha256, seedRun, date } = [...cells.values()][0].values().next().value;
+  const kept =
+    existing === undefined
+      ? []
+      : existing.rows.filter(
+          (row) => !replaced.has(`${row.scorer}|${row.budget}|${row.letters}`),
+        );
+  const sorted = [...kept, ...rows].sort(
+    (a, b) =>
+      a.scorer.localeCompare(b.scorer) ||
+      a.budget - b.budget ||
+      a.letters - b.letters,
+  );
+  const { corpusSha256, seedRun, date } = [...cells.values()][0]
+    .values()
+    .next().value;
   writeResult(options.out, {
     source: { ...SOURCE, corpusSha256, corpusLetters: corpusLetterCount },
     asOf: date,
     seed: seedRun,
-    chosenBudget: options.chosen,
+    chosenBudget: chosen,
+    chosenBy,
     candidates: BUDGETS,
     measure: {
       ranking:
@@ -589,7 +719,9 @@ function assembleMode(options, bandFor, sha256, corpusLetterCount) {
     },
     rows: sorted,
   });
-  process.stdout.write(`wrote ${sorted.length} rows and chosen budget ${options.chosen} to the committed file\n`);
+  process.stdout.write(
+    `wrote ${rows.length} rows (${sorted.length} in the file) with chosen budget ${chosen} to the committed file\n`,
+  );
   return 0;
 }
 

@@ -2,10 +2,7 @@
 // scripts/measure-playfair.mjs writes from the product search. This module types no rate: the band is
 // computed from the stored rate by bandFor. Pure functions, no DOM, no React.
 import reliabilityJson from "./attacks/reliability.json";
-import {
-  bandFor,
-  type ReliabilityBand,
-} from "../../attacks/reliabilityLookup";
+import { bandFor, type ReliabilityBand } from "../../attacks/reliabilityLookup";
 
 export type PlayfairScorer = "quadgram" | "digram";
 

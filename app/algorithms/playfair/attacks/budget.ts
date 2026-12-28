@@ -1,4 +1,5 @@
-// The Playfair search budget: annealing iterations multiplied by the letters of the text, in one run.
-// PROVISIONAL: 2000000000 is the research timing, about 15 seconds in one browser worker. Plan 19
-// measures the real value and writes it over this line, so the page states a measured length.
+// The Playfair search budget: a fixed count of letter-iterations per run. A text of L letters gets
+// ceil(budget / L) annealing iterations. The value is measured, not assumed: the rates and the choice
+// are in attacks/reliability.json (written by scripts/measure-playfair.mjs). No candidate met the 15
+// second column rule in full, so 2000000000 was chosen as the closest candidate (see the file's chosenBy).
 export const PLAYFAIR_LETTER_ITERATION_BUDGET = 2000000000;

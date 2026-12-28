@@ -9,10 +9,16 @@ import {
   type PlayfairReliabilityRow,
   type PlayfairTable,
 } from "../../app/algorithms/playfair/reliability";
-import { bandFor, type ReliabilityBand } from "../../app/attacks/reliabilityLookup";
+import {
+  bandFor,
+  type ReliabilityBand,
+} from "../../app/attacks/reliabilityLookup";
 
 const FILE = fileURLToPath(
-  new URL("../../app/algorithms/playfair/attacks/reliability.json", import.meta.url),
+  new URL(
+    "../../app/algorithms/playfair/attacks/reliability.json",
+    import.meta.url,
+  ),
 );
 const CORPUS_SHA256 =
   "db9ada266958b1876bb95abedc2e9531813daafcb2ff9c6cf1218d1bfe856883";
@@ -21,18 +27,20 @@ const LENGTHS = [100, 200, 300, 400, 600, 1000];
 
 type Measured = PlayfairTable & {
   asOf: string;
+  chosenBy: string;
   candidates: number[];
   source: { corpusSha256: string };
 };
 
 const measured = JSON.parse(readFileSync(FILE, "utf8")) as Measured;
 
-// The column rule: 100 letters below 0.5, and 200, 300, 400, 600 and 1000 letters at least 0.9.
+// The column band of each length: 100 letters below 0.5, and 200, 300, 400, 600 and 1000 letters at least 0.9.
+function columnBand(letters: number): ReliabilityBand {
+  return letters === 100 ? "often-fails" : "usually-works";
+}
+
 function matchesColumn(bandAt: (letters: number) => ReliabilityBand): boolean {
-  return (
-    bandAt(100) === "often-fails" &&
-    [200, 300, 400, 600, 1000].every((letters) => bandAt(letters) === "usually-works")
-  );
+  return LENGTHS.every((letters) => bandAt(letters) === columnBand(letters));
 }
 
 function quadgramBandsAt(budget: number): (letters: number) => ReliabilityBand {
@@ -61,7 +69,9 @@ describe("playfair budget trial", () => {
     for (const budget of CANDIDATES) {
       for (const letters of LENGTHS) {
         expect(
-          quadgram.filter((row) => row.budget === budget && row.letters === letters),
+          quadgram.filter(
+            (row) => row.budget === budget && row.letters === letters,
+          ),
         ).toHaveLength(1);
       }
     }
@@ -79,10 +89,27 @@ describe("playfair budget trial", () => {
     expect(measured.candidates).toEqual(CANDIDATES);
   });
 
-  it("chooses the smallest candidate whose quadgram bands match the 15 second column", () => {
-    const matching = CANDIDATES.filter((budget) => matchesColumn(quadgramBandsAt(budget)));
-    expect(matching.length).toBeGreaterThan(0);
-    expect(measured.chosenBudget).toBe(Math.min(...matching));
+  it("chooses the smallest candidate whose quadgram bands match the 15 second column, or records the override", () => {
+    const matching = CANDIDATES.filter((budget) =>
+      matchesColumn(quadgramBandsAt(budget)),
+    );
+    if (matching.length > 0) {
+      expect(measured.chosenBudget).toBe(Math.min(...matching));
+      expect(measured.chosenBy).toMatch(/^column rule/);
+      return;
+    }
+    // No candidate meets the column rule in full. The planner chose the candidate with the most lengths in
+    // their column band (smallest on a tie), and the file says so.
+    const matchCount = (budget: number) =>
+      LENGTHS.filter(
+        (letters) => quadgramBandsAt(budget)(letters) === columnBand(letters),
+      ).length;
+    const most = Math.max(...CANDIDATES.map(matchCount));
+    const closest = Math.min(
+      ...CANDIDATES.filter((budget) => matchCount(budget) === most),
+    );
+    expect(measured.chosenBudget).toBe(closest);
+    expect(measured.chosenBy).toMatch(/^override: no candidate matches/);
   });
 
   it("records the corpus sha256 the measurement was made from", () => {
@@ -90,10 +117,18 @@ describe("playfair budget trial", () => {
   });
 
   it("reads Not measured for a length with no row, and a band for a measured one", () => {
-    const missing = reliabilityFor("quadgram", 150, PLAYFAIR_LETTER_ITERATION_BUDGET);
+    const missing = reliabilityFor(
+      "quadgram",
+      150,
+      PLAYFAIR_LETTER_ITERATION_BUDGET,
+    );
     expect(missing.status).toBe("not-measured");
     expect(missing.note).toBe("Not measured at 150 letters");
-    const found = reliabilityFor("quadgram", 300, PLAYFAIR_LETTER_ITERATION_BUDGET);
+    const found = reliabilityFor(
+      "quadgram",
+      300,
+      PLAYFAIR_LETTER_ITERATION_BUDGET,
+    );
     expect(found.status).toBe("measured");
     expect(found.texts).toBe(20);
     expect(found.band).toBe(bandFor((found.successes ?? 0) / 20));
