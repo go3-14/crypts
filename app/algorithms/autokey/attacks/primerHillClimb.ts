@@ -26,6 +26,8 @@ export const PRIMER_LENGTHS: readonly number[] = Array.from(
 );
 // Letters kept in the preview of each ranked primer.
 export const PRIMER_PREVIEW_LETTERS = 32;
+// The replay log keeps at most this many accepted changes of the best restart.
+export const PRIMER_REPLAY_STEPS = 200;
 
 // The seed rule. Each primer length gets its own generator, so the run for one length does not depend on
 // the lengths that come before it. The same seed and text always give the same run.
@@ -54,6 +56,29 @@ export interface RankedPrimer {
   preview: string;
 }
 
+// One accepted change of a primer letter. Every change in the replay raised the score.
+export interface PrimerReplayStep {
+  // The primer position that changed, from 0.
+  position: number;
+  // The new letter at that position.
+  letter: string;
+  // The score after the change.
+  score: number;
+}
+
+// The replay of the best restart: its start, then its accepted changes, capped at PRIMER_REPLAY_STEPS.
+export interface PrimerReplay {
+  // The primer length of the best restart.
+  length: number;
+  // The random start the best restart began from, and its score.
+  startPrimer: string;
+  startScore: number;
+  steps: PrimerReplayStep[];
+  // Every accepted change of the restart, including those the log does not keep.
+  total: number;
+  truncated: boolean;
+}
+
 export interface PrimerHillClimbResult {
   bestPrimer: string;
   bestLength: number;
@@ -61,18 +86,31 @@ export interface PrimerHillClimbResult {
   // The best climb for each length, best first. A tie goes to the shorter primer.
   ranked: RankedPrimer[];
   restartsPerLength: number;
+  // The replay of the restart that gave the best score in the whole run.
+  replay: PrimerReplay;
   complete: true;
 }
 
-// One climb from a random start. The primer is changed in place and returned with its score.
+interface ClimbOutcome {
+  primer: number[];
+  score: number;
+  startPrimer: number[];
+  startScore: number;
+  changes: PrimerReplayStep[];
+}
+
+// One climb from a random start. The primer is changed in place and returned with its score, and with
+// every accepted change, so the replay can step through it.
 function climb(
   cipher: Uint8Array,
   length: number,
   random: () => number,
   scoreFn: ScoreFn,
-): { primer: number[]; score: number } {
+): ClimbOutcome {
   const buffer = new Uint8Array(cipher.length);
   const primer = Array.from({ length }, () => Math.floor(random() * 26));
+  const startPrimer = primer.slice();
+  const changes: PrimerReplayStep[] = [];
 
   const scoreOf = (): number => {
     for (let i = 0; i < cipher.length; i++) {
@@ -83,6 +121,7 @@ function climb(
   };
 
   let current = scoreOf();
+  const startScore = current;
   for (let sweep = 0; sweep < PRIMER_SWEEPS; sweep++) {
     let moved = false;
     for (let j = 0; j < length; j++) {
@@ -103,15 +142,51 @@ function climb(
       if (bestValue !== keep) {
         current = bestScore;
         moved = true;
+        changes.push({
+          position: j,
+          letter: letterString([bestValue]),
+          score: current,
+        });
       }
     }
     if (!moved) break;
   }
-  return { primer: primer.slice(), score: current };
+  return {
+    primer: primer.slice(),
+    score: current,
+    startPrimer,
+    startScore,
+    changes,
+  };
 }
 
 function letterString(values: readonly number[]): string {
   return values.map((v) => String.fromCharCode(65 + v)).join("");
+}
+
+// The replay of the best restart, or an empty one when no restart ran.
+function replayOf(
+  best: { length: number; outcome: ClimbOutcome } | null,
+): PrimerReplay {
+  if (best === null) {
+    return {
+      length: 0,
+      startPrimer: "",
+      startScore: 0,
+      steps: [],
+      total: 0,
+      truncated: false,
+    };
+  }
+  const { outcome, length } = best;
+  return {
+    length,
+    startPrimer: letterString(outcome.startPrimer),
+    startScore: outcome.startScore,
+    steps: outcome.changes.slice(0, PRIMER_REPLAY_STEPS),
+    total: outcome.changes.length,
+    truncated: outcome.changes.length > PRIMER_REPLAY_STEPS,
+  };
 }
 
 // The primer hill climb as a generator. It yields after every restart and returns the ranked result.
@@ -148,6 +223,7 @@ export function* primerHillClimb(
   let bestLength = 0;
   const perLength: Array<{ length: number; primer: string; score: number }> =
     [];
+  let bestClimb: { length: number; outcome: ClimbOutcome } | null = null;
 
   for (const length of lengths) {
     const random = seededRandom(seedForLength(params.seed, length));
@@ -162,6 +238,7 @@ export function* primerHillClimb(
         bestScore = result.score;
         bestPrimer = letterString(result.primer);
         bestLength = length;
+        bestClimb = { length, outcome: result };
       }
       const progress: AttackProgress = {
         done: restart,
@@ -202,12 +279,15 @@ export function* primerHillClimb(
     ),
   }));
 
+  const replay: PrimerReplay = replayOf(bestClimb);
+
   return {
     bestPrimer,
     bestLength,
     bestScore,
     ranked,
     restartsPerLength: PRIMER_RESTARTS,
+    replay,
     complete: true,
   };
 }

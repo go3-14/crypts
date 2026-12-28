@@ -5,6 +5,10 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import reliabilityJson from "../../app/algorithms/autokey/attacks/reliability.json";
+import meta from "../../app/analysis/data/english-quadgrams.meta.json";
+import { AUTOKEY_PRACTICE } from "../../app/algorithms/autokey/practice";
+import { primerHillClimb } from "../../app/algorithms/autokey/attacks/primerHillClimb";
+import { probableWordAttack } from "../../app/algorithms/autokey/attacks/probableWord";
 import {
   reliabilityFor,
   type AutokeyTable,
@@ -80,5 +84,39 @@ describe("autokey reliability file", () => {
     const missing = reliabilityFor("primer-hill-climb", 6, 75);
     expect(missing.status).toBe("not-measured");
     expect(missing.rate).toBeNull();
+  });
+});
+
+// The default runs on the committed practice text (plan 04-27, Open Item 28). These are success checks of the
+// product attacks on the stored ciphertext. Nothing here is a new rate.
+describe("default runs on the practice text", () => {
+  const QUADGRAM_PATH = fileURLToPath(
+    new URL("../../app/analysis/data/english-quadgrams.q8", import.meta.url),
+  );
+  const binary = new Uint8Array(readFileSync(QUADGRAM_PATH));
+
+  it("ranks SISTER first when every primer length is tried", () => {
+    const run = primerHillClimb({
+      ciphertext: AUTOKEY_PRACTICE.ciphertext,
+      seed: 2026,
+      binary,
+      meta,
+    });
+    let step = run.next();
+    while (!step.done) step = run.next();
+    const top = step.value.ranked[0];
+    expect(top?.primer).toBe("SISTER");
+    expect(top?.length).toBe(6);
+    expect(step.value.replay.steps.length).toBeLessThanOrEqual(200);
+  });
+
+  it("fixes SISTER with the word MYDEARLIZZY at primer length 6", () => {
+    const outcome = probableWordAttack(
+      AUTOKEY_PRACTICE.ciphertext,
+      "MYDEARLIZZY",
+      6,
+    );
+    expect(outcome.status).toBe("found");
+    if (outcome.status === "found") expect(outcome.primer).toBe("SISTER");
   });
 });
