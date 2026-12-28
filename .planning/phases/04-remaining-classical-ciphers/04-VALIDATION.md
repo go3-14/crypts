@@ -49,7 +49,7 @@ The planner assigns task ids. File names may change in the plans, but every row 
 | TRAN-01 | Playfair vector, conventions, no equal-letter pair, pair and reverse | unit, property | `npx vitest run --project engine tests/engine/playfair` | Wave 0 |
 | TRAN-01 | The default search recovers the practice text within the fixed budget | unit, trials | `npx vitest run --project trials` | Wave 0 |
 | TRAN-02 | Hill 2x2 and 3x3 vectors, a key with no inverse is refused, the known-plaintext solve handles both outcomes | unit, property | `npx vitest run --project engine tests/engine/hill` | Wave 0 |
-| TRAN-03 | Rail fence vector, round trip, equal letter counts, ranking of rails 2 to 10 | unit, property | `npx vitest run --project engine tests/engine/rail-fence` | Wave 0 |
+| TRAN-03 | Rail fence vector, round trip, equal letter counts, ranking of rails 2 to 10 | unit, property | `npx vitest run --project engine tests/engine/railfence` | Wave 0 |
 | TRAN-04 | Columnar ZEBRAS vector, incomplete last row, equal letter counts, search of widths 2 to 12 | unit, property | `npx vitest run --project engine tests/engine/columnar` | Wave 0 |
 | TRAN-04 | Columns can be moved with pointer, keyboard and buttons, with the same result | UI, e2e | `npx vitest run --project ui tests/ui/column-board` | Wave 0 |
 | LERN-04 | No ranking below 200 letters, the Autokey and Enigma tie from 200 to 400, ties by the measured rule | unit, UI | `npx vitest run --project engine tests/engine/identify` | Wave 0 |
