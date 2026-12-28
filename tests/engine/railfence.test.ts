@@ -64,13 +64,17 @@ describe("rail count refusals", () => {
 });
 
 describe("rails at least as many as the letters", () => {
-  it("returns the input unchanged when the rail count is 30 and the text is 25 letters", () => {
-    expect(railEncrypt(PLAIN, 30)).toBe(PLAIN);
-    expect(railDecrypt(PLAIN, 30)).toBe(PLAIN);
+  it("returns the input unchanged when the rail count is 10 and the text is 8 letters", () => {
+    expect(railEncrypt("ABCDEFGH", 10)).toBe("ABCDEFGH");
+    expect(railDecrypt("ABCDEFGH", 10)).toBe("ABCDEFGH");
   });
 
   it("returns the input unchanged when the rail count equals the text length", () => {
     expect(railEncrypt("ABCDE", 5)).toBe("ABCDE");
+  });
+
+  it("refuses a count of 30 even for a short text, because the range is 2 to 10", () => {
+    expect(() => railEncrypt(PLAIN, 30)).toThrow(RailCountError);
   });
 });
 
