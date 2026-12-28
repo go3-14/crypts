@@ -269,7 +269,7 @@ export function StagedSearchPanel({
         progressLabel={progressLabel}
         progressUnit="orders"
         runLabel={RUN_LABEL}
-        emptyTitle="No search run yet"
+        emptyTitle=""
         copy={{ emptyBody: NO_RUN, resultNoun: "candidates" }}
         cancelledText={(current) =>
           cancelledText(

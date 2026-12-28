@@ -43,7 +43,7 @@ The planner assigns task ids. File names may change in the plans, but every row 
 | POLY-02 | With the same key and text, Kasiski points to the key length on Vigenere and not on Autokey | unit, UI | `npx vitest run --project engine tests/engine/autokey-leak` | Wave 0 |
 | POLY-02 | The default attack run recovers the practice primer | unit | `npx vitest run --project engine tests/engine/autokey-attack` | Wave 0 |
 | POLY-03 | Enigma stepping (ADU, ADV, AEW, BFX), period 16,900, ring tests, reciprocity, no self-map | unit, property | `npx vitest run --project engine tests/engine/enigma` | Wave 0 |
-| POLY-03 | A published worked message with known settings and a citable source decrypts | unit | `npx vitest run --project engine tests/engine/enigma-published` | Wave 0 |
+| POLY-03 | No published worked message is committed, so the page makes no published-vector claim. tests/engine/enigma-published.test.ts checks that the About the checks text is the no-claim sentence, and that a committed source changes it | unit | `npx vitest run --project engine tests/engine/enigma-published` | Done (plan 04-42, Open Item 21 closed) |
 | POLY-03 | Crib positions: the true position is never ruled out | unit, property, UI | `npx vitest run --project engine tests/engine/enigma-crib` | Wave 0 |
 | POLY-03 | The staged search recovers the practice message, and its cap and rates come from the committed file | unit, trials | `npx vitest run --project trials` | Wave 0 |
 | TRAN-01 | Playfair vector, conventions, no equal-letter pair, pair and reverse | unit, property | `npx vitest run --project engine tests/engine/playfair` | Wave 0 |

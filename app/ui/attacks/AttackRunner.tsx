@@ -73,7 +73,7 @@ export type AttackRunnerProps = {
   runLabel?: string;
   // The line for a cancelled run. Default: "Partial. Cancelled after {done} of {total} {unit}."
   cancelledText?: (state: AttackState) => string;
-  // The heading of the empty state before a run. Default "No attack run yet".
+  // The heading of the empty state before a run. Default "No attack run yet". Empty draws no heading.
   emptyTitle?: string;
   // The line for a failed run, given the worker's message. Default: the stopped copy with a retry sentence.
   stoppedText?: (message: string | null) => string;
@@ -320,7 +320,7 @@ export function AttackRunner({
       <div className="attack-runner__result">
         {state.status === "idle" && (
           <div className="attack-runner__empty">
-            <h3>{emptyTitle}</h3>
+            {emptyTitle === "" ? null : <h3>{emptyTitle}</h3>}
             <p>{copy.emptyBody}</p>
           </div>
         )}
