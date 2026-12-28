@@ -146,6 +146,7 @@ const CAPTION =
 export function RailZigzag({ trace, index }: RailZigzagProps) {
   const blockRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const readOffRef = useRef<HTMLDivElement>(null);
   const [line, setLine] = useState<LinkLine | null>(null);
 
   const picture = pictureOf(trace, index);
@@ -170,24 +171,28 @@ export function RailZigzag({ trace, index }: RailZigzagProps) {
   useLayoutEffect(() => {
     const block = blockRef.current;
     const scroller = scrollRef.current;
-    if (block === null || scroller === null) return;
+    const readOffBox = readOffRef.current;
+    if (block === null || scroller === null || readOffBox === null) return;
     if (current !== null) {
       const cell = scroller.querySelector<HTMLElement>(
         `[data-cell="${current}"]`,
       );
       if (cell !== null) revealInBox(scroller, cell);
     }
+    // The read-off is one row in its own box, so the letter being read is kept in view there too.
+    if (readingOut !== null) {
+      const out = readOffBox.querySelector<HTMLElement>(
+        `[data-out="${readingOut}"]`,
+      );
+      if (out !== null) revealInBox(readOffBox, out);
+    }
     const measure = () => {
       if (reading === null || readingOut === null) {
         setLine(null);
         return;
       }
-      const from = block.querySelector<HTMLElement>(
-        `[data-cell="${reading}"]`,
-      );
-      const to = block.querySelector<HTMLElement>(
-        `[data-out="${readingOut}"]`,
-      );
+      const from = block.querySelector<HTMLElement>(`[data-cell="${reading}"]`);
+      const to = block.querySelector<HTMLElement>(`[data-out="${readingOut}"]`);
       if (from === null || to === null) {
         setLine(null);
         return;
@@ -206,9 +211,11 @@ export function RailZigzag({ trace, index }: RailZigzagProps) {
     measure();
     window.addEventListener("resize", measure);
     scroller.addEventListener("scroll", measure);
+    readOffBox.addEventListener("scroll", measure);
     return () => {
       window.removeEventListener("resize", measure);
       scroller.removeEventListener("scroll", measure);
+      readOffBox.removeEventListener("scroll", measure);
     };
   }, [trace, current, reading, readingOut, linkKey]);
 
@@ -282,7 +289,10 @@ export function RailZigzag({ trace, index }: RailZigzagProps) {
                       >
                         {letter}
                         {isRead ? (
-                          <span className="rail-zigzag__tick" aria-hidden="true">
+                          <span
+                            className="rail-zigzag__tick"
+                            aria-hidden="true"
+                          >
                             ✓
                           </span>
                         ) : null}
@@ -318,23 +328,25 @@ export function RailZigzag({ trace, index }: RailZigzagProps) {
         </svg>
       </div>
 
-      <p className="rail-zigzag__readoff">
-        {readOff.map((ch, i) => {
-          const cell = cellOfReadOff.get(i);
-          const rail = cell === undefined ? 0 : Math.floor(cell / cols);
-          const position = cell === undefined ? 0 : (cell % cols) + 1;
-          return (
-            <span
-              key={i}
-              data-out={i}
-              className="rail-zigzag__out"
-              aria-label={`Ciphertext letter ${i + 1} is on rail ${rail + 1}, position ${position}.`}
-            >
-              {ch}
-            </span>
-          );
-        })}
-      </p>
+      <div className="rail-zigzag__readoff-scroll" ref={readOffRef}>
+        <p className="rail-zigzag__readoff">
+          {readOff.map((ch, i) => {
+            const cell = cellOfReadOff.get(i);
+            const rail = cell === undefined ? 0 : Math.floor(cell / cols);
+            const position = cell === undefined ? 0 : (cell % cols) + 1;
+            return (
+              <span
+                key={i}
+                data-out={i}
+                className="rail-zigzag__out"
+                aria-label={`Ciphertext letter ${i + 1} is on rail ${rail + 1}, position ${position}.`}
+              >
+                {ch}
+              </span>
+            );
+          })}
+        </p>
+      </div>
       <p className="rail-zigzag__caption label-muted">{CAPTION}</p>
     </div>
   );

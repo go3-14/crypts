@@ -74,7 +74,21 @@ status: complete
 
 - The 30-letter example text is the Caesar opening's first 30 letters, cut inside "acknowledged". This follows the coordinator's correction.
 - The catalogue entry and the route header are not changed here (04-48). The page draws no header, as the affine page does.
-- On a 1280 wide screen the zigzag link lines still cross the read-off caption. They are hidden below 640px only, as the plan asks.
+- On a 1280 wide screen the zigzag link lines still cross the read-off caption. Fixed in the after review below: the caption no longer sits in the link's path.
 - Invented copy: "Enter some letters to see the zigzag.", "Decrypted text", "The practice key is 4 rails.", the dialog text reused from the affine page.
 - Share restore: a link restores text, mode and count, never a break or a step. Editing drops the link from the address.
 - Not verified: keyboard behaviour of the player inside the field, reduced motion, a shared link round trip in a browser.
+
+## After review
+
+- The zigzag follows the trace step. It reads the grid and ciphertext panes and the links up to the step, with no second calculation. Letters appear on their rails as placed, the newest is outlined with the word "Writing". While reading, read-off letters appear one at a time, the letter being read is outlined with the word "Reading", and read letters carry a check mark. Unwritten cells keep the empty outline.
+- One link line is drawn per reading step, none while writing. The "Read the rails..." sentence sits above the zigzag. Below 640px no line is drawn.
+- The read-off is one row in its own box on desktop, scrolled to the letter being read, so the link never crosses another letter. On a phone it wraps.
+- The current cell is brought into view by scrolling its box only, not the page.
+- The Plaintext over Ciphertext tape is left out. The shared Player is unchanged: `tapePaneIds` is empty for this page.
+- The source line for the working example is "A standard textbook example, not a passage from a book." The book example keeps the normal line.
+- The formula is body text. The ranking band words are "Usually works.", "Marginal." and "Often fails.". The zigzag box uses the note panel's border and corners.
+- The two note bodies are rewritten to be true and plain. The limits line reads "Equal counts do not show the rail count. Trying every count does." in RailLeak, its test and 04-UI-SPEC.md section 5.
+- Screenshots (not committed) in `shots-rail2`: step 0, step 10, step 35 and step 50, at 1280 dark and 320 light. All eight were looked at.
+- Checks, exit codes: `npm run typecheck` 0, `npm run lint` 0 (no new warnings in rail files), `npm run format:check` 0, engine project 95 files and 1462 tests 0, UI rail-visuals, rail-fence-page and rail-breaks 3 files and 43 tests 0, temporary `npm run build` 0 with the catalogue flag restored.
+- Open items: the read-off and zigzag boxes scroll on desktop with no scroll cue; the leftmost letters are clipped at the box edge. The UI-SPEC shared "Scroll to see all letters" cue is not wired to this page.

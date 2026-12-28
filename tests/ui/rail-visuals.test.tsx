@@ -105,9 +105,9 @@ describe("the zigzag follows the step player", () => {
     expect(current?.textContent?.startsWith("O")).toBe(true);
     expect(cueWords()).toEqual(["Writing"]);
     const cueRow = block().querySelector(".rail-zigzag__cue")?.closest("tr");
-    expect(
-      cueRow?.querySelector(".rail-zigzag__rail-name")?.textContent,
-    ).toBe("Rail 2");
+    expect(cueRow?.querySelector(".rail-zigzag__rail-name")?.textContent).toBe(
+      "Rail 2",
+    );
     // Writing draws no link line, and the read-off has no letters yet.
     expect(linesOf()).toHaveLength(0);
     expect(readOffText()).toBe("");
@@ -117,9 +117,7 @@ describe("the zigzag follows the step player", () => {
     await renderAt(MIDDLE_READ);
     // Ten ciphertext letters are read, and the tick marks each read letter, not only the current one.
     expect(readOffText()).toBe(WORKED_CIPHER.slice(0, 10));
-    expect(
-      block().querySelectorAll(".rail-zigzag__tick"),
-    ).toHaveLength(10);
+    expect(block().querySelectorAll(".rail-zigzag__tick")).toHaveLength(10);
     expect(currentCell()).not.toBeNull();
     expect(cueWords()).toEqual(["Reading"]);
     const lines = await measuredLines(1);
@@ -173,7 +171,24 @@ test("the read sentence sits above the zigzag, and only the link layer lies betw
     0;
   expect(followsIntro).toBe(true);
   expect(scroll?.nextElementSibling).toBe(layer);
-  expect(layer?.nextElementSibling).toBe(readoff);
+  const readOffBox = layer?.nextElementSibling as HTMLElement | null;
+  expect(readOffBox?.classList.contains("rail-zigzag__readoff-scroll")).toBe(
+    true,
+  );
+  expect(readoff?.parentElement).toBe(readOffBox);
+});
+
+test("on desktop the read-off is one row, so the link never runs across another letter", async () => {
+  await page.viewport(1280, 900);
+  await renderAt(LAST);
+  const letters = Array.from(
+    block().querySelectorAll<HTMLElement>(".rail-zigzag__out"),
+  );
+  expect(letters).toHaveLength(25);
+  const tops = new Set(
+    letters.map((letter) => Math.round(letter.getBoundingClientRect().top)),
+  );
+  expect(tops.size).toBe(1);
 });
 
 test("the zigzag has no tab stops and is named for its rails and letters", async () => {
@@ -229,9 +244,9 @@ test("below 640px the link line is hidden, and above it the line shows", async (
     "none",
   );
   await page.viewport(1280, 900);
-  expect(getComputedStyle(svgOf().parentElement as HTMLElement).display).not.toBe(
-    "none",
-  );
+  expect(
+    getComputedStyle(svgOf().parentElement as HTMLElement).display,
+  ).not.toBe("none");
 });
 
 test("at 320px the zigzag scrolls inside its own box and the page does not scroll sideways", async () => {
@@ -317,6 +332,6 @@ test("the leak picture states its charts, summary, caption and limits", async ()
     "The two charts are the same. Letter frequency analysis, which breaks substitution, finds nothing here.",
   );
   expect(document.querySelector(".rail-leak__limits")?.textContent).toBe(
-    "Equal counts do not show the rail count. Only the zigzag and the search find it.",
+    "Equal counts do not show the rail count. Trying every count does.",
   );
 });

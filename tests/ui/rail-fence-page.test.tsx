@@ -124,7 +124,8 @@ describe("the rail fence page", () => {
     expect(text()).toContain(
       "A standard textbook example, not a passage from a book.",
     );
-    expect(text()).not.toContain("Not applicable");
+    // "Not applicable" stays only in the quantum marker fact. The source line never carries it.
+    expect(text()).not.toContain("Retrieved Not applicable");
     expect(text()).not.toContain("Not a book passage");
   });
 

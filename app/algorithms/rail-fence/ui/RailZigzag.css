@@ -45,7 +45,7 @@
 /* The word cue for the rail being written or read. It sits under the rail name, so the state is not colour alone. */
 .rail-zigzag__cue {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-1);
 }
 
@@ -79,7 +79,7 @@
   position: absolute;
   top: 0;
   right: 2px;
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1;
   color: var(--text-1);
 }
@@ -141,13 +141,22 @@
   max-width: 68ch;
 }
 
-/* The gap above the read-off is where the one link line runs, so nothing else sits there. */
+/* The gap above the read-off is where the one link line runs, so nothing else sits there. On desktop the
+   read-off is one row in its own box, so the link never runs across another letter. */
+.rail-zigzag__readoff-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  margin-top: 16px;
+  padding: 2px 0;
+}
+
 .rail-zigzag__readoff {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  width: max-content;
   gap: 4px;
   min-height: 24px;
-  margin: 16px 0 0;
+  margin: 0;
   font-family: var(--font-mono, monospace);
   font-variant-ligatures: none;
 }
@@ -176,5 +185,15 @@
 @media (max-width: 640px) {
   .rail-zigzag__layer {
     display: none;
+  }
+
+  /* On a phone the read-off wraps, so every letter is visible without a sideways scroll. */
+  .rail-zigzag__readoff-scroll {
+    overflow: visible;
+  }
+
+  .rail-zigzag__readoff {
+    flex-wrap: wrap;
+    width: auto;
   }
 }
