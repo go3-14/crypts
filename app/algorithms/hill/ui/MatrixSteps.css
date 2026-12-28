@@ -66,6 +66,7 @@
 }
 
 .hill-det__no-output {
+  display: block;
   margin: 0;
   color: var(--danger);
   font-weight: 600;

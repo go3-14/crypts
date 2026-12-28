@@ -61,7 +61,15 @@
   outline-offset: 2px;
 }
 
-.hill-breaks__result p,
+.hill-breaks__result {
+  display: grid;
+  gap: 6px;
+}
+
+.hill-breaks__line {
+  display: block;
+}
+
 .hill-breaks__body,
 .hill-breaks__note p {
   margin: 0;

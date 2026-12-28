@@ -45,9 +45,9 @@ export function DeterminantPanel({ matrix }: DeterminantPanelProps) {
       <p className="hill-det__sentence">
         {`${lead} The greatest common factor of ${check.determinant} and 26 is ${check.factor}, so the key has no inverse mod 26. It cannot encrypt or decrypt. The key is not changed.`}
       </p>
-      <p className="hill-det__no-output" role="status">
+      <output className="hill-det__no-output">
         No output: the key has no inverse mod 26.
-      </p>
+      </output>
     </div>
   );
 }

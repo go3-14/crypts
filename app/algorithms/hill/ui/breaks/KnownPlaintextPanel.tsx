@@ -229,20 +229,24 @@ export function KnownPlaintextPanel({ size, text }: KnownPlaintextPanelProps) {
       <button type="button" className="hill-breaks__solve" onClick={solve}>
         Solve the key
       </button>
-      <div role="status" className="hill-breaks__result">
+      <output className="hill-breaks__result">
         {outcome === null ? null : outcome.kind === "empty" ? (
-          <p>{emptyCopy}</p>
+          <span className="hill-breaks__line">{emptyCopy}</span>
         ) : outcome.kind === "found" ? (
           <>
-            <p className="hill-breaks__found">{`Key found: ${formatKey(outcome.key)}.`}</p>
-            <p>{`Check against the rest of the text: ${outcome.matched} of ${outcome.total} blocks match.`}</p>
+            <span className="hill-breaks__line hill-breaks__found">
+              {`Key found: ${formatKey(outcome.key)}.`}
+            </span>
+            <span className="hill-breaks__line">
+              {`Check against the rest of the text: ${outcome.matched} of ${outcome.total} blocks match.`}
+            </span>
           </>
         ) : (
-          <p className="hill-breaks__refused">
+          <span className="hill-breaks__line hill-breaks__refused">
             {`These plaintext blocks cannot be solved. Their matrix has no inverse mod 26, because its determinant ${outcome.determinant} shares the factor ${outcome.factor} with 26. Choose other blocks.`}
-          </p>
+          </span>
         )}
-      </div>
+      </output>
       <p className="hill-breaks__body">
         The solve needs a plaintext matrix with an inverse. It is exact when the
         matrix has one. It does not search, so it gives no success rate.
