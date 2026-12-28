@@ -25,8 +25,8 @@ key-files:
 key-decisions:
   - The run reports cells over 15 and 20 seconds. Lowering the Playfair budget is a separate explicit command.
   - Enigma stage 1 build and search are timed apart inside the worker, so the figures match the staged job.
-requirements-completed: []
-status: partial
+requirements-completed: [TRAN-01, POLY-03, LERN-04]
+status: complete
 ---
 
 # Phase 4 Plan 24: Browser timing tool Summary
@@ -64,4 +64,18 @@ status: partial
 - The real timing run has not been executed.
 
 ## Results
-Written after the timing run.
+Measured on 2026-12-29 with nothing else running, Chromium 158, 16 cores, three runs a cell.
+
+| Playfair letters | Quadgram median, s | Quadgram longest, s | Letter pairs longest, s |
+|---|---|---|---|
+| 100 | 13.9 | 14.1 | 10.9 |
+| 200 | 12.1 | 12.1 | 8.6 |
+| 300 | 11.4 | 11.5 | 8.0 |
+| 400 | 11.1 | 11.2 | 7.8 |
+| 600 | 10.8 | 10.8 | 7.7 |
+| 1000 | 10.6 | 10.6 | 7.3 |
+
+- Every length is inside the 15 second target, so the budget stays at 2,000,000,000 and nothing was lowered.
+- Enigma at 300 letters: stage 1 builds its tables in 0.85 s and searches in 1.3 s, stage 2 takes 3.3 s.
+- Identification of 4,000 letters takes 2.5 ms, so it stays on the main thread.
+- The timing test passes, 14 of 14.

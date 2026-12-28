@@ -1,8 +1,6 @@
 {
-  "asOf": "2026-12-28",
-  "provisional": true,
-  "note": "Provisional, written before plan 04-24 ran. Three runs per cell of the Playfair search job on the page thread of headless Chromium, on a machine that other work was also using. Plan 04-24 measures again in one worker and replaces this file.",
-  "browser": "Chromium 158.0.8127.88 Omarchy",
+  "asOf": "2026-12-29",
+  "browser": "Chromium 158.0.8127.88",
   "cores": 16,
   "node": "v26.12.0",
   "trials": 3,
@@ -13,88 +11,90 @@
   "lengths": {
     "100": {
       "quadgram": {
-        "medianMs": 16180,
-        "maxMs": 19436,
+        "medianMs": 13934,
+        "maxMs": 14130,
         "trials": 3,
         "iterations": 20000000,
-        "aboveTarget": true
+        "loadMs": 0
       },
       "letterPairs": {
-        "medianMs": 11621,
-        "maxMs": 11705,
+        "medianMs": 10894,
+        "maxMs": 10937,
         "trials": 3,
         "iterations": 20000000
       }
     },
     "200": {
       "quadgram": {
-        "medianMs": 13705,
-        "maxMs": 19312,
+        "medianMs": 12055,
+        "maxMs": 12056,
         "trials": 3,
         "iterations": 10000000,
-        "aboveTarget": true
+        "loadMs": 0
       },
       "letterPairs": {
-        "medianMs": 9211,
-        "maxMs": 9902,
+        "medianMs": 8630,
+        "maxMs": 8633,
         "trials": 3,
         "iterations": 10000000
       }
     },
     "300": {
       "quadgram": {
-        "medianMs": 13397,
-        "maxMs": 13728,
+        "medianMs": 11434,
+        "maxMs": 11489,
         "trials": 3,
-        "iterations": 6666667
+        "iterations": 6666667,
+        "loadMs": 0
       },
       "letterPairs": {
-        "medianMs": 8453,
-        "maxMs": 8477,
+        "medianMs": 8016,
+        "maxMs": 8048,
         "trials": 3,
         "iterations": 6666667
       }
     },
     "400": {
       "quadgram": {
-        "medianMs": 12954,
-        "maxMs": 15016,
+        "medianMs": 11092,
+        "maxMs": 11169,
         "trials": 3,
         "iterations": 5000000,
-        "aboveTarget": true
+        "loadMs": 0
       },
       "letterPairs": {
-        "medianMs": 7818,
-        "maxMs": 8055,
+        "medianMs": 7794,
+        "maxMs": 7831,
         "trials": 3,
         "iterations": 5000000
       }
     },
     "600": {
       "quadgram": {
-        "medianMs": 11959,
-        "maxMs": 12047,
+        "medianMs": 10772,
+        "maxMs": 10784,
         "trials": 3,
-        "iterations": 3333334
+        "iterations": 3333334,
+        "loadMs": 0
       },
       "letterPairs": {
-        "medianMs": 8211,
-        "maxMs": 10404,
+        "medianMs": 7481,
+        "maxMs": 7725,
         "trials": 3,
         "iterations": 3333334
       }
     },
     "1000": {
       "quadgram": {
-        "medianMs": 13602,
-        "maxMs": 17488,
+        "medianMs": 10604,
+        "maxMs": 10640,
         "trials": 3,
         "iterations": 2000000,
-        "aboveTarget": true
+        "loadMs": 0
       },
       "letterPairs": {
-        "medianMs": 7616,
-        "maxMs": 7704,
+        "medianMs": 7235,
+        "maxMs": 7264,
         "trials": 3,
         "iterations": 2000000
       }

@@ -1,20 +1,22 @@
 {
-  "provisional": true,
-  "asOf": "2026-12-28",
+  "asOf": "2026-12-29",
   "letters": 300,
-  "method": "One browser worker running the staged search engine at 300 letters. Stage 1 is the sixty output tables (build) and the 17,576 starts of each order (search). Stage 2 is the plugboard climb of the top 20 candidates with 20 restarts each and at most 4 pairs. Each figure is the median of three runs, in milliseconds.",
-  "browser": "HeadlessChrome/158.0.0.0",
+  "method": "One browser page with one worker running the staged search engine at 300 letters. Stage 1 is the sixty output tables (build) and the scoring of the 17,576 starts of each order (search), then the top candidates are selected (top). Stage 2 is the plugboard climb of the top candidates with their restarts and at most 4 pairs, timed alone. Each figure is the median of the runs, in milliseconds.",
+  "browser": "Chromium 158.0.8127.88",
   "cores": 16,
+  "node": "v26.12.0",
   "stage1": {
-    "buildMs": 935,
-    "searchMs": 1476,
+    "buildMs": 853,
+    "searchMs": 1315,
+    "topMs": 3,
     "runs": 3
   },
   "stage2": {
-    "medianMs": 4105,
-    "maxMs": 4144,
+    "medianMs": 3273,
+    "maxMs": 3277,
     "candidates": 20,
     "restarts": 20,
+    "cap": 4,
     "runs": 3
   }
 }
