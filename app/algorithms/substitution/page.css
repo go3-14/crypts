@@ -349,50 +349,6 @@
   background: var(--accent);
 }
 
-/* The search results (plan 03-25, UI-SPEC "Search for the key"). The curve is an SVG with its text in 13px mono,
-   and it scales with its box. The best text box holds four lines and scrolls. */
-.score-curve {
-  margin: 0;
-  display: grid;
-  gap: 8px;
-}
-
-.score-curve__svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 240px;
-  overflow: visible;
-}
-
-.score-curve__line {
-  stroke: var(--state-graphic);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-.score-curve__grid {
-  stroke: var(--hair);
-  stroke-width: 1;
-}
-
-.score-curve__marker {
-  stroke: var(--text-2);
-  stroke-width: 1;
-  stroke-dasharray: 4 4;
-}
-
-.score-curve__tick,
-.score-curve__marker-label,
-.score-curve__axis {
-  font-size: 13px;
-  fill: var(--text-2);
-}
-
-.score-curve__tick {
-  font-variant-numeric: tabular-nums;
-}
-
 .search-results {
   display: grid;
   margin-top: 24px;
@@ -481,8 +437,7 @@
 .search-results__best,
 .search-results__ranked,
 .search-results__practice,
-.search-results__comparison,
-.score-curve {
+.search-results__comparison {
   min-width: 0;
 }
 
@@ -490,16 +445,6 @@
   position: relative;
   overflow-x: auto;
   max-width: 100%;
-}
-
-.score-curve__y-label {
-  font-size: 13px;
-  color: var(--text-2);
-}
-
-.score-curve__frame {
-  min-width: 0;
-  width: 100%;
 }
 
 /* The replay of the best restart (plan 03-28). The key row shows each plain letter above its cipher letter, and

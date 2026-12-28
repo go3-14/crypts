@@ -3,7 +3,7 @@
 import { describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { ScoreCurve } from "../../app/algorithms/substitution/ui/ScoreCurve";
+import { ScoreCurve } from "../../app/ui/analysis/ScoreCurve";
 import { ResultsPanel } from "../../app/algorithms/substitution/ui/ResultsPanel";
 import { SearchRunner } from "../../app/algorithms/substitution/ui/SearchRunner";
 import {
