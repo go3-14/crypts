@@ -1,7 +1,7 @@
 ---
 phase: "04"
 slug: "remaining-classical-ciphers"
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: "2026-12-25"
@@ -95,7 +95,7 @@ Mismatch: none. The grep reads the source files directly. No design-system compo
 | Select | 4 | Enigma rotors (three) and rings (three), identification guess |
 | Slider | 4 | Enigma crib position only |
 | Toggle | 14 | None added in Phase 4 |
-| ToggleGroup | 12 | Break source (unchanged), Playfair scorer, Hill key size, Autokey primer length |
+| ToggleGroup | 12 | Break source (unchanged), Playfair scorer, Hill key size, Autokey primer length, and the lab toggles "Read pairs as", "Read trigrams as" and the letter order |
 | Tooltip | 1 | None added in Phase 4 |
 
 The Enigma plugboard is one text field, not a NumberField or a Select. The Playfair and rail fence pages have no Slider. The Hill size control is a ToggleGroup labelled "Key size".
@@ -402,7 +402,7 @@ The lengths are the letters the page uses, cut at the end of the word that reach
 
 **Run and progress.** The Phase 1 runner applies. The progress bar is 4px, labelled "Attack progress". Start, finish, cancel and failure are announced politely. Progress ticks are not announced. Escape cancels a running search when focus is in the run area.
 
-**Attack states shared by the four searches.** "No search run yet. Press Run to start." Before the run. "Starting the search." while the worker starts or loads its table. "Partial. Cancelled after {n} of {total} {unit}." after a cancel, with the ranked results so far. "The search stopped: {reason}. Your input is unchanged." after a stop. The unit is "restarts" for the climbs, "candidates" for the Enigma stage 1 and "steps" for the Playfair climb.
+**Attack states shared by the four searches.** "No search run yet. Press Run to start." Before the run. "Starting the search." while the worker starts or loads its table. "Partial. Cancelled after {n} of {total} {unit}." after a cancel, with the ranked results so far. "The search stopped: {reason}. Your input is unchanged." after a stop. The unit is "restarts" for the climbs, "candidates" for both Enigma stages and "steps" for the Playfair climb.
 
 ---
 
@@ -443,7 +443,7 @@ For the working passage the left panel has 9 repeat distances, 5 of them divisib
 
 Caption (Body, above the panels): "Kasiski counts the distances between repeated letter sequences. For a repeating key, the distances share the key length as a factor. Autokey's key includes the plaintext, so its repeats are rare and their distances rarely share one factor."
 
-Example note (Body, muted): "The same keyword and the same text are used on both sides. Only the cipher differs. The Vigenère panel finds the key length, and the Autokey panel does not."
+Example note (Body, muted): "The same keyword and the same text are used on both sides. Only the cipher differs. In this text the Vigenère panel finds the key length, and the Autokey panel does not."
 
 Limits (Body): "This test failed on one text. Kasiski can also fail on short Vigenère text. A test that finds nothing is not proof of a long key."
 
@@ -467,7 +467,8 @@ Limits (Body): "This test failed on one text. Kasiski can also fail on short Vig
 - Rule text (Body, always shown): "The word gives a key letter at each of its positions. The first {k} key letters are the primer. When the word is longer than the primer, each later key letter must copy a letter of the word, and the page checks that. A primer longer than the word is not checked, and the letters the word does not reach are filled by a search."
 - Result when the word fixes the whole primer (Body): "The word fixes all {k} primer letters: {P}. {c} later key letters agree with the word." When a later key letter disagrees: "{c} later key letters disagree with the word, so a primer of {k} letters does not fit it." When the word does not reach the whole primer: "The word fixes {a} of {k} primer letters: {letters}. A search fills the other {k minus a}."
 - Reliability note above Run: where the word fixes the whole primer, "The word fixes the whole primer, so no search is needed. The check decides the length." Where it does not: "At {n} letters with the word {word} and a primer of {k} letters, the search filled the rest and found the exact primer in {s} of {t} runs. This is {band}." Not measured: "Not measured for this word and primer length. The search runs anyway." The partial-word rates are measured before release (Open Item 25).
-- Button "Run the word check" (secondary). It places the word at the start of the ciphertext, sets the key letters the word gives, tests the later key letters against the word, and, where the word does not reach the whole primer, runs a search for the rest. Result: the lines above and the preview. This button never reveals the key. The check against the practice key is "Check the top primer" in the primer attack above.
+- The shared give-up control sits at the end of the break section, after the probable word and per-chain attacks.
+- Button "Run the word check" (secondary). It places the word at the start of the ciphertext, sets the key letters the word gives, tests the later key letters against the word, and, where the word does not reach the whole primer, fills the rest with the per-chain chi-squared test: each missing primer letter controls its own chain, so the page tries all 26 letters for that chain and keeps the best. This is one full pass and not a climb, so it has no replay. Result: the lines above and the preview. This button never reveals the key. The check against the practice key is "Check the top primer" in the primer attack above.
 
 **Per-chain chi-squared** (`demo-per-chain`, live, limited):
 - Primer length NumberField, 1 to 12, default 6.
@@ -562,9 +563,9 @@ Attack map rows: crib dragging, staged ciphertext search.
 - Reliability note above Run (lead "Reliability"): "At {n} letters, with 4 plugboard pairs, rings AAA, the top 20 stage 1 candidates and 20 restarts, the whole message was recovered in {s} of {t} runs. This is {band}." For a length below 300, the body reads: "Not measured for {n} letters with 20 restarts. The shortest measured length is {m} letters. The search runs anyway."
 - Button "Run the staged search" (secondary).
 - Stage 1 panel (Heading "Stage 1: rotors and start positions"). Intro (Body): "Tries all 60 rotor orders and all 17,576 start positions. That is 1,054,560 candidates. Each is ranked by letter statistics." Result (after the run): "Stage 1 ranks {rotors} at {window} first. The next best scores {x} and is {rotors2} at {window2}." Table: `RankedTable`, Rank, Rotors, Window, Score, Preview, top 10 rows.
-- Stage 2 panel (Heading "Stage 2: plugboard pairs"). Intro (Body): "Takes the 20 best stage 1 candidates in rank order. For each one it climbs the plugboard by swapping letters, with 20 restarts, and keeps the best result. The unit is a candidate: one of the 20 stage 1 settings. Restarts are not counted in progress. The climb matches the method the research measured, and the planner confirms the match (Open Item 27)." Progress line (Label, polite): "Stage 2: {k} of 20 candidates tried." `ScoreCurve` with restart markers for the candidate being climbed. Result: "Stage 2 found {n} pairs from candidate {k}: {pairs}." or "Stage 2 found no pairs from the 20 candidates. The start setting stays."
+- Stage 2 panel (Heading "Stage 2: plugboard pairs"). Intro (Body): "Takes the 20 best stage 1 candidates in rank order. For each one it climbs the plugboard by swapping letters, with 20 restarts, and keeps the best result. The unit is a candidate: one of the 20 stage 1 settings. Restarts are not counted in progress." The planner confirms that this is the method the measured rates used (Open Item 27). Progress line (Label, polite): "Stage 2: {k} of 20 candidates tried." `ScoreCurve` with restart markers for the candidate being climbed. Result: "Stage 2 found {n} pairs from candidate {k}: {pairs}." or "Stage 2 found no pairs from the 20 candidates. The start setting stays."
 - Result line after both stages (Body): "The decrypted text starts with: {preview}."
-- Button "Replay the best restart" (secondary). Shows the accepted swaps one at a time (`ReplayPanel`). Copy: "Each accepted swap raised the score."
+- Button "Replay the best restart" (secondary). Shows the accepted swaps one at a time (`ReplayPanel`). Copy: "Each accepted swap raised the score." The copy ships only if the climb code accepts no other move (Open Item 27).
 - Limits (Collapsible, open after the run, always in the DOM): 
   - "This search tries up to 4 plugboard pairs. In testing, a message with {p} pairs at {n} letters was recovered in {s} of {t} runs with 20 restarts." The {p} is 10 and its values come from the file. The line is repeated for each pair count the file holds.
   - "With rings other than AAA, the search found the message in {s} of {t} runs at {n} letters with 4 pairs and 3 restarts. The rings are assumed, so this search does not set them."
@@ -852,8 +853,8 @@ Caption (Body, muted, under the table): "All nine measurements are used by the r
 
 **Lab views that show the nine measurements (changes to existing lab sections; no new sections).**
 - **Digram heatmap** (`/lab#digrams`, the existing section, heading "Digram heatmap"). A ToggleGroup labelled "Read pairs as", with three options: "Every neighbouring pair" (default), "Blocks of two from letter 1" and "Blocks of two from letter 2". The heatmap redraws for the choice. Heatmap26 is unchanged: only the counts passed to it change.
-  - "Every neighbouring pair" (default, the Phase 3 view): the counts are the neighbouring pairs, as now. Readout (Body): "Mean pair score: {x}. English reference: {ref}. Closer to the reference is closer to English." The English reference is a committed value, computed by the same code on an English reference text, and it is shown beside the score.
-  - "Blocks of two from letter 1": the counts are of non-overlapping pairs cut from letter 1. The diagonal, where both letters are the same, is marked with a 2px outline. Readouts (Body): "Chance that two blocks match: {blk2e}." and "Share of blocks that are double letters: {dbl2e}. The marked diagonal holds these blocks."
+  - "Every neighbouring pair" (default, the Phase 3 view): the counts are the neighbouring pairs, as now. Readout (Body): "Mean pair score: {x}. English reference: {ref}. Closer to the reference is closer to English." The English reference is a committed value, computed by the same code on Moby-Dick, the text behind the Phase 3 scoring tables, and it is shown beside the score.
+  - "Blocks of two from letter 1": the counts are of non-overlapping pairs cut from letter 1. The diagonal, where both letters are the same, is marked with a 2px outline in the text colour, not the accent. Readouts (Body): "Chance that two blocks match: {blk2e}." and "Share of blocks that are double letters: {dbl2e}. The marked diagonal holds these blocks."
   - "Blocks of two from letter 2": the counts are of pairs cut from letter 2. Readout (Body): "Chance that two blocks match: {blk2o}." Double letters are measured only for blocks from letter 1, so this view has no double-letter readout, and its text says: "Double letters are measured only for blocks from letter 1."
 - **Common digrams and trigrams** (`/lab#common-pairs`, the existing section, heading "Most common digrams and trigrams"). A ToggleGroup labelled "Read trigrams as", with "Every neighbouring trigram" (default, the current list) and "Blocks of three from letter 1". The blocks view lists the ten most common blocks with their counts, and reads (Body): "Chance that two blocks match: {blk3}."
 - **Letter frequencies** (`/lab#letters`, the existing section): the bars stay in A to Z order. A ToggleGroup labelled "Order of bars", with "A to Z" (default) and "Largest first". In "Largest first" the dashed line becomes the English shares sorted the same way. Readouts (Body): "Sorted letter spread: {d} percentage points from English, sorted the same way." and "Chi-squared per letter against English: {x}."
@@ -926,7 +927,7 @@ The page budget is the 15 second checkpoint column (quadgrams), because it gave 
 | 600 | 20 of 20 | Usually works | 19 of 20 | 18 of 20 | Usually works |
 | 1000 | 19 of 20 | Usually works | 20 of 20 | 17 of 20 | Marginal |
 
-The page budget is a fixed iteration count, not the 15 second clock. The research did not record the iteration count behind the 15 second checkpoint, so the planner must find the count that reproduces this column before the page shows it (Open Item 3). Until then the page shows "Not measured" for every quadgram cell.
+The page budget is a fixed iteration count, not the 15 second clock. The research did not record the iteration count behind the 15 second checkpoint, so the planner must find the count that reproduces this column before the page shows it (Open Item 3). Until then the page shows "Not measured" for every quadgram cell. The letter-pair column is a research figure on a 5 second clock and is never shown on the page (Open Item 22).
 
 Browser timing (M6, Chromium 160 headless, one worker): 2,500,000 iterations at 300 letters took 5,496 ms, and a second run took 5,479 ms. The same job split over eight workers took 10,610 ms wall, so the page uses one worker unless the planner measures a faster split. The count used at 1000 letters, 850,000 iterations, took 6,155 ms.
 
@@ -1076,7 +1077,7 @@ The sentences name the length and the setting every time. The "setting" is the p
 
 ### Page copy
 
-The page-specific copy (headings, captions, helpers, errors, empty states and results) is written in the Surfaces section, next to the element that shows it. This section does not repeat it. The Playfair scorer names are "Quadgrams (recommended)" and "Letter pairs only". The Enigma button names are "Show the double step", "Mark every position", "Clear the marks", "Run the staged search" and "Replay the best restart". The Hill names are "Load the 3 by 3 example" and "Solve the key". The columnar names are "Move left", "Move right", "Reset the order" and "Run the search". The lab names are "Which cipher is this?", "Show the ranking" and "Your guess (optional)".
+The page-specific copy (headings, captions, helpers, errors, empty states and results) is written in the Surfaces section, next to the element that shows it. This section does not repeat it. The Playfair scorer names are "Quadgrams (recommended)" and "Letter pairs only". The Enigma button names are "Show the double step", "Mark every position", "Clear the marks", "Run the staged search" and "Replay the best restart". The Hill names are "Load the 3 by 3 example" and "Solve the key". The columnar names are "Move left", "Move right", "Reset the order" and "Run the width and order search". The lab names are "Which cipher is this?", "Show the ranking" and "Your guess (optional)".
 
 ### Copy rules checked by test
 
@@ -1090,7 +1091,7 @@ The page-specific copy (headings, captions, helpers, errors, empty states and re
 
 > Shape-rooted UI state coverage for the six pages and the identification section. Empty-state and error-state copy lives in the Surfaces and Copywriting sections above.
 
-Applicable state considerations resolved: 50 covered, 2 backstop, 0 unresolved.
+Applicable state considerations resolved: 53 covered, 2 backstop, 0 unresolved.
 
 | Category | Element(s) | Status | Resolution / Reason |
 |----------|------------|--------|---------------------|
@@ -1176,7 +1177,7 @@ Each row is a discretion item from 04-CONTEXT.md, or a choice this contract make
 | C90 | Columnar drag uses the pick-up method on the keyboard (Space picks up, Left and Right move, Space or Enter drops, Escape cancels), and the Move buttons for touch and screen readers | A drag with no keyboard form | D-19 requires a keyboard way. The Move buttons work without the pick-up mode |
 | C91 | The Playfair digram view reuses `Heatmap26` unchanged. The J row and column are empty by the rule | A 25 by 25 grid | One component, and the empty row explains itself |
 | C92 | The identification section is first on `/lab`, with the id `which-cipher`. The lab nav has eight entries | Put it last, or give it a different id | D-07 places it first. The id is public, so it is chosen once |
-| C93 | Nine families, ranked on all nine research statistics. Each statistic has a view in an existing lab section, and every reason links to that view. The views are a choice in the Digram heatmap and the trigram list, and are added to the Letter frequencies and key-length sections. A four-statistic ranking was tested and rejected: at 200 letters the top family was right for 52 percent of texts, against 77 percent with nine, English was named correctly 27.5 percent of the time (84 percent with nine), and transposition 64.5 percent (94.5 percent with nine) | Rank on four statistics, or leave statistics out of the reasons | D-07 requires every reason to link to the chart that shows it. Every statistic has a view, so none needs to be left out, and the accuracy falls without them |
+| C93 | Nine families, ranked on all nine research statistics. Each statistic has a view in an existing lab section, and every reason links to that view. The views are a choice in the Digram heatmap and the trigram list, and are added to the Letter frequencies and key-length sections. A four-statistic ranking was tested and rejected (28 December 2026, on the stored M5 samples with the M5 ranking script, only the statistic list changed): at 200 letters the top family was right for 52 percent of texts, against 77 percent with nine, English was named correctly 27.5 percent of the time (84 percent with nine), and transposition 64.5 percent (94.5 percent with nine) | Rank on four statistics, or leave statistics out of the reasons | D-07 requires every reason to link to the chart that shows it. Every statistic has a view, so none needs to be left out, and the accuracy falls without them |
 | C94 | Fallback only. If the planner finds no useful closeness rule (Open Item 6), ties are shown only for Autokey and Enigma from 200 to 400 letters, as D-11 sets | Use the fallback while a rule is still possible | The primary rule is a measured closeness rule for any pair of families (D-10). The fallback is used only if the measurement fails |
 | C95 | The identification accuracy is the measured figure for the largest measured length at or below the text length | Interpolate between lengths | Matches the Phase 3 lookup rule. Interpolation would invent a figure |
 | C96 | Below 200 letters the section shows no ranking, no tie and no button. A guess is recorded but not checked | Check the guess against the measurements | D-11 and the too-short rule. A check would be a ranking in disguise |
@@ -1191,7 +1192,7 @@ Each row is a discretion item from 04-CONTEXT.md, or a choice this contract make
 | C105 | The Autokey primer hill climb defaults to "Try every length" from 1 to 12, ranked together. A single length is an option | Require the learner to give the length | The learner should not need the primer length to start. The planner measures the unknown-length case (Open Item 25) |
 | C106 | The Autokey practice primer is SISTER (6 letters), in the practice text from chapter 59. The per-chain default is 6, a measured cell (19 of 20 at 200 letters, from the random-sample measurements). The word default MYDEARLIZZY (11 letters, the greeting that opens the passage) is the true start and covers the whole primer, with 5 later key letters to check | A 7-letter primer, or a 7-letter default | A default run must be able to succeed. A 7-letter primer has no measured per-chain cell at 200 letters |
 | C107 | The probable-word attack takes a primer length (default 6). Where the word is longer than the primer, each later key letter is checked against the word. A longer primer is not checked and a search fills the rest | A fixed word with no length and no check | The check makes the word's claim testable. The default word then fixes the primer exactly, so the default run succeeds |
-| C108 | The columnar practice text is 200 letters from chapter 38 with the 8-letter keyword BINGLEYS (width 8), so its 25 columns are whole. Checked by computation: every letter is kept and the cipher begins OAGTOTKW. The width field defaults to 5, not to the practice width. Other widths recut the ciphertext after each move and the board says so in one sentence | Hide the recut, or default the field to the practice width | The learner must see when the cut moves. A default equal to the practice width would reveal it |
+| C108 | The columnar practice text is 200 letters from chapter 38 with the 8-letter keyword BINGLEYS (width 8), so its 8 columns of 25 letters each are whole. Checked by computation: every letter is kept and the cipher begins OAGTOTKW. The width field defaults to 5, not to the practice width. Other widths recut the ciphertext after each move and the board says so in one sentence | Hide the recut, or default the field to the practice width | The learner must see when the cut moves. A default equal to the practice width would reveal it |
 | C109 | Enigma stage 2 takes the top 20 stage 1 candidates in rank order and climbs the plugboard for each, with 20 restarts, as measured. Progress is shown in candidates tried. The research's ring stage is removed by D-04 | Only the top candidate, which the measurement does not support | The measured end-to-end rates use 20 candidates. Whether the restarts are per candidate or in total is checked (Open Item 27) |
 | C110 | The Enigma crib strip shows the crib and up to 8 ciphertext letters on each side. Every position is listed in the marks table | A strip of the whole message | A whole-message strip does not fit a phone. The marks table gives every position |
 | C111 | The Playfair heatmap counts non-overlapping pairs read from the start of the ciphertext. The pair and its reverse are shown beside it, and the rule is checked by computation over every ordered pair of different letters of the square | Overlapping pairs, or a rule stated without a check | Overlapping pairs are not the pairs the cipher produces. The check passed for all 600 ordered pairs of the working square in this revision |
@@ -1337,8 +1338,8 @@ These are recorded decisions and checks. Items 1 to 4 must be done before the pa
 22. **Playfair letter pairs on the fixed budget.** The page uses one kind of budget, a fixed iteration count per text length, for both scorers (C76). The research letter-pair figures were measured on a separate 5 second schedule (M1), so the planner measures the letter-pair scorer on the fixed count at the six lengths and shows a rate only for the lengths measured.
 23. **Rail fence full set.** Measure rail counts 2 to 10 at 50, 100, 200 and 400 letters, with the ranking scored as the page scores it. Counts 7, 9 and 10 are not in the research. Until the file holds a count, its note reads "Not measured".
 24. **Columnar full set and the missed order.** Measure widths 2 to 12 at 50, 100, 200 and 400 letters, both the width rate and the known-width order rate. Set the widest width that is quick to enumerate in full. Above it, the climb is used. For the 4 of 20 known-width misses at 200 letters, find the cause (incomplete last rows, or a climb that only swaps two columns and never moves a block of columns). Fix the search if the cause is in the search. Then state the cause in the copy only if it is measured.
-25. **Autokey unknown length and word rates.** Measure the "Try every length" search, with primer lengths 1 to 12, at 50, 100, 200 and 400 letters. Measure primer lengths 1, 2, 4, 5, 7, 8 and 11 for the single-length search and per-chain test. Measure the probable-word search where the word does not reach the whole primer, for the default word and a short word, so the partial-word note has a rate.
-26. **Columnar hand board.** Test that the practice text of 200 letters from chapter 38, with the keyword BINGLEYS (width 8, checked: 25 whole columns, letters kept), gives whole columns, that every move keeps its letters, and that widths 3, 6, 7, 9, 11 and 12 show the recut sentence after each move. Test the working example, whose 25 letters with width 6 show the recut sentence.
+25. **Autokey unknown length and word rates.** Measure the "Try every length" search, with primer lengths 1 to 12, at 50, 100, 200 and 400 letters. Measure primer lengths 1, 2, 4, 5, 7, 8 and 11 for the single-length search and per-chain test. Measure the probable-word search where the word does not reach the whole primer, for the default word and a short word, so the partial-word note has a rate. The default run ("Try every length") has no research rate, so the page must not ship with that note unmeasured.
+26. **Columnar hand board.** Test that the practice text of 200 letters from chapter 38, with the keyword BINGLEYS (width 8, checked: 8 columns of 25 letters each, letters kept), gives whole columns, that every move keeps its letters, and that widths 3, 6, 7, 9, 11 and 12 show the recut sentence after each move. Test the working example, whose 25 letters with width 6 show the recut sentence.
 27. **Enigma stage 2 restarts.** The measured end-to-end rates use 20 candidates. Confirm whether the 20 restarts apply to each candidate or to the whole stage, and match the measured method. The page copy names the method that is used (C109). The planner also confirms whether the stage 2 climb accepts only moves that raise the score, which the replay copy states.
 28. **Default Autokey run before release.** Measure the default Autokey runs on the committed text before release: the primer search with "Try every length" must rank SISTER first, and the probable-word check with MYDEARLIZZY at primer 6 must fix SISTER. A default run that does not succeed blocks the release until the passage or the default is changed (Open Item 12).
 29. **Identification on nine measurements.** The ranking keeps all nine statistics. The planner regenerates the accuracy figures from the shipped ranking code on the test book, at 50, 100, 200, 400 and 1000 letters (the research values are 48, 61, 77, 86 and 88 percent), and the confusion counts, and it sets the closeness rule for ties on the tuning text. Until a figure is committed, the research value is shown, as the Accuracy line says. The research also measured a four-statistic ranking, which fell to 32, 41, 52, 65 and 67 percent at the same lengths, and English and transposition could no longer be told apart. That ranking is not used. The fixed Autokey and Enigma tie from 200 to 400 letters stays (D-11).
@@ -1349,15 +1350,15 @@ These are recorded decisions and checks. Items 1 to 4 must be done before the pa
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
-- [ ] Dimension 7 Inventory Provenance: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
+- [x] Dimension 7 Inventory Provenance: PASS
 
-**Approval:** pending (draft, awaiting gsd-ui-checker; no user question is open, and the planner items are in Open Items for the Planner)
+**Approval:** approved 2026-12-28 (two checker rounds; the last two blockers, the columnar column count and the probable-word fill, were fixed after round two)
 
 ---
 
