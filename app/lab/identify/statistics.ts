@@ -92,12 +92,16 @@ function periodicPeak(values: readonly number[]): number | null {
 }
 
 // The IoC of the non-overlapping blocks of two, cut from a start position.
-function blockPairMatch(values: readonly number[], start: number): number | null {
+function blockPairMatch(
+  values: readonly number[],
+  start: number,
+): number | null {
   const n = values.length;
   const counts = new Float64Array(ALPHABET * ALPHABET);
   let blocks = 0;
   for (let i = start; i + 1 < n; i += 2) {
-    counts[(values[i] ?? 0) * ALPHABET + (values[i + 1] ?? 0)]++;
+    const index = (values[i] ?? 0) * ALPHABET + (values[i + 1] ?? 0);
+    counts[index] = (counts[index] ?? 0) + 1;
     blocks++;
   }
   if (blocks <= 1) {
@@ -133,7 +137,7 @@ function blockTripleMatch(values: readonly number[]): number | null {
     const index =
       ((values[i] ?? 0) * ALPHABET + (values[i + 1] ?? 0)) * ALPHABET +
       (values[i + 2] ?? 0);
-    counts[index]++;
+    counts[index] = (counts[index] ?? 0) + 1;
     blocks++;
   }
   if (blocks <= 1) {
