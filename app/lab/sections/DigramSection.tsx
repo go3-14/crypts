@@ -10,7 +10,8 @@ import { measureLetters, statLine } from "./viewStats";
 // The "Read trigrams as" choice (plan 04-25) swaps the trigram list for the ten most common blocks of three
 // cut from letter 1, with the block match readout. The default is the Phase 3 list.
 
-export type TrigramView = "every" | "blocks-from-1";
+export type { TrigramView } from "../viewLinks";
+import type { TrigramView } from "../viewLinks";
 
 const TRIGRAM_VIEWS: readonly ViewOption<TrigramView>[] = [
   { value: "every", label: "Every neighbouring trigram" },

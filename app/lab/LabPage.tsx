@@ -7,6 +7,15 @@ import { parseLabHandoff } from "../share/routerState";
 import { ReplaceDialog } from "../ui/input/ReplaceDialog";
 import { labModel } from "./model";
 import { LabSectionNav } from "./LabSectionNav";
+import { IdentifyPanel } from "./identify/IdentifyPanel";
+import {
+  DEFAULT_LAB_VIEWS,
+  LAB_SECTION_IDS,
+  applyLabViewLink,
+  sectionIdOf,
+  type LabViewLink,
+  type LabViews,
+} from "./viewLinks";
 import { LetterSection } from "./sections/LetterSection";
 import { DigramSection } from "./sections/DigramSection";
 import { useNarrow } from "./sections/TextAlternatives";
@@ -102,6 +111,23 @@ export default function LabPage() {
   }
 
   const narrow = useNarrow();
+  // The views of the lab sections are page state, not the address (UI-SPEC, Reason links and view state). A reason
+  // link sets one here and scrolls to its section, so a copied link to a section opens the default views.
+  const [views, setViews] = useState<LabViews>(DEFAULT_LAB_VIEWS);
+  function openLabView(link: LabViewLink) {
+    setViews((current) => applyLabViewLink(current, link));
+    document
+      .getElementById(sectionIdOf(link))
+      ?.scrollIntoView({ block: "start" });
+  }
+  // After hydration only: a section id in the address scrolls to its section. The address is read here, in an
+  // effect, never during render, and an unknown fragment is ignored.
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if ((LAB_SECTION_IDS as readonly string[]).includes(id)) {
+      document.getElementById(id)?.scrollIntoView({ block: "start" });
+    }
+  }, []);
   const [exampleId, setExampleId] = useState<ExampleId | null>("cipher");
   const [text, setText] = useState<string>(EXAMPLE_TEXT.cipher);
   const [clearOpen, setClearOpen] = useState(false);
@@ -294,16 +320,42 @@ export default function LabPage() {
 
       <LabSectionNav />
 
+      <IdentifyPanel text={text} onOpenView={openLabView} />
+
       <LabSection id="letters" heading="Letter frequencies">
-        {body(<LetterSection model={model} />)}
+        {body(
+          <LetterSection
+            model={model}
+            view={views.letters}
+            onViewChange={(order) =>
+              setViews((current) => ({ ...current, letters: order }))
+            }
+          />,
+        )}
       </LabSection>
 
       <LabSection id="digrams" heading="Digram heatmap">
-        {body(<HeatmapSection model={model} />)}
+        {body(
+          <HeatmapSection
+            model={model}
+            view={views.pairs}
+            onViewChange={(pairs) =>
+              setViews((current) => ({ ...current, pairs }))
+            }
+          />,
+        )}
       </LabSection>
 
       <LabSection id="common-pairs" heading="Most common digrams and trigrams">
-        {body(<DigramSection model={model} />)}
+        {body(
+          <DigramSection
+            model={model}
+            view={views.trigrams}
+            onViewChange={(trigrams) =>
+              setViews((current) => ({ ...current, trigrams }))
+            }
+          />,
+        )}
       </LabSection>
 
       <LabSection id="index-entropy" heading="Index of coincidence and entropy">

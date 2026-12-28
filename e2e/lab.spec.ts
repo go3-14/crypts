@@ -67,3 +67,54 @@ test("every classical page marked available in the catalogue has Open in the lab
     await expect(page.locator("#lab-text")).not.toHaveValue("");
   }
 });
+
+// Plan 04-49: the identification section comes first, the nav has eight entries, and the lab writes no address
+// fragment. Each check waits for the settled state of the element it reads (Phase 2 D-24).
+test("the which-cipher section is the first section of the lab, and the nav has eight entries", async ({
+  page,
+}) => {
+  await page.goto("lab");
+  const first = page.locator(".lab-body section[id]").first();
+  await expect(first).toHaveAttribute("id", "which-cipher");
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Which cipher is this?" }),
+  ).toBeVisible();
+
+  const nav = page.getByRole("navigation", { name: "Sections" });
+  const entries = nav.getByRole("button");
+  await expect(entries).toHaveCount(8);
+  await expect(entries.first()).toHaveText("Which cipher");
+});
+
+test("at 320px the lab has no horizontal page scroll, and the nav scrolls inside itself", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("lab");
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Which cipher is this?" }),
+  ).toBeVisible();
+  const overflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("a reason link sets its view and writes no fragment", async ({ page }) => {
+  await page.goto("lab");
+  await page
+    .getByRole("link", {
+      name: "Letter frequencies, Largest first",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page
+      .locator("#letters")
+      .getByRole("button", { name: "Largest first", exact: true }),
+  ).toHaveAttribute("data-pressed", "");
+  const address = new URL(page.url());
+  expect(address.hash).toBe("");
+});

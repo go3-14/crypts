@@ -63,10 +63,13 @@ function iocOf(values: readonly number[]): number | null {
   return indexOfCoincidence(letters);
 }
 
-// The mean IoC of the letter columns for a key length, for key lengths 2 to 20.
-function periodicPeak(values: readonly number[]): number | null {
+// The key length with the highest mean IoC of its letter columns, for key lengths 2 to 20, with that mean. The
+// smallest length wins a tie. Null when no length has a column of two letters or more.
+export function keyLengthPeak(
+  values: readonly number[],
+): { value: number; period: number } | null {
   const n = values.length;
-  let peak: number | null = null;
+  let best: { value: number; period: number } | null = null;
   for (let period = PERIOD_MIN; period <= PERIOD_MAX; period++) {
     let total = 0;
     let columns = 0;
@@ -85,10 +88,12 @@ function periodicPeak(values: readonly number[]): number | null {
     }
     if (columns > 0) {
       const mean = total / columns;
-      peak = peak === null ? mean : Math.max(peak, mean);
+      if (best === null || mean > best.value) {
+        best = { value: mean, period };
+      }
     }
   }
-  return peak;
+  return best;
 }
 
 // The IoC of the non-overlapping blocks of two, cut from a start position.
@@ -198,7 +203,7 @@ export function measureStatistics(values: readonly number[]): Measurements {
 
   return {
     ioc,
-    peak: periodicPeak(values),
+    peak: keyLengthPeak(values)?.value ?? null,
     chi2n: chi / n,
     sortedL1,
     digPer: pairScore / Math.max(1, n - 1),

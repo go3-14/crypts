@@ -124,10 +124,11 @@ test("an over-long carried text is kept whole and its first 4,000 characters are
     .toBe("B is the most common letter, 100.0 percent.");
 });
 
-test("the section nav lists the seven measures in order, each linking to its section", async () => {
+test("the section nav lists the eight sections in order, the identification entry first", async () => {
   await renderLab();
   const labels = LAB_NAV_SECTIONS.map((section) => section.label);
   expect(labels).toEqual([
+    "Which cipher",
     "Letters",
     "Digrams",
     "Common pairs",
