@@ -16,7 +16,7 @@ export function pairReverseText(
   const reverse = `${pair.charAt(1)}${pair.charAt(0)}`;
   const forward = playfairPairRule(square, pair, true);
   const backward = playfairPairRule(square, reverse, true);
-  return `${pair} becomes ${forward}. ${reverse} becomes ${backward}.`;
+  return `${pair} becomes ${forward}. The reverse, ${reverse}, becomes ${backward}.`;
 }
 
 export function PairReverse({ square, pair }: PairReverseProps) {

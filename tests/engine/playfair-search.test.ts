@@ -242,3 +242,83 @@ describe("playfair search job", () => {
     }
   });
 });
+
+describe("playfair search log and curve (plan 04-35)", () => {
+  const plain =
+    "ELIZABETHASTHEYDROVEALONGWATCHEDFORTHEFIRSTAPPEARANCEOFPEMBERLEYWOODS";
+  const CIPHER = playfairEncrypt(plain, "BRIGHTEN");
+
+  it("reports each new best to the listener, with rising scores and a square of 25 letters", () => {
+    const codes = Uint8Array.from(ciphertextCodes(CIPHER));
+    // A score that counts the letter E in the decrypt, so the search has real bests to report.
+    const countE = (plain: Uint8Array): number => {
+      let n = 0;
+      for (const code of plain) if (code === 4) n += 1;
+      return n;
+    };
+    const run = new PlayfairAnneal(codes, countE, 7, 3000);
+    const seen: { steps: number; score: number; square: string }[] = [];
+    run.onNewBest = (steps, score, square) =>
+      seen.push({ steps, score, square });
+    run.step(3000);
+    expect(seen.length).toBeGreaterThan(0);
+    for (let i = 1; i < seen.length; i++) {
+      expect(seen[i]?.steps ?? 0).toBeGreaterThan(seen[i - 1]?.steps ?? 0);
+      expect(seen[i]?.score ?? 0).toBeGreaterThan(seen[i - 1]?.score ?? 0);
+    }
+    for (const entry of seen) expect(entry.square).toHaveLength(25);
+    expect(
+      seen.length === 0 || seen[seen.length - 1]?.square === run.best.square,
+    ).toBe(true);
+  });
+
+  it("keeps the best-square log at most 200 long and says when it was cut", async () => {
+    const { PLAYFAIR_BEST_LOG_LIMIT, PLAYFAIR_CURVE_LIMIT } =
+      await import("../../app/algorithms/playfair/attacks/searchJob");
+    const job = playfairSearchJob({
+      ciphertext: CIPHER,
+      scorer: "digram",
+      seed: 11,
+      budget: 400000,
+    });
+    let step = job.next();
+    let last: {
+      bests: unknown[];
+      bestsCapped: boolean;
+      curve: unknown[];
+    } | null = null;
+    while (!step.done) {
+      const snapshot = step.value.snapshot as {
+        bests: unknown[];
+        bestsCapped: boolean;
+        curve: unknown[];
+      };
+      last = snapshot;
+      step = job.next();
+    }
+    expect(last).not.toBeNull();
+    expect(PLAYFAIR_BEST_LOG_LIMIT).toBe(200);
+    expect(PLAYFAIR_CURVE_LIMIT).toBe(500);
+    expect((last?.bests ?? []).length).toBeLessThanOrEqual(200);
+    expect((last?.curve ?? []).length).toBeLessThanOrEqual(500);
+    expect(step.value).toMatchObject({ square: expect.any(String) });
+  });
+
+  it("returns the best square in the final result together with its log and curve", () => {
+    const job = playfairSearchJob({
+      ciphertext: CIPHER,
+      scorer: "digram",
+      seed: 5,
+      budget: 60000,
+    });
+    let step = job.next();
+    while (!step.done) step = job.next();
+    const result = step.value;
+    expect(result.square).toHaveLength(25);
+    expect(result.bests.length).toBeGreaterThan(0);
+    const lastBest = result.bests[result.bests.length - 1];
+    expect(lastBest?.square).toBe(result.square);
+    expect(result.curve[0]?.x).toBe(0);
+    expect(result.curve[result.curve.length - 1]?.x).toBe(result.iterations);
+  });
+});

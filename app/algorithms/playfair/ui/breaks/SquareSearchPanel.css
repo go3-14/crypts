@@ -1,0 +1,45 @@
+/* The Playfair square search. Body text is 16px, labels 13px, and the sizes stay on the Phase 1 scale. */
+.square-search {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.square-search__helper,
+.square-search__budget {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.square-search__length,
+.square-search__explain {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text);
+}
+
+.square-search__label {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.square-search__best {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.square-search__check {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.square-search__message {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text);
+}

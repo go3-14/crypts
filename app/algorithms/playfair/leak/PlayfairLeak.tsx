@@ -106,7 +106,7 @@ export function PlayfairLeak({ ciphertext, square }: PlayfairLeakProps) {
           {`${topPair.charAt(0)} then ${topPair.charAt(1)}: ${top.n} times, ${topPercent.toFixed(1)} percent of ${pairs} pairs.`}
         </p>
         <p className="playfair-leak__caption">
-          {`Rows are the first letter of a pair, columns the second. The pairs are the non-overlapping pairs read from the start of the ciphertext of the working example: ${pairs} pairs from ${letters} letters of the working example. The leak view never uses the practice text. They are not every adjacent couple. J never appears in Playfair ciphertext, so its row and column stay empty.`}
+          {`Rows are the first letter of a pair, columns the second. The pairs are the non-overlapping pairs read from the start of the ciphertext of the working example: ${pairs} pairs from ${letters} letters of the working example. They are not every adjacent couple. The leak view never uses the practice text. J never appears in Playfair ciphertext, so its row and column stay empty.`}
         </p>
       </div>
       <div className="playfair-leak__pair">

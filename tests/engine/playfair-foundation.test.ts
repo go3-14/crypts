@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { PLAYFAIR_ATTACK_MAP } from "../../app/algorithms/playfair/attack-map";
 import { PLAYFAIR_ATTACK_ROWS } from "../../app/algorithms/playfair/attack-rows";
 import {
+  PLAYFAIR_EXAMPLES,
   PLAYFAIR_KEYWORD,
+  PLAYFAIR_TOO_SHORT_EXAMPLE,
   PLAYFAIR_WORKING_TEXT,
 } from "../../app/algorithms/playfair/examples";
 import { PLAYFAIR_ENCRYPT_LINES } from "../../app/algorithms/playfair/listing";
@@ -10,8 +12,6 @@ import { PLAYFAIR_MANIFEST } from "../../app/algorithms/playfair/manifest";
 import {
   PLAYFAIR_PRACTICE,
   PLAYFAIR_PRACTICE_PASSAGE,
-  PLAYFAIR_TOO_SHORT_LETTERS,
-  PLAYFAIR_TOO_SHORT_PRACTICE,
   encryptPracticePassage,
   playfairDefaultView,
 } from "../../app/algorithms/playfair/practice";
@@ -82,16 +82,19 @@ describe("playfair foundation", () => {
     expect(JSON.stringify(view)).not.toContain("BRIGHTEN");
   });
 
-  it("stores the too-short break text as the first 100 letters, encrypted with the hidden keyword", () => {
-    const prefix = firstLetters(
-      PLAYFAIR_PRACTICE_PASSAGE,
-      PLAYFAIR_TOO_SHORT_LETTERS,
+  it("keeps the too-short example as the first 100 letters of the working example, in plaintext", () => {
+    expect(PLAYFAIR_EXAMPLES.map((example) => example.id)).toEqual([
+      "analysis",
+      "too-short",
+    ]);
+    expect(PLAYFAIR_TOO_SHORT_EXAMPLE.keyword).toBe(PLAYFAIR_KEYWORD);
+    expect(PLAYFAIR_TOO_SHORT_EXAMPLE.plaintext).toBe(
+      firstLetters(PLAYFAIR_WORKING_TEXT, 100),
     );
-    expect(playfairLetterCount(prefix)).toBe(100);
-    expect(playfairEncrypt(prefix, "BRIGHTEN")).toBe(
-      PLAYFAIR_TOO_SHORT_PRACTICE.ciphertext,
-    );
-    expect(PLAYFAIR_TOO_SHORT_PRACTICE.letters).toBe(100);
+    expect(playfairLetterCount(PLAYFAIR_TOO_SHORT_EXAMPLE.plaintext)).toBe(100);
+    expect(
+      PLAYFAIR_WORKING_TEXT.startsWith(PLAYFAIR_TOO_SHORT_EXAMPLE.plaintext),
+    ).toBe(true);
   });
 
   it("builds a working example trace with no violations and a 5 by 5 square", () => {

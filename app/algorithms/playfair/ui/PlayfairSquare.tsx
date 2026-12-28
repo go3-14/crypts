@@ -1,6 +1,7 @@
 // The Playfair key square: 5 by 5 cells in the key role, numbered rows and columns, the current pair marked,
 // the rule word for the pair, the four conventions and the step announcement. The square is a StateGrid, so
 // the grid keys (arrows, Home, End, Ctrl+Home, Ctrl+End) and the single tab stop are the shared ones.
+import { useId } from "react";
 import { playfairPairRule } from "../../../engine/playfair";
 import { StateGrid, type StateGridCell } from "../../../ui/views/StateGrid";
 import "../../aes/ui/aes.css";
@@ -29,7 +30,7 @@ export const PLAYFAIR_CONVENTIONS: readonly string[] = [
   "I and J share one cell, so J is written as I.",
   "A double letter inside a pair is split with X. BALLOON becomes BA LX LO ON.",
   "A pair of two X letters is split with Q.",
-  "If the text has an odd number of letters, X is added at the end.",
+  "If the text has an odd number of letters, X is added at the end, or Q if the last letter is X.",
 ];
 
 export interface PlayfairPairView {
@@ -75,6 +76,74 @@ export function playfairOutput(
   plain: string,
 ): string {
   return playfairPairRule(square, plain, true);
+}
+
+// Geometry of the drawn square, in its own units: 48px cells, 4px gaps and the 4px padding of the grid.
+const CELL = 48;
+const PITCH = 52;
+const PAD = 4;
+const SIDE_PX = PAD * 2 + SIDE * CELL + (SIDE - 1) * 4;
+// The radius of the letter area. The rule line stops at it, so it never covers a letter.
+const LETTER_RADIUS = 13;
+
+function cellCenter(position: number): { x: number; y: number } {
+  const row = Math.floor(position / SIDE);
+  const column = position % SIDE;
+  return {
+    x: PAD + column * PITCH + CELL / 2,
+    y: PAD + row * PITCH + CELL / 2,
+  };
+}
+
+// The dotted rule between the two plaintext cells of the pair. A mask hides the letter areas, so the line is
+// drawn between the letters and across the gaps, and no letter is covered.
+function PairRule({ from, to }: { from: number; to: number }) {
+  const id = `playfair-rule-${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
+  const a = cellCenter(from);
+  const b = cellCenter(to);
+  const centers = Array.from({ length: SIDE * SIDE }, (_, index) =>
+    cellCenter(index),
+  );
+  return (
+    <svg
+      className="playfair-square__rule-line"
+      viewBox={`0 0 ${SIDE_PX} ${SIDE_PX}`}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <defs>
+        <mask
+          id={id}
+          maskUnits="userSpaceOnUse"
+          x="0"
+          y="0"
+          width={SIDE_PX}
+          height={SIDE_PX}
+        >
+          <rect x="0" y="0" width={SIDE_PX} height={SIDE_PX} fill="white" />
+          {centers.map((c, index) => (
+            <circle
+              key={index}
+              cx={c.x}
+              cy={c.y}
+              r={LETTER_RADIUS}
+              fill="black"
+            />
+          ))}
+        </mask>
+      </defs>
+      <line
+        x1={a.x}
+        y1={a.y}
+        x2={b.x}
+        y2={b.y}
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeDasharray="2 3"
+        mask={`url(#${id})`}
+      />
+    </svg>
+  );
 }
 
 // Grid index of a row-major square position. The StateGrid stores its cells column by column.
@@ -138,18 +207,26 @@ export function PlayfairSquare({ square, pair = null }: PlayfairSquareProps) {
               <span key={n}>{n}</span>
             ))}
           </div>
-          <StateGrid
-            label="Key square, 5 by 5"
-            cells={cells}
-            rows={SIDE}
-            cols={SIDE}
-            role="key"
-            size={48}
-            valueFormat="letter"
-            nameCell={(row, column, index, cell) =>
-              `row ${row + 1}, column ${column + 1}, letter ${letterAt(cell)}, ${roleAt(index)}`
-            }
-          />
+          <div className="playfair-square__grid">
+            <StateGrid
+              label="Key square, 5 by 5"
+              cells={cells}
+              rows={SIDE}
+              cols={SIDE}
+              role="key"
+              size={48}
+              valueFormat="letter"
+              nameCell={(row, column, index, cell) =>
+                `row ${row + 1}, column ${column + 1}, letter ${letterAt(cell)}, ${roleAt(index)}`
+              }
+            />
+            {pair === null || plainPositions.length !== 2 ? null : (
+              <PairRule
+                from={plainPositions[0] ?? 0}
+                to={plainPositions[1] ?? 0}
+              />
+            )}
+          </div>
         </div>
       </div>
       {rule === null ? null : (

@@ -3,8 +3,8 @@
 // domain in the United States. The text is the first 302 letters of the opening, cut at the end of the word
 // that reaches that count. The keyword PLAYFAIR fills the square.
 //
-// The too-short break text is not here. It is the first 100 letters of the practice passage, and only its
-// ciphertext ships (see practice.ts), so no practice plaintext is exported for the page to show.
+// The too-short example is the first 100 letters of the working example, in plaintext, with the same keyword.
+// It is not a piece of the practice passage, so no practice plaintext is exported here.
 import { type ExampleSource } from "../caesar/examples";
 
 export const PLAYFAIR_KEYWORD = "PLAYFAIR";
@@ -40,5 +40,36 @@ export const PLAYFAIR_EXAMPLE: PlayfairExample = {
   source: PLAYFAIR_SOURCE,
 };
 
-// The order of the Select options in the UI. The practice texts are added with the break in a later plan.
-export const PLAYFAIR_EXAMPLES: readonly PlayfairExample[] = [PLAYFAIR_EXAMPLE];
+// The text length of the too-short example, in letters.
+export const PLAYFAIR_TOO_SHORT_EXAMPLE_LETTERS = 100;
+
+// The text up to and including the n-th letter of a text. Spaces and punctuation before that letter are kept.
+export function firstLetters(text: string, n: number): string {
+  let seen = 0;
+  let end = 0;
+  for (let index = 0; index < text.length && seen < n; index++) {
+    end = index + 1;
+    if (/[A-Za-z]/.test(text.charAt(index))) seen += 1;
+  }
+  return text.slice(0, end);
+}
+
+export const PLAYFAIR_TOO_SHORT_EXAMPLE: PlayfairExample = {
+  id: "too-short",
+  label: "Too-short example, 100 letters",
+  plaintext: firstLetters(
+    PLAYFAIR_WORKING_TEXT,
+    PLAYFAIR_TOO_SHORT_EXAMPLE_LETTERS,
+  ),
+  keyword: PLAYFAIR_KEYWORD,
+  source: {
+    ...PLAYFAIR_SOURCE,
+    note: "Chapter 1, the first 100 letters of the opening",
+  },
+};
+
+// The order of the Select options in the UI.
+export const PLAYFAIR_EXAMPLES: readonly PlayfairExample[] = [
+  PLAYFAIR_EXAMPLE,
+  PLAYFAIR_TOO_SHORT_EXAMPLE,
+];

@@ -193,6 +193,10 @@ export interface PlayfairAnnealResult {
 // determined by the ciphertext, the score function, the seed and the iteration count.
 export class PlayfairAnneal {
   readonly total: number;
+  // Called each time the best score rises. It gets the number of iterations finished at that point (counted
+  // from 1), the new best score and the best square as 25 letters. The search page reads this for its replay.
+  onNewBest: ((steps: number, score: number, square: string) => void) | null =
+    null;
   private readonly letters: number;
   private readonly ciphertext: Uint8Array;
   private readonly scoreFn: ScoreFn;
@@ -278,6 +282,11 @@ export class PlayfairAnneal {
     if (candidateScore > this.bestScore) {
       this.bestScore = candidateScore;
       this.bestSquare.set(this.candidate);
+      this.onNewBest?.(
+        this.completed + 1,
+        candidateScore,
+        squareText(this.bestSquare),
+      );
     }
   }
 }

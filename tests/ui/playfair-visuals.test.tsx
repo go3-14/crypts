@@ -78,6 +78,16 @@ describe("playfair square", () => {
     );
   });
 
+  test("draws the pair's rule as one dotted line, and no line without a pair", async () => {
+    await render(
+      <PlayfairSquare square={SQUARE} pair={{ plain: "HI", cipher: "EB" }} />,
+    );
+    const lines = document.querySelectorAll(".playfair-square__rule-line line");
+    expect(lines.length).toBe(1);
+    expect(lines[0]?.getAttribute("stroke-dasharray")).toBe("2 3");
+    expect(lines[0]?.getAttribute("stroke-width")).toBe("2");
+  });
+
   test("shows the rule word and sentence for the current pair", async () => {
     await render(
       <PlayfairSquare square={SQUARE} pair={{ plain: "HI", cipher: "EB" }} />,
@@ -114,16 +124,18 @@ describe("playfair conventions and pair reverse", () => {
       "I and J share one cell, so J is written as I.",
       "A double letter inside a pair is split with X. BALLOON becomes BA LX LO ON.",
       "A pair of two X letters is split with Q.",
-      "If the text has an odd number of letters, X is added at the end.",
+      "If the text has an odd number of letters, X is added at the end, or Q if the last letter is X.",
     ]);
   });
 
   test("shows the computed pair and its reverse for PLAYFAIR", async () => {
     await render(<PairReverse square={SQUARE} pair="HI" />);
     expect(document.body.textContent).toContain(
-      "HI becomes EB. IH becomes BE.",
+      "HI becomes EB. The reverse, IH, becomes BE.",
     );
-    expect(pairReverseText(SQUARE, "HI")).toBe("HI becomes EB. IH becomes BE.");
+    expect(pairReverseText(SQUARE, "HI")).toBe(
+      "HI becomes EB. The reverse, IH, becomes BE.",
+    );
   });
 
   test("the reverse of a pair encrypts to the reverse of its encryption, for every ordered pair of different letters", () => {

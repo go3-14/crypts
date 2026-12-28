@@ -32,6 +32,8 @@ export type AttackRunnerCopy = {
   emptyHeading: string;
   // The run button label. Defaults to "Run attack".
   runLabel: string;
+  // Words added after the cancelled line, as in "The best square so far is shown.". Empty by default.
+  partialNote: string;
 };
 
 const DEFAULT_COPY: AttackRunnerCopy = {
@@ -40,6 +42,7 @@ const DEFAULT_COPY: AttackRunnerCopy = {
   emptyBody: "Run the attack to see its results here.",
   emptyHeading: "No attack run yet",
   runLabel: "Run attack",
+  partialNote: "",
 };
 const UNSUPPORTED_COPY =
   "This browser cannot run the attack in the background. The visuals still work.";
@@ -324,7 +327,7 @@ export function AttackRunner({
         {state.status === "idle" && (
           <div className="attack-runner__empty">
             {copy.emptyHeading === "" ? null : <h3>{copy.emptyHeading}</h3>}
-            <p>{copy.emptyBody}</p>
+            {copy.emptyBody === "" ? null : <p>{copy.emptyBody}</p>}
           </div>
         )}
 
@@ -345,7 +348,7 @@ export function AttackRunner({
             <p className="attack-runner__status">
               {cancelledText !== undefined
                 ? cancelledText(state)
-                : `Partial. Cancelled after ${groupThousands(done)} of ${groupThousands(total)} ${progressUnit}.`}
+                : `Partial. Cancelled after ${groupThousands(done)} of ${groupThousands(total)} ${progressUnit}.${copy.partialNote === "" ? "" : ` ${copy.partialNote}`}`}
             </p>
             {renderResult?.(state)}
             {reliability}
