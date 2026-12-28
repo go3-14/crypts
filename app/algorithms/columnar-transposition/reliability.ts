@@ -201,7 +201,7 @@ export function columnarScorerComparison(letters: number): string | null {
   if (q === d) {
     return `At ${m} letters, both scorers found the order in ${q} of ${t} runs.`;
   }
-  const winner = q > d ? "Quadgrams" : "Letter pairs";
+  const winner = q > d ? "quadgrams" : "letter pairs";
   const high = Math.max(q, d);
   const low = Math.min(q, d);
   return `At ${m} letters, ${winner} found the order in more runs: ${high} of ${t}, against ${low} of ${t}.`;

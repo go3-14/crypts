@@ -51,7 +51,7 @@ describe("columnar reliability copy for letter pairs", () => {
       const digram = columnarReliabilityAt(letters, "digram");
       const q = quadgram?.orderSuccesses ?? 0;
       const d = digram?.orderSuccesses ?? 0;
-      const winner = q > d ? "Quadgrams" : "Letter pairs";
+      const winner = q > d ? "quadgrams" : "letter pairs";
       const copy = columnarScorerComparison(letters);
       expect(copy).toBe(
         `At ${letters} letters, ${winner} found the order in more runs: ${Math.max(q, d)} of ${quadgram?.texts}, against ${Math.min(q, d)} of ${quadgram?.texts}.`,

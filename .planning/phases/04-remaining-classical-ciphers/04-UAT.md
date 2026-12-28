@@ -29,8 +29,8 @@ result: [pending]
 screen reader: [pending]
 
 ### 3. Columnar hand board by touch on a phone
-expected: At 320 px, the hand board takes typed letters by touch, and one letter can be locked. The board does not scroll the page sideways.
-steps: On a real phone, open the Columnar transposition page, type three guesses on the hand board and lock one by touch.
+expected: Columns move by touch, with the buttons and by dragging, and the reading and both scores update. The board scrolls inside its own box, not the page.
+steps: On a real phone, open the Columnar transposition page, set a width on the hand board, move one column with its buttons and drag another.
 result: [pending]
 device: [pending]
 
