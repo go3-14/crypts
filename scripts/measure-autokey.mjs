@@ -445,4 +445,4 @@ async function main() {
   return runPart(args);
 }
 
-runMain(main);
+void runMain(main);
