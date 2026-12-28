@@ -1,18 +1,30 @@
 import "../../app/ui/tokens.css";
 import "../../app/ui/base.css";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { RailLeak } from "../../app/algorithms/rail-fence/leak/RailLeak";
+import { buildRailTrace } from "../../app/algorithms/rail-fence/trace";
 import { RailZigzag } from "../../app/algorithms/rail-fence/ui/RailZigzag";
 
 const WORKED = "WEAREDISCOVEREDFLEEATONCE";
 const WORKED_CIPHER = "WECRLTEERDSOEEFEAOCAIVDEN";
 const TABLE_NAME = "Zigzag, 3 rails, 25 letters. Rows are rails.";
+// The trace has one start step, 25 writing steps (indexes 1 to 25) and 25 reading steps (indexes 26 to 50).
+const START = 0;
+const MIDDLE_WRITE = 10;
+const MIDDLE_READ = 35;
+const LAST = 50;
+
+const trace = buildRailTrace({ text: WORKED, rails: 3 });
 
 afterEach(async () => {
   await page.viewport(1280, 900);
 });
+
+function renderAt(index: number) {
+  return render(<RailZigzag trace={trace} index={index} />);
+}
 
 function block(): HTMLElement {
   const found = document.querySelector<HTMLElement>(".rail-zigzag");
@@ -20,53 +32,152 @@ function block(): HTMLElement {
   return found;
 }
 
-// Waits until the link lines have been measured, then returns them.
-async function measuredLines(): Promise<SVGLineElement[]> {
+function svgOf(): SVGSVGElement {
   const svg = block().querySelector<SVGSVGElement>(".rail-zigzag__links");
   if (svg === null) throw new Error("link layer is not mounted");
-  await expect.poll(() => svg.getAttribute("data-measured")).toBe("true");
-  return Array.from(svg.querySelectorAll<SVGLineElement>("line"));
+  return svg;
 }
 
-test("the zigzag has rows Rail 1 to Rail 3 and each empty cell is named empty", async () => {
-  await render(<RailZigzag rails={3} text={WORKED} />);
-  const rows = Array.from(
-    block().querySelectorAll<HTMLElement>("th[scope='row']"),
+function linesOf(): SVGLineElement[] {
+  return Array.from(svgOf().querySelectorAll<SVGLineElement>("line"));
+}
+
+function letterCells(): HTMLElement[] {
+  return Array.from(
+    block().querySelectorAll<HTMLElement>(".rail-zigzag__cell--letter"),
   );
-  expect(rows.map((row) => row.textContent)).toEqual([
-    "Rail 1",
-    "Rail 2",
-    "Rail 3",
-  ]);
+}
+
+function currentCell(): HTMLElement | null {
+  return block().querySelector<HTMLElement>("[data-current='true']");
+}
+
+function cueWords(): string[] {
+  return Array.from(
+    block().querySelectorAll<HTMLElement>(".rail-zigzag__cue"),
+  ).map((cue) => cue.textContent ?? "");
+}
+
+function readOffText(): string {
+  return (
+    block().querySelector<HTMLElement>(".rail-zigzag__readoff")?.textContent ??
+    ""
+  );
+}
+
+// Waits until the one link has been measured for this step, then returns the lines.
+async function measuredLines(expected: number): Promise<SVGLineElement[]> {
+  await expect
+    .poll(() => svgOf().getAttribute("data-measured") === "true")
+    .toBe(expected > 0);
+  return linesOf();
+}
+
+describe("the zigzag follows the step player", () => {
+  test("at step 0 no letter is on a rail, the read-off is empty and no line is drawn", async () => {
+    await renderAt(START);
+    expect(
+      Array.from(block().querySelectorAll(".rail-zigzag__rail-name")).map(
+        (name) => name.textContent,
+      ),
+    ).toEqual(["Rail 1", "Rail 2", "Rail 3"]);
+    expect(letterCells()).toHaveLength(0);
+    // 3 rails by 25 columns is 75 cells, and every one is empty.
+    const empties = Array.from(
+      block().querySelectorAll<HTMLElement>(".rail-zigzag__sr"),
+    ).filter((node) => node.textContent === "empty");
+    expect(empties).toHaveLength(75);
+    expect(readOffText()).toBe("");
+    expect(currentCell()).toBeNull();
+    expect(cueWords()).toEqual([]);
+    expect(linesOf()).toHaveLength(0);
+  });
+
+  test("at a middle write step the newest letter is outlined with the Writing cue and no line is drawn", async () => {
+    await renderAt(MIDDLE_WRITE);
+    // Ten letters are on the rails. The tenth is O, and rail 2 holds it.
+    expect(letterCells()).toHaveLength(10);
+    const current = currentCell();
+    expect(current).not.toBeNull();
+    expect(current?.classList.contains("rail-zigzag__cell--current")).toBe(
+      true,
+    );
+    expect(current?.textContent?.startsWith("O")).toBe(true);
+    expect(cueWords()).toEqual(["Writing"]);
+    const cueRow = block().querySelector(".rail-zigzag__cue")?.closest("tr");
+    expect(
+      cueRow?.querySelector(".rail-zigzag__rail-name")?.textContent,
+    ).toBe("Rail 2");
+    // Writing draws no link line, and the read-off has no letters yet.
+    expect(linesOf()).toHaveLength(0);
+    expect(readOffText()).toBe("");
+  });
+
+  test("at a middle read step the read letters are ticked, the letter being read is outlined, and one line is drawn", async () => {
+    await renderAt(MIDDLE_READ);
+    // Ten ciphertext letters are read, and the tick marks each read letter, not only the current one.
+    expect(readOffText()).toBe(WORKED_CIPHER.slice(0, 10));
+    expect(
+      block().querySelectorAll(".rail-zigzag__tick"),
+    ).toHaveLength(10);
+    expect(currentCell()).not.toBeNull();
+    expect(cueWords()).toEqual(["Reading"]);
+    const lines = await measuredLines(1);
+    expect(lines).toHaveLength(1);
+    // The link runs down from the zigzag to the read-off, so its end is below its start.
+    expect(Number(lines[0]?.getAttribute("y2"))).toBeGreaterThan(
+      Number(lines[0]?.getAttribute("y1")),
+    );
+  });
+
+  test("the last step shows every letter and the read-off reads WECRLTEERDSOEEFEAOCAIVDEN", async () => {
+    await renderAt(LAST);
+    expect(readOffText()).toBe(WORKED_CIPHER);
+    expect(letterCells()).toHaveLength(25);
+    expect(block().querySelectorAll(".rail-zigzag__tick")).toHaveLength(25);
+    const lines = await measuredLines(1);
+    expect(lines).toHaveLength(1);
+  });
+});
+
+test("at the last step 50 of the 75 cells are empty, and each is named empty", async () => {
+  await renderAt(LAST);
   const empties = Array.from(
-    block().querySelectorAll<HTMLElement>(".rail-zigzag__empty"),
-  );
+    block().querySelectorAll<HTMLElement>(".rail-zigzag__sr"),
+  ).filter((node) => node.textContent === "empty");
   // 3 rails by 25 letters is 75 cells, and 25 of them hold a letter.
   expect(empties).toHaveLength(50);
-  expect(empties.every((empty) => empty.textContent === "empty")).toBe(true);
 });
 
-test("the read-off reads WECRLTEERDSOEEFEAOCAIVDEN", async () => {
-  await render(<RailZigzag rails={3} text={WORKED} />);
+test("each ciphertext letter has its read-off place named on its rail", async () => {
+  await renderAt(LAST);
+  const names = Array.from(
+    block().querySelectorAll<HTMLElement>(".rail-zigzag__out"),
+  ).map((out) => out.getAttribute("aria-label"));
+  expect(names).toHaveLength(25);
+  expect(names[0]).toBe("Ciphertext letter 1 is on rail 1, position 1.");
+});
+
+test("the read sentence sits above the zigzag, and only the link layer lies between the zigzag and the read-off", async () => {
+  await renderAt(LAST);
+  const intro = block().querySelector<HTMLElement>(".rail-zigzag__intro");
+  const scroll = block().querySelector<HTMLElement>(".rail-zigzag__scroll");
+  const layer = block().querySelector<HTMLElement>(".rail-zigzag__layer");
   const readoff = block().querySelector<HTMLElement>(".rail-zigzag__readoff");
-  expect(readoff?.textContent).toBe(WORKED_CIPHER);
-});
-
-test("each ciphertext letter has a link line from its zigzag cell", async () => {
-  await render(<RailZigzag rails={3} text={WORKED} />);
-  const lines = await measuredLines();
-  expect(lines).toHaveLength(25);
-  for (const line of lines) {
-    // A link runs down from the zigzag to the read-off, so its end is below its start.
-    expect(Number(line.getAttribute("y2"))).toBeGreaterThan(
-      Number(line.getAttribute("y1")),
-    );
-    expect(Number.isFinite(Number(line.getAttribute("x1")))).toBe(true);
-  }
+  expect(intro?.textContent).toBe(
+    "Read the rails one after another, from rail 1 to the last rail. The ciphertext is those letters in that order.",
+  );
+  const followsIntro =
+    ((intro as Node).compareDocumentPosition(scroll as Node) &
+      Node.DOCUMENT_POSITION_FOLLOWING) !==
+    0;
+  expect(followsIntro).toBe(true);
+  expect(scroll?.nextElementSibling).toBe(layer);
+  expect(layer?.nextElementSibling).toBe(readoff);
 });
 
 test("the zigzag has no tab stops and is named for its rails and letters", async () => {
-  await render(<RailZigzag rails={3} text={WORKED} />);
+  await renderAt(MIDDLE_READ);
   expect(block().querySelectorAll("[tabindex], a, button, input").length).toBe(
     0,
   );
@@ -75,7 +186,7 @@ test("the zigzag has no tab stops and is named for its rails and letters", async
 });
 
 test("the zigzag and ciphertext letters are named as the screen reader contract says", async () => {
-  await render(<RailZigzag rails={3} text={WORKED} />);
+  await renderAt(LAST);
   // The first ciphertext letter comes from rail 1, which holds the first letter of the text.
   await expect
     .element(
@@ -90,7 +201,7 @@ test("the zigzag and ciphertext letters are named as the screen reader contract 
 });
 
 test("the zigzag copy is the UI-SPEC copy", async () => {
-  await render(<RailZigzag rails={3} text={WORKED} />);
+  await renderAt(START);
   const texts = Array.from(block().querySelectorAll<HTMLElement>("p")).map(
     (p) => p.textContent,
   );
@@ -99,6 +210,64 @@ test("the zigzag copy is the UI-SPEC copy", async () => {
   );
   expect(texts).toContain(
     "The letters go down and up the rails. Reading row by row gives the ciphertext.",
+  );
+});
+
+test("the zigzag box has the same border and corners as the note panels", async () => {
+  await renderAt(START);
+  const scroll = block().querySelector<HTMLElement>(".rail-zigzag__scroll");
+  const style = getComputedStyle(scroll as HTMLElement);
+  expect(style.borderRadius).toBe("16px");
+  expect(style.borderTopWidth).toBe("1px");
+});
+
+test("below 640px the link line is hidden, and above it the line shows", async () => {
+  await page.viewport(320, 800);
+  await renderAt(MIDDLE_READ);
+  await measuredLines(1);
+  expect(getComputedStyle(svgOf().parentElement as HTMLElement).display).toBe(
+    "none",
+  );
+  await page.viewport(1280, 900);
+  expect(getComputedStyle(svgOf().parentElement as HTMLElement).display).not.toBe(
+    "none",
+  );
+});
+
+test("at 320px the zigzag scrolls inside its own box and the page does not scroll sideways", async () => {
+  await page.viewport(320, 800);
+  await renderAt(LAST);
+  const scroller = block().querySelector<HTMLElement>(".rail-zigzag__scroll");
+  expect(scroller).not.toBeNull();
+  expect(getComputedStyle(scroller as HTMLElement).overflowX).toBe("auto");
+  expect((scroller as HTMLElement).scrollWidth).toBeGreaterThan(
+    (scroller as HTMLElement).clientWidth,
+  );
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+});
+
+test("the current letter is brought into view by scrolling the box, not the page", async () => {
+  await page.viewport(420, 800);
+  // Index 25 writes the last letter, which sits at the far right of the zigzag.
+  await renderAt(25);
+  const scroller = block().querySelector<HTMLElement>(".rail-zigzag__scroll");
+  await expect
+    .poll(() => (scroller as HTMLElement).scrollLeft)
+    .toBeGreaterThan(0);
+  expect(window.scrollX).toBe(0);
+  expect(window.scrollY).toBe(0);
+  const cell = currentCell();
+  const frame = (scroller as HTMLElement).getBoundingClientRect();
+  const rect = (cell as HTMLElement).getBoundingClientRect();
+  expect(rect.right).toBeLessThanOrEqual(frame.right);
+  expect(rect.left).toBeGreaterThanOrEqual(frame.left);
+});
+
+test("the link line fades in over 200ms each time its step is shown", async () => {
+  await renderAt(MIDDLE_READ);
+  const [line] = await measuredLines(1);
+  expect(getComputedStyle(line as SVGLineElement).animationDuration).toBe(
+    "0.2s",
   );
 });
 
@@ -149,26 +318,5 @@ test("the leak picture states its charts, summary, caption and limits", async ()
   );
   expect(document.querySelector(".rail-leak__limits")?.textContent).toBe(
     "Equal counts do not show the rail count. Only the zigzag and the search find it.",
-  );
-});
-
-test("at 320px the zigzag scrolls inside its own box and the page does not scroll sideways", async () => {
-  await page.viewport(320, 800);
-  await render(<RailZigzag rails={3} text={WORKED} />);
-  const scroller = block().querySelector<HTMLElement>(".rail-zigzag__scroll");
-  expect(scroller).not.toBeNull();
-  expect(getComputedStyle(scroller as HTMLElement).overflowX).toBe("auto");
-  expect((scroller as HTMLElement).scrollWidth).toBeGreaterThan(
-    (scroller as HTMLElement).clientWidth,
-  );
-  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
-});
-
-test("the link lines fade in over 200ms", async () => {
-  await render(<RailZigzag rails={3} text={WORKED} />);
-  await measuredLines();
-  const svg = block().querySelector<SVGSVGElement>(".rail-zigzag__links");
-  expect(getComputedStyle(svg as SVGSVGElement).transitionDuration).toBe(
-    "0.2s",
   );
 });

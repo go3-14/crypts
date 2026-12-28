@@ -1,161 +1,300 @@
-// The rail fence zigzag and its read-off (How it works items 1 to 3). The zigzag is a picture: one row per
-// rail, one column per letter, and no tab stops. The read-off lists the ciphertext letters in reading order,
-// and a link line runs from each letter to its place on the zigzag. Every letter and position comes from the
-// engine (railGrid and railEncrypt), so nothing here is typed.
+// The rail fence zigzag and its read-off (How it works items 1 to 3). The picture follows the step player. It
+// draws only what the trace says has happened up to the step it is given: a letter appears on its rail at its
+// placing step, and a ciphertext letter appears in the read-off at its reading step. Each reading step draws
+// one link line, from the zigzag cell being read to its place in the read-off. No line is drawn while writing.
+// Nothing here recalculates the cipher: every cell and link comes from the trace (buildRailTrace).
 import { useLayoutEffect, useRef, useState } from "react";
-import {
-  RAIL_MAX,
-  RAIL_MIN,
-  railEncrypt,
-  railGrid,
-} from "../../../engine/railfence";
-import { lettersOf } from "../../../engine/vigenere";
+import type { GridPane, Step, TapePane, Trace } from "../../../trace/types";
 import "./RailZigzag.css";
 
+// The pane ids the rail fence trace uses (trace.ts). The zigzag and the ciphertext tape are the only panes read.
+const GRID_PANE = "grid";
+const OUT_PANE = "out";
+
 export interface RailZigzagProps {
-  // The rail count, a whole number from RAIL_MIN to RAIL_MAX. Any other value draws nothing: the page owns
-  // the error copy for the key field.
-  rails: number;
-  // The text to draw. Other characters are removed, as the engine does.
-  text: string;
+  // The trace the player shows, and the index of the step it is showing.
+  trace: Trace;
+  index: number;
 }
 
-const READ_COPY =
-  "Read the rails one after another, from rail 1 to the last rail. The ciphertext is those letters in that order.";
-const CAPTION =
-  "The letters go down and up the rails. Reading row by row gives the ciphertext.";
+// What the picture shows at one step, read from the trace steps up to it.
+interface Picture {
+  rails: number;
+  cols: number;
+  // The zigzag cells, row by row, with null where no letter is written yet.
+  cells: readonly (string | null)[];
+  railLabels: readonly string[];
+  // The ciphertext letters the read-off has so far, in reading order.
+  readOff: readonly string[];
+  // The zigzag cell each read-off letter came from, by read-off index.
+  cellOfReadOff: ReadonlyMap<number, number>;
+  // The zigzag cell this step places a letter on, or null.
+  writing: number | null;
+  // The zigzag cell this step reads, or null.
+  reading: number | null;
+  // The read-off index this step fills, or null.
+  readingOut: number | null;
+  // Zigzag cells whose letter has been read by this step or an earlier one.
+  readSoFar: ReadonlySet<number>;
+}
 
-// One link from a zigzag cell to a read-off letter, in pixels from the top left of the zigzag block.
+function gridOf(step: Step): GridPane {
+  const pane = step.panes.find(
+    (candidate): candidate is GridPane =>
+      candidate.kind === "grid" && candidate.id === GRID_PANE,
+  );
+  if (pane === undefined) throw new Error("rail fence trace has no grid pane");
+  return pane;
+}
+
+function outOf(step: Step): TapePane {
+  const pane = step.panes.find(
+    (candidate): candidate is TapePane =>
+      candidate.kind === "tape" && candidate.id === OUT_PANE,
+  );
+  if (pane === undefined) throw new Error("rail fence trace has no out tape");
+  return pane;
+}
+
+function pictureOf(trace: Trace, index: number): Picture {
+  const step = trace.at(index);
+  const grid = gridOf(step);
+  const out = outOf(step);
+  const cols = grid.cols;
+
+  const cellOfReadOff = new Map<number, number>();
+  const readSoFar = new Set<number>();
+  let reading: number | null = null;
+  let readingOut: number | null = null;
+  // Walk the steps up to this one. A reading link ties a zigzag cell to a read-off letter.
+  for (let j = 0; j <= index; j++) {
+    for (const link of trace.at(j).links) {
+      if (link.to.pane !== OUT_PANE || typeof link.to.cell !== "number") {
+        continue;
+      }
+      const from = link.from.find((ref) => ref.pane === GRID_PANE);
+      if (from === undefined || typeof from.cell !== "number") continue;
+      cellOfReadOff.set(link.to.cell, from.cell);
+      readSoFar.add(from.cell);
+      if (j === index) {
+        reading = from.cell;
+        readingOut = link.to.cell;
+      }
+    }
+  }
+
+  const writeMark = step.marks.find(
+    (mark) => mark.ref.pane === GRID_PANE && mark.mark === "write",
+  );
+  const writing =
+    writeMark !== undefined && typeof writeMark.ref.cell === "number"
+      ? writeMark.ref.cell
+      : null;
+
+  const readOff: string[] = [];
+  for (let i = 0; i < (out.filled ?? 0); i++) {
+    readOff.push(out.cells[i] === undefined ? "" : String(out.cells[i]));
+  }
+
+  return {
+    rails: grid.rows,
+    cols,
+    cells: grid.cells.map((cell) => (cell === null ? null : String(cell))),
+    railLabels: grid.rowLabels ?? [],
+    readOff,
+    cellOfReadOff,
+    writing,
+    reading,
+    readingOut,
+    readSoFar,
+  };
+}
+
 interface LinkLine {
-  key: number;
+  key: string;
   x1: number;
   y1: number;
   x2: number;
   y2: number;
 }
 
-function isRailCount(rails: number): boolean {
-  return Number.isInteger(rails) && rails >= RAIL_MIN && rails <= RAIL_MAX;
+// Scrolls the zigzag box, and only the box, until the cell is inside it. The rail labels stay at the left, so
+// the cell must clear them. The page does not scroll: scrollIntoView would move the page too.
+function revealInBox(box: HTMLElement, cell: HTMLElement): void {
+  const frame = box.getBoundingClientRect();
+  const visibleLeft = frame.left + box.clientLeft;
+  const visibleRight = visibleLeft + box.clientWidth;
+  const label = box.querySelector<HTMLElement>("th");
+  const firstFree = label
+    ? Math.max(visibleLeft, label.getBoundingClientRect().right)
+    : visibleLeft;
+  const rect = cell.getBoundingClientRect();
+  if (rect.left < firstFree) {
+    box.scrollLeft -= firstFree - rect.left;
+  } else if (rect.right > visibleRight) {
+    box.scrollLeft += rect.right - visibleRight;
+  }
 }
 
-// The rail of each letter, and the order the rails are read in, both from the engine's grid.
-function layoutOf(
-  letters: string,
-  rails: number,
-): { railOfLetter: number[]; readOrder: number[] } {
-  const count = letters.length;
-  const grid = railGrid(letters, rails);
-  const railOfLetter: number[] = [];
-  for (let k = 0; k < count; k++) {
-    let found = 0;
-    for (let r = 0; r < rails; r++) {
-      if ((grid[r]?.[k] ?? null) !== null) {
-        found = r;
-        break;
-      }
-    }
-    railOfLetter.push(found);
-  }
-  const readOrder: number[] = [];
-  for (let r = 0; r < rails; r++) {
-    for (let k = 0; k < count; k++) {
-      if (railOfLetter[k] === r) readOrder.push(k);
-    }
-  }
-  return { railOfLetter, readOrder };
-}
+const WRITE_CUE = "Writing";
+const READ_CUE = "Reading";
+const READ_COPY =
+  "Read the rails one after another, from rail 1 to the last rail. The ciphertext is those letters in that order.";
+const CAPTION =
+  "The letters go down and up the rails. Reading row by row gives the ciphertext.";
 
-export function RailZigzag({ rails, text }: RailZigzagProps) {
+export function RailZigzag({ trace, index }: RailZigzagProps) {
   const blockRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [lines, setLines] = useState<LinkLine[]>([]);
-  const [measured, setMeasured] = useState(false);
+  const [line, setLine] = useState<LinkLine | null>(null);
 
-  const letters = isRailCount(rails) ? lettersOf(text) : "";
-  const drawable = letters.length > 0;
+  const picture = pictureOf(trace, index);
+  const {
+    rails,
+    cols,
+    cells,
+    railLabels,
+    readOff,
+    cellOfReadOff,
+    writing,
+    reading,
+    readingOut,
+    readSoFar,
+  } = picture;
+  const current = writing ?? reading;
+  const linkKey =
+    reading !== null && readingOut !== null ? `${reading}>${readingOut}` : "";
 
-  // Link positions depend on the layout, so they are measured before paint and again on resize and on
-  // scroll of the zigzag box. Each zigzag cell carries data-cell="rail-column" and each read-off letter
-  // data-out="index".
+  // The box follows the current cell, then the one link is measured. Positions depend on the layout, so they are
+  // measured before paint, and again on resize and on scroll of the box.
   useLayoutEffect(() => {
     const block = blockRef.current;
-    if (block === null || !drawable) {
-      setLines((previous) => (previous.length === 0 ? previous : []));
-      return;
+    const scroller = scrollRef.current;
+    if (block === null || scroller === null) return;
+    if (current !== null) {
+      const cell = scroller.querySelector<HTMLElement>(
+        `[data-cell="${current}"]`,
+      );
+      if (cell !== null) revealInBox(scroller, cell);
     }
-    const { railOfLetter, readOrder } = layoutOf(letters, rails);
     const measure = () => {
+      if (reading === null || readingOut === null) {
+        setLine(null);
+        return;
+      }
+      const from = block.querySelector<HTMLElement>(
+        `[data-cell="${reading}"]`,
+      );
+      const to = block.querySelector<HTMLElement>(
+        `[data-out="${readingOut}"]`,
+      );
+      if (from === null || to === null) {
+        setLine(null);
+        return;
+      }
       const origin = block.getBoundingClientRect();
-      const next: LinkLine[] = readOrder.map((k, i) => {
-        const cell = block.querySelector<HTMLElement>(
-          `[data-cell="${railOfLetter[k] ?? 0}-${k}"]`,
-        );
-        const out = block.querySelector<HTMLElement>(`[data-out="${i}"]`);
-        const from = cell?.getBoundingClientRect();
-        const to = out?.getBoundingClientRect();
-        return {
-          key: i,
-          x1: from ? from.left + from.width / 2 - origin.left : 0,
-          y1: from ? from.bottom - origin.top : 0,
-          x2: to ? to.left + to.width / 2 - origin.left : 0,
-          y2: to ? to.top - origin.top : 0,
-        };
+      const a = from.getBoundingClientRect();
+      const b = to.getBoundingClientRect();
+      setLine({
+        key: linkKey,
+        x1: a.left + a.width / 2 - origin.left,
+        y1: a.bottom - origin.top,
+        x2: b.left + b.width / 2 - origin.left,
+        y2: b.top - origin.top,
       });
-      setLines(next);
-      setMeasured(true);
     };
     measure();
-    const scroller = scrollRef.current;
     window.addEventListener("resize", measure);
-    scroller?.addEventListener("scroll", measure);
+    scroller.addEventListener("scroll", measure);
     return () => {
       window.removeEventListener("resize", measure);
-      scroller?.removeEventListener("scroll", measure);
+      scroller.removeEventListener("scroll", measure);
     };
-  }, [rails, letters, drawable]);
+  }, [trace, current, reading, readingOut, linkKey]);
 
-  if (!drawable) {
-    return null;
-  }
-  const count = letters.length;
-  const { railOfLetter, readOrder } = layoutOf(letters, rails);
-  const cipher = railEncrypt(letters, rails);
   const rows = Array.from({ length: rails }, (_, r) => r);
-  const cols = Array.from({ length: count }, (_, k) => k);
+  const colIndexes = Array.from({ length: cols }, (_, k) => k);
+  // A line is shown only when it was measured for the link this step draws, so a stale line never appears.
+  const shownLine = line !== null && line.key === linkKey ? line : null;
 
   return (
     <div className="rail-zigzag" ref={blockRef}>
+      <p className="rail-zigzag__intro">{READ_COPY}</p>
+
       <div className="rail-zigzag__scroll" ref={scrollRef}>
         <table
           className="rail-zigzag__grid"
-          aria-label={`Zigzag, ${rails} rails, ${count} letters. Rows are rails.`}
+          aria-label={`Zigzag, ${rails} rails, ${cols} letters. Rows are rails.`}
         >
           <tbody>
-            {rows.map((r) => (
-              <tr key={r}>
-                <th scope="row" className="rail-zigzag__rail">
-                  {`Rail ${r + 1}`}
-                </th>
-                {cols.map((k) =>
-                  railOfLetter[k] === r ? (
-                    <td
-                      key={k}
-                      data-cell={`${r}-${k}`}
-                      className="rail-zigzag__cell rail-zigzag__cell--letter"
-                    >
-                      {letters.charAt(k)}
-                    </td>
-                  ) : (
-                    <td
-                      key={k}
-                      className="rail-zigzag__cell rail-zigzag__cell--null"
-                    >
-                      <span className="rail-zigzag__empty">empty</span>
-                    </td>
-                  ),
-                )}
-              </tr>
-            ))}
+            {rows.map((r) => {
+              const cue =
+                writing !== null && Math.floor(writing / cols) === r
+                  ? WRITE_CUE
+                  : reading !== null && Math.floor(reading / cols) === r
+                    ? READ_CUE
+                    : null;
+              return (
+                <tr key={r}>
+                  <th scope="row" className="rail-zigzag__rail">
+                    <span className="rail-zigzag__rail-name">
+                      {railLabels[r] ?? `Rail ${r + 1}`}
+                    </span>
+                    {cue !== null ? (
+                      <span className="rail-zigzag__cue">{cue}</span>
+                    ) : null}
+                  </th>
+                  {colIndexes.map((k) => {
+                    const cell = r * cols + k;
+                    const letter = cells[cell] ?? null;
+                    if (letter === null) {
+                      return (
+                        <td
+                          key={k}
+                          className="rail-zigzag__cell rail-zigzag__cell--null"
+                        >
+                          <span className="rail-zigzag__sr">empty</span>
+                        </td>
+                      );
+                    }
+                    const isCurrent = cell === current;
+                    const isRead = readSoFar.has(cell);
+                    const state = isCurrent
+                      ? reading !== null
+                        ? "current, reading"
+                        : "current, writing"
+                      : isRead
+                        ? "read"
+                        : null;
+                    const classes = [
+                      "rail-zigzag__cell",
+                      "rail-zigzag__cell--letter",
+                      isCurrent ? "rail-zigzag__cell--current" : "",
+                    ]
+                      .filter((name) => name !== "")
+                      .join(" ");
+                    return (
+                      <td
+                        key={k}
+                        data-cell={cell}
+                        data-current={isCurrent ? "true" : undefined}
+                        className={classes}
+                      >
+                        {letter}
+                        {isRead ? (
+                          <span className="rail-zigzag__tick" aria-hidden="true">
+                            ✓
+                          </span>
+                        ) : null}
+                        {state !== null ? (
+                          <span className="rail-zigzag__sr">{state}</span>
+                        ) : null}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -164,32 +303,32 @@ export function RailZigzag({ rails, text }: RailZigzagProps) {
         <svg
           className="rail-zigzag__links"
           focusable="false"
-          data-measured={measured ? "true" : "false"}
+          data-measured={shownLine !== null ? "true" : "false"}
         >
-          {lines.map((line) => (
+          {shownLine !== null ? (
             <line
-              key={line.key}
+              key={shownLine.key}
               className="rail-zigzag__link"
-              x1={line.x1}
-              y1={line.y1}
-              x2={line.x2}
-              y2={line.y2}
+              x1={shownLine.x1}
+              y1={shownLine.y1}
+              x2={shownLine.x2}
+              y2={shownLine.y2}
             />
-          ))}
+          ) : null}
         </svg>
       </div>
 
-      <p className="rail-zigzag__intro">{READ_COPY}</p>
       <p className="rail-zigzag__readoff">
-        {Array.from(cipher).map((ch, i) => {
-          const k = readOrder[i] ?? 0;
-          const r = railOfLetter[k] ?? 0;
+        {readOff.map((ch, i) => {
+          const cell = cellOfReadOff.get(i);
+          const rail = cell === undefined ? 0 : Math.floor(cell / cols);
+          const position = cell === undefined ? 0 : (cell % cols) + 1;
           return (
             <span
               key={i}
               data-out={i}
               className="rail-zigzag__out"
-              aria-label={`Ciphertext letter ${i + 1} is on rail ${r + 1}, position ${k + 1}.`}
+              aria-label={`Ciphertext letter ${i + 1} is on rail ${rail + 1}, position ${position}.`}
             >
               {ch}
             </span>

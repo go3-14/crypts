@@ -27,11 +27,12 @@ export const LOAD_ERROR_COPY =
   "The English score table did not load. Press the button to try again.";
 export const PREVIEW_LETTERS = 32;
 
-const BAND_PHRASE = {
-  "usually-works": "the usually-works band",
-  marginal: "the marginal band",
-  "often-fails": "the often-fails band",
-  "not-measured": "not measured",
+// The shared band labels (UI-SPEC, Reliability). Each is its own short sentence after the counts.
+const BAND_LABEL = {
+  "usually-works": "Usually works.",
+  marginal: "Marginal.",
+  "often-fails": "Often fails.",
+  "not-measured": "Not measured.",
 } as const;
 
 type RankState =
@@ -44,7 +45,7 @@ type RankState =
 // reading is taken from, never the current text's own length.
 export function reliabilityBody(reading: RailRankingReliability): string {
   if (reading.status === "measured") {
-    return `At ${reading.measuredLength} letters, the rail count was exact in ${reading.successes} of ${reading.texts} runs. This is ${BAND_PHRASE[reading.band]}.`;
+    return `At ${reading.measuredLength} letters, the rail count was exact in ${reading.successes} of ${reading.texts} runs. ${BAND_LABEL[reading.band]}`;
   }
   if (reading.reason === "below") {
     return `Not measured below ${reading.minLetters} letters. The ranking runs anyway.`;

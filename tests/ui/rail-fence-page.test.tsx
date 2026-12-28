@@ -115,6 +115,42 @@ describe("the rail fence page", () => {
     await expect.poll(() => text().includes(REVEAL)).toBe(true);
   });
 
+  test("the working example says it is a textbook example, not a book passage, with no Not applicable", async () => {
+    await render(
+      <MemoryRouter initialEntries={["/ciphers/rail-fence"]}>
+        <RailFencePage />
+      </MemoryRouter>,
+    );
+    expect(text()).toContain(
+      "A standard textbook example, not a passage from a book.",
+    );
+    expect(text()).not.toContain("Not applicable");
+    expect(text()).not.toContain("Not a book passage");
+  });
+
+  test("the formula is words in the facts list, not KaTeX", async () => {
+    await render(
+      <MemoryRouter initialEntries={["/ciphers/rail-fence"]}>
+        <RailFencePage />
+      </MemoryRouter>,
+    );
+    const overview = document.getElementById("overview");
+    expect(overview?.textContent).toContain(
+      "Write the letters down the rails in a zigzag. Read the rails one after another.",
+    );
+    expect(overview?.querySelector(".katex")).toBeNull();
+  });
+
+  test("the step player shows no tape, and the zigzag is the picture", async () => {
+    await render(
+      <MemoryRouter initialEntries={["/ciphers/rail-fence"]}>
+        <RailFencePage />
+      </MemoryRouter>,
+    );
+    expect(document.querySelector("#how-it-works .rail-zigzag")).not.toBeNull();
+    expect(document.querySelector("#how-it-works .tape")).toBeNull();
+  });
+
   test("the practice ciphertext and its source line are on the page", async () => {
     await render(
       <MemoryRouter initialEntries={["/ciphers/rail-fence"]}>
@@ -150,7 +186,7 @@ describe("rail fence examples and share", () => {
       lettersOf(CAESAR_EXAMPLE.plaintext).slice(0, 30),
     );
     expect(lettersOf(RAIL_TOO_SHORT_TEXT)).toHaveLength(30);
-    expect(short?.source.note).toContain("Chapter 1");
+    expect(short?.source?.note).toContain("Chapter 1");
   });
 
   test("a share link carries the rail count and never the practice count", () => {
