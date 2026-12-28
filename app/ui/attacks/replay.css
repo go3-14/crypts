@@ -1,0 +1,70 @@
+/* The replay of a search's best restart, shared by every search page (plan 03-28, UI-SPEC "Replay the best
+   restart"). The key row of a page is styled by the page. The text box holds four lines and scrolls inside itself,
+   so a long text never widens the page. */
+.replay {
+  display: flex;
+  margin-top: 24px;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.replay__player {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.replay__label {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.replay__notice {
+  margin: 0;
+}
+
+.replay__text {
+  position: relative;
+  max-height: 96px;
+  overflow: auto;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--hair);
+  overflow-wrap: anywhere;
+}
+
+.replay__text {
+  white-space: pre-wrap;
+  font-size: 16px;
+  line-height: 24px;
+  font-variant-ligatures: none;
+}
+
+.replay__char {
+  outline: 2px solid transparent;
+  outline-offset: 0;
+}
+
+.replay__char--changed {
+  color: var(--recovered-cell-text);
+  background: var(--recovered-tint);
+  outline-color: var(--recovered-graphic);
+}
+
+/* Room for four lines on a phone, so the controls and the page do not move as the text changes. */
+.replay__step-text {
+  margin: 0;
+  min-height: 96px;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+@media (min-width: 640px) {
+  .replay__step-text {
+    min-height: 48px;
+  }
+}
