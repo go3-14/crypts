@@ -17,7 +17,6 @@ import {
   type EnigmaOrder,
   type RotorName,
 } from "./enigma";
-import { seededRandom } from "./rng";
 import type { ScoreFn } from "./substitution-search";
 
 export const ENIGMA_STAGE_ONE_KEEP = 20;
@@ -100,6 +99,8 @@ export function lettersToCodes(letters: string): Uint8Array {
 
 // One pass through the rotors and the reflector, with the rings at AAA and no plugboard. Offsets equal the
 // window positions because the rings are zero.
+// This is signalThrough in enigma.ts written out with precomputed tables, for speed in the stage 1 loop. The
+// engine tests check that the two agree on sampled starts.
 function signal(
   rotors: readonly [RotorArrays, RotorArrays, RotorArrays],
   window: WindowCodes,
@@ -399,34 +400,4 @@ export function climbRestart(
     onStep?.(pairs, current);
   }
   return { pairs, score: current };
-}
-
-export interface PlugboardClimbParams {
-  cipher: Uint8Array;
-  order: EnigmaOrder;
-  window: WindowCodes;
-  cap: number;
-  restarts: number;
-  seed: number;
-  score: ScoreFn;
-}
-
-// The best climb over `restarts` restarts, drawn from one seeded generator. The same seed gives the same
-// result. The search job runs the same restarts one at a time so it can report each restart.
-export function plugboardClimb(params: PlugboardClimbParams): ClimbResult {
-  const rng = seededRandom(params.seed);
-  let best: ClimbResult = { pairs: [], score: -Infinity };
-  for (let restart = 0; restart < params.restarts; restart++) {
-    const result = climbRestart(
-      params.cipher,
-      params.order,
-      params.window,
-      params.cap,
-      params.score,
-      rng,
-      restart,
-    );
-    if (result.score > best.score) best = result;
-  }
-  return best;
 }

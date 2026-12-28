@@ -186,7 +186,9 @@ export function* enigmaStagedSearchJob(
   for (let rank = 1; rank <= top.length; rank++) {
     const entry = top[rank - 1];
     if (entry === undefined) continue;
-    // One generator per candidate, so the same seed and rank always give the same boards.
+    // One generator per candidate, so the same seed and rank always give the same boards. Two seeds can share a
+    // stream at different ranks (seed 2026 at rank 2 and seed 2027 at rank 1). The job uses one fixed seed, so this
+    // does not arise here, and the seed is kept: changing it would change the measured results.
     const rng = seededRandom(params.seed + rank);
     let candidateClimb: ClimbResult = { pairs: [], score: -Infinity };
     let candidateReplay: EnigmaReplayStep[] = [];

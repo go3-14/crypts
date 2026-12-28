@@ -113,6 +113,23 @@ export function previewOf(
   return Array.from(out, (code) => String.fromCharCode(65 + code)).join("");
 }
 
+// The plugboard pairs of a pair text such as "BD EZ KP LM". Empty text gives no pairs.
+export function pairsOf(text: string): PlugPair[] {
+  return text
+    .split(" ")
+    .filter((pair) => pair !== "")
+    .map((pair) => [pair.charCodeAt(0) - 65, pair.charCodeAt(1) - 65] as const);
+}
+
+// The preview of a search result: the decrypt with the rotors, window and the pairs the search found. A stage 1
+// result has no pairs yet, so it is the decrypt with an empty board (the stage 1 column says so).
+export function previewOfBest(
+  cipherLetters: string,
+  best: Pick<EnigmaSearchResult["best"], "order" | "window" | "pairs">,
+): string {
+  return previewOf(cipherLetters, best.order, best.window, pairsOf(best.pairs));
+}
+
 // Canonical pair text from a list of pairs: each pair low letter first, sorted. "BD EZ KP LM".
 export function canonicalPairs(pairs: readonly string[]): string {
   return pairs
@@ -135,11 +152,6 @@ export function matchesPractice(
     best.pairs === canonicalPairs(practice.plugPairs) &&
     practice.rings === RINGS_ASSUMED
   );
-}
-
-// The number of pairs in a plugboard text, for the input cap line.
-export function pairCountOf(plugboard: readonly string[]): number {
-  return plugboard.length;
 }
 
 export function pairsSentence(count: number): string {

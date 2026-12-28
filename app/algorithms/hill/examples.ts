@@ -19,11 +19,9 @@ export const HILL_3_EXAMPLE_KEY: HillKey = [
 
 // The block the 3 by 3 example encrypts, and what the example key makes of it (UI-SPEC, Hill page).
 export const HILL_3_EXAMPLE_BLOCK = "ACT";
-export const HILL_3_EXAMPLE_OUTPUT = "POH";
 
 // The first block of the working text, and what the working key makes of it (UI-SPEC, Hill page).
 export const HILL_WORKING_BLOCK = "IT";
-export const HILL_WORKING_OUTPUT = "DH";
 
 // The shared passage. It holds 300 letters, so it has 150 blocks of 2 and needs no X padding.
 export const HILL_WORKING_TEXT: string = CAESAR_EXAMPLE.plaintext;

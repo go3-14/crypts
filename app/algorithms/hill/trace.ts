@@ -7,6 +7,8 @@ import {
   hillCheckKey,
   hillEncryptBlocks,
   HillKeyError,
+  letterIndexes,
+  mod26,
   type HillKey,
 } from "../../engine/hill";
 import { PLAYER_CHAR_LIMIT } from "../../engine/limits";
@@ -14,7 +16,6 @@ import { arrayTrace } from "../../trace/index";
 import type { CellRef, Link, Mark, Pane, Step, Trace } from "../../trace/types";
 import { HILL_LISTING_ID } from "./listing";
 
-const ALPHABET_SIZE = 26;
 // The letter X (index 23) pads an odd final block, as the engine does.
 const PAD_INDEX = 23;
 
@@ -23,10 +24,6 @@ export interface HillTraceInput {
   // A 2 by 2 or 3 by 3 key. The trace refuses any key that hillCheckKey refuses, with a HillKeyError, and
   // never changes it.
   key: HillKey;
-}
-
-function mod26(n: number): number {
-  return ((n % ALPHABET_SIZE) + ALPHABET_SIZE) % ALPHABET_SIZE;
 }
 
 function letterOf(index: number): string {
@@ -43,18 +40,6 @@ function formulaFor(links: readonly Link[]): {
   return worked === undefined ? { general } : { general, worked };
 }
 
-// The letters of the text as indexes, with the same rules as the engine: ASCII letters only, case folded,
-// every other character dropped.
-function letterIndexesOf(text: string): number[] {
-  const out: number[] = [];
-  for (const ch of text) {
-    const code = ch.charCodeAt(0);
-    if (code >= 65 && code <= 90) out.push(code - 65);
-    else if (code >= 97 && code <= 122) out.push(code - 97);
-  }
-  return out;
-}
-
 export function buildHillTrace(input: HillTraceInput): Trace {
   const check = hillCheckKey(input.key);
   if (!check.ok) throw new HillKeyError(check);
@@ -65,7 +50,7 @@ export function buildHillTrace(input: HillTraceInput): Trace {
 
   // One step per block, so the text is capped at the player limit before it is blocked.
   const displayed = Array.from(input.text).slice(0, PLAYER_CHAR_LIMIT).join("");
-  const plain = letterIndexesOf(displayed);
+  const plain = letterIndexes(displayed);
   while (plain.length % size !== 0) plain.push(PAD_INDEX);
   const blocks = plain.length / size;
 

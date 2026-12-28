@@ -2,6 +2,7 @@
 // and the exploits text of the known-plaintext row has a real superscript that reads the same as the text.
 import { describe, expect, it } from "vitest";
 import { HILL_ATTACK_ROWS } from "../../app/algorithms/hill/attack-rows";
+import { findEntry } from "../../app/catalogue/catalogue";
 import { HILL_WORKING_KEY } from "../../app/algorithms/hill/examples";
 import { buildHillTrace } from "../../app/algorithms/hill/trace";
 import type { Trace } from "../../app/trace/types";
@@ -48,5 +49,11 @@ describe("Hill attack map rows", () => {
       "live-below",
       "text-only",
     ]);
+  });
+});
+
+describe("Hill review fixes, part A", () => {
+  it("the catalogue has a hill entry, so the page reads its date without a runtime throw (review A-12)", () => {
+    expect(findEntry("hill")).toBeDefined();
   });
 });

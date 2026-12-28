@@ -515,12 +515,13 @@ Two Collapsible notes, closed by default: "Why no letter maps to itself" and "Wh
    - "Press 1: ADU to ADV. The right rotor steps."
    - "Press 2: ADV to AEW. The right rotor passes its notch, so the middle rotor steps."
    - "Press 3: AEW to BFX. The middle rotor is at its notch, so it steps again, and the left rotor steps with it. The right rotor also steps."
-   Body under the table: "The middle rotor moved on two presses in a row. A counter would not do that." The double step example works straight away (D-06).
-4. Header line, the tape of letters, the transport (Phase 1), and two buttons: "Previous letter" and "Next letter" (secondary), in that order. They move by whole letters, so a learner can skip the sub-steps of one letter. The player keys still play, pause and step.
+   Body under the table: "The middle rotor moved on two presses in a row. A counter would not do that." The double step example works straight away (D-06). If the learner has changed the text or the key, the replace dialog asks first, with the same buttons as the example select: "Replace input" and "Keep my input" (review A-15).
+4. Header line, the tape of letters, the transport (Phase 1), and two buttons: "Previous letter" and "Next letter" (secondary), in that order. They move by whole letters, so a learner can skip the sub-steps of one letter. The player keys still play, pause and step. The step player shows at most 400 letters. A longer text says "Only the first 400 letters are shown in the step player." The count is in letters, not characters, so spaces and punctuation do not count (review A-17).
 
 Key area (in the input panel): three one-letter fields, labelled "Window, left", "Window, middle" and "Window, right". Helper (Label, muted): "The start positions of the rotors. Letters only."
 
 Error copy: "Enter one letter for each window position." Empty: "Enter three window letters to encrypt."
+While a field holds an invalid value, the output keeps the last valid key, and a line under the key fields says so: "The output uses the last valid key, {key}. Fix the field to update it." ({key} is the key form of the last valid settings.) Copy link and Open in the lab stop until the fields are valid: Copy link reads "Fix the key first. No link is made with this key." and Open in the lab reads "Fix the key first. No ciphertext is made with this key." (review A-05).
 
 **More settings** (Collapsible, closed by default, below the key area; title "More settings"):
 - Rotors: three Selects, labelled "Left rotor", "Middle rotor" and "Right rotor", options I to V. Error when two positions match: "Each rotor can be used once. Rotor {N} is used twice."
@@ -563,7 +564,7 @@ Attack map rows: crib dragging, staged ciphertext search.
 - Setting "Plugboard pairs to try" NumberField, 0 to 4, default 4. Fixed text (Label): "Rings assumed: AAA. This search does not change them."
 - Reliability note above Run (lead "Reliability"): "At {n} letters, with 4 plugboard pairs, rings AAA, the top 20 stage 1 candidates and 20 restarts, the whole message was recovered in {s} of {t} runs. This is {band}." For a length below 100 (the shortest measured length, from the file), the body reads: "Not measured for {n} letters with 20 restarts. The shortest measured length is 100 letters. The search runs anyway."
 - Button "Run the staged search" (secondary).
-- Stage 1 panel (Heading "Stage 1: rotors and start positions"). Intro (Body): "Tries all 60 rotor orders and all 17,576 start positions. That is 1,054,560 candidates. Each is ranked by letter statistics." Result (after the run): "Stage 1 ranks {rotors} at {window} first. The next best scores {x} and is {rotors2} at {window2}." Table: `RankedTable`, Rank, Rotors, Window, Score, Preview, top 10 rows.
+- Stage 1 panel (Heading "Stage 1: rotors and start positions"). Intro (Body): "Tries all 60 rotor orders and all 17,576 start positions. That is 1,054,560 candidates. Each is ranked by letter statistics." Result (after the run): "Stage 1 ranks {rotors} at {window} first. The next best scores {x} and is {rotors2} at {window2}." Table: `RankedTable`, Rank, Rotors, Window, Score, "Preview without plugboard" (stage 1 has no plugboard, so the preview is the decrypt with an empty board; review A-19), top 10 rows.
 - Stage 2 panel (Heading "Stage 2: plugboard pairs"). Intro (Body): "Takes the 20 best stage 1 candidates in rank order. For each one it climbs the plugboard by swapping letters, with 20 restarts, and keeps the best result. The unit is a candidate: one of the 20 stage 1 settings. Restarts are not counted in progress." The planner confirms that this is the method the measured rates used (Open Item 27). Progress line (Label, polite): "Stage 2: {k} of 20 candidates tried." `ScoreCurve` with restart markers for the candidate being climbed. Result: "Stage 2 found {n} pairs from candidate {k}: {pairs}." or "Stage 2 found no pairs from the 20 candidates. The start setting stays."
 - Result line after both stages (Body): "The decrypted text starts with: {preview}."
 - Button "Replay the best restart" (secondary). Shows the accepted swaps one at a time (`ReplayPanel`). Copy: "Each accepted swap raised the score." The copy ships only if the climb code accepts no other move (Open Item 27).
@@ -581,7 +582,7 @@ Attack map rows: crib dragging, staged ciphertext search.
 - Stopped: "The search stopped: {reason}. Your input is unchanged."
 - Plugboard or window invalid: the errors above; the search does not start.
 - Button "Check the top settings" (secondary), shown after a search. This is the check control on this page. It compares the top result's rotors, window and plugboard pairs with the practice settings. On a match: "Matches the practice settings." and the settings are revealed. Otherwise: "These settings are not the practice settings. The settings stay hidden."
-- "Give up and show the practice key" (the shared give-up control, see Shared pieces), after the results.
+- "Give up and show the practice key" (the shared give-up control, see Shared pieces), after the results. On this page it is shown for the practice text only, and its reveal too, because the practice key does not belong to the learner's own text (review A-14).
 - Found: the stage 2 result names the pairs. The decrypted preview is shown only after a matching check or a confirmed give-up.
 
 **Keyboard (Enigma).** The window fields, Selects, NumberField and text fields keep their own keys. The crib Slider follows Phase 1 (arrows, Home, End, Page Up and Page Down). Player keys do not fire inside these controls. The Next and Previous letter buttons are normal buttons. Escape cancels the search when focus is in the run area.
@@ -672,9 +673,9 @@ Two Collapsible notes, closed by default: "Why column vectors" (the matrix multi
 2. The matrix (`MatrixSteps`): the key in key role. In the key area the entries are NumberFields, so the matrix on the picture shows their values.
 3. The matrix picture has three columns, each with a label above it and one frame around it: "Key" (the key matrix), "Block" (the plaintext block as a column in plaintext cells) and "Result" (a column in ciphertext cells). The tops of the three columns align. Cells are 40px, so a 3 by 3 key, its block and its result share one row at 320px. A key with no inverse gets the danger border on the Key frame.
 4. Steps (Body, with Tex formulas): one line per output letter. For the example key `[[3, 3], [2, 5]]` and the first block of the working example, IT (I = 8, T = 19): "Row 1: 3 × 8 + 3 × 19 = 81, and 81 mod 26 = 3, which is D." "Row 2: 2 × 8 + 5 × 19 = 111, and 111 mod 26 = 7, which is H." Result: "IT becomes DH."
-5. Determinant panel (always shown): "Determinant: 3 times 5 minus 3 times 2 = 9. The greatest common factor of 9 and 26 is 1, so the key has an inverse mod 26."
+5. Determinant panel (always shown): "Determinant: 3 times 5 minus 3 times 2 = 9. The greatest common factor of 9 and 26 is 1, so the key has an inverse mod 26." When the signed expansion is negative or 26 or more, the expansion adds its residue: "Determinant: 1 times 2 minus 5 times 3 = -13, which is 13 mod 26. The greatest common factor of 13 and 26 is 13, so the key has no inverse mod 26." (review A-18)
    Invalid key (example: [[2, 3], [2, 4]]): "Determinant: 2 times 4 minus 3 times 2 = 2. The greatest common factor of 2 and 26 is 2, so the key has no inverse mod 26. It cannot encrypt or decrypt. The key is not changed."
-6. The 3 by 3 example: a button "Load the 3 by 3 example" (secondary, its own width, not stretched across the page). It sets the key `GYBNQKURP` in row order (G Y B / N Q K / U R P, the numbers 6, 24, 1 / 13, 16, 10 / 20, 17, 15) and the block "ACT", which gives "POH". Body: "ACT becomes POH."
+6. The 3 by 3 example: a button "Load the 3 by 3 example" (secondary, its own width, not stretched across the page). If the learner has changed the text or the key, it asks first with the same replace dialog as the example select (review A-15). It sets the key `GYBNQKURP` in row order (G Y B / N Q K / U R P, the numbers 6, 24, 1 / 13, 16, 10 / 20, 17, 15) and the block "ACT", which gives "POH". Body: "ACT becomes POH."
 7. Header line, the tape of blocks, transport (Phase 1).
 
 Key area (input panel): a NumberField for each matrix entry, arranged as the matrix (2 by 2 or 3 by 3). Labels: "Row 1, column 1" and so on. Helper (Label, muted): "Whole numbers from 0 to 25." Error copy: "Enter a whole number from 0 to 25." No value is clamped. The invalid key message appears above the matrix (see states).
@@ -687,15 +688,16 @@ Visual: "Change one letter" picture. A two-letter block and its two output lette
 
 Limits (Body, muted): "This picture uses one key. Entries that are 0 mod 26 leave some output letters unchanged. The picture shows the spread, not the key."
 
-**How it breaks.** Heading "How it breaks". Intro (Body): "Known plaintext solves the key when you know two blocks and their ciphertext. There is no search on this page, so no success rate is shown."
+**How it breaks.** Heading "How it breaks". Intro (Body): "Known plaintext solves the key when you know its blocks and their ciphertext: two blocks for a 2 by 2 key, three for a 3 by 3 key. There is no search on this page, so no success rate is shown." (review A-08)
 
 Attack map rows: known plaintext (live, below), brute force over 2 by 2 keys (text only).
 
 **Known-plaintext solve** (`demo-known-plaintext`, live, below):
 - Fields: for 2 by 2, two plaintext blocks of 2 letters and their two ciphertext blocks. For 3 by 3, three blocks of 3 letters. Labels: "Plaintext block 1", "Ciphertext block 1" and so on. They are prefilled with IT and RU and their ciphertexts DH and HE, which are blocks 1 and 4 of the working example. Blocks 1 and 2 (IT and IS) are not used, because their plaintext matrix has determinant 18, which shares the factor 2 with 26. A test checks that the prefilled pair gives an invertible matrix (determinant 19) and recovers the working key.
 - Button "Solve the key" (secondary, the shared secondary attack button, the same style as Run and Check, with no pill shape).
-- Result, on success (recovered style, star): "Key found: {matrix}." The matrix is written row by row, numbers separated by spaces and rows by semicolons, for example "Key found: 3 3; 2 5." Then "Check against the rest of the text: {n} of {m} blocks match." This is computed from the example.
+- Result, on success (recovered style, star): "Key found: {matrix}." The matrix is written row by row, numbers separated by spaces and rows by semicolons, for example "Key found: 3 3; 2 5." Then "The key agrees with the working example on {n} of {m} blocks." This compares the solved key with the working example over the working text; it does not read the learner's blocks again (review A-13).
 - Result, on failure (danger text, no output): "These plaintext blocks cannot be solved. Their matrix has no inverse mod 26, because its determinant {d} shares the factor {f} with 26. Choose other blocks."
+- Result, when the ciphertext blocks give no key (for example all A): "These ciphertext blocks cannot give a key. The key they would need has determinant {d} mod 26, so it has no inverse. Choose other blocks." The solve never shows a key it cannot use (review A-07).
 - Body (below the solve): "The solve needs a plaintext matrix with an inverse. It is exact when the matrix has one. It does not search, so it gives no success rate."
 
 **Brute force over 2 by 2 keys** (`demo-brute-force-2x2`, text only, no demo anchor):

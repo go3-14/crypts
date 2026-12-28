@@ -50,7 +50,7 @@ test("solve: the 2 by 2 prefill recovers the working key and counts the blocks o
   expect(text).toContain("Key found: 3 3; 2 5.");
   // The working passage has 150 blocks of 2 letters, and every one of them matches the solved key.
   expect(text).toContain(
-    "Check against the rest of the text: 150 of 150 blocks match.",
+    "The key agrees with the working example on 150 of 150 blocks.",
   );
 });
 
@@ -119,4 +119,16 @@ test("brute-force note: the key-space sizes are computed, and it says the page r
   expect(text).toContain(
     "A 3 by 3 key has 26 to the power 9 matrices, about 5.4 trillion. This page runs no search for 3 by 3 keys.",
   );
+});
+
+test("solve: ciphertext blocks that give no key are refused in their own words (review A-07)", async () => {
+  await render(<KnownPlaintextPanel size={2} text={HILL_WORKING_TEXT} />);
+  await userEvent.fill(fieldFor("Ciphertext block 1"), "AA");
+  await userEvent.fill(fieldFor("Ciphertext block 2"), "AA");
+  await userEvent.click(solveButton());
+  const text = pageText();
+  expect(text).toContain(
+    "These ciphertext blocks cannot give a key. The key they would need has determinant 0 mod 26, so it has no inverse. Choose other blocks.",
+  );
+  expect(text).not.toContain("Key found");
 });

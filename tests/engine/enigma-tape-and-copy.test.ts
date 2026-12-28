@@ -5,7 +5,10 @@ import { ENIGMA_WORKING_SETTINGS } from "../../app/algorithms/enigma/examples";
 import { ENIGMA_LINE_IDS } from "../../app/algorithms/enigma/listing";
 import { ENIGMA_RESTARTS, ORDERS } from "../../app/engine/enigma-search";
 import type { EnigmaReliabilityRow } from "../../app/algorithms/enigma/reliability";
-import { buildEnigmaTrace } from "../../app/algorithms/enigma/trace";
+import {
+  buildEnigmaTrace,
+  limitMessageOf,
+} from "../../app/algorithms/enigma/trace";
 import { traceViolations } from "../../app/trace/index";
 import type { Step } from "../../app/trace/types";
 
@@ -49,5 +52,51 @@ describe("the Enigma tape follows the letter", () => {
 
   it("the start step marks no column", () => {
     expect(writeCellOf(trace.at(0))).toBeUndefined();
+  });
+});
+
+describe("the decrypt tape names the letters it holds (review A-04)", () => {
+  it("decrypt: the input tape is the ciphertext and the output tape is the plaintext", () => {
+    const trace = buildEnigmaTrace({
+      text: "ABCDEFGHIJ",
+      settings: ENIGMA_WORKING_SETTINGS,
+      mode: "decrypt",
+    });
+    const step = trace.at(1);
+    const input = step.panes.find((pane) => pane.id === "in");
+    const output = step.panes.find((pane) => pane.id === "out");
+    expect(input?.label).toBe("Ciphertext");
+    expect(input?.role).toBe("cipher");
+    expect(output?.label).toBe("Plaintext");
+    expect(output?.role).toBe("plain");
+  });
+
+  it("encrypt keeps the plaintext on the input tape and the ciphertext on the output tape", () => {
+    const trace = buildEnigmaTrace({
+      text: "ABCDEFGHIJ",
+      settings: ENIGMA_WORKING_SETTINGS,
+    });
+    const step = trace.at(1);
+    expect(step.panes.find((pane) => pane.id === "in")?.label).toBe(
+      "Plaintext",
+    );
+    expect(step.panes.find((pane) => pane.id === "out")?.label).toBe(
+      "Ciphertext",
+    );
+  });
+});
+
+describe("the player limit counts letters (review A-17)", () => {
+  it("380 letters with spaces between them are all shown, so no limit message", () => {
+    const text = "ABCDEFGHIJ ".repeat(38);
+    expect(text.length).toBeGreaterThan(400);
+    expect(limitMessageOf(text)).toBeNull();
+  });
+
+  it("401 letters get a message that counts letters", () => {
+    const text = "ABCDEFGHIJ".repeat(41);
+    expect(limitMessageOf(text)).toBe(
+      "Only the first 400 letters are shown in the step player.",
+    );
   });
 });

@@ -17,7 +17,7 @@ import {
   type HillKey,
   type HillSize,
 } from "../../engine/hill";
-import { findEntry, type CatalogueEntry } from "../../catalogue/catalogue";
+import { findEntry } from "../../catalogue/catalogue";
 import { SectionNav, type SectionItem } from "../../ui/algorithm/SectionNav";
 import { InputPanel, type InputMode } from "../../ui/input/InputPanel";
 import { Player } from "../../ui/player/Player";
@@ -104,19 +104,13 @@ const NO_INVERSE_COPY = "No output: the key has no inverse mod 26.";
 const LEAK_SUMMARY =
   "Hill has no single letters to count, because each output letter can depend on every letter of its block. Its leak is linear: a key is a matrix, so a few known pairs of blocks give the whole key.";
 const BREAKS_INTRO =
-  "Known plaintext solves the key when you know two blocks and their ciphertext. There is no search on this page, so no success rate is shown.";
+  "Known plaintext solves the key when you know its blocks and their ciphertext: two blocks for a 2 by 2 key, three for a 3 by 3 key. There is no search on this page, so no success rate is shown.";
 const BLOCK_CHARACTERS_COPY =
   "Only letters are encrypted. Other characters are removed.";
 
-function hillEntry(): CatalogueEntry {
-  const entry = findEntry("hill");
-  if (entry === undefined) {
-    throw new Error("The catalogue has no entry for hill");
-  }
-  return entry;
-}
-const ENTRY: CatalogueEntry = hillEntry();
-const ASOF = ENTRY.asOf;
+// The catalogue entry is a committed import with the "hill" slug (catalogue.json); the test asserts it is there.
+const ENTRY = findEntry("hill");
+const ASOF = ENTRY?.asOf ?? "";
 
 // The source line under the text field. It names the book and the public-domain note, and no key.
 function sourceLine(example: HillExample): string {
@@ -199,6 +193,8 @@ export default function HillPage() {
   const [keys, setKeys] = useState<Record<HillSize, KeyEntries>>(DEFAULT_KEYS);
   const [exampleId, setExampleId] = useState(HILL_EXAMPLE.id);
   const [resetOpen, setResetOpen] = useState(false);
+  // The action the replace dialog confirms, when a control other than Reset to example opened it.
+  const pendingResetRef = useRef<(() => void) | null>(null);
   // Changing the example, the key size or resetting it remounts the player, so it starts again at step 0.
   const [playerNonce, setPlayerNonce] = useState(0);
   // Share link. The fragment is read after mount, and a restored link replaces the input once.
@@ -408,6 +404,27 @@ export default function HillPage() {
     setText(HILL_3_EXAMPLE_BLOCK);
     setPlayerNonce((nonce) => nonce + 1);
   }
+  // The 3 by 3 button replaces the learner's text and key, so it asks first when they have changed the example
+  // (review A-15), as the example select does.
+  const guardedReplace = (action: () => void) => {
+    if (differsFromExample) {
+      pendingResetRef.current = action;
+      setResetOpen(true);
+    } else {
+      action();
+    }
+  };
+  // The action a dialog confirms: the pending one, or the reset to the example.
+  const confirmReset = () => {
+    const action = pendingResetRef.current ?? (() => loadExample(example));
+    pendingResetRef.current = null;
+    action();
+  };
+  // Any dialog close drops a pending action, so a later Reset to example never runs an earlier choice.
+  const setResetDialog = (open: boolean) => {
+    if (!open) pendingResetRef.current = null;
+    setResetOpen(open);
+  };
 
   // The player reports each step. A step other than the one a link named is a change the learner made.
   const onStep = useCallback(
@@ -479,16 +496,12 @@ export default function HillPage() {
         exampleSourceNote={sourceLine(example)}
         onSelectExample={(id) => {
           if (id !== example.id) return;
-          if (differsFromExample) {
-            setResetOpen(true);
-          } else {
-            loadExample(example);
-          }
+          guardedReplace(() => loadExample(example));
         }}
         differsFromExample={differsFromExample}
-        onConfirmReset={() => loadExample(example)}
+        onConfirmReset={confirmReset}
         resetOpen={resetOpen}
-        setResetOpen={setResetOpen}
+        setResetOpen={setResetDialog}
         acceptedUnverified={false}
         keyArea={
           <HillKeyArea
@@ -611,7 +624,7 @@ export default function HillPage() {
         <button
           type="button"
           className="control-button hill-page__load-example"
-          onClick={loadThreeByThree}
+          onClick={() => guardedReplace(loadThreeByThree)}
         >
           Load the 3 by 3 example
         </button>

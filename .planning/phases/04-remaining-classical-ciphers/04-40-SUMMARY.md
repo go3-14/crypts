@@ -80,3 +80,15 @@ requirements-completed: []
 11. **Key found.** The key is written row by row, "Key found: 3 3; 2 5.", instead of as a raw array (`tests/ui/hill-breaks.test.tsx`).
 
 UI-SPEC section 4 (Hill) is updated for the label, frame, button, caption and key-format changes.
+
+## After review, part A (review-A.md, A-07 to A-21 for Hill)
+
+- A-07 fixed: a solved key with no inverse is refused (`cannot-solve`, with `side: "ciphertext"`), not announced. Engine tests and a UI test show the ciphertext-specific sentence.
+- A-08 fixed: "two blocks for a 2 by 2 key, three for a 3 by 3 key" in the intro and the attack row (UI-SPEC updated).
+- A-12 fixed: the catalogue lookup is optional like Enigma's, with a test that the hill entry exists.
+- A-13 fixed: the count reads "The key agrees with the working example on N of M blocks." (UI-SPEC updated).
+- A-15 fixed: Load the 3 by 3 example asks first through the replace dialog. The existing 3 by 3 flow test confirms the dialog.
+- A-18 fixed: a negative or large expansion says its residue, "= -13, which is 13 mod 26".
+- A-20 fixed: unused HILL_3_EXAMPLE_OUTPUT and HILL_WORKING_OUTPUT removed. `hill/brute-force-keys` kept: the registry test uses it.
+- A-21 fixed for mod26 and letter parsing: the engine exports mod26 and letterIndexes; the picture and panel use them. The thousands-grouping helper is still repeated (across nine pages, not only Hill), so it was not merged.
+Checks: typecheck, lint, engine project, Hill UI files passed. Hill at 1280 dark and 320 light looked at in a temporary build.

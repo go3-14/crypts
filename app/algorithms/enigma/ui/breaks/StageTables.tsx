@@ -26,7 +26,7 @@ export function StageOneTable({ letters, candidates }: StageOneTableProps) {
             <th scope="col">Rotors</th>
             <th scope="col">Window</th>
             <th scope="col">Score</th>
-            <th scope="col">Preview</th>
+            <th scope="col">Preview without plugboard</th>
           </tr>
         </thead>
         <tbody>
@@ -42,7 +42,10 @@ export function StageOneTable({ letters, candidates }: StageOneTableProps) {
               <td data-label="Score" className="mono">
                 {row.stageOneScore.toFixed(3)}
               </td>
-              <td data-label="Preview" className="ranked-table__cell--preview">
+              <td
+                data-label="Preview without plugboard"
+                className="ranked-table__cell--preview"
+              >
                 <span className="mono ranked-table__preview">
                   {previewOf(letters, row.order, row.window, [])}
                 </span>

@@ -102,6 +102,20 @@ test("determinant: the valid key sentences match UI-SPEC exactly", async () => {
   expect(text).not.toContain("No output");
 });
 
+test("determinant: a negative expansion says what it is mod 26 (review A-18)", async () => {
+  await render(
+    <DeterminantPanel
+      matrix={[
+        [1, 5],
+        [3, 2],
+      ]}
+    />,
+  );
+  expect(pageText()).toContain(
+    "Determinant: 1 times 2 minus 5 times 3 = -13, which is 13 mod 26. The greatest common factor of 13 and 26 is 13, so the key has no inverse mod 26. It cannot encrypt or decrypt. The key is not changed.",
+  );
+});
+
 test("determinant: the invalid key shows the refusal and never changes the key", async () => {
   const before = JSON.stringify(INVALID_KEY);
   await render(<DeterminantPanel matrix={INVALID_KEY} />);

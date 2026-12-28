@@ -24,17 +24,20 @@ import {
   matchesPractice,
   pairRowSentence,
   previewOf,
+  previewOfBest,
   reliabilityNote,
   stageOneIntro,
   highPairSentences,
   tenPairSentence,
   timingSentence,
 } from "../../app/algorithms/enigma/ui/breaks/stagedView";
-import { enigmaLetters } from "../../app/engine/enigma";
+import { enigmaDecrypt, enigmaLetters } from "../../app/engine/enigma";
 
 const PRACTICE_LETTERS = enigmaLetters(ENIGMA_PRACTICE.ciphertext);
 const HIDDEN_FORM = "II IV V / KEY / AAA / EZ KP LM BD";
 const CHECK_LABEL_TEXT = "Check the top settings";
+// The first 32 letters of the practice passage, which the search's decrypt with the found pairs must give.
+const PRACTICE_PREVIEW = "ELIZABETHAWOKETHENEXTMORNINGTOTH";
 
 function bodyText(): string {
   return document.body.textContent ?? "";
@@ -206,10 +209,20 @@ describe("staged search: pure rules", () => {
     expect(canonicalPairs(["LM", "EZ", "KP", "BD"])).toBe("BD EZ KP LM");
   });
 
-  test("the preview is the start of the decrypt with the given settings", () => {
-    const preview = previewOf(PRACTICE_LETTERS, "II IV V", "KEY", []);
-    expect(preview).toHaveLength(32);
-    expect(preview).toMatch(/^[A-Z]{32}$/);
+  test("the preview is the decrypt with the pairs the search found, not the empty board", () => {
+    const best = { order: "II IV V", window: "KEY", pairs: "BD EZ KP LM" };
+    const preview = previewOfBest(PRACTICE_LETTERS, best);
+    expect(preview).toBe(PRACTICE_PREVIEW);
+    // The engine decrypt under the hidden practice settings, first 32 letters.
+    const plain = enigmaLetters(
+      enigmaDecrypt(
+        ENIGMA_PRACTICE.ciphertext,
+        ENIGMA_PRACTICE_HIDDEN_SETTINGS,
+      ),
+    );
+    expect(preview).toBe(plain.slice(0, 32));
+    // Without the pairs the decrypt is different, so the preview must use them.
+    expect(previewOf(PRACTICE_LETTERS, "II IV V", "KEY", [])).not.toBe(preview);
   });
 
   test("the score curve marks the start of each candidate", () => {
@@ -247,16 +260,13 @@ describe("staged search: a real run", () => {
     expect(text).toMatch(/Stage 2 found (no pairs|\d+ pairs?) /);
     expect(text).not.toContain("The decrypted text starts with");
     await userEvent.click(page.getByRole("button", { name: CHECK_LABEL_TEXT }));
+    // The practice run finds the practice settings: the check must match and show the preview the search found
+    // (review A-10). A miss would fail here, so no branch can pass with the wrong text on the page.
     const after = bodyText();
-    if (after.includes("Matches the practice settings.")) {
-      expect(after).toContain("The decrypted text starts with");
-      expect(after).toContain(HIDDEN_FORM);
-    } else {
-      expect(after).toContain(
-        "These settings are not the practice settings. The settings stay hidden.",
-      );
-      expect(after).not.toContain("The decrypted text starts with");
-      expect(after).not.toContain("EZ KP LM BD");
-    }
+    expect(after).toContain("Matches the practice settings.");
+    expect(after).toContain(HIDDEN_FORM);
+    expect(after).toContain(
+      `The decrypted text starts with: ${PRACTICE_PREVIEW}.`,
+    );
   }, 180000);
 });

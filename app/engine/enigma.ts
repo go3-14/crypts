@@ -108,7 +108,9 @@ export class EnigmaSettingsError extends RangeError {
   }
 }
 
-const PAIR_MESSAGE = "Enter pairs of two different letters, such as AB CD.";
+// The copy for a bad plugboard pair. The page's settings check uses the same text (settings.ts re-exports it).
+export const PAIR_MESSAGE =
+  "Enter pairs of two different letters, such as AB CD.";
 const TRIPLE = /^[A-Z]{3}$/;
 const PAIR = /^[A-Z]{2}$/;
 

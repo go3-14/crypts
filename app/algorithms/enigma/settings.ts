@@ -1,6 +1,7 @@
 // The Enigma page's settings, from the typed fields to the engine's settings, with the copy of each refusal.
 // Pure functions: no DOM and no React. The engine's own check runs last, so a setting it refuses is never used.
 import {
+  PAIR_MESSAGE,
   validateEnigmaSettings,
   type EnigmaOrder,
   type EnigmaSettings,
@@ -9,8 +10,7 @@ import {
 
 export const WINDOW_ERROR = "Enter one letter for each window position.";
 export const WINDOW_EMPTY = "Enter three window letters to encrypt.";
-export const PLUG_PAIR_ERROR =
-  "Enter pairs of two different letters, such as AB CD.";
+export const PLUG_PAIR_ERROR = PAIR_MESSAGE;
 export const PLUG_MAX_PAIRS = 10;
 
 export interface PageSettingsFields {

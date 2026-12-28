@@ -1,12 +1,15 @@
 // The known-plaintext solve for the Hill page (How it breaks). The learner gives known plaintext blocks and their
-// ciphertext. Solve runs the engine's known-plaintext solve, then checks the solved key against the rest of the
-// text. Both the success and the refusal are written out in full, so the result line reads as a sentence.
+// ciphertext. Solve runs the engine's known-plaintext solve. On a key it then compares the solved key with the
+// working example over the working text: it does not read the learner's blocks again. Both the success and the
+// refusal are written out in full, so the result line reads as a sentence.
 import { useState } from "react";
 import { knownPlaintextAttack } from "../../attacks/knownPlaintext";
 import { HILL_3_EXAMPLE_KEY, HILL_WORKING_KEY } from "../../examples";
 import {
   hillCheckKey,
   hillEncryptBlocks,
+  letterIndexes as lettersIndexesOf,
+  mod26,
   type HillKey,
   type HillSize,
 } from "../../../../engine/hill";
@@ -23,23 +26,8 @@ const HILL_2_PREFILL_INDEXES: readonly number[] = [1, 4];
 
 const ALPHABET_SIZE = 26;
 
-function mod26(n: number): number {
-  return ((n % ALPHABET_SIZE) + ALPHABET_SIZE) % ALPHABET_SIZE;
-}
-
 function gcd(a: number, b: number): number {
   return b === 0 ? a : gcd(b, a % b);
-}
-
-// The letters of the text as indexes 0 to 25, with ASCII letters only.
-function lettersIndexesOf(text: string): number[] {
-  const out: number[] = [];
-  for (const ch of text) {
-    const code = ch.charCodeAt(0);
-    if (code >= 65 && code <= 90) out.push(code - 65);
-    else if (code >= 97 && code <= 122) out.push(code - 97);
-  }
-  return out;
 }
 
 // The block with the given 1-based number, as letters. Blocks are cut from the start of the text.
@@ -131,7 +119,12 @@ function countMatches(
 type SolveOutcome =
   | { kind: "empty" }
   | { kind: "found"; key: HillKey; matched: number; total: number }
-  | { kind: "refused"; determinant: number; factor: number };
+  | {
+      kind: "refused";
+      side: "plaintext" | "ciphertext";
+      determinant: number;
+      factor: number;
+    };
 
 export interface KnownPlaintextPanelProps {
   // The size of the key: 2 for a 2 by 2 key, 3 for a 3 by 3 key.
@@ -182,6 +175,7 @@ export function KnownPlaintextPanel({ size, text }: KnownPlaintextPanelProps) {
     if (result.reason === "cannot-solve") {
       setOutcome({
         kind: "refused",
+        side: result.side,
         determinant: result.determinant,
         factor: result.factor,
       });
@@ -243,12 +237,14 @@ export function KnownPlaintextPanel({ size, text }: KnownPlaintextPanelProps) {
               {`Key found: ${formatKey(outcome.key)}.`}
             </span>
             <span className="hill-breaks__line">
-              {`Check against the rest of the text: ${outcome.matched} of ${outcome.total} blocks match.`}
+              {`The key agrees with the working example on ${outcome.matched} of ${outcome.total} blocks.`}
             </span>
           </>
         ) : (
           <span className="hill-breaks__line hill-breaks__refused">
-            {`These plaintext blocks cannot be solved. Their matrix has no inverse mod 26, because its determinant ${outcome.determinant} shares the factor ${outcome.factor} with 26. Choose other blocks.`}
+            {outcome.side === "plaintext"
+              ? `These plaintext blocks cannot be solved. Their matrix has no inverse mod 26, because its determinant ${outcome.determinant} shares the factor ${outcome.factor} with 26. Choose other blocks.`
+              : `These ciphertext blocks cannot give a key. The key they would need has determinant ${outcome.determinant} mod 26, so it has no inverse. Choose other blocks.`}
           </span>
         )}
       </output>

@@ -24,6 +24,16 @@ export interface EnigmaTraceInput {
   // The message. Spaces and punctuation are removed and do not step the rotors.
   text: string;
   settings: EnigmaSettings;
+  // The page's direction. In decrypt mode the message is the ciphertext, so the input tape is labelled and roled
+  // as ciphertext and the output tape as plaintext. The stepping is the same in both directions.
+  mode?: "encrypt" | "decrypt";
+}
+
+// The message the step player shows when it cannot show every letter. The player counts letters, not characters.
+export function limitMessageOf(text: string): string | null {
+  return enigmaLetters(text).length > PLAYER_CHAR_LIMIT
+    ? `Only the first ${PLAYER_CHAR_LIMIT} letters are shown in the step player.`
+    : null;
 }
 
 const STAGE_COUNT = 9;
@@ -86,12 +96,13 @@ export function buildEnigmaTrace(input: EnigmaTraceInput): Trace {
     `Right ${settings.order[2]}`,
   ];
 
+  const decrypting = input.mode === "decrypt";
   const panes = (signalFilled: number, outFilled: number): Pane[] => [
     {
       kind: "tape",
       id: "in",
-      label: "Plaintext",
-      role: "plain",
+      label: decrypting ? "Ciphertext" : "Plaintext",
+      role: decrypting ? "cipher" : "plain",
       format: "char",
       cells: inCells,
     },
@@ -120,8 +131,8 @@ export function buildEnigmaTrace(input: EnigmaTraceInput): Trace {
     {
       kind: "tape",
       id: "out",
-      label: "Ciphertext",
-      role: "cipher",
+      label: decrypting ? "Plaintext" : "Ciphertext",
+      role: decrypting ? "plain" : "cipher",
       format: "char",
       cells: outCells,
       filled: outFilled,
@@ -200,7 +211,7 @@ export function buildEnigmaTrace(input: EnigmaTraceInput): Trace {
   return arrayTrace(steps, [
     {
       id: "enc",
-      title: "Encrypt",
+      title: decrypting ? "Decrypt" : "Encrypt",
       start: 0,
       length: steps.length,
     },

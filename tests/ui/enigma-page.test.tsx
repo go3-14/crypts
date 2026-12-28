@@ -12,7 +12,6 @@ import EnigmaPage, {
 import {
   ENIGMA_EXAMPLES,
   ENIGMA_SHORT_TEXT,
-  ENIGMA_WORKING_CIPHERTEXT,
   ENIGMA_WORKING_SETTINGS,
   ENIGMA_WORKING_TEXT,
 } from "../../app/algorithms/enigma/examples";
@@ -28,8 +27,14 @@ import {
   rotorRepeat,
   rotorRepeatText,
 } from "../../app/algorithms/enigma/settings";
-import { enigmaLetters } from "../../app/engine/enigma";
+import { enigmaEncrypt, enigmaLetters } from "../../app/engine/enigma";
 import { ENIGMA_ATTACK_MAP } from "../../app/algorithms/enigma/attack-map";
+
+// The working example's ciphertext, made with the page's own engine call (the page does not export it).
+const ENIGMA_WORKING_CIPHERTEXT = enigmaEncrypt(
+  ENIGMA_WORKING_TEXT,
+  ENIGMA_WORKING_SETTINGS,
+);
 
 function text(): string {
   return document.body.textContent ?? "";
@@ -288,5 +293,60 @@ describe("the Enigma page: settings, leak and break", () => {
     await userEvent.click(windowInputs()[0]!);
     await userEvent.keyboard("{ArrowRight}");
     expect(text()).toContain("Letter 0 of 302.");
+  });
+});
+
+describe("the Enigma page: review fixes, part A", () => {
+  test("an invalid field keeps the last valid key on the output, says so, and stops Copy link and Open in the lab (A-05)", async () => {
+    await mount();
+    await userEvent.fill(windowInputs()[1]!, "");
+    expect(text()).toContain(
+      "The output uses the last valid key, I II III / AAA / AAA / AB CD. Fix the field to update it.",
+    );
+    expect(text()).toContain(
+      "Fix the key first. No link is made with this key.",
+    );
+    expect(text()).toContain(
+      "Fix the key first. No ciphertext is made with this key.",
+    );
+    expect(
+      document.querySelector<HTMLButtonElement>(".open-in-lab button")
+        ?.disabled,
+    ).toBe(true);
+    await userEvent.fill(windowInputs()[1]!, "B");
+    expect(text()).not.toContain("The output uses the last valid key");
+    expect(
+      document.querySelector<HTMLButtonElement>(".open-in-lab button")
+        ?.disabled,
+    ).toBe(false);
+  });
+
+  test("the give-up is offered for the practice text only (A-14)", async () => {
+    await mount();
+    expect(text()).toContain("Give up and show the practice key");
+    await userEvent.click(
+      page.getByRole("button", { name: "Ciphertext from the input" }),
+    );
+    expect(text()).not.toContain("Give up and show the practice key");
+    await userEvent.click(
+      page.getByRole("button", { name: "Practice ciphertext" }),
+    );
+    expect(text()).toContain("Give up and show the practice key");
+  });
+
+  test("Show the double step asks before it replaces a changed setting (A-15)", async () => {
+    await mount();
+    await userEvent.fill(windowInputs()[0]!, "B");
+    await userEvent.click(
+      page.getByRole("button", { name: "Show the double step" }),
+    );
+    expect(windowInputs().map((input) => input.value)).toEqual(["B", "A", "A"]);
+    await userEvent.click(page.getByRole("button", { name: "Keep my input" }));
+    expect(windowInputs().map((input) => input.value)).toEqual(["B", "A", "A"]);
+    await userEvent.click(
+      page.getByRole("button", { name: "Show the double step" }),
+    );
+    await userEvent.click(page.getByRole("button", { name: "Replace input" }));
+    expect(windowInputs().map((input) => input.value)).toEqual(["A", "D", "U"]);
   });
 });
