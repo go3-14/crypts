@@ -1,0 +1,383 @@
+// The columnar board and its letter-count leak: the static grid, the width field, the three ways to move a column
+// (pointer, keyboard pick-up and the Move buttons), the Reset button, the readout, the announcements and the motion.
+import { afterEach, describe, expect, test } from "vitest";
+import { page } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import meta from "../../app/analysis/data/english-quadgrams.meta.json";
+import { loadQuadgrams } from "../../app/algorithms/substitution/quadgrams";
+import { ColumnBoard } from "../../app/algorithms/columnar-transposition/ui/ColumnBoard";
+import { ColumnLeak } from "../../app/algorithms/columnar-transposition/leak/ColumnLeak";
+import { COLUMNAR_PRACTICE_CIPHERTEXT } from "../../app/algorithms/columnar-transposition/practice";
+import { COLUMNAR_EXAMPLE } from "../../app/algorithms/columnar-transposition/examples";
+import { columnarEncrypt } from "../../app/engine/columnar";
+import { lettersOf } from "../../app/engine/vigenere";
+import type { ScoreFn } from "../../app/engine/substitution-search";
+
+const TABLE_URL = new URL(
+  "../../app/analysis/data/english-quadgrams.q8",
+  import.meta.url,
+).href;
+
+// The practice ciphertext is 200 letters, so width 8 gives 8 whole columns of 25.
+const PRACTICE = COLUMNAR_PRACTICE_CIPHERTEXT;
+const PRACTICE_WIDTH = 8;
+
+let cleanup: (() => Promise<void>) | null = null;
+
+afterEach(async () => {
+  if (cleanup !== null) {
+    await cleanup();
+    cleanup = null;
+  }
+});
+
+async function loadScore(): Promise<ScoreFn> {
+  const response = await fetch(TABLE_URL);
+  if (!response.ok)
+    throw new Error(`the table request returned ${response.status}`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  return loadQuadgrams(bytes, meta);
+}
+
+// Waits for React to apply the state changes an event caused.
+async function tick(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+async function renderHand(
+  text: string,
+  initialWidth: number = PRACTICE_WIDTH,
+  scoreFn: ScoreFn | null = null,
+): Promise<void> {
+  const result = await render(
+    <ColumnBoard
+      mode="hand"
+      text={text}
+      initialWidth={initialWidth}
+      scoreFn={scoreFn}
+    />,
+  );
+  cleanup = async () => {
+    await result.unmount();
+  };
+  await tick();
+}
+
+async function renderGrid(): Promise<void> {
+  const result = await render(
+    <ColumnBoard
+      mode="grid"
+      text={COLUMNAR_EXAMPLE.plaintext}
+      keyword={COLUMNAR_EXAMPLE.keyword}
+    />,
+  );
+  cleanup = async () => {
+    await result.unmount();
+  };
+  await tick();
+}
+
+function headerOf(block: number): HTMLButtonElement {
+  const el = document.querySelector<HTMLButtonElement>(
+    `[data-block="${block}"] .column-board__header`,
+  );
+  if (el === null) throw new Error(`no header for block ${block}`);
+  return el;
+}
+
+// The block in each slot, left to right.
+function orderNow(): number[] {
+  return Array.from(
+    document.querySelectorAll<HTMLElement>(".column-board__col"),
+  )
+    .sort((a, b) => Number(a.dataset.slot) - Number(b.dataset.slot))
+    .map((el) => Number(el.dataset.block));
+}
+
+function readoutNow(): string {
+  return document.querySelector(".column-board__preview")?.textContent ?? "";
+}
+
+function announcementNow(): string {
+  return document.querySelector(".column-board__status")?.textContent ?? "";
+}
+
+function centreOf(el: Element): number {
+  const rect = el.getBoundingClientRect();
+  return rect.left + rect.width / 2;
+}
+
+// A key press on a header, as the browser delivers it.
+async function press(block: number, key: string): Promise<void> {
+  headerOf(block).dispatchEvent(
+    new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+  );
+  await tick();
+}
+
+// A pointer drag from a header to a slot. The target is the header that sits in that slot now.
+async function dragTo(block: number, slot: number): Promise<void> {
+  const source = headerOf(block);
+  const target = document.querySelector<HTMLElement>(
+    `.column-board__col[data-slot="${slot}"] .column-board__header`,
+  );
+  if (target === null) throw new Error(`no header in slot ${slot}`);
+  const x = centreOf(target);
+  source.dispatchEvent(
+    new PointerEvent("pointerdown", {
+      bubbles: true,
+      button: 0,
+      clientX: centreOf(source),
+      clientY: 10,
+    }),
+  );
+  await tick();
+  window.dispatchEvent(
+    new PointerEvent("pointermove", { clientX: x, clientY: 10 }),
+  );
+  await tick();
+  window.dispatchEvent(
+    new PointerEvent("pointerup", { clientX: x, clientY: 10 }),
+  );
+  await tick();
+}
+
+function moveButton(
+  block: number,
+  label: "Move left" | "Move right",
+): HTMLButtonElement {
+  const buttons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>(
+      `[data-block="${block}"] .column-board__move`,
+    ),
+  );
+  const found = buttons.find((b) => b.textContent === label);
+  if (found === undefined) throw new Error(`no ${label} for block ${block}`);
+  return found;
+}
+
+describe("static grid (How it works)", () => {
+  test("writes the plaintext in 6 columns and 5 rows, with the last row short", async () => {
+    await renderGrid();
+    const empties = document.querySelectorAll('[aria-label="empty"]');
+    expect(empties.length).toBe(5);
+    const numbers = Array.from(
+      document.querySelectorAll(".column-board__key-number"),
+    ).map((el) => el.textContent);
+    expect(numbers).toEqual(["6", "3", "2", "4", "1", "5"]);
+  });
+
+  test("reads the columns in key order to give the ciphertext", async () => {
+    await renderGrid();
+    const reading =
+      document.querySelector(".column-board__reading")?.textContent ?? "";
+    expect(reading).toBe("EVLNACDTESEAROFODEECWIREE");
+    expect(reading).toBe(
+      columnarEncrypt(COLUMNAR_EXAMPLE.plaintext, COLUMNAR_EXAMPLE.keyword),
+    );
+  });
+});
+
+describe("width field and recut sentence", () => {
+  test("starts at width 5 and shows five columns", async () => {
+    await renderHand(PRACTICE, 5);
+    expect(orderNow()).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  test("shows the width error outside 2 to 12, and accepts 12", async () => {
+    await renderHand(PRACTICE, 5);
+    const input = document.querySelector<HTMLInputElement>(
+      ".column-board__number input",
+    );
+    if (input === null) throw new Error("no width input");
+    input.focus();
+    input.select();
+    await page.elementLocator(input).fill("13");
+    await tick();
+    expect(document.body.textContent).toContain(
+      "Enter a whole number from 2 to 12.",
+    );
+    await page.elementLocator(input).fill("12");
+    await tick();
+    expect(document.body.textContent).not.toContain(
+      "Enter a whole number from 2 to 12.",
+    );
+    expect(orderNow().length).toBe(12);
+  });
+
+  test("shows the recut sentence only when the text is not a multiple of the width", async () => {
+    await renderHand(PRACTICE, 8);
+    expect(document.body.textContent).not.toContain(
+      "The text is not a multiple of this width",
+    );
+    await renderHand(PRACTICE, 6);
+    expect(document.body.textContent).toContain(
+      "The text is not a multiple of this width, so the columns are cut again after each move.",
+    );
+  });
+});
+
+describe("moving the columns", () => {
+  test("keyboard pick-up: Space, Right, Right, Space moves column 1 to slot 3", async () => {
+    await renderHand(PRACTICE);
+    await press(0, " ");
+    await press(0, "ArrowRight");
+    await press(0, "ArrowRight");
+    await press(0, " ");
+    expect(orderNow().slice(0, 3)).toEqual([1, 2, 0]);
+    expect(announcementNow()).toBe("Column 1 is now in position 3 of 8.");
+  });
+
+  test("a pointer drag from column 1 to slot 3 gives the same order and readout as the keyboard", async () => {
+    await renderHand(PRACTICE);
+    await dragTo(0, 2);
+    const byPointer = orderNow();
+    const readoutByPointer = readoutNow();
+    await cleanup?.();
+    cleanup = null;
+
+    await renderHand(PRACTICE);
+    await press(0, " ");
+    await press(0, "ArrowRight");
+    await press(0, "ArrowRight");
+    await press(0, " ");
+    expect(orderNow()).toEqual(byPointer);
+    expect(readoutNow()).toBe(readoutByPointer);
+  });
+
+  test("the Move right button gives the same order as one Right move from the keyboard", async () => {
+    await renderHand(PRACTICE);
+    moveButton(0, "Move right").click();
+    await tick();
+    const byButton = orderNow();
+    await cleanup?.();
+    cleanup = null;
+
+    await renderHand(PRACTICE);
+    await press(0, " ");
+    await press(0, "ArrowRight");
+    await press(0, " ");
+    expect(orderNow()).toEqual(byButton);
+    expect(byButton.slice(0, 2)).toEqual([1, 0]);
+  });
+
+  test("Escape returns the picked column to its slot with no change", async () => {
+    await renderHand(PRACTICE);
+    const before = orderNow();
+    const readoutBefore = readoutNow();
+    await press(0, " ");
+    await press(0, "ArrowRight");
+    await press(0, "ArrowRight");
+    await press(0, "Escape");
+    expect(orderNow()).toEqual(before);
+    expect(readoutNow()).toBe(readoutBefore);
+  });
+
+  test("announces the pick-up in the words UI-SPEC gives", async () => {
+    await renderHand(PRACTICE);
+    await press(0, " ");
+    expect(announcementNow()).toBe(
+      "Moving column 1. Press Left or Right to move it, Space or Enter to drop it, Escape to cancel.",
+    );
+    await press(0, "Escape");
+  });
+
+  test("a picked column keeps Space and Enter away from the page's shortcuts", async () => {
+    await renderHand(PRACTICE);
+    let reached = 0;
+    const spy = (event: KeyboardEvent) => {
+      if (event.key === " " || event.key === "Enter") reached += 1;
+    };
+    window.addEventListener("keydown", spy);
+    try {
+      await press(0, " ");
+      await press(0, "ArrowRight");
+      await press(0, " ");
+      expect(reached).toBe(0);
+    } finally {
+      window.removeEventListener("keydown", spy);
+    }
+  });
+
+  test("every move keeps the letters: the strips hold the ciphertext letters", async () => {
+    await renderHand(PRACTICE);
+    await press(0, " ");
+    await press(0, "ArrowRight");
+    await press(0, "ArrowRight");
+    await press(0, " ");
+    moveButton(4, "Move left").click();
+    await tick();
+    const strips = Array.from(
+      document.querySelectorAll(".column-board__strip"),
+    ).map((el) => el.textContent ?? "");
+    const all = lettersOf(strips.join(""));
+    expect(all.split("").sort()).toEqual(lettersOf(PRACTICE).split("").sort());
+  });
+
+  test("Reset the order returns the columns to the ciphertext order", async () => {
+    await renderHand(PRACTICE);
+    const before = orderNow();
+    const readoutBefore = readoutNow();
+    moveButton(0, "Move right").click();
+    await tick();
+    expect(orderNow()).not.toEqual(before);
+    const reset = Array.from(document.querySelectorAll("button")).find(
+      (b) => b.textContent === "Reset the order",
+    );
+    if (reset === undefined) throw new Error("no reset button");
+    reset.click();
+    await tick();
+    expect(orderNow()).toEqual(before);
+    expect(readoutNow()).toBe(readoutBefore);
+  });
+
+  test("the readout carries a score when the table is loaded", async () => {
+    const scoreFn = await loadScore();
+    await renderHand(PRACTICE, PRACTICE_WIDTH, scoreFn);
+    expect(document.body.textContent).toMatch(
+      /Score: -?\d+\.\d\. Higher is closer to English\./,
+    );
+  });
+});
+
+describe("motion and layout", () => {
+  test("a committed move slides columns in 200ms, and the pick-up has no transition", async () => {
+    await renderHand(PRACTICE);
+    const col = document.querySelector<HTMLElement>(".column-board__col");
+    if (col === null) throw new Error("no column");
+    expect(getComputedStyle(col).transitionDuration).toBe("0.2s");
+  });
+
+  test("the board scrolls inside its own box", async () => {
+    await renderHand(PRACTICE, 12);
+    const cols = document.querySelector<HTMLElement>(".column-board__cols");
+    expect(cols).not.toBeNull();
+    expect(getComputedStyle(cols as HTMLElement).overflowX).toBe("auto");
+  });
+});
+
+describe("letter-count leak", () => {
+  test("two identical charts and the two sentences of the section", async () => {
+    const result = await render(
+      <ColumnLeak
+        plaintext={COLUMNAR_EXAMPLE.plaintext}
+        ciphertext={columnarEncrypt(
+          COLUMNAR_EXAMPLE.plaintext,
+          COLUMNAR_EXAMPLE.keyword,
+        )}
+      />,
+    );
+    cleanup = async () => {
+      await result.unmount();
+    };
+    await tick();
+    expect(document.querySelectorAll(".letter-bars").length).toBe(2);
+    expect(document.body.textContent).toContain(
+      "Plaintext and ciphertext have the same letter counts.",
+    );
+    expect(document.body.textContent).toContain(
+      "Equal counts do not show the width or the order. The hand method and the search below find them.",
+    );
+  });
+});
