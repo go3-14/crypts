@@ -22,39 +22,70 @@ export interface MatrixStepsProps {
   block: string;
   // True when the key has no inverse. The frame then shows the danger border.
   invalid?: boolean;
+  // How many letters of the result are written. Absent, the whole result shows (the static picture).
+  filled?: number;
+  // The row the step computes: its key row, the block and its line of arithmetic are marked. Null at the start,
+  // where no row shows. Absent, every row shows (the static picture).
+  activeRow?: number | null;
 }
 
-// One cell for each value, with no change marks: the picture shows the product, not a step.
-function cell(value: number): StateGridCell {
-  return { value, changed: false, filler: false };
+// One cell for each value. The flags are set only by the step picture: changed marks the letter just written,
+// marked outlines the cells the active row uses.
+function cell(value: number, marked = false): StateGridCell {
+  return { value, changed: false, filler: false, marked };
 }
 
-// The key in column-major order, as StateGrid reads it: index is row + size times column.
-function keyCells(matrix: HillKey): StateGridCell[] {
+// The key in column-major order, as StateGrid reads it: index is row + size times column. The cells of the active
+// row are marked.
+function keyCells(matrix: HillKey, activeRow: number | null): StateGridCell[] {
   const size = matrix.length;
   const cells: StateGridCell[] = Array.from({ length: size * size }, () =>
     cell(0),
   );
   for (let r = 0; r < size; r += 1) {
     for (let c = 0; c < size; c += 1) {
-      cells[r + size * c] = cell(matrix[r]?.[c] ?? 0);
+      cells[r + size * c] = cell(matrix[r]?.[c] ?? 0, r === activeRow);
     }
   }
   return cells;
+}
+
+// A result cell: written letters show, and the letter written by this step is marked as changed.
+function resultCells(
+  output: readonly number[],
+  filled: number,
+  changedIndex: number | null,
+): StateGridCell[] {
+  // A letter not yet written has no value, so the grid shows a dot until the step writes it.
+  return output.map((value, i) => ({
+    value: i < filled ? value : null,
+    changed: i === changedIndex,
+    filler: i >= filled,
+  }));
 }
 
 export function MatrixSteps({
   matrix,
   block,
   invalid = false,
+  filled,
+  activeRow,
 }: MatrixStepsProps) {
   const size = matrix.length;
   const letters = indexesOf(block);
   // A key with no inverse gives no output, so the result, the steps and the result line are left out.
   const output = invalid ? [] : applyToBlock(matrix, letters);
-  const rows = invalid ? [] : outputRows(matrix, letters);
+  const allRows = invalid ? [] : outputRows(matrix, letters);
+  // The rows that show: every row for the static picture, the active row for a step, none at the start.
+  const rows = allRows
+    .map((row, index) => ({ row, index }))
+    .filter(({ index }) => activeRow === undefined || index === activeRow);
+  const written = filled ?? output.length;
+  const complete = written >= output.length;
   const blockText = block.toUpperCase();
   const outputText = output.map(letterOf).join("");
+  const changedIndex =
+    activeRow === undefined || activeRow === null ? null : written - 1;
 
   return (
     <div className="hill-steps">
@@ -68,7 +99,7 @@ export function MatrixSteps({
         >
           <StateGrid
             label={`Key matrix, ${size} by ${size}`}
-            cells={keyCells(matrix)}
+            cells={keyCells(matrix, activeRow ?? null)}
             rows={size}
             cols={size}
             role="key"
@@ -82,7 +113,9 @@ export function MatrixSteps({
           <p className="hill-steps__label">Block</p>
           <StateGrid
             label="Block"
-            cells={letters.map(cell)}
+            cells={letters.map((value) =>
+              cell(value, activeRow !== null && activeRow !== undefined),
+            )}
             rows={size}
             cols={1}
             role="plain"
@@ -97,7 +130,7 @@ export function MatrixSteps({
             <p className="hill-steps__label">Result</p>
             <StateGrid
               label="Result"
-              cells={output.map(cell)}
+              cells={resultCells(output, written, changedIndex)}
               rows={size}
               cols={1}
               role="cipher"
@@ -110,7 +143,7 @@ export function MatrixSteps({
         )}
       </div>
       <ol className="hill-steps__list">
-        {rows.map((row, r) => {
+        {rows.map(({ row, index: r }) => {
           const terms = row.terms
             .map((t) => `${t.k} ${MULTIPLY_SIGN} ${t.p}`)
             .join(" + ");
@@ -129,7 +162,7 @@ export function MatrixSteps({
           );
         })}
       </ol>
-      {invalid ? null : (
+      {invalid || !complete ? null : (
         <p className="hill-steps__result">{`${blockText} becomes ${outputText}.`}</p>
       )}
     </div>
