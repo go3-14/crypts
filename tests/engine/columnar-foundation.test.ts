@@ -6,9 +6,10 @@ import { COLUMNAR_LISTING } from "../../app/algorithms/columnar-transposition/li
 import {
   COLUMNAR_EXAMPLE,
   COLUMNAR_EXAMPLES,
+  COLUMNAR_TOO_SHORT_EXAMPLE,
   COLUMNAR_TOO_SHORT_LETTERS,
-  columnarShortExample,
 } from "../../app/algorithms/columnar-transposition/examples";
+import { CAESAR_EXAMPLE } from "../../app/algorithms/caesar/examples";
 import {
   COLUMNAR_PRACTICE,
   COLUMNAR_PRACTICE_CIPHERTEXT,
@@ -56,14 +57,22 @@ describe("columnar manifest and examples", () => {
 });
 
 describe("columnar too-short example", () => {
-  it("is the start of the working example, so no practice text is shown", () => {
-    const short = columnarShortExample();
-    expect(COLUMNAR_EXAMPLE.plaintext.startsWith(short.plaintext)).toBe(true);
-    expect(short.plaintext.length).toBeLessThanOrEqual(
-      COLUMNAR_TOO_SHORT_LETTERS,
+  it("is the first 30 letters of the chapter 1 opening, with keyword ZEBRAS", () => {
+    const short = COLUMNAR_TOO_SHORT_EXAMPLE;
+    expect(COLUMNAR_TOO_SHORT_LETTERS).toBe(30);
+    expect(short.label).toBe("Too-short example, 30 letters");
+    expect(short.plaintext).toHaveLength(30);
+    expect(short.plaintext).toBe(
+      lettersOf(CAESAR_EXAMPLE.plaintext).slice(0, 30),
     );
     expect(short.keyword).toBe("ZEBRAS");
-    expect(COLUMNAR_PRACTICE_PASSAGE.includes(short.plaintext)).toBe(false);
+    expect(short.sourceNote).toContain("chapter 1");
+  });
+
+  it("is not in the practice passage, so the break shows no text the learner has not reached", () => {
+    expect(lettersOf(COLUMNAR_PRACTICE_PASSAGE)).not.toContain(
+      COLUMNAR_TOO_SHORT_EXAMPLE.plaintext,
+    );
   });
 });
 

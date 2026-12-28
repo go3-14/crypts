@@ -246,6 +246,50 @@ describe("moving the columns", () => {
     expect(readoutNow()).toBe(readoutByPointer);
   });
 
+  test("during a pointer drag the column follows the pointer and a marker shows the landing slot", async () => {
+    await renderHand(PRACTICE);
+    const source = headerOf(0);
+    const target = document.querySelector<HTMLElement>(
+      `.column-board__col[data-slot="2"] .column-board__header`,
+    );
+    if (target === null) throw new Error("no header in slot 2");
+    const startX = centreOf(source);
+    const x = centreOf(target);
+    source.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 0,
+        clientX: startX,
+        clientY: 10,
+      }),
+    );
+    await tick();
+    window.dispatchEvent(
+      new PointerEvent("pointermove", { clientX: x, clientY: 10 }),
+    );
+    await tick();
+    // The dragged column keeps its slot and is offset by the pointer movement.
+    const dragged = source.closest<HTMLElement>(".column-board__col");
+    expect(dragged?.style.transform).toBe(`translateX(${x - startX}px)`);
+    expect(dragged?.classList.contains("column-board__col--dragging")).toBe(
+      true,
+    );
+    expect(orderNow()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    // Dragging right from slot 1 to slot 3: the column in slot 3 gets the marker on its right.
+    const displaced = document.querySelector<HTMLElement>(
+      '.column-board__col[data-slot="2"]',
+    );
+    expect(displaced?.classList.contains("column-board__col--drop-right")).toBe(
+      true,
+    );
+    window.dispatchEvent(
+      new PointerEvent("pointerup", { clientX: x, clientY: 10 }),
+    );
+    await tick();
+    expect(orderNow().slice(0, 3)).toEqual([1, 2, 0]);
+    expect(document.querySelector(".column-board__col--drop-right")).toBeNull();
+  });
+
   test("the Move right button gives the same order as one Right move from the keyboard", async () => {
     await renderHand(PRACTICE);
     moveButton(0, "Move right").click();
