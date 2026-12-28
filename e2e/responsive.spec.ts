@@ -14,6 +14,8 @@ const PAGES = [
   { name: "Hill page", address: "ciphers/hill" },
   { name: "Playfair page", address: "ciphers/playfair" },
   { name: "Enigma page", address: "ciphers/enigma" },
+  { name: "rail fence page", address: "ciphers/rail-fence" },
+  { name: "columnar page", address: "ciphers/columnar-transposition" },
   { name: "lab", address: "lab" },
   { name: "attack index", address: "attacks" },
   { name: "planned page", address: "ciphers/des" },

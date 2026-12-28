@@ -6,6 +6,8 @@ import { AUTOKEY_ATTACK_MAP } from "../../app/algorithms/autokey/attack-map";
 import { HILL_ATTACK_MAP } from "../../app/algorithms/hill/attack-map";
 import { PLAYFAIR_ATTACK_MAP } from "../../app/algorithms/playfair/attack-map";
 import { ENIGMA_ATTACK_MAP } from "../../app/algorithms/enigma/attack-map";
+import { RAIL_FENCE_ATTACK_MAP } from "../../app/algorithms/rail-fence/attack-map";
+import { COLUMNAR_ATTACK_MAP } from "../../app/algorithms/columnar-transposition/attack-map";
 
 const ALL_ROWS: readonly AttackMapRow[] = [
   ...VIGENERE_ATTACK_MAP,
@@ -14,6 +16,8 @@ const ALL_ROWS: readonly AttackMapRow[] = [
   ...HILL_ATTACK_MAP,
   ...PLAYFAIR_ATTACK_MAP,
   ...ENIGMA_ATTACK_MAP,
+  ...RAIL_FENCE_ATTACK_MAP,
+  ...COLUMNAR_ATTACK_MAP,
 ];
 
 // The technique ids and names from UI spec Open Item 5 and plan 03-06, keyed by page and row id.
@@ -66,6 +70,14 @@ const EXPECTED_TECHNIQUE: Record<string, { id: string; name: string }> = {
     id: "staged-search",
     name: "Staged ciphertext search",
   },
+  "rail-fence/brute-force-rails": {
+    id: "brute-force-keys",
+    name: "Brute force over keys",
+  },
+  "columnar-transposition/anagram-columns": {
+    id: "column-anagramming",
+    name: "Column anagramming",
+  },
 };
 
 // The cause and feasibility each row carries. Plans 04-39 and 04-40 set them, and this test locks them.
@@ -97,6 +109,14 @@ const EXPECTED_CAUSE_FEASIBILITY: Record<
   "playfair/pair-scoring": { cause: "algorithm", feasibility: "practical" },
   "enigma/crib-dragging": { cause: "misuse", feasibility: "misuse-only" },
   "enigma/staged-search": { cause: "parameters", feasibility: "toy-only" },
+  "rail-fence/brute-force-rails": {
+    cause: "parameters",
+    feasibility: "practical",
+  },
+  "columnar-transposition/anagram-columns": {
+    cause: "algorithm",
+    feasibility: "practical",
+  },
 };
 
 function pageOf(row: AttackMapRow): string {
@@ -105,6 +125,8 @@ function pageOf(row: AttackMapRow): string {
   if (HILL_ATTACK_MAP.includes(row)) return "hill";
   if (PLAYFAIR_ATTACK_MAP.includes(row)) return "playfair";
   if (ENIGMA_ATTACK_MAP.includes(row)) return "enigma";
+  if (RAIL_FENCE_ATTACK_MAP.includes(row)) return "rail-fence";
+  if (COLUMNAR_ATTACK_MAP.includes(row)) return "columnar-transposition";
   return "aes";
 }
 
@@ -114,7 +136,7 @@ function keyOf(row: AttackMapRow): string {
 
 describe("attack-map technique objects", () => {
   test("every row on both pages carries a technique object with an id and a name", () => {
-    expect(ALL_ROWS).toHaveLength(18);
+    expect(ALL_ROWS).toHaveLength(20);
     for (const row of ALL_ROWS) {
       expect(typeof row.technique, keyOf(row)).toBe("object");
       expect(row.technique.id.length, keyOf(row)).toBeGreaterThan(0);

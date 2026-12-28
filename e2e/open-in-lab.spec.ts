@@ -142,6 +142,8 @@ test("each classical page carries its output to the lab and names itself", async
     ["ciphers/hill", "Hill cipher"],
     ["ciphers/playfair", "Playfair cipher"],
     ["ciphers/enigma", "Enigma machine"],
+    ["ciphers/rail-fence", "Rail fence cipher"],
+    ["ciphers/columnar-transposition", "Columnar transposition"],
   ];
   for (const [route, name] of pages) {
     await page.goto(route);

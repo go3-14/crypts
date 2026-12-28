@@ -68,6 +68,7 @@ for (const { slug, run } of [
   { slug: "substitution", run: "Run search" },
   { slug: "affine", run: "Run attack" },
   { slug: "playfair", run: "Run the square search" },
+  { slug: "columnar-transposition", run: "Run the width and order search" },
 ]) {
   test(`backstop: the ${slug} page creates its attack worker before Run is pressed`, async ({
     page,

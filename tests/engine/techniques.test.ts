@@ -18,6 +18,8 @@ import { AUTOKEY_ATTACK_MAP } from "../../app/algorithms/autokey/attack-map";
 import { HILL_ATTACK_MAP } from "../../app/algorithms/hill/attack-map";
 import { PLAYFAIR_ATTACK_MAP } from "../../app/algorithms/playfair/attack-map";
 import { ENIGMA_ATTACK_MAP } from "../../app/algorithms/enigma/attack-map";
+import { RAIL_FENCE_ATTACK_MAP } from "../../app/algorithms/rail-fence/attack-map";
+import { COLUMNAR_ATTACK_MAP } from "../../app/algorithms/columnar-transposition/attack-map";
 
 // Fixtures: one row, with the values the index reads. Each test overrides only what it checks.
 function row(
@@ -88,6 +90,8 @@ const REAL_MAPS: Record<string, readonly AttackMapRow[]> = {
   hill: HILL_ATTACK_MAP,
   playfair: PLAYFAIR_ATTACK_MAP,
   enigma: ENIGMA_ATTACK_MAP,
+  "rail-fence": RAIL_FENCE_ATTACK_MAP,
+  "columnar-transposition": COLUMNAR_ATTACK_MAP,
 };
 
 function realModules(): Record<string, AttackMapModule> {
@@ -264,8 +268,8 @@ describe("attack index from the real attack maps", () => {
     t.rows.map((r) => ({ technique: t, ...r })),
   );
 
-  test("the ten open pages with attack maps are counted, and no planned page is", () => {
-    expect(index.pageCount).toBe(10);
+  test("the twelve open pages with attack maps are counted, and no planned page is", () => {
+    expect(index.pageCount).toBe(12);
     const slugs = new Set(allRows.map((r) => r.slug));
     expect([...slugs].sort()).toEqual(
       [
@@ -274,9 +278,11 @@ describe("attack index from the real attack maps", () => {
         "atbash",
         "autokey",
         "caesar",
+        "columnar-transposition",
         "enigma",
         "hill",
         "playfair",
+        "rail-fence",
         "substitution",
         "vigenere",
       ].sort(),

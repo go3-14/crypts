@@ -9,6 +9,8 @@ import { AUTOKEY_ATTACK_MAP } from "../app/algorithms/autokey/attack-map";
 import { HILL_ATTACK_MAP } from "../app/algorithms/hill/attack-map";
 import { PLAYFAIR_ATTACK_MAP } from "../app/algorithms/playfair/attack-map";
 import { ENIGMA_ATTACK_MAP } from "../app/algorithms/enigma/attack-map";
+import { RAIL_FENCE_ATTACK_MAP } from "../app/algorithms/rail-fence/attack-map";
+import { COLUMNAR_ATTACK_MAP } from "../app/algorithms/columnar-transposition/attack-map";
 import type { AttackMapRow } from "../app/attacks/types";
 
 // Addresses are relative so they resolve under the /crypts/ base URL from playwright.config.ts.
@@ -23,6 +25,8 @@ const PAGES: [string, readonly AttackMapRow[]][] = [
   ["hill", HILL_ATTACK_MAP],
   ["playfair", PLAYFAIR_ATTACK_MAP],
   ["enigma", ENIGMA_ATTACK_MAP],
+  ["rail-fence", RAIL_FENCE_ATTACK_MAP],
+  ["columnar-transposition", COLUMNAR_ATTACK_MAP],
 ];
 
 // The expected anchor for each index link: the demo anchor for a live row, else the row anchor (C22).

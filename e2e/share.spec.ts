@@ -208,10 +208,13 @@ type RoundTripPage = {
   // The modes this round trip runs in. Absent means both. The Hill page has no step player in Decrypt mode (it shows
   // the decrypted text instead), so its step and link round trip is checked in Encrypt only.
   modes?: readonly ("Encrypt" | "Decrypt")[];
+  // False when the page does not restore the step from a link (the rail fence page restores text, mode and count only).
+  restoresStep?: boolean;
 };
 
 const ROUND_TRIP_TEXT = "ROUND TRIP TEXT";
 
+// Columnar is not in this list: its page has no mode control, so its link is checked in e2e/columnar.spec.ts.
 // Enigma is not in this list. Its link carries the ciphertext and opens in Decrypt mode, so its link is checked in
 // e2e/enigma.spec.ts instead.
 
@@ -326,6 +329,22 @@ const ROUND_TRIP_PAGES: RoundTripPage[] = [
         page.getByLabel("Keyword", { exact: true }).inputValue();
     },
   },
+  {
+    slug: "rail-fence",
+    name: "Rail fence cipher",
+    // The rail link carries no section (the page writes sectionId null), so no section is compared.
+    carriesSection: false,
+    // Checked in Encrypt only: Decrypt mode shows the decrypted text and has no step player. The link restores the
+    // text, mode and rail count, and never the step (plan 04-43), so the step is not compared.
+    modes: ["Encrypt"],
+    restoresStep: false,
+    // The rail count is the learner's key. It is a number field in the input panel.
+    setKey: async (page) => {
+      const field = page.locator(".rail-key__number input");
+      await field.fill("4");
+      return async () => field.inputValue();
+    },
+  },
 ];
 
 // The section in view, by the same rule the page uses to write sec into a link: the last section whose top is
@@ -368,14 +387,17 @@ for (const mode of ["Encrypt", "Decrypt"] as const) {
       await page.getByRole("button", { name: mode, exact: true }).click();
       const readKey = await target.setKey(page);
 
-      await page
-        .getByRole("button", { name: "Step forward", exact: true })
-        .first()
-        .click();
-      await expect
-        .poll(() => playerHeader(page))
-        .toMatch(new RegExp(`^${mode}, step 1 of `));
-      const canonicalStep = await playerHeader(page);
+      const restoresStep = target.restoresStep !== false;
+      if (restoresStep) {
+        await page
+          .getByRole("button", { name: "Step forward", exact: true })
+          .first()
+          .click();
+        await expect
+          .poll(() => playerHeader(page))
+          .toMatch(new RegExp(`^${mode}, step 1 of `));
+      }
+      const canonicalStep = restoresStep ? await playerHeader(page) : "";
       const canonicalKey = await readKey();
       // The text as the page holds it at copy time. A mode switch can change it, so it is read here.
       const canonicalText = await page.locator("#text-input").inputValue();
@@ -420,9 +442,11 @@ for (const mode of ["Encrypt", "Decrypt"] as const) {
           ? target.restoredText(canonicalText, mode)
           : canonicalText,
       );
-      await expect
-        .poll(() => playerHeader(page), { timeout: 60_000 })
-        .toBe(canonicalStep);
+      if (restoresStep) {
+        await expect
+          .poll(() => playerHeader(page), { timeout: 60_000 })
+          .toBe(canonicalStep);
+      }
       await expect
         .poll(() => readKey(), { timeout: 60_000 })
         .toBe(canonicalKey);

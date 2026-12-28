@@ -11,6 +11,13 @@ import { buildAutokeyPayload } from "../../../app/algorithms/autokey/share";
 import { buildHillPayload } from "../../../app/algorithms/hill/share";
 import { buildPlayfairPayload } from "../../../app/algorithms/playfair/share";
 import { buildEnigmaPayload } from "../../../app/algorithms/enigma/share";
+import { buildRailPayload } from "../../../app/algorithms/rail-fence/share";
+import { buildColumnarPayload } from "../../../app/algorithms/columnar-transposition/share";
+import {
+  RAIL_WORKED_RAILS,
+  RAIL_WORKED_TEXT,
+} from "../../../app/algorithms/rail-fence/examples";
+import { COLUMNAR_EXAMPLE } from "../../../app/algorithms/columnar-transposition/examples";
 import {
   PLAYFAIR_KEYWORD,
   PLAYFAIR_WORKING_TEXT,
@@ -143,6 +150,30 @@ describe("monoalphabetic share payloads", () => {
     });
     expect(built.a).toBe("enigma");
     expect(built.i).toBe(ENIGMA_WORKING_CIPHERTEXT);
+    expect(roundTrip(built)).toEqual({ ok: true, payload: built });
+  });
+
+  it("round trips a rail fence payload built by the rail fence page, with the rail count in k", () => {
+    const built = buildRailPayload({
+      mode: "encrypt",
+      stepId: "enc/z3",
+      text: RAIL_WORKED_TEXT,
+      rails: RAIL_WORKED_RAILS,
+      sectionId: null,
+    });
+    expect(built.a).toBe("rail");
+    expect(roundTrip(built)).toEqual({ ok: true, payload: built });
+  });
+
+  it("round trips a columnar payload built by the columnar page, with the keyword in k", () => {
+    const built = buildColumnarPayload({
+      stepId: "enc/w3",
+      text: COLUMNAR_EXAMPLE.plaintext,
+      keyword: COLUMNAR_EXAMPLE.keyword,
+      sectionId: null,
+    });
+    expect(built.a).toBe("columnar");
+    expect(built.k).toBe(COLUMNAR_EXAMPLE.keyword);
     expect(roundTrip(built)).toEqual({ ok: true, payload: built });
   });
 
