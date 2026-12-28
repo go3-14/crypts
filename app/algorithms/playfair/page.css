@@ -15,7 +15,7 @@
 
 .playfair-page__output {
   margin: 0;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: "JetBrains Mono Variable", monospace;
   font-size: 16px;
   color: var(--text);
   overflow-wrap: anywhere;

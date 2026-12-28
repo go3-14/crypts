@@ -25,7 +25,7 @@
   padding: 0;
   list-style: none;
   columns: 2;
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: "JetBrains Mono Variable", monospace;
   font-size: 13px;
 }
 
@@ -90,7 +90,7 @@
   border-radius: 12px;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: "JetBrains Mono Variable", monospace;
   font-size: 16px;
   text-transform: uppercase;
 }
@@ -140,7 +140,7 @@
 }
 
 .affine-solve__key {
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: "JetBrains Mono Variable", monospace;
   font-size: 16px;
 }
 

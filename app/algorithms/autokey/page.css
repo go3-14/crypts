@@ -70,7 +70,7 @@
 .autokey-giveup__line {
   margin: 0;
   font-size: 16px;
-  font-family: var(--font-mono);
+  font-family: "JetBrains Mono Variable", monospace;
   font-variant-ligatures: none;
   overflow-wrap: anywhere;
 }

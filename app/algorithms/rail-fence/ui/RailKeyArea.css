@@ -33,12 +33,12 @@
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-family: var(--font-mono, monospace);
+  font-family: "JetBrains Mono Variable", monospace;
   text-align: center;
 }
 
 .rail-key__input--invalid {
-  outline: 2px solid var(--error, #b3261e);
+  outline: 2px solid var(--danger);
   outline-offset: -2px;
 }
 
@@ -62,7 +62,7 @@
 }
 
 .rail-key__message {
-  color: var(--error, #b3261e);
+  color: var(--danger);
 }
 
 .rail-key__number {

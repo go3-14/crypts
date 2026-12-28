@@ -33,7 +33,7 @@
   border-radius: 6px;
   background: var(--surface-1);
   color: var(--ink);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: "JetBrains Mono Variable", monospace;
   font-size: 16px;
   letter-spacing: 0.08em;
   text-transform: uppercase;

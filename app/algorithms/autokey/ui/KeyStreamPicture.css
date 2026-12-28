@@ -70,7 +70,7 @@
   align-items: center;
   justify-content: center;
   min-height: 2.25rem;
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: "JetBrains Mono Variable", monospace;
   font-size: 20px;
   line-height: 1;
   font-variant-ligatures: none;

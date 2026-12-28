@@ -68,7 +68,7 @@
 
 .mapping-picture__cell text {
   font-size: 13px;
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: "JetBrains Mono Variable", monospace;
 }
 
 .mapping-picture__cell--plain rect {

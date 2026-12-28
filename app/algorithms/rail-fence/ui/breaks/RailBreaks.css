@@ -42,13 +42,13 @@
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-family: var(--font-mono, monospace);
+  font-family: "JetBrains Mono Variable", monospace;
   text-align: center;
 }
 
 .rail-hand__input--invalid {
-  color: var(--error, #b3261e);
-  outline: 2px solid var(--error, #b3261e);
+  color: var(--danger);
+  outline: 2px solid var(--danger);
   outline-offset: -2px;
 }
 
@@ -63,7 +63,7 @@
 
 .rail-hand__message {
   font-size: 13px;
-  color: var(--error, #b3261e);
+  color: var(--danger);
   margin: 0;
 }
 
@@ -105,7 +105,7 @@
 
 .rail-ranking__error {
   margin: 0;
-  color: var(--error, #b3261e);
+  color: var(--danger);
 }
 
 .rail-ranking__table td[data-label="Preview"] {
