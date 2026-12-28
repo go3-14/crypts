@@ -57,7 +57,7 @@ describe("share", () => {
   it("share payload is algorithm hill, carries the key in k as letters, and keeps key entries out of i", () => {
     const payload = buildHillPayload({
       mode: "encrypt",
-      stepId: "enc/b1",
+      stepId: "enc/b1/r1",
       text: "IT",
       key: TWO_BY_TWO,
       sectionId: null,
@@ -115,7 +115,8 @@ describe("trace", () => {
     if (out?.kind !== "tape") return;
     const cipher = out.cells.map((value) => String(value)).join("");
     expect(cipher).toBe(hillEncryptBlocks(HILL_WORKING_TEXT, TWO_BY_TWO));
-    expect(trace.find("enc/b1")).toBe(1);
+    expect(trace.find("enc/b1/r1")).toBe(1);
+    expect(trace.find("enc/b1/r2")).toBe(2);
     expect(trace.at(0).line.listing).toBe(HILL_LISTING_ID);
   });
 

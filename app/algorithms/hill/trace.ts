@@ -1,4 +1,5 @@
-// The Hill encrypt trace on the frozen envelope (app/trace/FORMAT.md). One step per block. The key is a
+// The Hill encrypt trace on the frozen envelope (app/trace/FORMAT.md). One step for the start, then one step per
+// row of each block, so the picture can follow each row. The key is a
 // shared grid of letters (A equal 0) with no links, because it never changes. The input and output are
 // tapes of letters. The output tape is limited per step by `filled`. Each output letter links to the input
 // letters that have a non-zero key entry for it, so one block's matrix product shows as links.
@@ -144,33 +145,10 @@ export function buildHillTrace(input: HillTraceInput): Trace {
   for (let blk = 0; blk < blocks; blk += 1) {
     const start = blk * size;
     const position = blk + 1;
-    const isLast = position === blocks;
-    const doneSuffix = isLast ? " Done. Every block has been processed." : "";
     const inRefs: CellRef[] = [];
-    const outRefs: CellRef[] = [];
     for (let i = 0; i < size; i += 1) {
       inRefs.push({ pane: "in", cell: start + i });
-      outRefs.push({ pane: "out", cell: start + i });
     }
-
-    const marks: Mark[] = [
-      ...inRefs.map((ref): Mark => ({ ref, mark: "read" })),
-      ...outRefs.map((ref): Mark => ({ ref, mark: "write" })),
-    ];
-
-    const links: Link[] = [];
-    const rowWorked: string[] = [];
-    for (let r = 0; r < size; r += 1) {
-      const from = inRefs.filter((_, c) => mod26(entry(r, c)) !== 0);
-      const terms = Array.from({ length: size }, (_, c) => {
-        return `${entry(r, c)} \\times ${plain[start + c] ?? 0}`;
-      }).join(" + ");
-      const value = cipher[start + r] ?? 0;
-      const worked = `(${terms}) \\bmod 26 = ${value}`;
-      links.push({ to: outRefs[r] as CellRef, from, worked });
-      rowWorked.push(`Row ${r + 1} gives ${letterOf(value)}`);
-    }
-
     const blockText = plain
       .slice(start, start + size)
       .map(letterOf)
@@ -180,16 +158,42 @@ export function buildHillTrace(input: HillTraceInput): Trace {
       .map(letterOf)
       .join("");
 
-    steps.push({
-      id: `enc/b${position}`,
-      line: { listing: HILL_LISTING_ID, id: "multiply" },
-      ran: ["loop", "multiply", "emit"],
-      panes: panes(start + size),
-      marks,
-      links,
-      formula: formulaFor(links),
-      note: `Block ${position} of ${blocks} is ${blockText}. ${rowWorked.join(", ")}, so ${blockText} becomes ${outputText}.${doneSuffix}`,
-    });
+    // One step per row of the block: the row reads the whole block and writes its output letter.
+    for (let r = 0; r < size; r += 1) {
+      const row = r + 1;
+      const outRef: CellRef = { pane: "out", cell: start + r };
+      const marks: Mark[] = [
+        ...inRefs.map((ref): Mark => ({ ref, mark: "read" })),
+        { ref: outRef, mark: "write" },
+      ];
+      const from = inRefs.filter((_, c) => mod26(entry(r, c)) !== 0);
+      const terms = Array.from({ length: size }, (_, c) => {
+        return `${entry(r, c)} \\times ${plain[start + c] ?? 0}`;
+      }).join(" + ");
+      const value = cipher[start + r] ?? 0;
+      const worked = `(${terms}) \\bmod 26 = ${value}`;
+      const links: Link[] = [{ to: outRef, from, worked }];
+      const letter = letterOf(value);
+      const lastRow = row === size;
+      const doneSuffix =
+        lastRow && position === blocks
+          ? " Done. Every block has been processed."
+          : "";
+      const note = lastRow
+        ? `Block ${position} of ${blocks}, row ${row} of ${size}: row ${row} gives ${letter}, so ${blockText} becomes ${outputText}.${doneSuffix}`
+        : `Block ${position} of ${blocks}, row ${row} of ${size}: the block is ${blockText}, and row ${row} gives ${letter}.`;
+
+      steps.push({
+        id: `enc/b${position}/r${row}`,
+        line: { listing: HILL_LISTING_ID, id: "multiply" },
+        ran: ["loop", "multiply", "emit"],
+        panes: panes(start + r + 1),
+        marks,
+        links,
+        formula: formulaFor(links),
+        note,
+      });
+    }
   }
 
   return arrayTrace(steps, [

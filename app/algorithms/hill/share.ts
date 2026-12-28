@@ -23,6 +23,9 @@ export type HillApplyResult =
 
 const LETTER_A = 65;
 
+// The longest text a share link carries, the same limit as the other pages.
+export const HILL_SHARE_TEXT_LIMIT = 2000;
+
 // The key as letters in row order, for example [[3, 3], [2, 5]] gives "DDCF".
 export function hillKeyToText(key: HillKey): string {
   let out = "";
