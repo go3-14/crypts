@@ -75,8 +75,9 @@ export function LetterSection({
   return (
     <div className="lab-letters">
       <p className="label-muted">
-        Bars show the share of each letter in your text. The dashed line shows
-        standard English letter frequencies.
+        {sorted
+          ? "Bars show your letters from most to least common. The dashed line shows English letter frequencies sorted the same way, not the same letters."
+          : "Bars show the share of each letter in your text. The dashed line shows standard English letter frequencies."}
       </p>
       <ViewToggle
         label="Order of bars"
