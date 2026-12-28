@@ -145,7 +145,7 @@ export function PlayfairSquare({ square, pair = null }: PlayfairSquareProps) {
             cols={SIDE}
             role="key"
             size={48}
-            cellText={letterAt}
+            valueFormat="letter"
             nameCell={(row, column, index, cell) =>
               `row ${row + 1}, column ${column + 1}, letter ${letterAt(cell)}, ${roleAt(index)}`
             }

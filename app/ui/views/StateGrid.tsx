@@ -89,15 +89,19 @@ export interface StateGridProps {
   onEscape?: () => boolean;
   // Hover, focus and click reports for the dependency highlight. Used only when interactive.
   pointer?: GridPointerHandlers;
-  // Optional text and accessible name for a cell, for a grid whose cells are not bytes (the Playfair square
-  // shows letters). Absent, the byte text and cellName apply, so the AES grids are unchanged.
-  cellText?: (cell: StateGridCell) => string;
+  // The accessible name of a cell, for a grid whose cells need their own words (the Playfair square). Absent,
+  // cellName applies, so the AES grids are unchanged.
   nameCell?: (
     row: number,
     column: number,
     index: number,
     cell: StateGridCell,
   ) => string;
+  // How a value is written in its cell: two hex digits for bytes (the default), or plain decimal for a
+  // matrix of whole numbers such as a Hill key.
+  valueFormat?: ValueFormat;
+  // The word for a cell in its accessible name and in the current-cell cue. "byte" by default.
+  noun?: string;
 }
 
 // The size of the AES state grid, used when a caller gives no rows or cols.
@@ -130,6 +134,24 @@ function hexByte(value: number): string {
   return value.toString(16).padStart(2, "0");
 }
 
+// How a value is written: two hex digits, plain decimal, or a capital letter for 0 to 25 (A equal 0).
+export type ValueFormat = "hex" | "decimal" | "letter";
+
+// The text of one value.
+function formatValue(value: number, format: ValueFormat): string {
+  if (format === "decimal") return String(value);
+  if (format === "letter") return String.fromCharCode(65 + value);
+  return hexByte(value);
+}
+
+// The word and the value format of a grid's cells. The AES grids keep the defaults.
+export interface CellText {
+  noun: string;
+  format: ValueFormat;
+}
+
+const BYTE_TEXT: CellText = { noun: "byte", format: "hex" };
+
 // The cues that apply to one cell, for its accessible name.
 export interface CellCues {
   byteOutline?: boolean;
@@ -149,21 +171,24 @@ export function cellName(
     rows: DEFAULT_SIZE,
     cols: DEFAULT_SIZE,
   },
+  text: CellText = BYTE_TEXT,
 ): string {
   const index = row + shape.rows * col;
-  const parts = [`byte ${index}, row ${row}, column ${col}`];
+  const parts = [`${text.noun} ${index}, row ${row}, column ${col}`];
   if (cell.value === null) {
     parts.push("not yet computed");
   } else if (cell.filler) {
-    parts.push("filler", `value ${hexByte(cell.value)}`);
+    parts.push("filler", `value ${formatValue(cell.value, text.format)}`);
   } else {
-    parts.push(`value ${hexByte(cell.value)}`);
+    parts.push(`value ${formatValue(cell.value, text.format)}`);
   }
   if (cell.changed) {
     parts.push("changed in this step");
   }
   if (cues.byteOutline === true) {
-    parts.push(`current byte, ${index + 1} of ${shape.rows * shape.cols}`);
+    parts.push(
+      `current ${text.noun}, ${index + 1} of ${shape.rows * shape.cols}`,
+    );
   }
   if (cues.couldAffect === true) {
     parts.push("could affect");
@@ -174,9 +199,9 @@ export function cellName(
   return parts.join(", ");
 }
 
-// The text inside a cell: the hex value, or a middle dot when the byte is not produced yet.
-function valueText(cell: StateGridCell): string {
-  return cell.value === null ? "\u00b7" : hexByte(cell.value);
+// The text inside a cell: the value, or a middle dot when the byte is not produced yet.
+function valueText(cell: StateGridCell, format: ValueFormat): string {
+  return cell.value === null ? "\u00b7" : formatValue(cell.value, format);
 }
 
 // A grid of bytes, 4 by 4 unless rows and cols say otherwise. Interactive grids use the shared roving-focus
@@ -200,8 +225,9 @@ export function StateGrid({
   onActivate,
   onEscape,
   pointer,
-  cellText,
   nameCell,
+  valueFormat = "hex",
+  noun = "byte",
 }: StateGridProps) {
   const [ownCurrent, setOwnCurrent] = useState(0);
   const flat = current ?? ownCurrent;
@@ -348,6 +374,7 @@ export function StateGrid({
                           pinned: isPinned,
                         },
                         { rows, cols },
+                        { noun, format: valueFormat },
                       )
                 }
                 data-index={index}
@@ -364,7 +391,7 @@ export function StateGrid({
                   </span>
                 ) : null}
                 <span className="state-grid__value">
-                  {cellText ? cellText(cell) : valueText(cell)}
+                  {valueText(cell, valueFormat)}
                 </span>
                 {(cell.tags ?? []).map((tag) => (
                   <span
