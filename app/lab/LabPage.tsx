@@ -65,6 +65,16 @@ const REPLACE_COPY = {
 const EMPTY_SECTION_COPY = "Paste text to see this measure.";
 
 // Groups the digits of a count in threes, for the limit copy: 4000 reads as 4,000.
+// The section id in the address, or null when the address holds a malformed percent escape (C-12). A broken link
+// is ignored, as an unknown id is, so the lab still opens and nothing throws in the effect.
+function safeFragmentId(hash: string): string | null {
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch {
+    return null;
+  }
+}
+
 function groupDigits(value: number): string {
   return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
@@ -123,8 +133,8 @@ export default function LabPage() {
   // After hydration only: a section id in the address scrolls to its section. The address is read here, in an
   // effect, never during render, and an unknown fragment is ignored.
   useEffect(() => {
-    const id = decodeURIComponent(window.location.hash.slice(1));
-    if ((LAB_SECTION_IDS as readonly string[]).includes(id)) {
+    const id = safeFragmentId(window.location.hash);
+    if (id !== null && (LAB_SECTION_IDS as readonly string[]).includes(id)) {
       document.getElementById(id)?.scrollIntoView({ block: "start" });
     }
   }, []);

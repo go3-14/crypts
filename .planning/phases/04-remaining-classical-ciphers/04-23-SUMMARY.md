@@ -85,3 +85,7 @@ Most confused pairs (top-1, unordered, all lengths): Autokey and Enigma 164; Aut
 ## Self-Check: PASSED
 
 Files exist in the worktree. The trials test re-ranks test-samples.json and matches accuracy.json and confusion.json exactly.
+
+## After review
+
+- C-06: `--assemble --set test` refuses to overwrite app/lab/identify/accuracy.json unless `--rescore` is given. The refusal comes before any corpus is read (test: tests/engine/measure-identify-guard.test.ts). Nothing was re-measured. The tuning cells are still not committed, so the profiles cannot be rebuilt from the repository. That is recorded as open, not fixed here.

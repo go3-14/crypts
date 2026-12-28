@@ -204,6 +204,34 @@ test("the autocorrelation chart shows lags 1 to 20 with the English line and the
   expect(heights.size).toBeGreaterThan(1);
 });
 
+test("an autocorrelation bar above 10 percent is drawn to its value, and the axis grows (C-03)", async () => {
+  const { container } = await render(
+    <AutocorrelationSection model={labModel("a".repeat(50))} />,
+  );
+  // Every distance matches in full, so each bar reaches the top of the axis, which now reads 100 percent.
+  const bars = Array.from(
+    container.querySelectorAll<SVGRectElement>("rect[data-lag]"),
+  );
+  expect(bars.length).toBe(20);
+  const tops = new Set(bars.map((bar) => Number(bar.getAttribute("y"))));
+  expect(tops).toEqual(new Set([12]));
+  expect(container.textContent).toContain("1.00");
+});
+
+test("an index of coincidence above the picture's scale stays in the picture, with a marker at the edge (C-04)", async () => {
+  const { container } = await render(
+    <MeasureSection model={labModel("a".repeat(50))} />,
+  );
+  const marker = container.querySelector<SVGLineElement>(
+    'line[data-clamped="high"]',
+  );
+  expect(marker).not.toBeNull();
+  const x = Number(marker?.getAttribute("x1"));
+  expect(x).toBeGreaterThan(0);
+  expect(x).toBeLessThanOrEqual(720);
+  expect(container.querySelector("polygon")).not.toBeNull();
+});
+
 test("a lag with no pairs has no bar and says not enough letters, not zero", async () => {
   const { container } = await render(
     <AutocorrelationSection model={labModel("abc")} />,
@@ -260,6 +288,23 @@ test("a pointer hover updates the readout without a polite announcement", async 
     .querySelector('[data-testid="heatmap-readout"]')
     ?.getAttribute("aria-live");
   expect(live).toBe("off");
+});
+
+test("a changed text clears the readout of the old text's cell (C-01)", async () => {
+  const screen = await render(
+    <HeatmapSection model={labModel("attack at dawn")} />,
+  );
+  cellByPair(0, 19).focus();
+  await expect.poll(readoutText).toBe("AT: 2 times, 18.2 percent of 11 pairs.");
+  // A new text with the same grid position must not keep the count of the old text.
+  await screen.rerender(
+    <HeatmapSection model={labModel("the quick brown fox")} />,
+  );
+  await expect
+    .poll(readoutText)
+    .toBe(
+      "Move over a cell, or focus it with the arrow keys, to see its count.",
+    );
 });
 
 test("a text with no digram shows every cell at zero and the empty copy", async () => {

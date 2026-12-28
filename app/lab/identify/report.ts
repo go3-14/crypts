@@ -11,6 +11,7 @@ import {
   type Candidate,
   type FamilyName,
 } from "./rank";
+import { FAMILY_LABEL } from "./measureInfo";
 
 // The committed confusion counts (confusion.json): rows are the true family, columns the top-1 family.
 export interface ConfusionFile {
@@ -213,4 +214,23 @@ export function accuracyRow(
     }
   }
   return best;
+}
+
+// The sentence that explains a guess when its place in the list is not its place by score (C-02). A tie holds places
+// 1 and 2, so a family the scores put second can read third. The sentence gives the score place and names the tie,
+// so no family looks worse placed than its score without a reason. Null when the place and the score agree.
+export function placeNote(
+  candidates: readonly Candidate[],
+  tie: TieReport | null,
+  family: FamilyName,
+  place: { rank: number; inTie: boolean },
+): string | null {
+  const scoreRank = candidates.findIndex((item) => item.family === family) + 1;
+  if (tie === null || scoreRank === 0 || scoreRank === place.rank) {
+    return null;
+  }
+  const holders = `The tie of ${FAMILY_LABEL[tie.first]} and ${FAMILY_LABEL[tie.second]} holds places 1 and 2.`;
+  return place.inTie
+    ? `Its score ranks it ${scoreRank} of 9. ${holders}`
+    : `Its score ranks it ${scoreRank} of 9. ${holders}`;
 }

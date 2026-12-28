@@ -7,6 +7,7 @@ import {
   findTie,
   guessPlace,
   inTieBand,
+  placeNote,
   rankedEntries,
   type AccuracyFile,
   type ConfusionFile,
@@ -278,6 +279,79 @@ describe("the guess place", () => {
     expect(guessPlace(entries, "Enigma")).toEqual({ rank: 1, inTie: true });
     expect(guessPlace(entries, "English")).toEqual({ rank: 3, inTie: false });
     expect(guessPlace(entries, "Hill3")).toEqual({ rank: 5, inTie: false });
+  });
+});
+
+describe("the place note", () => {
+  test("explains a family whose place differs from its score, and names the tie (C-02)", () => {
+    const c = ranking(
+      [
+        "Autokey",
+        "English",
+        "Enigma",
+        "Hill2",
+        "Hill3",
+        "Playfair",
+        "Vigenere",
+        "Monoalphabetic",
+        "Transposition",
+      ],
+      [0.1, 3, 9, 4, 4, 4, 4, 4, 4],
+    );
+    const tie = findTie(c, 300, 200, CONFUSION);
+    const entries = rankedEntries(c, tie);
+    // English scored second, but the tie holds places 1 and 2, so it is shown third.
+    expect(
+      placeNote(
+        c,
+        tie,
+        "English",
+        guessPlace(entries, "English") ?? { rank: 0, inTie: false },
+      ),
+    ).toBe(
+      "Its score ranks it 2 of 9. The tie of Autokey and Enigma holds places 1 and 2.",
+    );
+    // Enigma is in the tie at 1 but scored third.
+    expect(
+      placeNote(
+        c,
+        tie,
+        "Enigma",
+        guessPlace(entries, "Enigma") ?? { rank: 0, inTie: false },
+      ),
+    ).toBe(
+      "Its score ranks it 3 of 9. The tie of Autokey and Enigma holds places 1 and 2.",
+    );
+  });
+
+  test("is null when the place and the score agree", () => {
+    const c = ranking(
+      [
+        "Autokey",
+        "English",
+        "Enigma",
+        "Hill2",
+        "Hill3",
+        "Playfair",
+        "Vigenere",
+        "Monoalphabetic",
+        "Transposition",
+      ],
+      [0.1, 3, 9, 4, 4, 4, 4, 4, 4],
+    );
+    const tie = findTie(c, 300, 200, CONFUSION);
+    const entries = rankedEntries(c, tie);
+    // Hill3 is scored fifth and shown fifth, so nothing needs explaining.
+    expect(
+      placeNote(
+        c,
+        tie,
+        "Hill3",
+        guessPlace(entries, "Hill3") ?? { rank: 0, inTie: false },
+      ),
+    ).toBeNull();
+    // Without a tie every place is the score place.
+    expect(placeNote(c, null, "English", { rank: 2, inTie: false })).toBeNull();
   });
 });
 

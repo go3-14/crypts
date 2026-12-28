@@ -5,6 +5,8 @@ import type { Candidate } from "./rank";
 import { STATISTIC_NAMES } from "./statistics";
 import type { Measurements } from "./statistics";
 import { guessPlace, type RankedEntry, type TieReport } from "./report";
+import { TIE_BAND_MAX, TIE_BAND_MIN } from "./rank";
+import { TIE_TOL } from "./tieRule";
 import type { Guess } from "./GuessSelect";
 import { FAMILY_LABEL, cardValue, infoFor } from "./measureInfo";
 import { ViewLink } from "./MeasurementTable";
@@ -16,12 +18,24 @@ const CARD_LIMIT = 4;
 // and the family at rank 3, or the first three families.
 const OPEN_PLACES = 3;
 
+// The distance gap of a tie, in inter-quartile units. A large gap is read as a whole number, so it stays legible.
+function gapText(gap: number): string {
+  return gap >= 100 ? Math.round(gap).toLocaleString("en-GB") : gap.toFixed(2);
+}
+
 // The copy of a tie's reason (UI-SPEC section 7, Ties). Placeholders are filled from the tie and its counts.
+// The fixed band tie does not claim that the two scores are equal (C-02): it says the lab shows them as a tie, and
+// gives the counts of the confusion file, so the reader sees how often the tool mixed the two up.
 export function tieReason(tie: TieReport): string {
   const a = FAMILY_LABEL[tie.first];
   const b = FAMILY_LABEL[tie.second];
   if (tie.reason === "band") {
-    return "Autokey and Enigma are a tie from 200 to 400 letters. The measurements do not separate these two families at this length.";
+    const head = `${a} and ${b} are shown as a tie from ${TIE_BAND_MIN} to ${TIE_BAND_MAX} letters, by the lab's fixed rule.`;
+    if (tie.confusion === null) {
+      return head;
+    }
+    const c = tie.confusion;
+    return `${head} In testing on another book at ${c.length} letters, ${c.x} of ${c.nA} ${a} texts were called ${b}, and ${c.y} of ${c.nB} ${b} texts were called ${a}.`;
   }
   if (tie.confusion === null) {
     return `${a} and ${b} are a tie at this length, by the closeness rule.`;
@@ -212,9 +226,11 @@ function TieCard({
         <span className="ident-card__rank">Tie, at rank {rank}</span>
       </div>
       <p className="ident-card__reason">{tieReason(tie)}</p>
-      {tie.closeness !== null && tie.reason === "closeness" ? (
+      {tie.closeness !== null ? (
         <p className="ident-card__reason">
-          {`The two scores differ by ${tie.closeness.toFixed(2)} inter-quartile units. The rule ties scores within 0.5.`}
+          {tie.reason === "band"
+            ? `The two scores differ by ${gapText(tie.closeness)} inter-quartile units. The fixed tie holds them together whatever the gap.`
+            : `The two scores differ by ${gapText(tie.closeness)} inter-quartile units. The rule ties scores within ${TIE_TOL}.`}
         </p>
       ) : null}
       {sides.map((candidate) => (

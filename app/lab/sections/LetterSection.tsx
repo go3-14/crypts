@@ -31,7 +31,7 @@ function largestFirst(percentages: readonly number[]): number[] {
 }
 
 // Letter frequencies (lab section 1). Bars are intermediate grey, the English line is dashed, and
-// the values table is the text alternative. A single letter shows its own bar and row only.
+// the values table is the text alternative. A single letter shows one bar with height, and one table row.
 export function LetterSection({
   model,
   view: viewProp,

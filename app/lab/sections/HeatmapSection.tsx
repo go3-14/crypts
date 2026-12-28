@@ -33,7 +33,14 @@ const IDLE_READOUT =
   "Move over a cell, or focus it with the arrow keys, to see its count.";
 const NO_PAIRS_READOUT = "Not enough letters for pairs yet.";
 
-type Readout = { text: string; live: boolean };
+// The readout remembers the model and the view it was made for. A readout from another text or view is not shown
+// (C-01): a changed text must not keep the count of the old text on screen.
+type Readout = {
+  text: string;
+  live: boolean;
+  model: LabModel;
+  view: PairView;
+};
 
 function percentOf(count: number, total: number): string {
   return total === 0 ? "0.0" : ((100 * count) / total).toFixed(1);
@@ -99,12 +106,19 @@ export function HeatmapSection({
     setReadout({
       text: `${LETTERS[cell.row]}${LETTERS[cell.col]}: ${timesText(cell.value)}, ${percentOf(cell.value, total)} percent of ${total} ${unit}.`,
       live: source === "keyboard",
+      model,
+      view,
     });
   };
 
+  // Only a readout made for this text and this view is shown. Any other is ignored, so no stale count is read out.
+  const current =
+    readout !== null && readout.model === model && readout.view === view
+      ? readout
+      : null;
   const shownReadout =
-    total === 0 ? NO_PAIRS_READOUT : (readout?.text ?? IDLE_READOUT);
-  const live = total > 0 && readout !== null && readout.live;
+    total === 0 ? NO_PAIRS_READOUT : (current?.text ?? IDLE_READOUT);
+  const live = total > 0 && current !== null && current.live;
 
   return (
     <div className="lab-heatmap">
@@ -249,7 +263,7 @@ function ViewReadouts({
           stats.digPer,
           3,
           (figure) =>
-            `Mean pair score: ${figure}. English reference: ${englishReference.meanPairScore.toFixed(3)}. Closer to the reference is closer to English.`,
+            `Mean pair score: ${figure}. English reference: ${englishReference.meanPairScore.toFixed(3)}, measured on Moby-Dick, the book the pair table comes from. Closer to the reference is closer to English.`,
         )}
       </p>
     </div>
