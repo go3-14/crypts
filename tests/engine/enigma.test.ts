@@ -299,3 +299,37 @@ describe("enigma plugboard, validation and the no-self-map property", () => {
     expect(firstReturn).toBe(16900);
   });
 });
+
+// These entries copy the research check results as literal values. The AAAAA values and the ADU steps
+// are the check settings used in the research. No published full-machine message was found, so the
+// tests here make no claim against one, and the page keeps its no-claim wording.
+describe("enigma research checks, recorded as literal values", () => {
+  it("moves the middle rotor exactly once in 26 presses from AAA with I, II and III, on press 22", () => {
+    let window = "AAA";
+    const middleMoves: number[] = [];
+    for (let press = 1; press <= 26; press += 1) {
+      const middleBefore = window.charAt(1);
+      window = enigmaStepWindow(window, ORDER);
+      if (window.charAt(1) !== middleBefore) middleMoves.push(press);
+    }
+    expect(middleMoves).toEqual([22]);
+    expect(window.charAt(2)).toBe("A");
+  });
+
+  it("encrypts no letter to itself over 300 seeded settings and 60000 presses, with a plugboard", () => {
+    const rand = mulberry32(7);
+    let presses = 0;
+    let selfMaps = 0;
+    for (let s = 0; s < 300; s += 1) {
+      const start = randomSettings(rand);
+      const plain = randomText(rand, 200);
+      const cipher = enigmaEncrypt(plain, start);
+      presses += plain.length;
+      for (let i = 0; i < plain.length; i += 1) {
+        if (cipher.charAt(i) === plain.charAt(i)) selfMaps += 1;
+      }
+    }
+    expect(presses).toBe(60000);
+    expect(selfMaps).toBe(0);
+  });
+});
