@@ -611,7 +611,7 @@ Two Collapsible notes, closed by default: "How the square is filled" and "Why qu
 4. The step player: one step per pair. The tape shows the plaintext pair in plaintext role and the output pair in ciphertext role. The step text names the rule (for example, "HI is a rectangle: H takes the letter in its row and in I's column").
 5. Header line, tape, transport (Phase 1).
 
-Key area (input panel): one text field, labelled "Keyword", mono 16px. Helper (Label, muted): "Letters only. A letter used twice counts once. J is written as I." Error copy: "Use letters only." Empty copy: "Enter a keyword to encrypt. The square is made from it."
+Key area (input panel): one text field, labelled "Keyword", mono 16px. Helper (Label, muted): "Letters only. Spaces are dropped. A letter used twice counts once. J is written as I." Error copy: "Use letters only." Empty copy: "Enter a keyword to encrypt. The square is made from it."
 
 Working example: keyword PLAYFAIR, text: the Pride and Prejudice opening passage (302 letters, 155 pairs after the fillers are added).
 

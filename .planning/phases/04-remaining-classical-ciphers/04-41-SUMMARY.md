@@ -58,3 +58,18 @@ status: complete
 - At 320px only the top of the page (header, status, encrypt panel and keyword field) was reviewed in a crop; the lower sections were not reviewed at 320px.
 
 ## Self-Check: PASSED
+
+## After review (part B)
+
+Review part B findings and the earlier wip work on the Playfair page, closed in one commit.
+
+1. **Curve thinning (fix 1).** `PlayfairCurveSampler` keeps the score curve spread over the whole run: the stride doubles when the kept points fill up, so early points stay. Test: a long run keeps points from every tenth of the run, and a real run with more than 500 chunks does too (`tests/engine/playfair-search.test.ts`). Substitution and Enigma draw their curves through the shared `thinCurve` in `app/ui/analysis/curve.ts`, which spaces points evenly over the whole list and keeps the first and last point, so they do not drop every other point. No change was needed there.
+2. **Worked step words (fix 2).** The worked text goes in `\text{...}`, so "IT is rectangle: DN" keeps its spaces. Test in `tests/engine/playfair.test.ts`.
+3. **Reliability copy (fix 3).** "Shorter text is less reliable, and the note below gives the measured rate." replaces "Shorter text often fails" in the panel and in UI-SPEC section 3.
+4. **Rotated practice square (fix 4).** When the best square is the practice square with rows or columns rotated, the check adds "This square is the practice square with its rows or columns rotated. It decrypts every pair the same way." Decided by `isRotatedPracticeSquare` in `rotation.ts`. Tests in `tests/engine/playfair-rotation.test.ts` and `tests/ui/playfair-breaks.test.tsx`.
+5. **Attack map cells (fix 5).** Both rows are "Live, below", since the break panel runs both scorers. The result sentence for letter-pair scoring is plain ("The squares ranked by how English their letter pairs look").
+6. **Frames (fix 6).** The heatmap draws its own single frame with 12px corners, and the "HI becomes EB" box uses the same border and radius as the other panels (`PlayfairLeak.css`, `PairReverse.css`).
+7. **Keyword spaces (B-03).** Spaces are dropped before the keyword is checked, as the engine drops them. The helper says so. Tests in `tests/ui/playfair-page.test.tsx`; UI-SPEC section 3 updated.
+8. **Scorer change during a table load (B-04).** A launch token drops a table load that ends after a later Run or scorer change, so an old scorer never starts and Run is enabled again. Test: `tests/ui/playfair-scorer-race.test.tsx`, which fails without the fix.
+9. **Decrypt and the limit note (B-14).** Decrypt has no step player, so it shows no limit note and decrypts the whole text. The limit note applies to Encrypt only. Test in `tests/ui/playfair-page.test.tsx`.
+10. **Odd-length guard (B-20).** `PlayfairAnneal` throws a `RangeError` for an odd-length ciphertext. Test in `tests/engine/playfair-search.test.ts`.

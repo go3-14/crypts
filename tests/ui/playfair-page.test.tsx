@@ -53,6 +53,12 @@ function keywordField(): HTMLInputElement {
   return input;
 }
 
+function textField(): HTMLTextAreaElement {
+  const field = document.querySelector<HTMLTextAreaElement>("#text-input");
+  if (field === null) throw new Error("the text field is not mounted");
+  return field;
+}
+
 function giveUpButton(): HTMLButtonElement {
   const found = Array.from(document.querySelectorAll("button")).find(
     (candidate) =>
@@ -106,6 +112,41 @@ describe("the Playfair page frame", () => {
     expect(text()).toContain("Use letters only.");
     expect(squareCell("row 1, column 1, letter P, key")).not.toBeNull();
     expect(text()).not.toContain(BRIGHTEN);
+  });
+
+  test("a keyword with spaces is valid: the spaces are dropped and no message shows (B-03)", async () => {
+    await render(
+      <MemoryRouter initialEntries={["/ciphers/playfair"]}>
+        <PlayfairPage />
+      </MemoryRouter>,
+    );
+    await userEvent.fill(keywordField(), "PLAY FAIR");
+    expect(text()).not.toContain("Use letters only.");
+    expect(keywordField().getAttribute("aria-invalid")).toBeNull();
+    expect(squareCell("row 1, column 1, letter P, key")).not.toBeNull();
+    expect(squareCell("row 1, column 2, letter L, key")).not.toBeNull();
+  });
+
+  test("Decrypt has no step player, so it shows no step limit note and decrypts the whole text (B-14)", async () => {
+    await render(
+      <MemoryRouter initialEntries={["/ciphers/playfair"]}>
+        <PlayfairPage />
+      </MemoryRouter>,
+    );
+    await userEvent.fill(textField(), "AB".repeat(201));
+    expect(text()).toContain("Only the first 400 characters are shown");
+    const decryptToggle = Array.from(document.querySelectorAll("button")).find(
+      (candidate) => candidate.textContent?.trim() === "Decrypt",
+    );
+    if (decryptToggle === undefined) throw new Error("no Decrypt toggle");
+    decryptToggle.click();
+    await vi.waitFor(() => {
+      expect(text()).toContain("Decrypted text: ");
+    });
+    expect(text()).not.toContain("Only the first 400 characters are shown");
+    const output =
+      document.querySelector(".playfair-page__output")?.textContent ?? "";
+    expect(output.replace("Decrypted text: ", "").length).toBe(402);
   });
 
   test("the first pair of the working example names its rule in the trace", () => {
