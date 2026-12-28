@@ -3,6 +3,7 @@ import {
   PLAYFAIR_FILLER,
   playfairDecrypt,
   playfairEncrypt,
+  playfairLetterCount,
   playfairPairRule,
   playfairPrepare,
   playfairSquare,
@@ -149,5 +150,31 @@ describe("playfair encrypt and decrypt", () => {
 
   it("returns empty text for empty input and raises no error", () => {
     expect(playfairEncrypt("", PUBLISHED_KEY)).toBe("");
+  });
+
+  it("returns empty text for a text with only digits and raises no error", () => {
+    expect(playfairEncrypt("1234 56!", PUBLISHED_KEY)).toBe("");
+  });
+
+  it("refuses ciphertext with an odd number of letters", () => {
+    expect(() => playfairDecrypt("ABC", PUBLISHED_KEY)).toThrow(
+      "Ciphertext needs an even number of letters.",
+    );
+  });
+});
+
+describe("playfair letter count", () => {
+  it("counts A to Z letters and does not count digits, spaces or accented letters", () => {
+    // J, j, a and z count; the accented e, the digit 9 and the spaces do not.
+    expect(playfairLetterCount("Jé 9 jaz")).toBe(4);
+  });
+
+  it("counts a lower-case j as one letter, written as I", () => {
+    expect(playfairLetterCount("j")).toBe(1);
+    expect(playfairPrepare("j")).toEqual(playfairPrepare("i"));
+  });
+
+  it("counts the 25 letters of the published plaintext", () => {
+    expect(playfairLetterCount(PUBLISHED_PLAIN)).toBe(25);
   });
 });

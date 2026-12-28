@@ -69,6 +69,12 @@ export function playfairSquare(keyword: string): string[] {
   return square;
 }
 
+// The length the attack and the page count: the A to Z letters of the text, with J counted as I.
+// Digits, spaces, punctuation and accented letters are not counted.
+export function playfairLetterCount(text: string): number {
+  return letterCodes(text).length;
+}
+
 // Splits prepared text into digrams. Letters are taken in pairs; a doubled letter is split, and
 // an odd final letter is padded. Each digram holds two different letters.
 export function playfairPrepare(text: string): string[] {
