@@ -31,5 +31,29 @@ export const RAIL_EXAMPLE: RailExample = {
   },
 };
 
-// The order of the Select options in the UI. Practice texts are added with the break in a later plan.
-export const RAIL_EXAMPLES: readonly RailExample[] = [RAIL_EXAMPLE];
+// The first 30 letters of Pride and Prejudice, chapter 1: the opening the Caesar page uses. The working
+// example has only 25 letters, so it cannot give a 30 letter text. The text is cut at the 30th letter, which
+// falls inside the word "acknowledged". It is below every measured length, so its reliability reads Not measured.
+export const RAIL_TOO_SHORT_TEXT = "It is a truth universally acknowled";
+
+export const RAIL_TOO_SHORT_EXAMPLE: RailExample = {
+  id: "too-short",
+  label: "Too-short example, 30 letters",
+  plaintext: RAIL_TOO_SHORT_TEXT,
+  rails: RAIL_WORKED_RAILS,
+  source: {
+    title: "Pride and Prejudice",
+    author: "Jane Austen",
+    publisher: "Project Gutenberg, eBook 1342",
+    url: "https://www.gutenberg.org/ebooks/1342",
+    licence: "Public domain in the United States",
+    retrieved: "2026-12-24",
+    note: "Chapter 1, the first 30 letters of the opening",
+  },
+};
+
+// The order of the Select options in the UI: the working example, then the too-short example.
+export const RAIL_EXAMPLES: readonly RailExample[] = [
+  RAIL_EXAMPLE,
+  RAIL_TOO_SHORT_EXAMPLE,
+];

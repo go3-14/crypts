@@ -133,3 +133,11 @@
     transition: none;
   }
 }
+
+/* On a phone the link lines cross the read-off text and hurt reading. The letters and the outline already
+   show where each ciphertext letter sits, so the lines are hidden on narrow screens. */
+@media (max-width: 640px) {
+  .rail-zigzag__layer {
+    display: none;
+  }
+}

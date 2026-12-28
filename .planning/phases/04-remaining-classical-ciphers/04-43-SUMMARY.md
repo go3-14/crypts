@@ -1,0 +1,80 @@
+---
+phase: 04-remaining-classical-ciphers
+plan: 43
+subsystem: algorithms
+tags: [rail-fence, ui, page, zigzag, letter-bars, share, vitest-browser]
+
+requires:
+  - phase: 04-remaining-classical-ciphers
+    provides: rail engine, data and ranking (04-04, 04-13), zigzag and leak visuals (04-30), hand count and ranking (04-31)
+provides:
+  - app/algorithms/rail-fence/page.tsx: the rail fence page (default export), four sections in affine order
+  - RailKeyArea (the Rails NumberField), RAIL_FENCE_ATTACK_MAP, the too-short example, the manifest notes
+  - LetterBars y ticks above 15 (yTicksFor), shared by every letter chart
+affects: [rail fence catalogue flip and publish (04-48)]
+
+tech-stack:
+  added: []
+  patterns:
+    - "The page draws no header: the route draws it, as the affine page does"
+
+key-files:
+  created:
+    - app/algorithms/rail-fence/page.tsx
+    - app/algorithms/rail-fence/page.css
+    - app/algorithms/rail-fence/attack-map.ts
+    - app/algorithms/rail-fence/ui/RailKeyArea.tsx
+    - app/algorithms/rail-fence/ui/RailKeyArea.css
+    - tests/ui/rail-fence-page.test.tsx
+  modified:
+    - app/algorithms/rail-fence/examples.ts
+    - app/algorithms/rail-fence/manifest.ts
+    - app/algorithms/rail-fence/practice.ts
+    - app/algorithms/rail-fence/ui/RailZigzag.css
+    - app/algorithms/rail-fence/ui/breaks/RailBreaks.css
+    - app/ui/analysis/LetterBars.tsx
+    - tests/ui/letter-bars.test.tsx
+
+key-decisions:
+  - "The too-short example is the first 30 letters of P&P chapter 1 (the Caesar opening), not the working example: the working example has 25 letters, so it cannot give 30."
+  - "The reliability note sits under the ranking after it is pressed (the C56 rule), not above the button as UI-SPEC section 5 item 3 says."
+  - "The helper under Rails is the UI-SPEC section 5 line, not the shorter 04-43 wording."
+  - "No break source toggle: the rail break has only the practice ciphertext, so the shared BreakSource (which offers an input source) is not used."
+  - "LetterBars: a scale above 15 gets multiples of 5, 10, 20, 25, 50 or 100 (at most four intervals); a scale of 15 or lower keeps 0, 5, 10, 15."
+
+patterns-established:
+  - "Decrypt mode shows the read-back text; the zigzag trace is encrypt only."
+
+requirements-completed: [TRAN-03]
+
+status: complete
+---
+
+# Phase 4 Plan 43: Rail fence page
+
+**The rail fence page: the zigzag and its step player, the Rails field, the letter-count leak, and the break (attack map, practice ciphertext, hand tries, ranking, one give-up path), with share and restore.**
+
+## Built
+
+- `page.tsx`: input panel (mode, example select, reset, Open in the lab, Copy link), section nav, and the four sections (Overview with facts and two closed notes, How it works with the zigzag player, What it leaks with RailLeak, How it breaks with the attack map, the hand field and ranking from 04-31, and the give-up dialog).
+- `RailKeyArea`: NumberField "Rails", 2 to 10, default 3. Errors show; the last valid count is kept for the output.
+- `examples.ts`: the too-short example (30 letters, label "Too-short example, 30 letters").
+- `manifest.ts`: `formulaDecrypt` and the two notes' bodies (left empty by 04-30).
+- `practice.ts`: `RAIL_PRACTICE_SOURCE_LINE`, the source line under the break.
+- `LetterBars.tsx`: `yTicksFor(yMax)`, so a scale above 15 has labelled ticks; tests cover 15, 20, 30 and 40.
+
+## Checks
+
+- `CHROME_EXE=/usr/bin/chromium npx vitest run --project ui` on rail-fence-page, rail-breaks, rail-visuals, letter-bars, affine-leak, caesar-leak and leak-ioc: 82 of 82 pass, exit 0.
+- `npm run typecheck`, `npm run lint` (no new warnings), `npm run format:check`, `npm run typegen`: exit 0.
+- Engine project: 82 files, 1287 tests, exit 0. Trials: 41 tests, exit 0.
+- Temporary build (catalogue flag flipped, then restored): `npm run build` exit 0, no console errors at 1280 or 320. Screenshots in light and dark at 1280 and 320 of each section, the ranking and the error state were looked at; they are not committed.
+
+## Deviations and gaps
+
+- The 30-letter example text is the Caesar opening's first 30 letters, cut inside "acknowledged". This follows the coordinator's correction.
+- The catalogue entry and the route header are not changed here (04-48). The page draws no header, as the affine page does.
+- On a 1280 wide screen the zigzag link lines still cross the read-off caption. They are hidden below 640px only, as the plan asks.
+- Invented copy: "Enter some letters to see the zigzag.", "Decrypted text", "The practice key is 4 rails.", the dialog text reused from the affine page.
+- Share restore: a link restores text, mode and count, never a break or a step. Editing drops the link from the address.
+- Not verified: keyboard behaviour of the player inside the field, reduced motion, a shared link round trip in a browser.

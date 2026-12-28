@@ -1,0 +1,55 @@
+/* The rail fence page. The shared frame styles are in app/ui/algorithm/sections.css. Colours come from the
+   role and control tokens in app/ui/tokens.css. This file adds only the rail page's own layout. */
+
+.rail-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rail-page__empty,
+.rail-page__working,
+.rail-page__decrypt,
+.rail-page__source-line {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.rail-page__decrypt {
+  color: var(--text-1);
+  overflow-wrap: anywhere;
+}
+
+.rail-page__source {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rail-page__ciphertext {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-ligatures: none;
+}
+
+.rail-page__give-up {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rail-page__revealed {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* On a phone the page never scrolls sideways: long rows wrap, and the zigzag scrolls in its own box. */
+@media (max-width: 640px) {
+  .rail-page {
+    gap: 16px;
+  }
+}
