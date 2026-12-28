@@ -84,9 +84,11 @@ function gridIndex(position: number): number {
 
 export function PlayfairSquare({ square, pair = null }: PlayfairSquareProps) {
   const plainPositions =
-    pair === null ? [] : [...pair.plain].map((ch) => square.indexOf(ch));
+    pair === null ? [] : Array.from(pair.plain).map((ch) => square.indexOf(ch));
   const cipherPositions =
-    pair === null ? [] : [...pair.cipher].map((ch) => square.indexOf(ch));
+    pair === null
+      ? []
+      : Array.from(pair.cipher).map((ch) => square.indexOf(ch));
   const plainIndexes = new Set(plainPositions.map(gridIndex));
   const cipherIndexes = new Set(cipherPositions.map(gridIndex));
 
