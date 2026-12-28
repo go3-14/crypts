@@ -11,6 +11,7 @@ import {
   SHORT_TEXT_LIMIT,
   TIE_BAND_MAX,
   TIE_BAND_MIN,
+  guardProfiles,
   type FamilyProfile,
 } from "../../app/lab/identify/rank";
 
@@ -95,14 +96,15 @@ function wide(med: number, iqr = 1) {
 }
 
 type Range = { lo: number; hi: number; med: number; iqr: number };
+type LengthRanges = Record<(typeof STATISTIC_NAMES)[number], Range>;
 
 // Builds a synthetic profile set. The range for each family is chosen by rangeFor.
 function buildProfile(rangeFor: (family: string) => Range): FamilyProfile {
-  const families: Record<string, Record<string, Record<string, Range>>> = {};
+  const families: Record<string, Record<string, LengthRanges>> = {};
   for (const family of FAMILY_NAMES) {
     families[family] = {};
     for (const length of PROFILE_LENGTHS) {
-      const perStat = {} as Record<(typeof STATISTIC_NAMES)[number], Range>;
+      const perStat = {} as LengthRanges;
       for (const stat of STATISTIC_NAMES) {
         perStat[stat] = rangeFor(family);
       }
@@ -186,7 +188,9 @@ describe("identification ranking", () => {
       expect(typeof candidate.inside).toBe("number");
       expect(typeof candidate.distance).toBe("number");
       expect(candidate.fits).toHaveLength(STATISTIC_NAMES.length);
-      expect(candidate.fits.every((fit) => typeof fit === "boolean")).toBe(true);
+      expect(candidate.fits.every((fit) => typeof fit === "boolean")).toBe(
+        true,
+      );
       expect(candidate.fits.filter(Boolean)).toHaveLength(candidate.inside);
     }
   });
@@ -210,5 +214,36 @@ describe("identification ranking", () => {
     const profile = buildProfile(() => NARROW);
     const candidates = rankFamilyCore(measuredFrom(50), 50, profile);
     expect(candidates).toHaveLength(FAMILY_NAMES.length);
+  });
+});
+
+describe("profile guard", () => {
+  it("accepts a complete profile set", () => {
+    expect(guardProfiles(buildProfile(() => NARROW))).toEqual({ ok: true });
+  });
+
+  it("refuses a profile with a NaN median before any ranking, naming the first bad path", () => {
+    const profile = buildProfile((family) =>
+      family === "Enigma" ? { ...NARROW, med: Number.NaN } : NARROW,
+    );
+    const result = rankFamilies(measuredFrom(200), 200, profile);
+    expect(result).toEqual({
+      status: "profile-invalid",
+      path: "families.Enigma.50.ioc.med",
+    });
+  });
+
+  it("refuses a profile that is missing the Hill3 family", () => {
+    const profile = buildProfile(() => NARROW);
+    const families = { ...profile.families };
+    delete families.Hill3;
+    const result = rankFamilies(measuredFrom(200), 200, {
+      lengths: profile.lengths,
+      families,
+    });
+    expect(result).toEqual({
+      status: "profile-invalid",
+      path: "families.Hill3",
+    });
   });
 });
