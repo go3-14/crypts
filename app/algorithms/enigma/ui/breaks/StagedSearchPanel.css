@@ -1,0 +1,84 @@
+/* The staged search panel. Frame and tables reuse the shared attack and ranked-table styles. */
+.staged {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 68ch;
+}
+
+.staged__heading {
+  margin: 0;
+}
+
+.staged__intro,
+.staged__stage-intro,
+.staged__result,
+.staged__progress,
+.staged__preview,
+.staged__reveal,
+.staged__check-result,
+.staged__refusal,
+.staged__cap-line {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.staged__cap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: fit-content;
+}
+
+.staged__rings {
+  margin: 0;
+  font-size: 13px;
+}
+
+.staged__stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hair);
+}
+
+.staged__stage-heading {
+  margin: 0;
+  font-size: 20px;
+}
+
+.staged__table {
+  max-width: 68ch;
+}
+
+.staged__check {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.staged__board {
+  margin: 0;
+  font-size: 16px;
+}
+
+.staged__limits-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.staged__limits-body {
+  padding-top: 8px;
+}
+
+.staged__limits .note__trigger {
+  font-size: 16px;
+}

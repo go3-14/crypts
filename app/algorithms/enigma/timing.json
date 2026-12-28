@@ -1,0 +1,20 @@
+{
+  "provisional": true,
+  "asOf": "2026-12-28",
+  "letters": 300,
+  "method": "One browser worker running the staged search engine at 300 letters. Stage 1 is the sixty output tables (build) and the 17,576 starts of each order (search). Stage 2 is the plugboard climb of the top 20 candidates with 20 restarts each and at most 4 pairs. Each figure is the median of three runs, in milliseconds.",
+  "browser": "HeadlessChrome/158.0.0.0",
+  "cores": 16,
+  "stage1": {
+    "buildMs": 935,
+    "searchMs": 1476,
+    "runs": 3
+  },
+  "stage2": {
+    "medianMs": 4105,
+    "maxMs": 4144,
+    "candidates": 20,
+    "restarts": 20,
+    "runs": 3
+  }
+}

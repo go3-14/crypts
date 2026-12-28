@@ -51,3 +51,53 @@ export const ENIGMA_DOUBLE_STEP: {
   message: "AAA",
   windowsAfter: ["ADV", "AEW", "BFX"],
 };
+
+// The too-short example (Example Select): the first 100 letters of the working passage, with the working
+// settings. It adds no new text, and its reliability note reads the file's 100-letter row through the break.
+export const ENIGMA_SHORT_LETTERS = 100;
+
+// The text up to and including the count-th letter, keeping the spaces and punctuation before it.
+export function prefixOfLetters(text: string, count: number): string {
+  let seen = 0;
+  let out = "";
+  for (const ch of Array.from(text)) {
+    if (/[A-Za-z]/.test(ch)) {
+      if (seen === count) break;
+      seen++;
+    }
+    out += ch;
+  }
+  return out.replace(/\s+$/, "");
+}
+
+export const ENIGMA_SHORT_TEXT: string = prefixOfLetters(
+  ENIGMA_WORKING_TEXT,
+  ENIGMA_SHORT_LETTERS,
+);
+
+export interface EnigmaExample {
+  id: "working" | "short-100";
+  label: string;
+  plaintext: string;
+  settings: EnigmaSettings;
+  source: string;
+}
+
+export const ENIGMA_EXAMPLES: readonly EnigmaExample[] = [
+  {
+    id: "working",
+    label: "Working example",
+    plaintext: ENIGMA_WORKING_TEXT,
+    settings: ENIGMA_WORKING_SETTINGS,
+    source:
+      "Pride and Prejudice, chapter 1, opening 302 letters. Public domain in the United States. Project Gutenberg eBook 1342.",
+  },
+  {
+    id: "short-100",
+    label: "Too-short example, 100 letters",
+    plaintext: ENIGMA_SHORT_TEXT,
+    settings: ENIGMA_WORKING_SETTINGS,
+    source:
+      "Pride and Prejudice, chapter 1, opening 100 letters. Public domain in the United States. Project Gutenberg eBook 1342.",
+  },
+];

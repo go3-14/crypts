@@ -1,0 +1,135 @@
+/* The Enigma page. Frame and sections come from sections.css; the page prefix is enigma-page. */
+.enigma-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.enigma-page__picture {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.enigma-page__source {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.enigma-page__source-line {
+  margin: 0;
+  font-size: 13px;
+}
+
+.enigma-page__give-up {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.enigma-key {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.enigma-key__fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.enigma-key__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.enigma-key__input {
+  width: 3.5ch;
+  padding: 6px 8px;
+  font-size: 20px;
+  text-align: center;
+  text-transform: uppercase;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: var(--surface-1);
+  color: inherit;
+  font-variant-ligatures: none;
+}
+
+.enigma-key__input--invalid {
+  border-color: var(--danger, #b3261e);
+}
+
+.enigma-key__helper,
+.enigma-settings__note {
+  margin: 0;
+  font-size: 13px;
+}
+
+.enigma-key__error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--danger, #b3261e);
+}
+
+.enigma-settings {
+  max-width: 68ch;
+}
+
+.enigma-settings__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.enigma-settings__group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.enigma-settings__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: fit-content;
+}
+
+.enigma-settings__plug {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 40ch;
+}
+
+.enigma-settings__plug-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  font-size: 16px;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: var(--surface-1);
+  color: inherit;
+  font-variant-ligatures: none;
+}
+
+.enigma-letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 360px) {
+  .enigma-key__fields {
+    gap: 8px;
+  }
+  .enigma-key__input {
+    width: 3ch;
+  }
+}
