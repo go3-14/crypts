@@ -2,7 +2,12 @@
 // a pad or a hidden message. The tests hold the messages and the pad, and check what the functions reveal.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { flipBit, placeCrib, xorOverlap } from "../../app/attacks/reusedPad";
+import {
+  flipBit,
+  placeCrib,
+  rankPositions,
+  xorOverlap,
+} from "../../app/attacks/reusedPad";
 import { PAD_BYTE_LIMIT } from "../../app/engine/limits";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
@@ -135,5 +140,58 @@ describe("flipBit", () => {
     [0, 1.5],
   ])("throws for byte %s, bit %s", (byteIndex, bitIndex) => {
     expect(() => flipBit(ciphertext, byteIndex, bitIndex)).toThrow(RangeError);
+  });
+});
+
+describe("rankPositions", () => {
+  const a = bytes("Meet me at the station at ten, and bring the map.");
+  const b = bytes("The train is late, so wait near the ticket office");
+  const pad = Uint8Array.from(a, (_, i) => (i * 73 + 41) % 256);
+  const xor = xorOverlap(encrypt(a, pad), encrypt(b, pad));
+
+  it("puts the true position of a 10-letter crib first", () => {
+    const { ranked } = rankPositions(xor, bytes("he station"));
+    expect(ranked[0]?.position).toBe(12);
+    expect(text(ranked[0]?.revealed ?? new Uint8Array())).toBe(" late, so ");
+  });
+
+  it("accounts for every position, as ranked or ruled out", () => {
+    const { ranked, ruledOut } = rankPositions(xor, bytes("station"));
+    expect(ranked.length + ruledOut).toBe(xor.length - "station".length + 1);
+    expect(ruledOut).toBeGreaterThan(0);
+    const positions = new Set(ranked.map((entry) => entry.position));
+    expect(positions.size).toBe(ranked.length);
+  });
+
+  it("lists the best score first", () => {
+    const scores = rankPositions(xor, bytes("the")).ranked.map((e) => e.score);
+    expect(scores).toEqual([...scores].sort((x, y) => y - x));
+  });
+
+  it("rules out a position that reveals a byte outside printable ASCII", () => {
+    // Position 0 reveals "e", and position 1 reveals 0x80 xor 0x65.
+    const { ranked, ruledOut } = rankPositions(
+      Uint8Array.of(0, 0x80),
+      bytes("e"),
+    );
+    expect(ranked.map((entry) => entry.position)).toEqual([0]);
+    expect(ruledOut).toBe(1);
+  });
+
+  it("keeps position order when scores are equal", () => {
+    const { ranked } = rankPositions(new Uint8Array(6), bytes("at"));
+    expect(ranked.map((entry) => entry.position)).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it("gives the same list on every run", () => {
+    expect(rankPositions(xor, bytes("the"))).toEqual(
+      rankPositions(xor, bytes("the")),
+    );
+  });
+
+  it("has no positions for an empty crib or one that does not fit", () => {
+    const none = { ranked: [], ruledOut: 0 };
+    expect(rankPositions(xor, new Uint8Array())).toEqual(none);
+    expect(rankPositions(new Uint8Array(2), bytes("the"))).toEqual(none);
   });
 });

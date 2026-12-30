@@ -2,6 +2,8 @@
 // XOR of the messages, because the pad cancels. Every function here takes ciphertexts and what the learner typed.
 // None takes a pad or a hidden message, so the tool cannot read the answer. Positions count bytes from 0.
 
+import { byteScore } from "../analysis/byteScore";
+
 // The XOR of two ciphertexts. Bytes past the end of the shorter one have nothing to compare with.
 export function xorOverlap(first: Uint8Array, second: Uint8Array): Uint8Array {
   return first
@@ -58,4 +60,36 @@ export function flipBit(
   const flipped = data.slice();
   flipped[byteIndex] = byte ^ (1 << bitIndex);
   return flipped;
+}
+
+export interface RankedPosition {
+  position: number;
+  revealed: Uint8Array;
+  // From byteScore. Higher is more like English.
+  score: number;
+}
+
+export interface PositionRanking {
+  // Best first. Equal scores stay in position order.
+  ranked: RankedPosition[];
+  // How many positions reveal a byte that is not printable text.
+  ruledOut: number;
+}
+
+// Tries the crib at every position. A crib that is empty or does not fit has no positions.
+export function rankPositions(
+  xor: Uint8Array,
+  crib: Uint8Array,
+): PositionRanking {
+  const ranked: RankedPosition[] = [];
+  let ruledOut = 0;
+  for (let position = 0; position + crib.length <= xor.length; position++) {
+    const placed = placeCrib(xor, crib, position);
+    if (placed.status === "refused") break;
+    const score = byteScore(placed.revealed);
+    if (score === null) ruledOut++;
+    else ranked.push({ position, revealed: placed.revealed, score });
+  }
+  ranked.sort((a, b) => b.score - a.score);
+  return { ranked, ruledOut };
 }
