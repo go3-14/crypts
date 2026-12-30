@@ -15,7 +15,15 @@ import { TrialPlayer } from "./trialPlayer";
 // passes once the rows that did not change are skipped and the lines off screen are not drawn. The timings are not asserted here (they depend on the machine);
 // they are measured on a production build of React and recorded in the Freeze gate.
 
-const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+// Waits until the browser has drawn two frames. The tape measures its width with a ResizeObserver and follows
+// its scroll position, and the browser reports both only when it draws. A timer alone can end before that, and
+// the first full redraw of the tape is then counted as part of a move.
+const settle = () =>
+  new Promise<void>((resolve) =>
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => setTimeout(resolve, 0)),
+    ),
+  );
 
 function button(label: string): HTMLButtonElement {
   const element = document.querySelector<HTMLButtonElement>(
