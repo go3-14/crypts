@@ -93,3 +93,88 @@ export function rankPositions(
   ranked.sort((a, b) => b.score - a.score);
   return { ranked, ruledOut };
 }
+
+// A crib the learner has fixed in place. The XOR alone cannot tell which message a word belongs to, so the
+// learner says so, and can change it.
+export interface Lock {
+  position: number;
+  crib: Uint8Array;
+  owner: "first" | "second";
+}
+
+// The bytes known so far, one entry per byte of the overlap. Unknown bytes are null.
+export interface KnownBytes {
+  first: (number | null)[];
+  second: (number | null)[];
+}
+
+export type LockChange =
+  | { status: "ok"; locks: readonly Lock[] }
+  // The first byte where the lock disagrees with one already held.
+  | { status: "clash"; index: number }
+  | Extract<CribPlacement, { status: "refused" }>;
+
+// The locks must come from addLock or swapLock for the same XOR.
+export function applyLocks(
+  xor: Uint8Array,
+  locks: readonly Lock[],
+): KnownBytes {
+  const known: KnownBytes = {
+    first: Array.from(xor, () => null),
+    second: Array.from(xor, () => null),
+  };
+  for (const { position, crib, owner } of locks) {
+    const placed = placeCrib(xor, crib, position);
+    if (placed.status === "refused") {
+      throw new RangeError(`lock at byte ${position}: ${placed.reason}`);
+    }
+    const other = owner === "first" ? "second" : "first";
+    known[owner].splice(position, crib.length, ...crib);
+    known[other].splice(position, crib.length, ...placed.revealed);
+  }
+  return known;
+}
+
+// Where a lock disagrees with the others. One message is enough to compare, because the XOR fixes the other.
+function clashIndex(
+  xor: Uint8Array,
+  others: readonly Lock[],
+  lock: Lock,
+): number {
+  const held = applyLocks(xor, others).first;
+  return applyLocks(xor, [lock]).first.findIndex(
+    (byte, i) => byte !== null && held[i] !== null && held[i] !== byte,
+  );
+}
+
+export function addLock(
+  xor: Uint8Array,
+  locks: readonly Lock[],
+  lock: Lock,
+): LockChange {
+  const placed = placeCrib(xor, lock.crib, lock.position);
+  if (placed.status === "refused") return placed;
+  const index = clashIndex(xor, locks, lock);
+  return index === -1
+    ? { status: "ok", locks: [...locks, lock] }
+    : { status: "clash", index };
+}
+
+// Moves one lock to the other message. The list keeps its order.
+export function swapLock(
+  xor: Uint8Array,
+  locks: readonly Lock[],
+  lockIndex: number,
+): LockChange {
+  const lock = locks[lockIndex];
+  if (lock === undefined) throw new RangeError(`no lock at ${lockIndex}`);
+  const swapped: Lock = {
+    ...lock,
+    owner: lock.owner === "first" ? "second" : "first",
+  };
+  const others = locks.filter((_, i) => i !== lockIndex);
+  const index = clashIndex(xor, others, swapped);
+  return index === -1
+    ? { status: "ok", locks: locks.map((l) => (l === lock ? swapped : l)) }
+    : { status: "clash", index };
+}

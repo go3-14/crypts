@@ -3,10 +3,14 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
+  addLock,
+  applyLocks,
   flipBit,
   placeCrib,
   rankPositions,
+  swapLock,
   xorOverlap,
+  type Lock,
 } from "../../app/attacks/reusedPad";
 import { PAD_BYTE_LIMIT } from "../../app/engine/limits";
 
@@ -193,5 +197,121 @@ describe("rankPositions", () => {
     const none = { ranked: [], ruledOut: 0 };
     expect(rankPositions(xor, new Uint8Array())).toEqual(none);
     expect(rankPositions(new Uint8Array(2), bytes("the"))).toEqual(none);
+  });
+});
+
+describe("locked pieces", () => {
+  const a = bytes("attack at dawn");
+  const b = bytes("retreat at six");
+  const xor = xorOverlap(a, b);
+  const lock = (
+    position: number,
+    crib: string,
+    owner: Lock["owner"],
+  ): Lock => ({ position, crib: bytes(crib), owner });
+
+  // Adds locks one by one and fails the test if one is not accepted.
+  function lockAll(...locks: Lock[]): readonly Lock[] {
+    return locks.reduce<readonly Lock[]>((held, next) => {
+      const result = addLock(xor, held, next);
+      if (result.status !== "ok") throw new Error(result.status);
+      return result.locks;
+    }, []);
+  }
+
+  it("starts with every byte of both messages unknown", () => {
+    expect(applyLocks(Uint8Array.of(1, 2), [])).toEqual({
+      first: [null, null],
+      second: [null, null],
+    });
+  });
+
+  it("gives the crib to its owner and the revealed bytes to the other message", () => {
+    const known = applyLocks(xor, lockAll(lock(10, "dawn", "first")));
+    expect(known.first.slice(9)).toEqual([null, ...bytes("dawn")]);
+    expect(known.second.slice(9)).toEqual([null, ...bytes(" six")]);
+  });
+
+  it("recovers both messages when the locks cover the whole overlap", () => {
+    const known = applyLocks(
+      xor,
+      lockAll(lock(0, "retreat", "second"), lock(7, "at dawn", "first")),
+    );
+    expect(known.first).toEqual([...a]);
+    expect(known.second).toEqual([...b]);
+  });
+
+  it("keeps every known pair equal to the XOR", () => {
+    fc.assert(
+      fc.property(
+        reusedPad,
+        fc.nat(),
+        fc.constantFrom("first" as const, "second" as const),
+        ([m1, m2, pad], from, owner) => {
+          const x = xorOverlap(encrypt(m1, pad), encrypt(m2, pad));
+          const position = from % x.length;
+          const crib = Uint8Array.of(0x65);
+          const known = applyLocks(x, [{ position, crib, owner }]);
+          expect(
+            (known.first[position] ?? 0) ^ (known.second[position] ?? 0),
+          ).toBe(x[position]);
+        },
+      ),
+    );
+  });
+
+  it("accepts overlapping locks that agree, from either message", () => {
+    expect(
+      lockAll(lock(0, "attack", "first"), lock(4, "eat at", "second")),
+    ).toHaveLength(2);
+  });
+
+  it("refuses a lock that disagrees, and names the first byte that clashes", () => {
+    const held = lockAll(lock(0, "attack", "first"));
+    expect(addLock(xor, held, lock(3, "acts", "first"))).toEqual({
+      status: "clash",
+      index: 5,
+    });
+    expect(held).toHaveLength(1);
+  });
+
+  it("refuses a lock that does not fit, with the reason", () => {
+    expect(addLock(xor, [], lock(12, "dawn", "first"))).toEqual({
+      status: "refused",
+      reason: "out-of-range",
+    });
+  });
+
+  it("exchanges the two messages when a lone lock is swapped, and swapping twice undoes it", () => {
+    const held = lockAll(lock(10, "dawn", "first"));
+    const before = applyLocks(xor, held);
+    const swapped = swapLock(xor, held, 0);
+    if (swapped.status !== "ok") throw new Error(swapped.status);
+    expect(applyLocks(xor, swapped.locks)).toEqual({
+      first: before.second,
+      second: before.first,
+    });
+    expect(swapLock(xor, swapped.locks, 0)).toEqual({
+      status: "ok",
+      locks: held,
+    });
+  });
+
+  it("refuses a swap that would clash with another lock", () => {
+    const held = lockAll(
+      lock(0, "attack", "first"),
+      lock(4, "eat at", "second"),
+    );
+    expect(swapLock(xor, held, 1)).toEqual({ status: "clash", index: 4 });
+  });
+
+  it("throws when asked to swap a lock that is not there", () => {
+    expect(() => swapLock(xor, [], 0)).toThrow(RangeError);
+  });
+
+  it("throws when a lock was made for a different pair and does not fit", () => {
+    expect(() =>
+      applyLocks(Uint8Array.of(1), [lock(0, "dawn", "first")]),
+    ).toThrow(RangeError);
   });
 });
