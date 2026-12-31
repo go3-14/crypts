@@ -168,12 +168,15 @@ test("a text with other characters says so, and the picture drops them", async (
   expect(blockLetters()).toEqual(["I", "T"]);
 });
 
+// The visible message. A hidden live region before it repeats the text after a pause, so on a slow run the text is
+// on the page twice.
+const noOutputMessage = () =>
+  page.getByText("No output: the key has no inverse mod 26.").last();
+
 test("a key with no inverse keeps its entries, shows the explanation and gives no output", async () => {
   await renderPage();
   await setWorkingKey("2", "3", "2", "4");
-  await expect
-    .element(page.getByText("No output: the key has no inverse mod 26."))
-    .toBeVisible();
+  await expect.element(noOutputMessage()).toBeVisible();
   expect(pageText()).toContain(
     "The greatest common factor of 2 and 26 is 2, so the key has no inverse mod 26.",
   );
@@ -246,9 +249,7 @@ test("the invalid key message is announced politely after a pause with no typing
 test("Copy link is blocked while the key has no inverse, and the entries stay as typed", async () => {
   await renderPage();
   await setWorkingKey("2", "3", "2", "4");
-  await expect
-    .element(page.getByText("No output: the key has no inverse mod 26."))
-    .toBeVisible();
+  await expect.element(noOutputMessage()).toBeVisible();
   expect(entryAt(2, 2)).toBe("4");
 });
 
@@ -256,9 +257,7 @@ test("Decrypt with a key that has no inverse gives no decrypted text", async () 
   await renderPage();
   await page.getByRole("button", { name: "Decrypt" }).click();
   await setWorkingKey("2", "3", "2", "4");
-  await expect
-    .element(page.getByText("No output: the key has no inverse mod 26."))
-    .toBeVisible();
+  await expect.element(noOutputMessage()).toBeVisible();
   expect(pageText()).not.toContain("Decrypted text:");
 });
 
