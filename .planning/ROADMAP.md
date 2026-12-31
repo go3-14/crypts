@@ -290,8 +290,9 @@ Plans:
 - [x] 05-01-PLAN.md: Reused-pad logic: XOR, crib ranking, locks and bit flips (wave 1)
 - [x] 05-02-PLAN.md: Crib workbench component (wave 2)
 - [x] 05-03-PLAN.md: Picture demo and bit flipping (wave 2)
+- [x] 05-04-PLAN.md: One-time pad page (wave 3)
 
-Still to plan, in this order: the one-time pad page (05-04, the first page to use the tool), ChaCha20, RC4 and LFSR. RC4 needs its sample size measured first (D-25).
+Still to plan, in this order: ChaCha20, RC4 and LFSR. RC4 needs its sample size measured first (D-25).
 
 **UI hint**: yes
 **Notes**: Build the reused-pad tool as a shared component, since the modes phase uses it for CTR. Measure how many samples RC4 bias needs in a browser.
