@@ -1,0 +1,37 @@
+/* A labelled select, such as the format of a byte field. */
+
+/* The label sits above its control. The selects are a fixed width, so a long example name is cut
+   with an ellipsis instead of narrowing the control until it is unreadable. */
+.picker {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 280px);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.picker--compact {
+  width: min(100%, 160px);
+}
+
+.picker .select-trigger {
+  width: 100%;
+  min-width: 0;
+}
+
+/* A zero basis keeps the long example label out of the minimum width, so the control can shrink
+   to the line it is on and the text is cut with an ellipsis. */
+.picker .select-trigger__value {
+  flex: 1 1 auto;
+  width: 0;
+  text-align: left;
+}
+
+.picker .select-trigger__value > * {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

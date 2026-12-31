@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
-import { Select } from "@base-ui/react/select";
+import { useState } from "react";
 import { NR_BY_KEY_SIZE, type AesKeySize } from "../../../engine/aes";
 import { parseBytes, type ByteFormat } from "../../../engine/format";
 import { Icon } from "../../../ui/Icon";
+import { FORMAT_OPTIONS, PickerSelect } from "../../../ui/input/PickerSelect";
 import { ReplaceDialog } from "../../../ui/input/ReplaceDialog";
+import { useSettled } from "../../../ui/input/useSettled";
 import "../../../ui/input/input.css";
 import "./aesInput.css";
 import {
@@ -63,13 +64,6 @@ const SIZE_OPTIONS = AES_KEY_SIZES.map((size) => ({
   value: String(size),
   label: `${AES_SIZE_LABEL[size]}, ${NR_BY_KEY_SIZE[size]} rounds`,
 }));
-
-const FORMAT_OPTIONS: readonly { value: ByteFormat; label: string }[] = [
-  { value: "text", label: "Text (UTF-8)" },
-  { value: "hex", label: "Hex" },
-  { value: "binary", label: "Binary" },
-  { value: "base64", label: "Base64" },
-];
 
 const FORMAT_NAME: Readonly<Record<ByteFormat, string>> = {
   text: "Text",
@@ -201,17 +195,6 @@ function parseSize(value: string): AesKeySize | null {
   return found ?? null;
 }
 
-// The polite region waits 300ms after the last change, so a screen reader does not announce each
-// keystroke. The visible message is always immediate.
-function useSettled(value: string, delay: number): string {
-  const [settled, setSettled] = useState("");
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSettled(value), delay);
-    return () => window.clearTimeout(timer);
-  }, [value, delay]);
-  return settled;
-}
-
 function Marker({ shape }: { shape: "circle" | "triangle" | "diamond" }) {
   return (
     <svg
@@ -230,84 +213,6 @@ function Marker({ shape }: { shape: "circle" | "triangle" | "diamond" }) {
         <polygon points="6,0.5 11.5,6 6,11.5 0.5,6" fill="currentColor" />
       )}
     </svg>
-  );
-}
-
-interface PickerOption {
-  value: string;
-  label: string;
-}
-
-// A Base UI select with an accessible name of its own, and a visible label that is only text.
-function PickerSelect({
-  name,
-  visibleLabel,
-  value,
-  options,
-  onValueChange,
-  compact = false,
-}: {
-  name: string;
-  visibleLabel: string;
-  value: string | null;
-  options: readonly PickerOption[];
-  onValueChange: (value: string) => void;
-  compact?: boolean;
-}) {
-  return (
-    <div className={compact ? "aes-picker aes-picker--compact" : "aes-picker"}>
-      <span className="field-label">{visibleLabel}</span>
-      <Select.Root
-        items={options.map((option) => ({
-          value: option.value,
-          label: option.label,
-        }))}
-        value={value}
-        onValueChange={(next) => {
-          if (typeof next === "string") {
-            onValueChange(next);
-          }
-        }}
-      >
-        <Select.Trigger className="select-trigger" aria-label={name}>
-          <span className="select-trigger__value">
-            <Select.Value />
-          </span>
-          <svg
-            className="select-trigger__chevron"
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path
-              d="M7 10l5 5 5-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </Select.Trigger>
-        <Select.Portal>
-          <Select.Positioner className="select-positioner" sideOffset={4}>
-            <Select.Popup className="select-popup">
-              {options.map((option) => (
-                <Select.Item
-                  key={option.value}
-                  value={option.value}
-                  className="select-item"
-                >
-                  <Select.ItemText>{option.label}</Select.ItemText>
-                </Select.Item>
-              ))}
-            </Select.Popup>
-          </Select.Positioner>
-        </Select.Portal>
-      </Select.Root>
-    </div>
   );
 }
 
