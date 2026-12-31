@@ -34,6 +34,8 @@ Printable-only leaves about 38 of 55 positions for a 6-letter crib, so it is a f
 
 **Limits of this measurement:** few passages, and prose only. The crib was always really in the message. The space, punctuation and digit rates were chosen by hand. Plan 05-01 repeats it with a committed script, and the page shows only those committed figures.
 
+**Repeated in plan 05-01** on Moby-Dick, a book not used to choose the method, with 1,000 trials per cell (`app/analysis/data/reused-pad-reliability.json`). At 60 bytes the results are better than the prototype's: a 6-letter crib was first in 79% of trials and in the top five in 99%. The method and rates were not changed after seeing this, apart from scaling the rates to add up to 1 before the run. Longer messages are harder: at 240 bytes the same crib was first in 53% and in the top five in 90%. The page must use the row that fits the message length.
+
 ### Placement
 
 | Part | Location | Reason |
