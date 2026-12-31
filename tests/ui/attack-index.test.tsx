@@ -20,9 +20,10 @@ import { PLAYFAIR_ATTACK_MAP } from "../../app/algorithms/playfair/attack-map";
 import { ENIGMA_ATTACK_MAP } from "../../app/algorithms/enigma/attack-map";
 import { RAIL_FENCE_ATTACK_MAP } from "../../app/algorithms/rail-fence/attack-map";
 import { COLUMNAR_ATTACK_MAP } from "../../app/algorithms/columnar-transposition/attack-map";
+import { OTP_ATTACK_MAP } from "../../app/algorithms/one-time-pad/attack-map";
 import type { AttackMapRow } from "../../app/attacks/types";
 
-// The rows of the twelve open pages, keyed by page slug, as the index must list them.
+// The rows of the thirteen open pages, keyed by page slug, as the index must list them.
 const PAGE_ROWS: [string, readonly AttackMapRow[]][] = [
   ["caesar", CAESAR_ATTACK_MAP],
   ["affine", AFFINE_ATTACK_MAP],
@@ -36,6 +37,7 @@ const PAGE_ROWS: [string, readonly AttackMapRow[]][] = [
   ["enigma", ENIGMA_ATTACK_MAP],
   ["rail-fence", RAIL_FENCE_ATTACK_MAP],
   ["columnar-transposition", COLUMNAR_ATTACK_MAP],
+  ["one-time-pad", OTP_ATTACK_MAP],
 ];
 const TOTAL_ROWS = PAGE_ROWS.reduce((sum, [, rows]) => sum + rows.length, 0);
 
@@ -107,7 +109,7 @@ test("the header names the techniques and pages from the maps, and the summary i
     .element(page.getByRole("heading", { level: 1, name: "Attacks" }))
     .toBeVisible();
   const summary = scope.querySelector(".attack-index__header .label-muted");
-  expect(summary?.textContent).toMatch(/^\d+ techniques on 12 pages\. /);
+  expect(summary?.textContent).toMatch(/^\d+ techniques on 13 pages\. /);
 });
 
 test("with every filter off the full list shows and the count of entries is stated", async () => {

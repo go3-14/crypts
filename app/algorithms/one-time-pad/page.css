@@ -1,0 +1,140 @@
+/* Styles for the one-time pad page only. The section frame is in app/ui/algorithm/sections.css, and the reused-pad
+   tool has its own styles. Font sizes stay on the type scale (13, 16 and 20 px). */
+
+.otp-page {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-width: 0;
+}
+
+.otp-text,
+.otp-note {
+  margin: 0;
+  max-width: 68ch;
+}
+
+.otp-output {
+  overflow-wrap: anywhere;
+}
+
+.otp-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 1023px) {
+  .otp-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.otp-bits {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.otp-bits table {
+  border-collapse: separate;
+  border-spacing: 2px;
+}
+
+.otp-bits caption {
+  padding-bottom: 8px;
+  color: var(--text-2);
+  font-size: 13px;
+  text-align: left;
+}
+
+.otp-bits th {
+  padding-right: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.otp-bits td {
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  border-radius: 4px;
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 16px;
+  text-align: center;
+}
+
+.otp-bits__row--plain td {
+  background: var(--plain-tint);
+  color: var(--plain-cell-text);
+}
+
+.otp-bits__row--key td {
+  background: var(--key-tint);
+  color: var(--key-cell-text);
+}
+
+.otp-bits__row--cipher td {
+  background: var(--cipher-tint);
+  color: var(--cipher-cell-text);
+}
+
+.otp-fits,
+.otp-fits__field,
+.otp-reuse__bench,
+.otp-own {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.otp-fits .heading {
+  margin: 0;
+}
+
+.otp-fits__field,
+.otp-own__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.otp-fits__input {
+  max-width: 68ch;
+  min-height: 44px;
+}
+
+.otp-reuse {
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+}
+
+.otp-reuse__bench {
+  scroll-margin-top: 120px;
+}
+
+.otp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.otp-answer {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.otp-answer dt {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.otp-answer dd {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}

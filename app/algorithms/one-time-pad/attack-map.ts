@@ -1,0 +1,72 @@
+// The one-time pad attack map. Row ids are public anchors: attack-<id>, and demo-<id> for a live demo.
+import type { AttackMapRow } from "../../attacks/types";
+
+export const OTP_ATTACK_MAP: readonly AttackMapRow[] = [
+  {
+    id: "pad-reuse",
+    name: "Read two messages under one pad",
+    technique: { id: "key-reuse", name: "Key reuse" },
+    needs: "Two ciphertexts made with the same pad, and a word to guess",
+    exploits:
+      "The pad cancels when the ciphertexts are combined, which leaves the two messages XORed together",
+    result: "Both messages, piece by piece",
+    complexity: "One XOR per byte, then guessing by hand",
+    cause: "misuse",
+    causeNote: "same pad on two messages",
+    feasibility: "practical",
+    feasibilityNote: "",
+    demo: "live-below",
+    demoNote: "",
+  },
+  {
+    id: "bit-flipping",
+    name: "Change a message without reading it",
+    technique: { id: "bit-flipping", name: "Bit flipping" },
+    needs: "The chance to change the ciphertext on its way",
+    exploits:
+      "Flipping a ciphertext bit flips the same bit of the message, and nothing detects it",
+    result: "A changed message, if the attacker knows part of the original",
+    complexity: "One XOR per changed byte",
+    cause: "algorithm",
+    causeNote: "no check that the message is unchanged",
+    feasibility: "practical",
+    feasibilityNote: "",
+    demo: "live-below",
+    demoNote: "",
+  },
+  {
+    id: "predictable-pad",
+    name: "Predict the pad",
+    technique: {
+      id: "predictable-randomness",
+      name: "Predictable randomness",
+    },
+    needs: "A pad from a weak generator, a book or a person",
+    exploits:
+      "Some pads are more likely than others, so they can be tried first",
+    result: "The message",
+    complexity: "Depends on how the pad was made",
+    cause: "misuse",
+    causeNote: "pad not random",
+    feasibility: "misuse-only",
+    feasibilityNote: "",
+    demo: "text-only",
+    demoNote: "",
+  },
+  {
+    id: "every-pad",
+    name: "Try every pad",
+    technique: { id: "full-key-recovery", name: "Full key recovery" },
+    needs: "One ciphertext and unlimited computing power",
+    exploits: "Nothing. Every message of that length appears once",
+    result: "No way to tell which message is the real one",
+    complexity: "256^n pads for n bytes",
+    complexityParts: ["256", { sup: "n" }, " pads for n bytes"],
+    cause: "none-known",
+    causeNote: "",
+    feasibility: "none-known",
+    feasibilityNote: "proved, for a random pad used once",
+    demo: "text-only",
+    demoNote: "Text only. The part above shows why.",
+  },
+];

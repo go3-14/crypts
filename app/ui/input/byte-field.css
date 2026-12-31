@@ -1,0 +1,21 @@
+/* A byte field. Long runs without a space, such as Base64, break anywhere, so the field never widens the page. */
+
+.byte-field {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.byte-field__text {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.byte-field__text--invalid {
+  border: 2px solid var(--danger);
+  padding: 7px 11px;
+}
+
+.byte-field .field-message span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

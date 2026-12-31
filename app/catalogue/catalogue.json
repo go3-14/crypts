@@ -106,11 +106,12 @@
   {
     "slug": "one-time-pad",
     "name": "One-time pad",
+    "subtitle": "XOR with a random pad as long as the message. It cannot be broken if the pad is random, secret and used once.",
     "family": "Stream",
     "status": "secure",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "lfsr",

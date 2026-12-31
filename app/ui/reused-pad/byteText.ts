@@ -6,7 +6,7 @@ export function isText(byte: number): boolean {
 }
 
 export function hexByte(byte: number): string {
-  return byte.toString(16).toUpperCase().padStart(2, "0");
+  return byte.toString(16).padStart(2, "0");
 }
 
 // What a cell shows. A space gets a visible mark.

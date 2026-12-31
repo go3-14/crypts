@@ -470,6 +470,7 @@ const PHASE4_BUILT_PAGES = [
   "ciphers/rail-fence/index.html",
   "ciphers/columnar-transposition/index.html",
   "ciphers/hill/index.html",
+  "ciphers/one-time-pad/index.html",
   "lab/index.html",
 ];
 
@@ -495,6 +496,7 @@ const PHASE4_ATTACK_RUNS = [
   { slug: "rail-fence", run: "Rank the rail counts" },
   { slug: "columnar-transposition", run: "Run the width and order search" },
   { slug: "hill", run: "Solve the key" },
+  { slug: "one-time-pad", run: "Rank the positions" },
 ] as const;
 
 for (const { slug, run } of PHASE4_ATTACK_RUNS) {

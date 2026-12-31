@@ -56,4 +56,9 @@ export const CIPHER_PAGES: Readonly<Record<ShareAlgorithm, CipherPage>> = {
     slug: "columnar-transposition",
     route: "/ciphers/columnar-transposition",
   },
+  otp: {
+    name: "One-time pad",
+    slug: "one-time-pad",
+    route: "/ciphers/one-time-pad",
+  },
 };
