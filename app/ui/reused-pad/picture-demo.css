@@ -1,0 +1,26 @@
+.pad-pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.pad-pictures__item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+/* 64 pixels at 3 px each, so every dot is the same size. */
+.pad-picture {
+  display: block;
+  width: 192px;
+  height: 192px;
+  border: 1px solid var(--ctrl);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--ink);
+}
