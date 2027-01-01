@@ -7,7 +7,7 @@ import { PseudocodePanel, type ListingLine } from "./PseudocodePanel";
 import { Transport } from "./Transport";
 import { WorkedStep } from "./WorkedStep";
 import { TapeWindow } from "../views/TapeWindow";
-import "./Player.css";
+import "./player-layout.css";
 
 // The keyboard map rows, from the UI contract. Every action is also a button or control.
 const KEY_ROWS: readonly (readonly [string, string])[] = [

@@ -1,0 +1,2 @@
+# Same line endings on every system. Some tests read source files and expect LF.
+* text=auto eol=lf

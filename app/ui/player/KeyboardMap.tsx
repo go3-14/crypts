@@ -1,5 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
-import "./Player.css";
+import "./player-layout.css";
 
 // The keyboard map dialog, shared by every player on the site. Each player passes its own rows and says where
 // the shortcuts apply. Every action in it is also a button or control.

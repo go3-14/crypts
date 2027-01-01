@@ -133,4 +133,5 @@ for (const check of checks) {
 }
 
 console.log(failed === 0 ? "All checks passed." : `${failed} check(s) failed.`);
-process.exit(failed === 0 ? 0 : 1);
+// Set the code and let Node finish. Calling process.exit() while fetch is closing its sockets can crash Node on Windows.
+process.exitCode = failed === 0 ? 0 : 1;
