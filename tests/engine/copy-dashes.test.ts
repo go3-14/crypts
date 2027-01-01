@@ -16,6 +16,7 @@ const PAGE_FOLDERS = [
   "rail-fence",
   "columnar-transposition",
   "hill",
+  "one-time-pad",
 ] as const;
 
 const SCANNED_ROOTS = [
@@ -33,11 +34,11 @@ function filesUnder(dir: string): string[] {
   });
 }
 
-describe("Phase 4 copy has no em dash or en dash (OI15)", () => {
+describe("Phase 4 and 5 copy has no em dash or en dash (OI15)", () => {
   const files = SCANNED_ROOTS.flatMap(filesUnder);
 
   it("finds the page and lab files to scan", () => {
-    // Six page folders and the lab hold far more than a handful of files.
+    // The page folders and the lab hold far more than a handful of files.
     expect(files.length).toBeGreaterThan(40);
   });
 

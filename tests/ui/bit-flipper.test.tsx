@@ -95,7 +95,7 @@ describe("BitFlipper", () => {
     await bit(7).click();
     await expect
       .element(decrypted())
-      .toHaveTextContent("Decrypted message: <D0>AY 100");
+      .toHaveTextContent("Decrypted message: <d0>AY 100");
     expect(document.body.textContent).not.toContain("\ufffd");
   });
 

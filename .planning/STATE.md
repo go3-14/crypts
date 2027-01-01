@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 Phase: 04 (Remaining Classical Ciphers) — EXECUTING
 Plan: 51 of 51
 Status: Verifying Phase 4
-Next: Do the manual checks in 03-UAT.md and 04-UAT.md and the open list in 02-VERIFICATION.md. Phase 5 is discussed and partly planned: 05-01 to 05-03 are done. Next, plan 05-04, the one-time pad page
+Next: Do the manual checks in 03-UAT.md and 04-UAT.md and the open list in 02-VERIFICATION.md. Phase 5 is discussed and partly planned: 05-01 to 05-04 are done. Next, plan the ChaCha20 page
 Last activity: 2026-12-29 — Phase 4 verified, PR 7 opened
 
 Progress: [█░░░░░░░░░] 9%

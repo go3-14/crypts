@@ -252,6 +252,16 @@ const ROUND_TRIP_PAGES: RoundTripPage[] = [
     setKey: async () => async () => "no key",
   },
   {
+    slug: "one-time-pad",
+    name: "One-time pad",
+    carriesSection: true,
+    // A typed pad, long enough for the text. The link must bring back every byte of it.
+    setKey: async (page) => {
+      await page.locator("#key-input").fill("a5 ".repeat(20).trim());
+      return async () => page.locator("#key-input").inputValue();
+    },
+  },
+  {
     slug: "substitution",
     name: "Simple substitution cipher",
     carriesSection: true,

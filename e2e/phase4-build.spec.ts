@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 // serves, before any script runs (Open Item 16).
 const BUILD = fileURLToPath(new URL("../build/client/", import.meta.url));
 
-// The six Phase 4 pages and the lab. Each title is the page's own h1 in its pre-rendered HTML.
+// The Phase 4 pages, the Phase 5 pages and the lab. Each title is the page's own h1 in its pre-rendered HTML.
 const PAGES = [
   { slug: "autokey", title: "Autokey cipher" },
   { slug: "enigma", title: "Enigma machine" },
@@ -14,6 +14,7 @@ const PAGES = [
   { slug: "rail-fence", title: "Rail fence cipher" },
   { slug: "columnar-transposition", title: "Columnar transposition" },
   { slug: "hill", title: "Hill cipher" },
+  { slug: "one-time-pad", title: "One-time pad" },
 ] as const;
 
 const LAB_TITLE = "Text analysis lab";

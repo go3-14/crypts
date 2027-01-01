@@ -61,7 +61,7 @@ function roundTrip(payload: Parameters<typeof encodeShare>[0]) {
 
 describe("Phase 4 share values", () => {
   it("adds the six Phase 4 values after the Phase 3 values, in order", () => {
-    expect([...SHARE_ALGORITHMS.slice(6)]).toEqual([...PHASE_4_VALUES]);
+    expect([...SHARE_ALGORITHMS.slice(6, 12)]).toEqual([...PHASE_4_VALUES]);
     expect(SHARE_ALGORITHMS.slice(0, 6)).toEqual([
       "aes",
       "vig",

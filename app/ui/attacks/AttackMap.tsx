@@ -134,7 +134,17 @@ export function feasibilityText(row: AttackMapRow): string {
   return `${word}: ${row.feasibilityNote}`;
 }
 
-export function AttackMap({ rows }: { rows: readonly AttackMapRow[] }) {
+const DEFAULT_LEGEND =
+  "Demo legend: Live means the page runs it on the current input. Text only means the page explains the attack and links to its planned page.";
+
+export function AttackMap({
+  rows,
+  // What Live and Text only mean, for a page whose demos do not use the learner's input.
+  legend = DEFAULT_LEGEND,
+}: {
+  rows: readonly AttackMapRow[];
+  legend?: string;
+}) {
   return (
     <div className="attack-map">
       <p className="attack-map__intro">
@@ -186,10 +196,7 @@ export function AttackMap({ rows }: { rows: readonly AttackMapRow[] }) {
           </tbody>
         </table>
       </div>
-      <p className="attack-map__legend">
-        Demo legend: Live means the page runs it on the current input. Text only
-        means the page explains the attack and links to its planned page.
-      </p>
+      <p className="attack-map__legend">{legend}</p>
     </div>
   );
 }
