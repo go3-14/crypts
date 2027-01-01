@@ -1,0 +1,167 @@
+{
+  "source": {
+    "title": "Moby-Dick; or, The Whale",
+    "author": "Herman Melville",
+    "publisher": "Project Gutenberg, eBook 2701",
+    "url": "https://www.gutenberg.org/ebooks/2701",
+    "licence": "Public domain in the United States",
+    "sha256": "b5e88b71a1cda068e9ab1d94344c9d932338ba6da1a66def97a1aecd9cfcc87d"
+  },
+  "seed": 2026,
+  "asOf": "2026-12-30",
+  "measure": {
+    "script": "scripts/measure-reused-pad.mjs",
+    "first": "trials where the true position is the first in rankPositions",
+    "topFive": "trials where it is one of the first five",
+    "crib": "a run of characters cut from one of the messages, so it is always really there"
+  },
+  "rows": [
+    {
+      "messageBytes": 60,
+      "cribBytes": 3,
+      "trials": 1000,
+      "first": 361,
+      "topFive": 837
+    },
+    {
+      "messageBytes": 60,
+      "cribBytes": 4,
+      "trials": 1000,
+      "first": 549,
+      "topFive": 936
+    },
+    {
+      "messageBytes": 60,
+      "cribBytes": 5,
+      "trials": 1000,
+      "first": 690,
+      "topFive": 969
+    },
+    {
+      "messageBytes": 60,
+      "cribBytes": 6,
+      "trials": 1000,
+      "first": 793,
+      "topFive": 991
+    },
+    {
+      "messageBytes": 60,
+      "cribBytes": 8,
+      "trials": 1000,
+      "first": 917,
+      "topFive": 998
+    },
+    {
+      "messageBytes": 60,
+      "cribBytes": 10,
+      "trials": 1000,
+      "first": 967,
+      "topFive": 1000
+    },
+    {
+      "messageBytes": 60,
+      "cribBytes": 12,
+      "trials": 1000,
+      "first": 987,
+      "topFive": 999
+    },
+    {
+      "messageBytes": 120,
+      "cribBytes": 3,
+      "trials": 1000,
+      "first": 243,
+      "topFive": 665
+    },
+    {
+      "messageBytes": 120,
+      "cribBytes": 4,
+      "trials": 1000,
+      "first": 357,
+      "topFive": 803
+    },
+    {
+      "messageBytes": 120,
+      "cribBytes": 5,
+      "trials": 1000,
+      "first": 544,
+      "topFive": 922
+    },
+    {
+      "messageBytes": 120,
+      "cribBytes": 6,
+      "trials": 1000,
+      "first": 663,
+      "topFive": 962
+    },
+    {
+      "messageBytes": 120,
+      "cribBytes": 8,
+      "trials": 1000,
+      "first": 849,
+      "topFive": 993
+    },
+    {
+      "messageBytes": 120,
+      "cribBytes": 10,
+      "trials": 1000,
+      "first": 920,
+      "topFive": 993
+    },
+    {
+      "messageBytes": 120,
+      "cribBytes": 12,
+      "trials": 1000,
+      "first": 981,
+      "topFive": 998
+    },
+    {
+      "messageBytes": 240,
+      "cribBytes": 3,
+      "trials": 1000,
+      "first": 150,
+      "topFive": 463
+    },
+    {
+      "messageBytes": 240,
+      "cribBytes": 4,
+      "trials": 1000,
+      "first": 270,
+      "topFive": 650
+    },
+    {
+      "messageBytes": 240,
+      "cribBytes": 5,
+      "trials": 1000,
+      "first": 404,
+      "topFive": 823
+    },
+    {
+      "messageBytes": 240,
+      "cribBytes": 6,
+      "trials": 1000,
+      "first": 532,
+      "topFive": 900
+    },
+    {
+      "messageBytes": 240,
+      "cribBytes": 8,
+      "trials": 1000,
+      "first": 771,
+      "topFive": 976
+    },
+    {
+      "messageBytes": 240,
+      "cribBytes": 10,
+      "trials": 1000,
+      "first": 886,
+      "topFive": 988
+    },
+    {
+      "messageBytes": 240,
+      "cribBytes": 12,
+      "trials": 1000,
+      "first": 944,
+      "topFive": 994
+    }
+  ]
+}

@@ -287,7 +287,7 @@ Plans:
 **Plans**: 3 written, the rest to be planned
 
 Plans:
-- [ ] 05-01-PLAN.md: Reused-pad logic: XOR, crib ranking, locks and bit flips (wave 1)
+- [x] 05-01-PLAN.md: Reused-pad logic: XOR, crib ranking, locks and bit flips (wave 1)
 - [ ] 05-02-PLAN.md: Crib workbench component (wave 2)
 - [ ] 05-03-PLAN.md: Picture demo and bit flipping (wave 2)
 
