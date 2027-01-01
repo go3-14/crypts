@@ -1,0 +1,263 @@
+/* The crib workbench. Font sizes stay on the type scale (13, 16 and 20 px). */
+
+.pad-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.pad-tool__heading {
+  margin: 0;
+}
+
+.pad-tool__text,
+.pad-tool__note,
+.pad-tool__status {
+  margin: 0;
+  max-width: 68ch;
+}
+
+.pad-tool__note {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.pad-tool__reading {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.pad-tool__status {
+  font-weight: 600;
+}
+
+/* An empty status line takes up its own gap. It is never hidden, or a screen reader could miss the next message. */
+.pad-tool__status:empty {
+  margin-bottom: -16px;
+}
+
+.pad-tool__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pad-tool__label {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.pad-tool__input {
+  width: 100%;
+  max-width: 32ch;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--ctrl);
+  border-radius: 12px;
+  background: var(--surface-1);
+  color: var(--text);
+  font-size: 16px;
+}
+
+.pad-tool__slider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 68ch;
+}
+
+.pad-tool__control {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  touch-action: none;
+}
+
+.pad-tool__track {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--ctrl);
+}
+
+.pad-tool__indicator {
+  position: absolute;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.pad-tool__thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.pad-tool__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pad-tool .attack-btn[aria-disabled="true"] {
+  color: var(--text-3);
+  cursor: default;
+}
+
+/* The strip scrolls inside its own box, so a long crib never widens the page. The row names stay in view. */
+.pad-strip,
+.pad-ranking__scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.pad-strip__table {
+  border-collapse: separate;
+  border-spacing: 2px;
+}
+
+.pad-strip__table th {
+  position: sticky;
+  left: 0;
+  padding-right: 8px;
+  background: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.pad-strip__cell {
+  min-width: 28px;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 0;
+  border-radius: 4px;
+  background: var(--state-tint);
+  color: var(--state-cell-text);
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 16px;
+  font-variant-ligatures: none;
+  text-align: center;
+}
+
+.pad-strip__cell--crib {
+  background: var(--plain-tint);
+  color: var(--plain-cell-text);
+}
+
+.pad-strip__cell--revealed {
+  border: 1px solid var(--recovered-graphic);
+  background: var(--recovered-tint);
+  color: var(--recovered-cell-text);
+}
+
+.pad-known {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+}
+
+.pad-known__pairs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 2px;
+}
+
+.pad-known__pair {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 2px;
+  border-bottom: 3px solid transparent;
+}
+
+.pad-known__pair--crib {
+  border-bottom-color: var(--accent);
+}
+
+.pad-known__cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 28px;
+  box-sizing: border-box;
+  border: 1px dashed var(--ctrl);
+  border-radius: 4px;
+  font-size: 16px;
+}
+
+.pad-known__cell--known {
+  border: 1px solid var(--recovered-graphic);
+  background: var(--recovered-tint);
+  color: var(--recovered-cell-text);
+}
+
+.pad-locks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pad-locks__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+}
+
+.pad-locks__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pad-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pad-ranking__table {
+  border-collapse: collapse;
+}
+
+.pad-ranking__table th,
+.pad-ranking__table td {
+  padding: 4px 12px 4px 0;
+  border-bottom: 1px solid var(--hair);
+  text-align: left;
+}
+
+.pad-ranking__table th {
+  font-size: 13px;
+}
+
+.pad-ranking__table .attack-btn {
+  white-space: nowrap;
+}
+
+.pad-ranking__text {
+  white-space: pre;
+}
+
+@media (max-width: 639px) {
+  .pad-tool .attack-btn,
+  .pad-tool__input {
+    min-height: 44px;
+  }
+}
