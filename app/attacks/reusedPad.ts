@@ -178,3 +178,11 @@ export function swapLock(
     ? { status: "ok", locks: locks.map((l) => (l === lock ? swapped : l)) }
     : { status: "clash", index };
 }
+
+// Two messages the learner recovers. The page holds them, and the workbench never sees them.
+export interface HiddenPair {
+  first: string;
+  second: string;
+  // A word that is in at least one of the messages, to start with.
+  crib: string;
+}

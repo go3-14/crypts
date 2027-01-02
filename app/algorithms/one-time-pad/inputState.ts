@@ -6,20 +6,21 @@ import {
   type ByteFormat,
   type ParseResult,
 } from "../../engine/format";
-import { PAD_BYTE_LIMIT } from "../../engine/limits";
 import { applyPad } from "../../engine/onetimepad";
 import { byteIssueCopy, plural } from "../../ui/input/byteIssue";
+import {
+  limitIssue,
+  showBytes,
+  type ByteText,
+  type RandomBytes,
+} from "../../ui/input/byteFields";
 import { OTP_EXAMPLE } from "./examples";
+
+export { showBytes };
+export type { ByteText, RandomBytes };
 
 export type OtpMode = "encrypt" | "decrypt";
 export type PadSource = "example" | "random" | "typed" | "link";
-export type RandomBytes = (length: number) => Uint8Array;
-
-export interface ByteText {
-  text: string;
-  format: ByteFormat;
-}
-
 export interface OtpInput {
   mode: OtpMode;
   // The message in Encrypt and the ciphertext in Decrypt.
@@ -44,20 +45,6 @@ export function exampleInput(): OtpInput {
 
 const parse = ({ text, format }: ByteText): ParseResult =>
   parseBytes(text, format);
-
-// Bytes in a format, or in hex when they are not valid text.
-export function showBytes(bytes: Uint8Array, format: ByteFormat): ByteText {
-  const shown = formatBytes(bytes, format);
-  if (shown.ok) return { text: shown.text, format };
-  const hex = formatBytes(bytes, "hex");
-  return { text: hex.ok ? hex.text : "", format: "hex" };
-}
-
-function limitIssue(length: number): string | null {
-  return length > PAD_BYTE_LIMIT
-    ? `This is ${length} bytes. The limit is ${PAD_BYTE_LIMIT}. Remove ${plural(length - PAD_BYTE_LIMIT, "byte")}.`
-    : null;
-}
 
 export function checkInput(input: OtpInput): OtpCheck {
   const message = parse(input.message);

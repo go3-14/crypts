@@ -1,6 +1,7 @@
 // The example data of the one-time pad page. The messages were written for this site.
 import { applyPad } from "../../engine/onetimepad";
 import { seededRandom } from "../../engine/rng";
+import type { HiddenPair } from "../../attacks/reusedPad";
 
 export const OTP_EXAMPLE = {
   message: "MEET ME AT THE PIER AT NINE",
@@ -10,13 +11,6 @@ export const OTP_EXAMPLE = {
   // Another message of the same length, which fits the ciphertext just as well.
   otherReading: "DO NOT GO TO THE PIER TODAY",
 };
-
-export interface HiddenPair {
-  first: string;
-  second: string;
-  // A word that is in at least one of the messages, to start with.
-  crib: string;
-}
 
 export const HIDDEN_PAIRS: readonly HiddenPair[] = [
   {
