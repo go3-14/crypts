@@ -284,7 +284,7 @@ Plans:
   2. User can set an LFSR's register and taps, see its period, and recover the register from known keystream with Berlekamp-Massey even though the output looks random.
   3. User can step through RC4's state permutation, measure its second-byte bias live with the sample size stated, and recover a plaintext byte in a broadcast attack.
   4. User can step through ChaCha20's quarter rounds on the 4x4 state, with results that match published vectors, and see nonce reuse lead to the same break as a reused pad.
-**Plans**: 5 written, the rest to be planned
+**Plans**: 6 written, the rest to be planned
 
 Plans:
 - [x] 05-01-PLAN.md: Reused-pad logic: XOR, crib ranking, locks and bit flips (wave 1)
@@ -292,8 +292,9 @@ Plans:
 - [x] 05-03-PLAN.md: Picture demo and bit flipping (wave 2)
 - [x] 05-04-PLAN.md: One-time pad page (wave 3)
 - [x] 05-05-PLAN.md: ChaCha20 page (wave 4)
+- [x] 05-06-PLAN.md: RC4 page (wave 5)
 
-Still to plan, in this order: RC4 and LFSR. RC4 needs its sample size measured first (D-25).
+Still to plan: LFSR. RC4 needs its sample size measured first (D-25).
 
 **UI hint**: yes
 **Notes**: Build the reused-pad tool as a shared component, since the modes phase uses it for CTR. Measure how many samples RC4 bias needs in a browser.
