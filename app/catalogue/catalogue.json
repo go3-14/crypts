@@ -125,11 +125,12 @@
   {
     "slug": "rc4",
     "name": "RC4",
+    "subtitle": "A stream cipher that swaps values in a shuffled list. Its output is not random enough.",
     "family": "Stream",
     "status": "broken",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "chacha20",

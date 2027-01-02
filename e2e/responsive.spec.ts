@@ -18,6 +18,7 @@ const PAGES = [
   { name: "columnar page", address: "ciphers/columnar-transposition" },
   { name: "one-time pad page", address: "ciphers/one-time-pad" },
   { name: "ChaCha20 page", address: "ciphers/chacha20" },
+  { name: "RC4 page", address: "ciphers/rc4" },
   { name: "lab", address: "lab" },
   { name: "attack index", address: "attacks" },
   { name: "planned page", address: "ciphers/des" },

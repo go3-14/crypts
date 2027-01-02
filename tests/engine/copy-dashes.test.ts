@@ -18,6 +18,7 @@ const PAGE_FOLDERS = [
   "hill",
   "one-time-pad",
   "chacha20",
+  "rc4",
 ] as const;
 
 const SCANNED_ROOTS = [

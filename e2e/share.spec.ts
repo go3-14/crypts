@@ -279,6 +279,23 @@ const ROUND_TRIP_PAGES: RoundTripPage[] = [
     },
   },
   {
+    slug: "rc4",
+    name: "RC4",
+    carriesSection: true,
+    // The state size travels with the key, so both are read back.
+    setKey: async (page) => {
+      await page
+        .getByRole("button", { name: "256 values", exact: true })
+        .click();
+      await page.locator("#key-input").fill("a5 0b 3c 77 19");
+      return async () =>
+        [
+          await page.locator("#key-input").inputValue(),
+          await page.getByTestId("size-note").textContent(),
+        ].join("|");
+    },
+  },
+  {
     slug: "substitution",
     name: "Simple substitution cipher",
     carriesSection: true,

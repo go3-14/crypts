@@ -1,0 +1,222 @@
+/* Styles for the RC4 page only. The section frame is in app/ui/algorithm/sections.css, and the slider is in
+   app/ui/reused-pad/reused-pad.css. Font sizes stay on the type scale (13, 16 and 20 px). */
+
+.rc4-page {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  min-width: 0;
+}
+
+.rc4-text {
+  margin: 0;
+  max-width: 68ch;
+}
+
+.rc4-output {
+  overflow-wrap: anywhere;
+}
+
+.rc4-wrap {
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+
+.rc4-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 1023px) {
+  .rc4-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.rc4-size {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.rc4-view,
+.rc4-run,
+.rc4-replay,
+.rc4-broadcast {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.rc4-view {
+  gap: 12px;
+}
+
+.rc4-state {
+  width: 100%;
+  border-collapse: separate;
+  table-layout: fixed;
+  text-align: center;
+}
+
+.rc4-state--small {
+  max-width: 320px;
+  border-spacing: 4px;
+}
+
+.rc4-state--full {
+  max-width: 560px;
+  border-spacing: 1px;
+}
+
+.rc4-state caption {
+  padding-bottom: 4px;
+  color: var(--text-2);
+  font-size: 13px;
+  text-align: left;
+}
+
+.rc4-state th {
+  padding: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.rc4-cell {
+  box-sizing: border-box;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: var(--surface-1);
+}
+
+.rc4-state--small .rc4-cell {
+  height: 56px;
+  border-color: var(--hair);
+  border-radius: 8px;
+}
+
+.rc4-cell__tag {
+  display: block;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.rc4-cell__value,
+.rc4-key__cell {
+  font-family:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 13px;
+}
+
+.rc4-state--small .rc4-cell__value {
+  font-size: 16px;
+}
+
+.rc4-state .rc4-cell--j {
+  border: 2px dashed var(--text);
+}
+
+.rc4-state .rc4-cell--i {
+  border: 2px solid var(--text);
+}
+
+.rc4-state .rc4-cell--out {
+  background: var(--key-tint);
+}
+
+.rc4-cell--out .rc4-cell__value,
+.rc4-cell--out .rc4-cell__tag {
+  color: var(--key-cell-text);
+  font-weight: 600;
+}
+
+/* Two digits need about 16 px, so on a phone the full grid drops its headers and its gaps. The line below the grid
+   still gives both positions. */
+@media (max-width: 479px) {
+  .rc4-state--full {
+    border-spacing: 0;
+  }
+
+  .rc4-state--full th,
+  .rc4-state--full thead {
+    display: none;
+  }
+
+  .rc4-state--full .rc4-cell {
+    border-width: 1px;
+    border-radius: 0;
+  }
+
+  .rc4-state--full .rc4-cell__value {
+    letter-spacing: -0.04em;
+  }
+}
+
+.rc4-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin: 0;
+}
+
+.rc4-key__cell {
+  padding: 2px 4px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: var(--key-tint);
+  color: var(--key-cell-text);
+}
+
+.rc4-key__cell--now {
+  border-color: var(--text);
+  font-weight: 600;
+}
+
+.rc4-chart {
+  max-width: 640px;
+}
+
+.rc4-guess {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+  max-width: 68ch;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rc4-guess legend {
+  padding: 0 0 16px;
+}
+
+.rc4-guess__choices,
+.rc4-broadcast__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rc4-broadcast .heading,
+.rc4-page .page-section > h3 {
+  margin: 0;
+}
+
+.rc4-broadcast__own {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rc4-broadcast__input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 68ch;
+  min-height: 44px;
+}

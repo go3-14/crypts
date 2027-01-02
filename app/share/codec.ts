@@ -26,6 +26,7 @@ export const SHARE_ALGORITHMS = [
   "columnar",
   "otp",
   "chacha",
+  "rc4",
 ] as const;
 
 export const SharePayloadSchema = v.strictObject({

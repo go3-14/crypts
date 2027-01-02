@@ -13,6 +13,7 @@ import { RAIL_FENCE_ATTACK_MAP } from "../app/algorithms/rail-fence/attack-map";
 import { COLUMNAR_ATTACK_MAP } from "../app/algorithms/columnar-transposition/attack-map";
 import { OTP_ATTACK_MAP } from "../app/algorithms/one-time-pad/attack-map";
 import { CHACHA_ATTACK_MAP } from "../app/algorithms/chacha20/attack-map";
+import { RC4_ATTACK_MAP } from "../app/algorithms/rc4/attack-map";
 import type { AttackMapRow } from "../app/attacks/types";
 
 // Addresses are relative so they resolve under the /crypts/ base URL from playwright.config.ts.
@@ -31,6 +32,7 @@ const PAGES: [string, readonly AttackMapRow[]][] = [
   ["columnar-transposition", COLUMNAR_ATTACK_MAP],
   ["one-time-pad", OTP_ATTACK_MAP],
   ["chacha20", CHACHA_ATTACK_MAP],
+  ["rc4", RC4_ATTACK_MAP],
 ];
 
 // The expected anchor for each index link: the demo anchor for a live row, else the row anchor (C22).

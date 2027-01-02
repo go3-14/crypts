@@ -1,0 +1,91 @@
+// The RC4 attack map. Row ids are public anchors: attack-<id>, and demo-<id> for a live demo. The WEP figure is from
+// Tews, Weinmann and Pyshkin (2007, eprint 2007/120). The TLS figure is from Vanhoef and Piessens (2015).
+import type { AttackMapRow } from "../../attacks/types";
+
+const BIAS = { id: "keystream-bias", name: "Keystream bias" };
+
+export const RC4_ATTACK_MAP: readonly AttackMapRow[] = [
+  {
+    id: "second-byte-bias",
+    name: "Tell RC4 from random bytes",
+    technique: BIAS,
+    needs: "The second keystream byte of thousands of random keys",
+    exploits: "The second byte is 0 about twice as often as it should be",
+    result: "RC4 output is recognised. No message or key is read",
+    complexity: "About 8,000 keys for a clear result",
+    cause: "algorithm",
+    causeNote: "the key schedule and first swaps leave a pattern",
+    feasibility: "practical",
+    feasibilityNote: "",
+    demo: "live-above",
+    demoNote: "",
+  },
+  {
+    id: "broadcast",
+    name: "Read a byte of a repeated message",
+    technique: BIAS,
+    needs: "One message encrypted under thousands of random keys",
+    exploits:
+      "A keystream byte of 0 leaves the message byte unchanged, and the second one is 0 too often",
+    result: "The second byte of the message. The keys stay secret",
+    complexity: "About 8,000 ciphertexts for a likely result",
+    cause: "algorithm",
+    causeNote: "biased second byte",
+    feasibility: "practical",
+    feasibilityNote: "",
+    demo: "live-below",
+    demoNote: "",
+  },
+  {
+    id: "wep-key",
+    name: "Recover a WEP key",
+    technique: { id: "related-keys", name: "Related keys" },
+    needs: "Wi-Fi traffic under WEP, whose packets all share a secret key",
+    exploits:
+      "WEP puts 3 public bytes before the same secret key, and the first output bytes then depend on the secret",
+    result: "The secret key of the network",
+    complexity: "Under 40,000 packets for an even chance with a 104-bit key",
+    cause: "algorithm",
+    causeNote: "weak key schedule, used with related keys",
+    feasibility: "practical",
+    feasibilityNote: "",
+    demo: "text-only",
+    demoNote: "",
+  },
+  {
+    id: "later-bytes",
+    name: "Recover a TLS cookie",
+    technique: BIAS,
+    needs: "One cookie encrypted about a billion times over TLS with RC4",
+    exploits: "Later keystream bytes and pairs of bytes are biased too",
+    result: "A 16-character cookie in 94 of 100 tries",
+    complexity: "About 9 × 2^27 requests",
+    complexityParts: ["About 9 × 2", { sup: "27" }, " requests"],
+    cause: "algorithm",
+    causeNote: "biases along the whole keystream",
+    feasibility: "practical",
+    feasibilityNote: "days of traffic",
+    demo: "text-only",
+    demoNote: "",
+  },
+  {
+    id: "key-reuse",
+    name: "Read two messages under one key",
+    technique: { id: "key-reuse", name: "Key reuse" },
+    needs: "Two ciphertexts with the same key, and a word to guess",
+    exploits:
+      "RC4 has no nonce, so the same key always gives the same keystream, and it cancels",
+    result: "Both messages, piece by piece. The key stays secret",
+    complexity: "One XOR per byte, then guessing by hand",
+    cause: "misuse",
+    causeNote: "same key on two messages",
+    feasibility: "misuse-only",
+    feasibilityNote: "",
+    demo: "text-only",
+    demoNote: "Text only. The same attack runs on",
+    demoLink: {
+      to: "/ciphers/one-time-pad#demo-pad-reuse",
+      label: "the one-time pad page",
+    },
+  },
+];

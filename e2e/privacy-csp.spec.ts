@@ -472,6 +472,7 @@ const PHASE4_BUILT_PAGES = [
   "ciphers/hill/index.html",
   "ciphers/one-time-pad/index.html",
   "ciphers/chacha20/index.html",
+  "ciphers/rc4/index.html",
   "lab/index.html",
 ];
 
@@ -499,6 +500,7 @@ const PHASE4_ATTACK_RUNS = [
   { slug: "hill", run: "Solve the key" },
   { slug: "one-time-pad", run: "Rank the positions" },
   { slug: "chacha20", run: "Rank the positions" },
+  { slug: "rc4", run: "Collect ciphertexts" },
 ] as const;
 
 for (const { slug, run } of PHASE4_ATTACK_RUNS) {

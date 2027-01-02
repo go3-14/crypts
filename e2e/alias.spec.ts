@@ -14,6 +14,7 @@ const PAGES = [
   { slug: "columnar-transposition", heading: "Columnar transposition" },
   { slug: "one-time-pad", heading: "One-time pad" },
   { slug: "chacha20", heading: "ChaCha20" },
+  { slug: "rc4", heading: "RC4" },
 ] as const;
 
 async function playerHeader(page: Page): Promise<string> {

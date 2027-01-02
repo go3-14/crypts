@@ -66,4 +66,9 @@ export const CIPHER_PAGES: Readonly<Record<ShareAlgorithm, CipherPage>> = {
     slug: "chacha20",
     route: "/ciphers/chacha20",
   },
+  rc4: {
+    name: "RC4",
+    slug: "rc4",
+    route: "/ciphers/rc4",
+  },
 };
