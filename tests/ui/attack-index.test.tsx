@@ -22,9 +22,10 @@ import { RAIL_FENCE_ATTACK_MAP } from "../../app/algorithms/rail-fence/attack-ma
 import { COLUMNAR_ATTACK_MAP } from "../../app/algorithms/columnar-transposition/attack-map";
 import { OTP_ATTACK_MAP } from "../../app/algorithms/one-time-pad/attack-map";
 import { CHACHA_ATTACK_MAP } from "../../app/algorithms/chacha20/attack-map";
+import { RC4_ATTACK_MAP } from "../../app/algorithms/rc4/attack-map";
 import type { AttackMapRow } from "../../app/attacks/types";
 
-// The rows of the fourteen open pages, keyed by page slug, as the index must list them.
+// The rows of the fifteen open pages, keyed by page slug, as the index must list them.
 const PAGE_ROWS: [string, readonly AttackMapRow[]][] = [
   ["caesar", CAESAR_ATTACK_MAP],
   ["affine", AFFINE_ATTACK_MAP],
@@ -40,6 +41,7 @@ const PAGE_ROWS: [string, readonly AttackMapRow[]][] = [
   ["columnar-transposition", COLUMNAR_ATTACK_MAP],
   ["one-time-pad", OTP_ATTACK_MAP],
   ["chacha20", CHACHA_ATTACK_MAP],
+  ["rc4", RC4_ATTACK_MAP],
 ];
 const TOTAL_ROWS = PAGE_ROWS.reduce((sum, [, rows]) => sum + rows.length, 0);
 
@@ -111,7 +113,7 @@ test("the header names the techniques and pages from the maps, and the summary i
     .element(page.getByRole("heading", { level: 1, name: "Attacks" }))
     .toBeVisible();
   const summary = scope.querySelector(".attack-index__header .label-muted");
-  expect(summary?.textContent).toMatch(/^\d+ techniques on 14 pages\. /);
+  expect(summary?.textContent).toMatch(/^\d+ techniques on 15 pages\. /);
 });
 
 test("with every filter off the full list shows and the count of entries is stated", async () => {

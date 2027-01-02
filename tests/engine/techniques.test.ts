@@ -22,6 +22,7 @@ import { RAIL_FENCE_ATTACK_MAP } from "../../app/algorithms/rail-fence/attack-ma
 import { COLUMNAR_ATTACK_MAP } from "../../app/algorithms/columnar-transposition/attack-map";
 import { OTP_ATTACK_MAP } from "../../app/algorithms/one-time-pad/attack-map";
 import { CHACHA_ATTACK_MAP } from "../../app/algorithms/chacha20/attack-map";
+import { RC4_ATTACK_MAP } from "../../app/algorithms/rc4/attack-map";
 
 // Fixtures: one row, with the values the index reads. Each test overrides only what it checks.
 function row(
@@ -96,6 +97,7 @@ const REAL_MAPS: Record<string, readonly AttackMapRow[]> = {
   "columnar-transposition": COLUMNAR_ATTACK_MAP,
   "one-time-pad": OTP_ATTACK_MAP,
   chacha20: CHACHA_ATTACK_MAP,
+  rc4: RC4_ATTACK_MAP,
 };
 
 function realModules(): Record<string, AttackMapModule> {
@@ -272,8 +274,8 @@ describe("attack index from the real attack maps", () => {
     t.rows.map((r) => ({ technique: t, ...r })),
   );
 
-  test("the fourteen open pages with attack maps are counted, and no planned page is", () => {
-    expect(index.pageCount).toBe(14);
+  test("the fifteen open pages with attack maps are counted, and no planned page is", () => {
+    expect(index.pageCount).toBe(15);
     const slugs = new Set(allRows.map((r) => r.slug));
     expect([...slugs].sort()).toEqual(
       [
@@ -289,6 +291,7 @@ describe("attack index from the real attack maps", () => {
         "one-time-pad",
         "playfair",
         "rail-fence",
+        "rc4",
         "substitution",
         "vigenere",
       ].sort(),
