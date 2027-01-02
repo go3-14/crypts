@@ -1,14 +1,16 @@
 import { createCipheriv } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
-  CHI_SQUARED_DF,
-  UNIFORM_PERCENT,
   advanceLeakSample,
-  chiSquared,
   finishLeakSample,
   leakSample,
   startLeakSample,
 } from "../../../app/algorithms/aes/analysis/leak";
+import {
+  CHI_SQUARED_DF,
+  UNIFORM_PERCENT,
+  chiSquared,
+} from "../../../app/analysis/byteCounts";
 
 // The FIPS 197 Appendix B key. It is only the key of the sample under test. The expected counts
 // below come from node:crypto, never from the engine.

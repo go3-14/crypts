@@ -3,10 +3,8 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { WhatItLeaks } from "../../../app/algorithms/aes/ui/WhatItLeaks";
-import {
-  chiSquared,
-  leakSample,
-} from "../../../app/algorithms/aes/analysis/leak";
+import { leakSample } from "../../../app/algorithms/aes/analysis/leak";
+import { chiSquared } from "../../../app/analysis/byteCounts";
 
 // FIPS 197 Appendix B key. The page uses the key it is given; the test does not depend on a value.
 const APPENDIX_B_KEY = hexBytes("2b7e151628aed2a6abf7158809cf4f3c");

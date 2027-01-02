@@ -44,6 +44,12 @@ function bodyText(): string {
 
 test.beforeEach(async () => {
   await page.viewport(1280, 900);
+  // A test that hovers a cell leaves the pointer there, and the next test draws its grid under it. On a busy machine
+  // the browser can report that hover late, after the test has changed the text. So each test starts in the corner.
+  await userEvent.hover(document.documentElement, {
+    position: { x: 0, y: 0 },
+    force: true,
+  });
 });
 
 test("the letter section shows one bar and one row for a single letter, with no percentage for the other 25", async () => {

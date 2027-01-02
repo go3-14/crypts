@@ -15,6 +15,7 @@ const PAGES = [
   { slug: "columnar-transposition", title: "Columnar transposition" },
   { slug: "hill", title: "Hill cipher" },
   { slug: "one-time-pad", title: "One-time pad" },
+  { slug: "chacha20", title: "ChaCha20" },
 ] as const;
 
 const LAB_TITLE = "Text analysis lab";

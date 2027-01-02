@@ -2,13 +2,6 @@
 // React, no routing. Every number the page shows is computed here from the sample, never typed.
 import { encryptStates } from "../../../engine/aes";
 
-// Uniform expectation for one byte value, as a percentage: 100 divided by 256, rounded to two
-// decimals (D-13). The reference line reads this value.
-export const UNIFORM_PERCENT = Math.round((100 / 256) * 100) / 100;
-
-// Degrees of freedom of the chi-squared test over 256 byte values.
-export const CHI_SQUARED_DF = 255;
-
 export interface LeakSample {
   // How often each byte value appears among the output bytes of the encrypted counter blocks.
   readonly outputCounts: readonly number[];
@@ -104,29 +97,4 @@ export function leakSample(key: Uint8Array, blocks: number): LeakSample {
   const accumulator = startLeakSample(key, blocks);
   advanceLeakSample(accumulator, blocks);
   return finishLeakSample(accumulator);
-}
-
-// Pearson chi-squared statistic of a 256-value histogram against a uniform expectation: every
-// value is expected total divided by 256 times. Compare it with CHI_SQUARED_DF degrees of freedom.
-export function chiSquared(counts: readonly number[]): number {
-  if (counts.length !== VALUES) {
-    throw new RangeError(
-      `histogram must have ${VALUES} values, found ${counts.length}`,
-    );
-  }
-  let total = 0;
-  for (const count of counts) {
-    total += count;
-  }
-  if (total === 0) {
-    // An empty histogram has no expectation to test against, so it is refused, not reported as flat.
-    throw new RangeError("histogram is empty, so there is nothing to test");
-  }
-  const expected = total / VALUES;
-  let statistic = 0;
-  for (const count of counts) {
-    const difference = count - expected;
-    statistic += (difference * difference) / expected;
-  }
-  return statistic;
 }

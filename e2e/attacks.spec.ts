@@ -12,6 +12,7 @@ import { ENIGMA_ATTACK_MAP } from "../app/algorithms/enigma/attack-map";
 import { RAIL_FENCE_ATTACK_MAP } from "../app/algorithms/rail-fence/attack-map";
 import { COLUMNAR_ATTACK_MAP } from "../app/algorithms/columnar-transposition/attack-map";
 import { OTP_ATTACK_MAP } from "../app/algorithms/one-time-pad/attack-map";
+import { CHACHA_ATTACK_MAP } from "../app/algorithms/chacha20/attack-map";
 import type { AttackMapRow } from "../app/attacks/types";
 
 // Addresses are relative so they resolve under the /crypts/ base URL from playwright.config.ts.
@@ -29,6 +30,7 @@ const PAGES: [string, readonly AttackMapRow[]][] = [
   ["rail-fence", RAIL_FENCE_ATTACK_MAP],
   ["columnar-transposition", COLUMNAR_ATTACK_MAP],
   ["one-time-pad", OTP_ATTACK_MAP],
+  ["chacha20", CHACHA_ATTACK_MAP],
 ];
 
 // The expected anchor for each index link: the demo anchor for a live row, else the row anchor (C22).
@@ -145,7 +147,7 @@ test("every link on the index opens its row or live demo, below the sticky heade
   expect(failures).toEqual([]);
 });
 
-test("the No practical attack known list holds the AES and one-time pad full-key rows only, and its links reach them", async ({
+test("the No practical attack known list holds the AES, ChaCha20 and one-time pad full-key rows only, and its links reach them", async ({
   page,
 }) => {
   await page.goto("attacks");
@@ -153,7 +155,7 @@ test("the No practical attack known list holds the AES and one-time pad full-key
   await expect(
     none.getByRole("heading", { name: "No practical attack known" }),
   ).toBeVisible();
-  await expect(none.locator(".attack-index__link")).toHaveCount(2);
+  await expect(none.locator(".attack-index__link")).toHaveCount(3);
   await expect(none.locator(".attack-index__name")).toHaveText(
     "Full key recovery",
   );
@@ -162,13 +164,18 @@ test("the No practical attack known list holds the AES and one-time pad full-key
     .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
   expect(hrefs.sort()).toEqual([
     "/crypts/ciphers/aes#attack-full-key",
+    "/crypts/ciphers/chacha20#attack-full-key",
     "/crypts/ciphers/one-time-pad#attack-every-pad",
   ]);
-  // The rule the list states: only trying every AES key or every pad has no known practical attack in any attack map.
+  // The rule the list states: only trying every key or every pad has no known practical attack in any attack map.
   const noneKnown = PAGES.flatMap(([slug, rows]) =>
     rows
       .filter((row) => row.feasibility === "none-known")
       .map((row) => `${slug}:${row.id}`),
   );
-  expect(noneKnown).toEqual(["aes:full-key", "one-time-pad:every-pad"]);
+  expect(noneKnown).toEqual([
+    "aes:full-key",
+    "one-time-pad:every-pad",
+    "chacha20:full-key",
+  ]);
 });

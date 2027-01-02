@@ -262,6 +262,23 @@ const ROUND_TRIP_PAGES: RoundTripPage[] = [
     },
   },
   {
+    slug: "chacha20",
+    name: "ChaCha20",
+    carriesSection: true,
+    // The key, the nonce and the counter share one field of the link, so all three are read back.
+    setKey: async (page) => {
+      await page.locator("#key-input").fill("a5 ".repeat(32).trim());
+      await page.locator("#nonce-input").fill("07 ".repeat(12).trim());
+      await page.locator("#counter-input").fill("42");
+      return async () =>
+        [
+          await page.locator("#key-input").inputValue(),
+          await page.locator("#nonce-input").inputValue(),
+          await page.locator("#counter-input").inputValue(),
+        ].join("|");
+    },
+  },
+  {
     slug: "substitution",
     name: "Simple substitution cipher",
     carriesSection: true,

@@ -17,6 +17,7 @@ const PAGES = [
   { name: "rail fence page", address: "ciphers/rail-fence" },
   { name: "columnar page", address: "ciphers/columnar-transposition" },
   { name: "one-time pad page", address: "ciphers/one-time-pad" },
+  { name: "ChaCha20 page", address: "ciphers/chacha20" },
   { name: "lab", address: "lab" },
   { name: "attack index", address: "attacks" },
   { name: "planned page", address: "ciphers/des" },

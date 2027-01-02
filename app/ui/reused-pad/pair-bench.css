@@ -1,0 +1,52 @@
+/* The pair of messages to recover. The workbench inside has its own styles. */
+
+.pair-bench,
+.pair-bench__own {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.pair-bench {
+  scroll-margin-top: 120px;
+}
+
+.pair-bench__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pair-bench__input {
+  max-width: 68ch;
+  min-height: 44px;
+}
+
+.pair-bench__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pair-bench__issue {
+  margin: 0;
+  max-width: 68ch;
+}
+
+.pair-bench__answer {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.pair-bench__answer dt {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.pair-bench__answer dd {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}

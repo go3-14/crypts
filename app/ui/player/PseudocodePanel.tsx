@@ -4,6 +4,8 @@ import "./player.css";
 export interface ListingLine {
   readonly id: string;
   readonly code: string;
+  // True when letters such as c are ordinary variables in this line, so they take no role colour.
+  readonly plain?: boolean;
 }
 
 export interface PseudocodePanelProps {
@@ -81,7 +83,7 @@ export function PseudocodePanel({
               className="pseudocode__code"
               data-indent={leadingSpaces(line.code)}
             >
-              {renderCode(line.code)}
+              {line.plain === true ? line.code : renderCode(line.code)}
             </span>
             {names?.[line.id] !== undefined ? (
               <span className="pseudocode__name">{names[line.id]}</span>

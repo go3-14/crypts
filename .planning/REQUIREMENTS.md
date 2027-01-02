@@ -80,7 +80,7 @@ Topic pages (block cipher structure, hash constructions, primality testing, RSA 
 - [x] **STRM-01**: User can explore the one-time pad [perfect secrecy, two-time pad with crib dragging, bit flipping]
 - [ ] **STRM-02**: User can explore LFSRs [register and taps, period, Berlekamp-Massey recovery]
 - [ ] **STRM-03**: User can explore RC4 [state permutation, second-byte bias measured live, broadcast attack]
-- [ ] **STRM-04**: User can explore ChaCha20 [4x4 state and quarter rounds, nonce reuse]
+- [x] **STRM-04**: User can explore ChaCha20 [4x4 state and quarter rounds, nonce reuse]
 
 ### Block Ciphers (BLCK)
 
@@ -229,7 +229,7 @@ Each v1 requirement maps to exactly one phase in ROADMAP.md.
 | STRM-01 | Phase 5 | Complete |
 | STRM-02 | Phase 5 | Pending |
 | STRM-03 | Phase 5 | Pending |
-| STRM-04 | Phase 5 | Pending |
+| STRM-04 | Phase 5 | Complete |
 | BLCK-01 | Phase 6 | Pending |
 | BLCK-02 | Phase 6 | Pending |
 | BLCK-03 | Phase 6 | Pending |

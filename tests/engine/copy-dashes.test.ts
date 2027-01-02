@@ -17,6 +17,7 @@ const PAGE_FOLDERS = [
   "columnar-transposition",
   "hill",
   "one-time-pad",
+  "chacha20",
 ] as const;
 
 const SCANNED_ROOTS = [

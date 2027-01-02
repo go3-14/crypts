@@ -61,4 +61,9 @@ export const CIPHER_PAGES: Readonly<Record<ShareAlgorithm, CipherPage>> = {
     slug: "one-time-pad",
     route: "/ciphers/one-time-pad",
   },
+  chacha: {
+    name: "ChaCha20",
+    slug: "chacha20",
+    route: "/ciphers/chacha20",
+  },
 };
