@@ -21,6 +21,7 @@ import { ENIGMA_ATTACK_MAP } from "../../app/algorithms/enigma/attack-map";
 import { RAIL_FENCE_ATTACK_MAP } from "../../app/algorithms/rail-fence/attack-map";
 import { COLUMNAR_ATTACK_MAP } from "../../app/algorithms/columnar-transposition/attack-map";
 import { OTP_ATTACK_MAP } from "../../app/algorithms/one-time-pad/attack-map";
+import { CHACHA_ATTACK_MAP } from "../../app/algorithms/chacha20/attack-map";
 
 // Fixtures: one row, with the values the index reads. Each test overrides only what it checks.
 function row(
@@ -94,6 +95,7 @@ const REAL_MAPS: Record<string, readonly AttackMapRow[]> = {
   "rail-fence": RAIL_FENCE_ATTACK_MAP,
   "columnar-transposition": COLUMNAR_ATTACK_MAP,
   "one-time-pad": OTP_ATTACK_MAP,
+  chacha20: CHACHA_ATTACK_MAP,
 };
 
 function realModules(): Record<string, AttackMapModule> {
@@ -270,8 +272,8 @@ describe("attack index from the real attack maps", () => {
     t.rows.map((r) => ({ technique: t, ...r })),
   );
 
-  test("the thirteen open pages with attack maps are counted, and no planned page is", () => {
-    expect(index.pageCount).toBe(13);
+  test("the fourteen open pages with attack maps are counted, and no planned page is", () => {
+    expect(index.pageCount).toBe(14);
     const slugs = new Set(allRows.map((r) => r.slug));
     expect([...slugs].sort()).toEqual(
       [
@@ -282,6 +284,7 @@ describe("attack index from the real attack maps", () => {
         "caesar",
         "columnar-transposition",
         "enigma",
+        "chacha20",
         "hill",
         "one-time-pad",
         "playfair",
@@ -314,10 +317,11 @@ describe("attack index from the real attack maps", () => {
     }
   });
 
-  test("the AES and one-time pad full-key rows appear only in the separate list, and no AES row is in the main list", () => {
+  test("the AES, ChaCha20 and one-time pad full-key rows appear only in the separate list, and no AES row is in the main list", () => {
     expect(index.noPractical.map((t) => t.id)).toEqual(["full-key-recovery"]);
     expect(index.noPractical[0]?.rows.map((r) => r.row.id).sort()).toEqual([
       "every-pad",
+      "full-key",
       "full-key",
     ]);
     const mainAes = index.main

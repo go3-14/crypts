@@ -46,11 +46,11 @@ describe("parseLabHandoff", () => {
 });
 
 describe("CIPHER_PAGES", () => {
-  it("maps exactly the thirteen share algorithm values", () => {
+  it("maps exactly the fourteen share algorithm values", () => {
     expect(Object.keys(CIPHER_PAGES).sort()).toEqual(
       [...SHARE_ALGORITHMS].sort(),
     );
-    expect(Object.keys(CIPHER_PAGES)).toHaveLength(13);
+    expect(Object.keys(CIPHER_PAGES)).toHaveLength(14);
   });
 
   it("has an entry for every share algorithm value, and no other key", () => {

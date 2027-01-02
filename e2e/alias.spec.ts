@@ -13,6 +13,7 @@ const PAGES = [
   { slug: "rail-fence", heading: "Rail fence cipher" },
   { slug: "columnar-transposition", heading: "Columnar transposition" },
   { slug: "one-time-pad", heading: "One-time pad" },
+  { slug: "chacha20", heading: "ChaCha20" },
 ] as const;
 
 async function playerHeader(page: Page): Promise<string> {

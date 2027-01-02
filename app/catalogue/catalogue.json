@@ -134,11 +134,12 @@
   {
     "slug": "chacha20",
     "name": "ChaCha20",
+    "subtitle": "A fast stream cipher built from add, rotate and XOR. Each message needs its own nonce.",
     "family": "Stream",
     "status": "secure",
     "quantum": false,
     "asOf": "2026-12-23",
-    "available": false
+    "available": true
   },
   {
     "slug": "feistel-network",

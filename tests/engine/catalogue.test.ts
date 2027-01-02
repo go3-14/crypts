@@ -73,7 +73,7 @@ describe("catalogue data", () => {
     }
   });
 
-  it("marks exactly thirteen entries available, the one-time pad, the Caesar, Atbash, affine, substitution, Vigenere, Autokey, Enigma, Hill, Playfair, rail fence and columnar ciphers and AES", () => {
+  it("marks exactly fourteen entries available, ChaCha20, the one-time pad, the Caesar, Atbash, affine, substitution, Vigenere, Autokey, Enigma, Hill, Playfair, rail fence and columnar ciphers and AES", () => {
     const available = ENTRIES.filter((entry) => entry.available);
     expect(available.map((entry) => entry.slug).sort()).toEqual([
       "aes",
@@ -81,6 +81,7 @@ describe("catalogue data", () => {
       "atbash",
       "autokey",
       "caesar",
+      "chacha20",
       "columnar-transposition",
       "enigma",
       "hill",
@@ -121,9 +122,9 @@ describe("catalogue accessors", () => {
     expect(findEntry("")).toBeUndefined();
   });
 
-  it("summaryLine reads 42 pages in 10 families with 13 open", () => {
-    expect(summaryLine()).toBe("42 pages in 10 families. 13 open.");
-    expect(openCount()).toBe(13);
+  it("summaryLine reads 42 pages in 10 families with 14 open", () => {
+    expect(summaryLine()).toBe("42 pages in 10 families. 14 open.");
+    expect(openCount()).toBe(14);
   });
 
   it("filterByStatus returns the topic entries", () => {
